@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGC Partner Portal</title>
+<!-- AGC Partner Portal: mobile box (Nov 28 2026). Same idea as the main page's mobileHtml1.
+     Wix: Vendor Portal page, mobile editor, HTML box set to "Code", this whole file pasted in.
+     Some phones and networks cannot open github.io addresses, so on phones the portal is not loaded by address.
+     This gets the newest portal file through GitHub's data service (second source: jsDelivr) and writes it into this box.
+     Updates still only need a push to GitHub. Nothing in this file needs changing when the portal changes. -->
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;}
+  #agc-box-wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;}
+  #agc-box-spin{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#92C64B;animation:agcspin .9s linear infinite;}
+  @keyframes agcspin{to{transform:rotate(360deg)}}
+  #agc-box-msg{font-size:15px;line-height:1.45;color:#d8d8d8;max-width:260px;}
+  #agc-box-retry{display:none;min-height:46px;padding:0 22px;border-radius:12px;border:0;background:#92C64B;color:#0a0a0a;font-size:15px;font-weight:800;}
+</style>
+</head>
+<body>
+<div id="agc-box-wait"><div id="agc-box-spin"></div><div id="agc-box-msg">Loading your Partner Portal</div><button id="agc-box-retry" type="button">Try again</button></div>
+<script>
+(function () {
+  var SOURCES = [
+    { url: 'https://api.github.com/repos/christo2345/agc-website/contents/partner-portal/index.html?ref=main', opt: { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' } },
+    { url: 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/index.html', opt: {} }
+  ];
+  var msg = document.getElementById('agc-box-msg'), spin = document.getElementById('agc-box-spin'), retry = document.getElementById('agc-box-retry');
+  function get(i) {
+    if (i >= SOURCES.length) return Promise.reject(new Error('no source'));
+    var s = SOURCES[i], opt = {}, k, ctl = window.AbortController ? new AbortController() : null;
+    for (k in s.opt) opt[k] = s.opt[k];
+    if (ctl) { opt.signal = ctl.signal; setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 25000); }
+    return fetch(s.url, opt).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+      .then(function (t) { if (t.length < 500000 || t.indexOf('AGC_BUILD') < 0 || t.indexOf('</html>') < 0) throw new Error('not the portal'); return t; })
+      .catch(function () { return get(i + 1); });
+  }
+  function load() {
+    spin.style.display = ''; retry.style.display = 'none'; msg.textContent = 'Loading your Partner Portal';
+    get(0).then(function (html) {
+      document.open(); document.write(html); document.close();
+    }).catch(function () {
+      spin.style.display = 'none'; retry.style.display = 'inline-block';
+      msg.textContent = 'The portal did not load. Please check your connection and try again.';
+    });
+  }
+  retry.addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
