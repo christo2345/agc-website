@@ -13074,7 +13074,8 @@ window.AGC_LOOK_FIELD = {
  html body .cards .card .card-budget .card-budget-main{grid-area:amount !important;padding-left:6px !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;margin:0 !important;min-width:0 !important;}
  html body .cards .card .card-budget .card-budget-amount{font-size:26px !important;line-height:1 !important;white-space:nowrap !important;text-align:right !important;}
  html body .cards .card .card-budget .card-budget-amount .cb-sym{font-size:13px !important;vertical-align:top;}
- html body .cards .card .card-budget .card-budget-amount .cb-cur{font-size:10px !important;margin-left:3px;}
+ /* 6.171 (Chris, Nov 29: "remove the currency from home total"): no CAD / USD after the total on the phone Home */
+ html body .cards .card .card-budget .card-budget-amount .cb-cur{display:none !important;}
  html body .cards .card .card-budget .card-budget-loading{font-size:12px !important;line-height:1.2 !important;white-space:nowrap !important;}
  html body .cards .card .card-budget .card-budget-amount.loading{display:none !important;}
  html body .cards .card[aria-label] .tool-grid .tool-btn.no-icon::after{
@@ -13160,7 +13161,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.170</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.171</span>
  </div>
 
  <div class="hero">
@@ -38269,7 +38270,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6170; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6171; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
