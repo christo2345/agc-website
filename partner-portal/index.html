@@ -13039,9 +13039,9 @@ window.AGC_LOOK_FIELD = {
  /* 6.168 (Chris, Nov 29: "my profile should be the first on the list and make it match the others in color and design"):
     My Profile is the first tile, and it gets the same edges, shadows and bevel as My Projects / My Calendar
     (their bevel is their ::before; My Profile's ::before holds its icon, so its bevel is drawn by ::after). */
- html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"]{grid-row:3 !important;}
- html body .cards .card[aria-label] .tool-btn[aria-label="View Projects"]{grid-row:4 !important;}
- html body .cards .card[aria-label] .tool-btn[aria-label="View Calendar"]{grid-row:5 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"]{grid-row:2 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Projects"]{grid-row:3 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Calendar"]{grid-row:4 !important;}
  html body .cards .card[aria-label].steps-gated .tool-btn.no-icon,html body .cards .card[aria-label] .tool-btn.no-icon,
  html body .cards .card[aria-label].steps-gated .tool-btn.no-icon:hover,html body .cards .card[aria-label] .tool-btn.no-icon:hover{
    animation:none !important;
@@ -13059,18 +13059,19 @@ window.AGC_LOOK_FIELD = {
  html body .hero .pfp-placeholder svg{width:16px !important;height:16px !important;}
  /* 6.169 (Chris, Nov 29: "total earnings needs work, too jammed"): the earnings get the full width of the card,
     label and project count on the left, the total on the right; the profile progress is a full-width row under it. */
- html body .shell > .cards{grid-template-rows:auto auto repeat(3,minmax(0,1fr)) !important;}
+ html body .shell > .cards{grid-template-rows:auto repeat(3,minmax(0,1fr)) !important;}
  html body .cards .card .projects-summary-row{grid-column:1 / -1 !important;grid-row:1 !important;}
- html body .cards .card .profile-status-row{grid-column:1 / -1 !important;grid-row:2 !important;padding:0 4px !important;}
+ /* 6.170 (Chris): the profile progress is not on the phone Home any more; it is on the My Profile screen */
+ html body .cards .card .profile-status-row{display:none !important;}
  html body .cards .card .card-budget{
    display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;grid-template-areas:"label amount" "count amount" !important;
-   align-items:center !important;column-gap:10px !important;row-gap:2px !important;padding:10px 14px !important;text-align:left !important;min-height:0 !important;
+   align-items:center !important;column-gap:22px !important;row-gap:2px !important;padding:10px 16px !important;text-align:left !important;min-height:0 !important;
  }
  html body .cards .card .card-budget .cb-head{grid-area:label !important;display:block !important;margin:0 !important;}
  html body .cards .card .card-budget .cb-company{display:none !important;}
  html body .cards .card .card-budget .card-budget-label{font-size:8.5px !important;letter-spacing:1.2px !important;text-align:left !important;padding:0 !important;margin:0 !important;white-space:nowrap !important;}
  html body .cards .card .card-budget .card-budget-count{grid-area:count !important;font-size:11px !important;text-align:left !important;margin:0 !important;opacity:0.75;}
- html body .cards .card .card-budget .card-budget-main{grid-area:amount !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;margin:0 !important;min-width:0 !important;}
+ html body .cards .card .card-budget .card-budget-main{grid-area:amount !important;padding-left:6px !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;margin:0 !important;min-width:0 !important;}
  html body .cards .card .card-budget .card-budget-amount{font-size:26px !important;line-height:1 !important;white-space:nowrap !important;text-align:right !important;}
  html body .cards .card .card-budget .card-budget-amount .cb-sym{font-size:13px !important;vertical-align:top;}
  html body .cards .card .card-budget .card-budget-amount .cb-cur{font-size:10px !important;margin-left:3px;}
@@ -13159,7 +13160,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.169</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.170</span>
  </div>
 
  <div class="hero">
@@ -29386,6 +29387,31 @@ function mdToHtml(s){
  .progress-strip-right .progress-pct{font-size:15px !important;min-width:0 !important;flex-shrink:0;}
  .progress-strip-right .btn-continue,.progress-strip-right .btn-back{flex-shrink:0;height:38px !important;padding:0 12px !important;font-size:12px !important;min-width:0 !important;}
  .progress-strip-right .btn-back{display:none !important;}      /* "Steps" does this job on a phone */
+ /* 6.170 (Chris, Nov 29: "remove the progress bar from home view and add to my profile view"): on the first screen
+    (welcome + the five steps) the bar and the percent show under the welcome; Steps and Save stay for an open step. */
+ body:not(.m-open) .progress-strip{display:block !important;height:auto !important;padding:4px 12px 8px !important;border-top:0 !important;background:transparent !important;}
+ body:not(.m-open) .progress-strip #m-steps-back,body:not(.m-open) .progress-strip .btn-continue,body:not(.m-open) .progress-strip .btn-back{display:none !important;}
+ body:not(.m-open) .progress-strip .progress-bar-outer{height:16px !important;}
+ /* 6.170 (Chris, Nov 29: "the title text that owns the top half of the screen, remove it and put it into a popup"):
+    the welcome words leave the page; they show in a pop-up when My Profile opens (once per visit) and the "i" next to
+    the progress bar brings it back. The two buttons stay on the page. */
+ .welcome-copy .welcome-words{display:none !important;}
+ body:not(.m-open) .main-content{padding-top:4px !important;}
+ #m-about-btn{display:none;}
+ body:not(.m-open) #m-about-btn{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:30px;border-radius:50%;
+   border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;font:800 15px/1 'Wix Madefor Display',Arial,sans-serif;font-style:italic;cursor:pointer;padding:0;}
+ #m-about-pop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,0.62);
+   -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+ #m-about-pop.open{display:flex;}
+ #m-about-pop .m-about-card{width:100%;max-width:340px;max-height:100%;overflow-y:auto;border-radius:18px;padding:22px 18px 18px;box-sizing:border-box;
+   border:1px solid rgba(255,255,255,0.2);background:linear-gradient(165deg,#2c2c32 0%,#141418 55%,#060608 100%);
+   box-shadow:0 24px 60px rgba(0,0,0,0.7),inset 0 2px 0 rgba(255,255,255,0.18);font-family:'Wix Madefor Display',Arial,sans-serif;text-align:center;}
+ #m-about-pop .m-about-intro{margin:0 0 4px;font-size:14px;font-weight:500;color:#aaa;}
+ #m-about-pop .m-about-head{margin:0 0 12px;font-size:21px;font-weight:800;color:#fff;letter-spacing:-0.3px;}
+ #m-about-pop .m-about-sub{margin:0 0 18px;font-size:13px;line-height:1.55;color:#bbb;}
+ #m-about-pop .m-about-ok{width:100%;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);border-bottom:2px solid rgba(0,0,0,0.8);
+   background:linear-gradient(180deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.04) 28%,transparent 55%),linear-gradient(165deg,#303036 0%,#16161a 50%,#060608 100%);
+   color:#fff;font:800 13px 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
  /* the forms: every side-by-side block becomes one column */
  body.m-open #step-content,body.m-open #step-content>div{display:block !important;height:auto !important;min-height:0 !important;overflow:visible !important;}
  #step-content [style*="grid-template-columns"],#step-content .p1-top-row{display:grid !important;grid-template-columns:minmax(0,1fr) !important;height:auto !important;}
@@ -37052,6 +37078,42 @@ function mdToHtml(s){
 }catch(e){} })();
 
 <\/script>
+<script>
+/* ═══ PORTAL 6.170: MY PROFILE WELCOME IN A POP-UP (phones) ═══
+   Chris, Nov 29: the welcome words took the top half of the screen. On a phone they are hidden on the page (CSS) and shown
+   here instead: once per visit when My Profile opens, and again from the "i" next to the progress bar. The words are read
+   from the page each time, so the personal "Hey <name>" and the progress-based text stay current. */
+(function(){ try{
+  var mq = window.matchMedia('(max-width:700px)');
+  var pop = document.createElement('div'); pop.id = 'm-about-pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-modal','true'); pop.setAttribute('aria-labelledby','m-about-head');
+  pop.innerHTML = '<div class="m-about-card"><p class="m-about-intro"></p><h2 class="m-about-head" id="m-about-head"></h2><p class="m-about-sub"></p><button type="button" class="m-about-ok">Got it</button></div>';
+  document.body.appendChild(pop);
+  /* no em or en dashes in partner-facing words (the page's own text has one): a dash becomes a comma */
+  function txt(id){ var e = document.getElementById(id); return e ? (e.textContent || '').trim().replace(/\s*[\u2013\u2014]\s*/g, ', ') : ''; }
+  function open(){
+    if (!mq.matches) return;
+    pop.querySelector('.m-about-intro').textContent = txt('welcome-intro');
+    pop.querySelector('.m-about-head').textContent = txt('welcome-heading');
+    pop.querySelector('.m-about-sub').textContent = txt('welcome-sub');
+    pop.classList.add('open');
+  }
+  function close(){ pop.classList.remove('open'); }
+  pop.addEventListener('click', function(e){ if (e.target === pop) close(); });
+  pop.querySelector('.m-about-ok').addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+  var strip = document.querySelector('.progress-strip-right');
+  if (strip && !document.getElementById('m-about-btn')) {
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'm-about-btn'; b.setAttribute('aria-label','About your AGC Partner Profile'); b.textContent = 'i';
+    b.addEventListener('click', open); strip.appendChild(b);
+  }
+  var shown = false;
+  window.addEventListener('message', function(ev){
+    try{ if (ev.source !== window.parent) return; var m = ev.data; if (!m || m.type !== 'agc_show_welcome') return;
+      if (!shown) { shown = true; setTimeout(open, 350); } }catch(e){}
+  });
+  window.agcShowAbout = open;
+}catch(e){} })();
+<\/script>
 </body>
 </html>
 </script>
@@ -38207,7 +38269,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6169; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6170; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
