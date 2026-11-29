@@ -1,4 +1,4 @@
-# Partner Portal: open without a password, for now (READY, NOT ON WIX YET · Nov 29 2026)
+# Partner Portal: open without a password, for now (PUBLISHED Nov 29 2026 · ends by itself Jan 4 2027)
 
 Why: Mr Chris wants to make mobile edits with real data and no sign-in window. No installer has access yet, so for now a
 personal portal link (`/vendor-portal?id=rec...`) opens straight into that installer's real portal with no password.
@@ -62,3 +62,11 @@ The live page code holds the Mapbox public key: edit these lines only, never pas
 
 ## Switching it off
 Set `OPEN_WITHOUT_PASSWORD_UNTIL = ''` in `backend/partnerSession.js` and Publish. Otherwise it ends by itself on Jan 4 2027.
+
+## Live check, Nov 29 2026 (desk Alfred, Chrome)
+
+Edited in the Wix editor (only the lines above, the Mapbox key untouched), saved, read back after a reload, then published.
+- Personal link (Test Testerson's Installation Company - Canada): opens straight on Home, no password, 7 projects; View Projects loads the real list. Same with `&showMobileView=true`.
+- `/vendor-portal` with no `?id=`: the sign-in window.
+- `/_functions/getProjects` with no token: 401.
+- Not done: a test on a real phone (Mr Chris).

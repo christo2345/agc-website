@@ -32,7 +32,7 @@ import { Permissions, webMethod } from 'wix-web-module';
 import crypto from 'crypto';
 import {
   AIRTABLE_SECRET_NAME, BASE, INSTALLERS, IF, airtable, isRecId, pwOf, tempOf, firstNameOf, emailOf,
-  getInstallerRecord, forgetInstaller, makeToken, fingerprint, staffPassword, sessionInstaller
+  getInstallerRecord, forgetInstaller, makeToken, fingerprint, staffPassword, sessionInstaller, openWithoutPassword
 } from 'backend/partnerSession';
 
 const UPDATES = 'tblpXDJaUe4DXyl0A';       // PORTAL UPDATES
@@ -113,6 +113,16 @@ export const partnerLookup = webMethod(Permissions.Anyone, async ({ partner } = 
     const rec = await getInstallerRecord(partner, true);
     if (!rec) return {};
     return { firstName: firstNameOf(rec), emailHint: maskEmail(emailOf(rec)), hasPassword: !!pwOf(rec), needsTemp: needsTemp(rec) };
+  } catch (e) { return { error: explain(e) }; }
+});
+
+// Nov 29 2026 (Chris): open a personal link without a password while openWithoutPassword() is on (see partnerSession.js).
+export const partnerOpen = webMethod(Permissions.Anyone, async ({ partner } = {}) => {
+  try {
+    if (!openWithoutPassword() || !isRecId(partner)) return {};
+    const rec = await getInstallerRecord(partner, true);
+    if (!rec) return {};
+    return { token: await makeToken(rec.id, 'open'), ...initData(rec) };
   } catch (e) { return { error: explain(e) }; }
 });
 

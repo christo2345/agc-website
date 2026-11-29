@@ -12,7 +12,7 @@
 //  page's memory only: a refresh or a new visit asks for the password again.
 //  (Nov 13 2026, security rebuild.)
 // ─────────────────────────────────────────────────────────────────────────
-import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit } from 'backend/partnerPortal.web';
+import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen } from 'backend/partnerPortal.web';
 import wixLocation from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
 
@@ -52,6 +52,7 @@ $w.onReady(() => {
 
   async function askToSignIn(message) {
     let who = {};
+    if (LINK) { try { const o = await partnerOpen({ partner: LINK }); if (o && o.token) { signedIn(o); return; } } catch (e) { /* the sign-in window, as before */ } }
     if (LINK) { try { who = await partnerLookup({ partner: LINK }); } catch (e) { who = {}; } }
     const found = !!(LINK && who.firstName !== undefined);
     send({ type: 'agc_partner_login_required', linked: found, firstName: who.firstName || '', emailHint: who.emailHint || '',

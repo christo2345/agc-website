@@ -19,6 +19,10 @@ export const STAFF_SECRET_NAME = 'AGCPartnerPortalStaff';   // optional: staff p
 export const BASE = 'app7LeveIY3JoIqBp';
 export const INSTALLERS = 'tblMBJZ7INhXhjDAC';
 export const SESSION_DAYS = 1;
+// Nov 29 2026 (Chris): for mobile edits, a personal portal link opens without a password until this date (Pacific).
+// No installer has access before then. Set it to '' to switch this off at once.
+export const OPEN_WITHOUT_PASSWORD_UNTIL = '2027-01-04';
+export const openWithoutPassword = () => !!OPEN_WITHOUT_PASSWORD_UNTIL && Date.now() < Date.parse(OPEN_WITHOUT_PASSWORD_UNTIL + 'T00:00:00-08:00');
 
 // Field IDs on AGC INSTALLERS (renaming a column changes nothing here)
 export const IF = {
@@ -113,6 +117,7 @@ export async function sessionInstaller(token) {
   if (!d) return null;
   const rec = await getInstallerRecord(d.c);
   if (!rec) return null;
+  if (d.f === 'open') { if (!openWithoutPassword()) return null; rec.__staff = false; return rec; }
   const staff = String(d.f || '').startsWith('staff:');
   const fp = staff ? 'staff:' + fingerprint(await staffPassword()) : fingerprint(pwOf(rec));
   if (d.f !== fp) return null;
