@@ -1529,6 +1529,13 @@ body{background:transparent!important}
 
 </style>
 <style id="agc-m162">
+/* PORTAL 6.173: the view's name in the top bar, phones only (the router writes it) */
+#agc-nav-view{display:none}
+@media (max-width:700px){
+  #agc-nav-view{display:block;flex:1 1 0;min-width:0;margin:0 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font:800 13px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#fff;pointer-events:none}
+  #agc-nav .agc-nav-job{display:none!important}
+}
 /* PORTAL 6.162: PHONE LAYOUT (shell) */
 @media (max-width:560px){
   /* the menu: a long label takes two lines instead of being cut ("My Cale...") */
@@ -13161,7 +13168,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.172</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.173</span>
  </div>
 
  <div class="hero">
@@ -37736,6 +37743,21 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       : clean(budget.amount, 40) ? { amount: clean(budget.amount, 40), billing: clean(budget.billing, 40), currency: clean(budget.currency, 3).toUpperCase().replace(/[^A-Z]/g, '') } : null;
     navJobPaint();
   }
+  /* PORTAL 6.173 (Chris, Nov 29: "all views need their title text on the top of the screen"): on a phone the top bar
+     names the view on screen, between the mark and the buttons: My Portal (Home), My Projects, My Profile, and
+     My Calendar while the calendar is open on Home. Phones only (the CSS shows it at 700 px and under). */
+  var navViewEl = document.createElement('div'); navViewEl.id = 'agc-nav-view'; navViewEl.setAttribute('aria-live', 'polite');
+  try { navJobEl.parentNode.insertBefore(navViewEl, navJobEl.nextSibling); } catch (e) {}
+  var NAV_VIEW_NAMES = { home: 'My Portal', projects: 'My Projects', profile: 'My Profile' };
+  function navViewPaint(){
+    var t = '';
+    if (gate.open) {
+      t = NAV_VIEW_NAMES[current] || '';
+      if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
+    }
+    if (navViewEl.textContent !== t) navViewEl.textContent = t;
+  }
+  setInterval(navViewPaint, 400);
   /* The menu is opened and closed by the website's own setMenu (look/nav.html). */
   var navMenu = document.getElementById('links');
   function navOpen(on){
@@ -38034,6 +38056,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (name !== current) navSound('sec');                /* moving to another view: the website's soft swish (only while sound is on) */
     current = name;
     navJobPaint();                                        /* the job name shows in My Projects only */
+    try { navViewPaint(); } catch (e) {}                 /* 6.173: the view's name in the top bar (phones) */
     NAMES.forEach(function(n){ frames[n].classList.toggle('is-active', n === name); post(n, { type: 'agc_view', active: n === name }); });
     if (name === 'home') {
       /* Home fades itself out before it navigates; bring it back. */
@@ -38274,7 +38297,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6172; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6173; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
