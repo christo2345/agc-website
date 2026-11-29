@@ -202,6 +202,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - 6.179 (Nov 29): the line under "Hey <name>" on Home is new on every visit (phone and desktop): weather where the installer is (Open-Meteo, place looked up from their address once), next install and its forecast, installs this week, jobs waiting on a quote, profile steps left, day and time. Never repeats the last 6 lines; standard welcome if nothing loads in 4 seconds.
 - 6.180 (Nov 29): phone Home, the version tag starts at the My Calendar card's left edge and its middle lines up with ALFRED's button (measured live).
 - 6.181 (Nov 29): the sound switch shows ON as soon as the portal opens (no pulse); the sound itself starts on the first real tap (pointerup / touchend / click, which iPhone accepts), or at once when the browser already allows it. Tapping the switch before that turns it off.
+- 6.182 (Nov 29): phone chat slides up from the bottom as one quick sheet (0.45 s) instead of zooming out of the bubble; the flat ALFRED picture is never shown, the live 3D ALFRED fades into his spot (spot removed when the phone cannot show 3D).
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
