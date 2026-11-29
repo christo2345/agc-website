@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.185</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.186</span>
  </div>
 
  <div class="hero">
@@ -29860,11 +29860,11 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .mt-plate>button>*:not(.mt-ico):not(.mt-txt){display:none !important;}
  html body.m-open #main-content#main-content .mt-plate>button::before,html body.m-open #main-content#main-content .mt-plate>button::after{display:none !important;content:none !important;}
  html body.m-open #main-content#main-content .mt-plate .mt-ico{display:flex !important;align-items:center;justify-content:center;width:100%;height:100%;}
- html body.m-open #main-content#main-content .mt-plate .mt-ico svg{width:18px;height:18px;display:block;}
+ html body.m-open #main-content#main-content .mt-plate .mt-ico svg{width:19px;height:19px;display:block;}
+ html body.m-open #main-content#main-content .mt-plate>button:not(.mt-on){color:#92c64b !important;}
  html body.m-open #main-content#main-content .mt-plate .mt-txt{display:none !important;white-space:nowrap;font:800 10.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
  html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-ico{display:none !important;}
  html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt{display:block !important;animation:mtTxt .45s ease both;}
- html body.m-open #main-content#main-content .mt-plate>button.mt-done:not(.mt-on){color:#92c64b !important;}
  html body.m-open #main-content#main-content .mt-plate>button.mt-need:not(.mt-on)::after{content:'' !important;display:block !important;position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:50%;background:#ef4444;}
  html body.m-open #main-content#main-content .mt-plate .mt-ind{position:absolute;z-index:0;left:0;top:0;box-sizing:border-box;border-radius:12px;pointer-events:none;
    background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,transparent 46%),radial-gradient(ellipse 120% 80% at 28% -10%,rgba(255,255,255,.12) 0%,transparent 55%),linear-gradient(0deg,rgba(0,0,0,.34) 0%,transparent 26%),
@@ -29880,6 +29880,17 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .portal-panel .m-f,html body.m-open #main-content#main-content .portal-panel .field-group{padding:0 !important;}
  html body.m-open #main-content#main-content .m-f>input,html body.m-open #main-content#main-content .m-f>select,html body.m-open #main-content#main-content .m-f>textarea,
  html body.m-open #main-content#main-content .field-group>input,html body.m-open #main-content#main-content .field-group>textarea,html body.m-open #main-content#main-content .m-f>.cdd-wrap{width:100% !important;max-width:none !important;box-sizing:border-box !important;}
+ /* 6.186 (Chris: "rates, stack them all, we also should add cancellation fee"): Rate/Hr, After-Hrs, Min Charge and Cancellation Fee
+    one under the other, the name on the left and the price box on the right (Cancellation Fee was already there and saved, just cut off) */
+ html body.m-open #main-content#main-content #part-3 .portal-panel{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;justify-content:flex-start !important;padding:4px 8px !important;}
+ html body.m-open #main-content#main-content #part-3 .portal-panel>*{width:100% !important;max-width:none !important;flex:0 0 auto !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;margin:0 !important;width:100% !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group{flex:0 0 auto !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group{display:grid !important;grid-template-columns:minmax(0,1fr) 128px !important;align-items:center !important;column-gap:10px !important;
+   flex:none !important;width:100% !important;max-width:none !important;padding:5px 2px !important;border-bottom:1px solid rgba(255,255,255,.07) !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.field-label{margin:0 !important;font-size:10.5px !important;line-height:1.2 !important;white-space:normal !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.price-wrap{width:128px !important;max-width:128px !important;margin:0 !important;}
+ html body.m-open #main-content#main-content #part-3 .portal-panel>.field-group{padding-top:8px !important;}
  /* the keyboard is open: room below the fields so the one being typed in can sit in view without pushing the page away */
  html body.m-open.m-kb #main-content{padding-bottom:50vh !important;}
  @keyframes mWide{from{opacity:.55;transform:scaleX(.94)}to{opacity:1;transform:none}}
@@ -37646,15 +37657,16 @@ function mdToHtml(s){
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function phone(){return !!(MQ&&MQ.matches)}
-  var S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  /* 6.186 (Chris: "the icons should look like the ones in the menu popup"): solid glyphs like the menu's, in the menu's lime */
+  var S='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">',K='fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  var PERSON=S+'<circle cx="12" cy="7.5" r="5"/><path d="M2.8 22a9.2 9.2 0 0 1 18.4 0z"/></svg>';
   var ICO={
-    contact:S+'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
-    services:S+'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
-    rates:S+'<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-    notes:S+'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
-    holder:S+'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
-    bank:S+'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>',
-    cheque:S+'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 14h6M15 11h3M6 10h3"/></svg>'};
+    contact:PERSON,holder:PERSON,
+    services:S+'<path d="M21.4 6.6a1 1 0 0 0-1.7-.4l-2.6 2.6-2.3-.6-.6-2.3 2.6-2.6a1 1 0 0 0-.4-1.7 6 6 0 0 0-7.6 7.7L2.3 15.8a2.6 2.6 0 0 0 3.7 3.7l6.5-6.5a6 6 0 0 0 7.7-7.6z"/></svg>',
+    rates:S+'<circle cx="12" cy="12" r="10.4"/><path '+K+' d="M12 5.6v12.8M15.3 8.4h-4.4a2.1 2.1 0 0 0 0 4.2h2.2a2.1 2.1 0 0 1 0 4.2H8.6"/></svg>',
+    notes:S+'<path d="M5.6 2h8.6L20 7.8v12.6A1.6 1.6 0 0 1 18.4 22H5.6A1.6 1.6 0 0 1 4 20.4V3.6A1.6 1.6 0 0 1 5.6 2z"/><path '+K+' d="M8.2 12.4h7.6M8.2 16.4h5"/></svg>',
+    bank:S+'<path d="M12 1.8 1.8 7.6v2.2h20.4V7.6z"/><rect x="3.6" y="11.4" width="3" height="7"/><rect x="8.6" y="11.4" width="3" height="7"/><rect x="13.4" y="11.4" width="3" height="7"/><rect x="18.4" y="11.4" width="2.2" height="7"/><rect x="1.8" y="19.8" width="20.4" height="2.4" rx=".6"/></svg>',
+    cheque:S+'<rect x="1.5" y="5" width="21" height="14" rx="2.6"/><path '+K+' d="M5.4 14.6h6.8M15 10.2h3.6M5.4 10.2h3.2"/></svg>'};
   var NAMES={nav:[['contact','Contact Info'],['services','Services'],['rates','Rates'],['notes','Notes']],m3:[['holder','Holder'],['bank','Bank'],['cheque','Void check']]};
   function tf(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
   function rect(el){return {x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}}
@@ -38191,7 +38203,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function sessSave(force){
     if (!gate.open || !gate.token || !recordId) return;
     var now = Date.now(); if (!force && now - sessSavedAt < 10000) return; sessSavedAt = now;
-    try { sessionStorage.setItem(SESS_KEY, JSON.stringify({ t: gate.token, r: recordId, n: gate.name || '', a: lastActive })); } catch (e) {}
+    try { sessionStorage.setItem(SESS_KEY, JSON.stringify({ t: gate.token, r: recordId, n: gate.name || '', a: lastActive, p: gate.typed ? 1 : 0 })); } catch (e) {}
   }
   function gateActive(){ lastActive = Date.now(); sessSave(false); }
   function gateTap(){ try { if (window.AGC_soundAutoOn) window.AGC_soundAutoOn(); } catch (e) {} }   /* 6.178: a tap in a page starts / wakes the sound */
@@ -38200,9 +38212,22 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     try { if (w !== window) ['touchend', 'click', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
   }
   gateWatch(window);
+  /* PORTAL 6.186 (Chris, Nov 29: "the page keeps reloading every minute ... it shouldnt refresh unless i want to refresh the page"):
+     the 5 minute idle sign-out used to reload the whole page, and while portal links open without a password (until Jan 4 2027) the
+     link signed straight back in, so it just looked like the page refreshing by itself. Now:
+     - a session that was opened by the link alone (no password typed) is never timed out: a time-out protects nothing there;
+     - a password session that goes idle is locked in place (sign-in screen over the page, no reload); signing back in as the same
+       person picks up where they were; a different person gets a fresh page. Sign out and an ended session still reload. */
   setInterval(function(){
-    if (gate.open && gate.rid && Date.now() - lastActive >= AGC_IDLE_MS) gateSignOut('You were signed out after 5 minutes without activity. Please sign in again.');
+    if (gate.open && gate.rid && gate.typed && Date.now() - lastActive >= AGC_IDLE_MS) gateIdleLock();
   }, 5000);
+  function gateIdleLock(){
+    try { sessionStorage.removeItem(SESS_KEY); } catch (e) {}
+    up({ type: 'agc_partner_logout' });
+    gate.idleRid = recordId; gate.open = false; gate.rid = null; gate.token = ''; gate.resumed = false; gate.typed = false;
+    try { if (window.AGC_hush) AGC_hush(); } catch (e) {}
+    gateShow('wait'); askHost(true);
+  }
 
   /* What the Wix page says about signing in. Returns true when the message was a sign-in message. */
   function gateFromHost(m){
@@ -38221,6 +38246,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       case 'agc_partner_init':
         gate.answered = true;
         if (typeof m.token !== 'string' || !m.token || !RID_FULL.test(String(m.recordId || ''))) { gateShow('offline', 'Your sign-in could not be completed. Please try again.'); return true; }
+        if (gate.idleRid && gate.idleRid !== m.recordId) { gateNotice(''); setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60); return true; }   /* 6.186: someone else */
+        gate.idleRid = null;
+        gate.typed = !!gate.sent;                          /* 6.186: a password was typed for this session */
         gate.token = m.token;
         if (m.firstName) gate.name = String(m.firstName).trim().split(/\s+/)[0];
         recordId = m.recordId;
@@ -38255,6 +38283,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     return false;
   }
   function gateSubmit(ev){
+    gate.sent = true;                                    /* 6.186: a password was typed (see the idle time-out) */
     ev.preventDefault();
     if (gate.busy) return;
     var mode = gate.mode, pw = gel('pw').value, cf = gel('pw2').value, mail = (gel('email').value || '').trim();
@@ -38903,7 +38932,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   (function(){ try {
     var sv = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
     if (!sv || typeof sv.t !== 'string' || !sv.t || !RID_FULL.test(String(sv.r || '')) || !(Date.now() - (+sv.a || 0) < AGC_IDLE_MS)) { sessionStorage.removeItem(SESS_KEY); return; }
-    gate.token = sv.t; gate.name = String(sv.n || ''); recordId = sv.r; gate.answered = true; gate.resumed = true; lastActive = Date.now();
+    gate.token = sv.t; gate.name = String(sv.n || ''); recordId = sv.r; gate.answered = true; gate.resumed = true; lastActive = Date.now(); gate.typed = !!sv.p; gate.sent = !!sv.p;
     gateUnlock(recordId); sessSave(true);
   } catch (e) {} })();
   /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
@@ -38930,7 +38959,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6185; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6186; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
