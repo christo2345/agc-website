@@ -6017,7 +6017,8 @@ var KEY='agcSound',on=false,ctx=null,master,music,fx,verb,delay,started=false,ti
 function T(s){try{return window.AGC_T?AGC_T(s):s}catch(e){return s}}
 function pref(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function save(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}}
-function paint(){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));var l=on?'Turn sound off':'Turn sound on';btn.setAttribute('aria-label',T(l));btn.title=T(l);try{document.dispatchEvent(new CustomEvent('agc:sound',{detail:{on:on}}))}catch(e){}}
+function paint(){var vis=on||(typeof isPortal!=='undefined'&&isPortal&&waiting&&!userOff);   /* 6.181: the portal shows sound ON from the start */
+  btn.classList.toggle('on',vis);btn.setAttribute('aria-pressed',String(vis));var l=vis?'Turn sound off':'Turn sound on';btn.setAttribute('aria-label',T(l));btn.title=T(l);try{document.dispatchEvent(new CustomEvent('agc:sound',{detail:{on:on}}))}catch(e){}}
 
 /* ── audio graph ── */
 function impulse(sec,decay){var r=ctx.sampleRate,n=Math.floor(r*sec),b=ctx.createBuffer(2,n,r);
@@ -6407,7 +6408,8 @@ function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build()
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
 function turnOff(){hush();on=false;save(false);paint();stopIOS();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
   setTimeout(function(){if(!on&&ctx){ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
-btn.addEventListener('click',function(e){e.stopPropagation();if(waiting){waiting=false;btn.classList.remove('wait')}if(on){userOff=true;turnOff()}else{userOff=false;turnOn()}});
+btn.addEventListener('click',function(e){e.stopPropagation();var shownOn=on||(isPortal&&waiting&&!userOff);if(waiting){waiting=false;btn.classList.remove('wait')}
+  if(on){userOff=true;turnOff()}else if(shownOn){userOff=true;paint()}else{userOff=false;turnOn()}});
 
 /* sound only ever starts or stops from the sound switch. If it was on last visit, the switch pulses green as a reminder until it is tapped. */
 var waiting=false;
@@ -6416,12 +6418,17 @@ var waiting=false;
    taps up too); the switch pulses until then. Turning it off with the switch keeps it off for the rest of the visit.
    ("Sometimes the audio stops working on mobile"): a phone can pause the audio when it locks, takes a call or goes to the background;
    every tap now wakes it up again (music, sounds and ALFRED's voice). */
-var userOff=false,isPortal=!!document.getElementById('agc-view-home');
-if(pref()||isPortal){waiting=true;btn.classList.add('wait')}
+var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');
+if(pref()&&!isPortal){waiting=true;btn.classList.add('wait')}
+/* 6.181 (Chris: "its still loading muted"): in the portal the switch is ON from the moment the page opens (no pulse). The browser still
+   holds the actual sound until the first tap, so it starts on the first tap anywhere; if this browser already allows sound, it starts at once. */
+if(isPortal){waiting=true;
+  try{var _t=new AC();var _d=false,_ok=function(){if(_d)return;_d=true;var r=_t.state==='running';try{var _c=_t.close();if(_c&&_c.catch)_c.catch(function(){})}catch(e){}if(r)setTimeout(function(){window.AGC_soundAutoOn&&AGC_soundAutoOn()},50)};
+    if(_t.state==='running')_ok();else{var _p=_t.resume();if(_p&&_p.then)_p.then(_ok,_ok);setTimeout(_ok,600)}}catch(e){}}
 window.AGC_soundAutoOn=function(){
   if(on){try{if(ctx&&ctx.state!=='running'){unlockIOS();ctx.resume().catch(function(){})}if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}return}
   if(!isPortal||userOff)return;if(waiting){waiting=false;btn.classList.remove('wait')}turnOn()};
-['pointerdown','touchend','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){try{if(e.target&&e.target.closest&&e.target.closest('#sndBtn'))return}catch(x){}window.AGC_soundAutoOn()},true)});
+['pointerup','touchend','click','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){try{if(e.target&&e.target.closest&&e.target.closest('#sndBtn'))return}catch(x){}window.AGC_soundAutoOn()},true)});
 paint();if(waiting){btn.title=T('Tap to turn the sound back on');btn.setAttribute('aria-label',T('Turn sound on'))}
 /* clicks on buttons and links */
 document.addEventListener('click',function(e){if(!on)return;var t=e.target.closest&&e.target.closest('button,a,summary,[role=tab],label,.ap');if(!t||t.id==='sndBtn')return;
@@ -13270,7 +13277,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.180</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.181</span>
  </div>
 
  <div class="hero">
@@ -37843,7 +37850,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function gateTap(){ try { if (window.AGC_soundAutoOn) window.AGC_soundAutoOn(); } catch (e) {} }   /* 6.178: a tap in a page starts / wakes the sound */
   function gateWatch(w){
     try { ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(ev){ w.addEventListener(ev, gateActive, { capture: true, passive: true }); }); } catch (e) {}
-    try { if (w !== window) ['pointerdown', 'touchend', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
+    try { if (w !== window) ['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
   }
   gateWatch(window);
   setInterval(function(){
@@ -38576,7 +38583,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6180; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6181; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
