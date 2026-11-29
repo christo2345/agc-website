@@ -1,6 +1,6 @@
 <!-- AGC Partner Portal · ALFRED dictation helper, version 2 (6.210, Nov 29 2026; first version Nov 23 2026)
      Wix: Settings > Custom Code: replace the old "ALFRED dictation helper" with this, "Load code on: Choose specific pages" = vendor-portal,
-     "Place code in: Body - end". The portal (GitHub frame) may not use the microphone itself (Wix gives its frame "fullscreen" only),
+     "Place code in: Body - start" (where it already is). The portal (GitHub frame) may not use the microphone itself (Wix gives its frame "fullscreen" only),
      so this page records when the portal's mic button asks, and hands the recording back to that frame only. The portal sends it to
      AGC's own speech service (Cloudflare "agc-speech") for the text. On computers it still offers the browser's own speech engine.
      It does nothing else: nothing is sent anywhere from here, and messages from any other site are ignored. -->
@@ -60,7 +60,7 @@ function AGC_rec(on){
     var d = e.data;
     if (e.origin !== ORIGIN || !d || d.type !== 'agc_dictate') return;
     src = e.source;
-    if (d.cmd === 'ping') { send({ ev: 'ready', rec: true, sr: !!SR }); return; }
+    if (d.cmd === 'ping') { send({ ev: SR ? 'ready' : 'none', rec: true, sr: !!SR }); return; }
     if (d.cmd === 'rec_start') {
       if (rc) try { rc.cancel(); } catch (x) {}
       rc = AGC_rec(function(what, data){

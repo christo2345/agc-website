@@ -7981,7 +7981,7 @@ function AGC_rec(on){
     if(e==='error'){hint(!framed&&(d==='NotAllowedError'||d==='SecurityError')?'Allow the microphone to talk to ALFRED':'Voice is not available here, use the keyboard mic',5000);return}
     inp.setAttribute('placeholder',PH)}
   window.addEventListener('message',function(e){var d=e.data;if(!framed||!PAR.test(e.origin)||!d||d.type!=='agc_dictate')return;
-    if(d.ev==='ready'&&d.rec)parentRec=true;if(d.ev==='rec')recEv(d.what,d.data)});
+    if((d.ev==='ready'||d.ev==='none')&&d.rec)parentRec=true;if(d.ev==='rec')recEv(d.what,d.data)});
   mic.addEventListener('click',function(ev){if(!MOB)return;ev.stopImmediatePropagation();
     if(recOn){if(recCtl)recCtl.stop();else tell('rec_stop');return}
     if(listening){if(rec)try{rec.stop()}catch(x){}ui(false)}
