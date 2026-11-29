@@ -6040,12 +6040,27 @@ var KEY='agcSound',on=false,ctx=null,master,music,fx,verb,delay,started=false,ti
    played from a file, instead of a dozen tones built live; the room echo for the button sounds is 0.9 s instead of 6 s. */
 var PH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),loopEl=null,loopSrc=null;
 var LOOP_URLS=['https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/audio/ambient.m4a','https://christo2345.github.io/agc-website/partner-portal/audio/ambient.m4a'];
+/* 6.202 (Chris: "MAKE THE MUSIC FULL CONTINUOUS"): a file set to repeat on its own leaves a small gap on iPhones each time it starts
+   over. Now the loop is decoded once and each pass is started 2 s before the last one ends, the two crossfading, so it never stops.
+   If the file cannot be decoded the plain repeating file is used as before. */
+var loopBuf=null,loopBusy=false,loopNext=0,loopT=0,loopNodes=[];
+function loopPass(){if(!on||!ctx||!loopBuf||!PH)return;var X=2,d=loopBuf.duration,t=Math.max(ctx.currentTime+.05,loopNext);
+  var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=loopBuf;s.connect(g);g.connect(music);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+X);g.gain.setValueAtTime(1,t+d-X);g.gain.linearRampToValueAtTime(0,t+d);
+  s.start(t);s.stop(t+d+.05);s.onended=function(){try{s.disconnect();g.disconnect()}catch(e){}var i=loopNodes.indexOf(s);if(i>=0)loopNodes.splice(i,1)};loopNodes.push(s);
+  loopNext=t+d-X;clearTimeout(loopT);loopT=setTimeout(loopPass,Math.max(500,(loopNext-ctx.currentTime-3)*1000))}
 function playLoop(){try{
+  if(loopBuf){loopNext=0;loopPass();return}
+  if(loopBusy)return;loopBusy=true;
+  (function get(i){if(i>=LOOP_URLS.length){loopBusy=false;return playLoopEl()}
+    fetch(LOOP_URLS[i]).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){return new Promise(function(res,rej){var p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})})
+      .then(function(buf){loopBuf=buf;loopBusy=false;window.AGC_loopMode='buffer';if(on&&!document.hidden){loopNext=0;loopPass()}}).catch(function(){get(i+1)})})(0)}catch(e){loopBusy=false;playLoopEl()}}
+function playLoopEl(){window.AGC_loopMode='file';try{
   if(!loopEl){loopEl=new Audio();loopEl.loop=true;loopEl.preload='auto';loopEl.setAttribute('playsinline','');loopEl.crossOrigin='anonymous';
     var ui=0;loopEl.addEventListener('error',function(){if(++ui<LOOP_URLS.length){loopEl.src=LOOP_URLS[ui];if(on)loopEl.play().catch(function(){})}});loopEl.src=LOOP_URLS[0];
     try{loopSrc=ctx.createMediaElementSource(loopEl);loopSrc.connect(music)}catch(e){loopSrc=null;loopEl.volume=.35}}
   var q=loopEl.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
-function stopLoop(){try{if(loopEl)loopEl.pause()}catch(e){}}
+function stopLoop(){clearTimeout(loopT);loopNodes.splice(0).forEach(function(s){try{s.stop()}catch(e){}});loopNext=0;try{if(loopEl)loopEl.pause()}catch(e){}}
 function T(s){try{return window.AGC_T?AGC_T(s):s}catch(e){return s}}
 function pref(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function save(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}}
@@ -6439,7 +6454,7 @@ function stopIOS(){try{if(sil)sil.pause()}catch(e){}}
 function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
 function turnOff(){hush();on=false;save(false);paint();stopIOS();stopLoop();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
-  setTimeout(function(){if(!on&&ctx){loopSrc=null;loopEl=null;ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
+  setTimeout(function(){if(!on&&ctx){loopSrc=null;loopEl=null;loopBuf=null;loopBusy=false;ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
 btn.addEventListener('click',function(e){e.stopPropagation();var shownOn=on||(isPortal&&waiting&&!userOff);if(waiting){waiting=false;btn.classList.remove('wait')}
   if(on){userOff=true;turnOff()}else if(shownOn){userOff=true;paint()}else{userOff=false;turnOn()}});
 
@@ -13315,7 +13330,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.201</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.202</span>
  </div>
 
  <div class="hero">
@@ -39179,7 +39194,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6201; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6202; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
