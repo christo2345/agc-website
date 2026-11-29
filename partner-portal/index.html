@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.213</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.214</span>
  </div>
 
  <div class="hero">
@@ -30174,13 +30174,14 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content #part-1 .part-body{padding-top:16px !important;padding-bottom:14px !important;}
  html body.m-open #main-content#main-content #part-1{transition:margin-top .45s cubic-bezier(.22,1,.36,1);}
 }
-/* 6.213: Steps under the step's container (left), no "i", the progress strip shows on each new view then fades and folds away */
+/* 6.213 / 6.214: Steps under the step's container (left), no "i"; no progress strip inside a step; on the main My Profile view the bar grows */
 @media (max-width:700px){
  html body #m190-ibtn,html body.m-open #m190-ibtn{display:none !important;}
  html body:not(.m-open) #m-steps-back{display:none !important;}
  html body.m-open #main-content#main-content > #m-steps-back{display:inline-flex !important;align-self:flex-start;margin:14px 0 0 2px !important;flex:0 0 auto;}
- html body.m-open .progress-strip{max-height:90px;overflow:hidden;transition:opacity .8s ease,max-height .8s cubic-bezier(.4,0,.2,1),padding .8s cubic-bezier(.4,0,.2,1) !important;}
- html body.m-open .progress-strip.m213-gone{opacity:0 !important;max-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;border-width:0 !important;pointer-events:none;}
+ html body.m-open .progress-strip{display:none !important;}
+ html body:not(.m-open) #progress-bar{transition:width 1.8s cubic-bezier(.22,1,.36,1) !important;}
+ html body:not(.m-open) #progress-bar.m214-reset{transition:none !important;}
 }
 
 </style>
@@ -38211,30 +38212,26 @@ function mdToHtml(s){
   try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     var ro=new ResizeObserver(soon);var w=setInterval(function(){var c=document.getElementById('part-1');if(c){ro.observe(c);clearInterval(w)}},500)}catch(e){}
 })();
-/* PORTAL 6.213 (Chris, Nov 29: "STEPS BUTTON, PUT IT BELOW THE PROFILE VIEW CONTAINERS ON THE LEFT. REMOVE THE INFORMATION ICON TOTALLY.
-   ALSO THE FIRST TIME SHOWING THE PROGRESS BAR, ANIMATE IT SO THE BAR SLOWLY GROWS TO ITS LENGTH, THEN MAKE IT FADE OUT OF VIEW UNTIL THE
-   VIEW IS CHANGED TO ANOTHER ONE, THEN DO THE SAME THING"). Phones, inside a step:
-   - "Steps" is moved to the end of the main area, under the step's container, on the left (kept there when a step redraws the area);
-   - the "i" button is gone (CSS);
-   - each time a view opens (a step, a Basic Info part) the progress strip shows, its bar grows slowly from empty to the real value,
-     stays a moment, then fades and folds away until the next view. */
+/* PORTAL 6.213 (Chris, Nov 29: "STEPS BUTTON, PUT IT BELOW THE PROFILE VIEW CONTAINERS ON THE LEFT. REMOVE THE INFORMATION ICON TOTALLY").
+   Phones, inside a step: "Steps" is moved to the end of the main area, under the step's container, on the left (kept there when a step
+   redraws the area); the "i" button is gone (CSS).
+   PORTAL 6.214 (Chris, Nov 29: "REMOVE THE STATUS BAR IN THE MY PROFILE VIEWS. ONLY SHOW IN MAIN MY PROFILE VIEW, ALSO IT SHOULD BE GROWING
+   ANIMATED"): inside a step the progress strip is gone (CSS); on the main My Profile view (the five steps) the bar grows slowly from empty
+   to its value every time that view comes on screen, and any later change of the value also grows smoothly. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),B=null,tm=[],t=0,wasOpen=false;
-  function on(){return MQ&&MQ.matches&&document.body.classList.contains('m-open')}
-  function keepSteps(){t=0;B=B||document.getElementById('m-steps-back');var mc=document.getElementById('main-content');if(!B||!mc)return;
-    if(B.parentNode!==mc||mc.lastElementChild!==B){mc.appendChild(B);if(window.AGC_m212place)AGC_m212place()}
-    var o=on();if(o&&!wasOpen)show();wasOpen=o}
-  function show(){var st=document.querySelector('.progress-strip'),bar=document.getElementById('progress-bar');if(!st||!on())return;
-    tm.forEach(clearTimeout);tm=[];st.classList.remove('m213-gone');
-    if(bar){var w=bar.style.width||'0%';bar.style.setProperty('transition','none','important');bar.style.width='0%';void bar.offsetWidth;
-      tm.push(setTimeout(function(){bar.style.setProperty('transition','width 1.6s cubic-bezier(.22,1,.36,1)','important');bar.style.width=w;
-        tm.push(setTimeout(function(){bar.style.removeProperty('transition')},1700))},350))}
-    tm.push(setTimeout(function(){st.classList.add('m213-gone');tm.push(setTimeout(function(){if(window.AGC_m212place)AGC_m212place()},800))},3400))}
-  window.AGC_m213show=show;
-  function wrap(n,test){var f=window[n];if(typeof f!=='function'||f.__m213)return;var w=function(){var r=f.apply(this,arguments);try{if(!test||test.apply(this,arguments))setTimeout(show,60)}catch(e){}return r};w.__m213=1;for(var k in f)if(f.hasOwnProperty(k))w[k]=f[k];window[n]=w}
-  function go(){wrap('navigateToStep');wrap('setStep1Part',function(n,o){return !(o&&o.animate===false)})}
-  go();addEventListener('load',go);setTimeout(go,1600);
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),B=null,t=0,wasOpen=null,busy=0;
+  function open(){return document.body.classList.contains('m-open')}
+  function keepSteps(){t=0;B=B||document.getElementById('m-steps-back');var mc=document.getElementById('main-content');
+    if(B&&mc&&(B.parentNode!==mc||mc.lastElementChild!==B)){mc.appendChild(B);if(window.AGC_m212place)AGC_m212place()}
+    var o=open();if(wasOpen!==o){if(!o&&wasOpen!==null)grow();wasOpen=o}}
+  function grow(){var bar=document.getElementById('progress-bar');if(!bar||!(MQ&&MQ.matches)||open())return;
+    var w=bar.style.width||'0%';clearTimeout(busy);bar.classList.add('m214-reset');bar.style.width='0%';void bar.offsetWidth;
+    busy=setTimeout(function(){bar.classList.remove('m214-reset');bar.style.width=w},250)}
+  window.AGC_m214grow=grow;
   keepSteps();try{new MutationObserver(function(){if(!t)t=setTimeout(keepSteps,80)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
+  /* the view comes on screen (the profile page itself is shown again, or opened for the first time) */
+  try{var seen=false,io=new IntersectionObserver(function(es){var v=es[es.length-1].isIntersecting;if(v&&!seen)grow();seen=v});
+    var wt=setInterval(function(){var o=document.querySelector('.progress-bar-outer');if(o){io.observe(o);clearInterval(wt)}},300)}catch(e){}
 })();
 
 <\/script>
@@ -39563,7 +39560,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6213; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6214; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
