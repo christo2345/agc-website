@@ -13161,7 +13161,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.171</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.172</span>
  </div>
 
  <div class="hero">
@@ -29397,6 +29397,10 @@ function mdToHtml(s){
     the welcome words leave the page; they show in a pop-up when My Profile opens (once per visit) and the "i" next to
     the progress bar brings it back. The two buttons stay on the page. */
  .welcome-copy .welcome-words{display:none !important;}
+ /* 6.172 (Chris, Nov 29): on a phone the two welcome buttons (Let's Get Started / Make Changes, Go To My Projects) are gone too;
+    the steps are tapped directly. #welcome-view itself stays in the page (it tells the phone script that no step is open). */
+ .welcome-copy .welcome-actions{display:none !important;}
+ body:not(.m-open) .main-content{padding-bottom:0 !important;}
  body:not(.m-open) .main-content{padding-top:4px !important;}
  #m-about-btn{display:none;}
  body:not(.m-open) #m-about-btn{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:30px;border-radius:50%;
@@ -38270,7 +38274,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6171; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6172; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
