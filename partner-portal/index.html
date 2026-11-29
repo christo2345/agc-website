@@ -6409,7 +6409,7 @@ window.AGC_voiceProgress=function(){try{if(vo&&!vo.paused&&vo.duration&&isFinite
 /* for the chat's voice button: is site sound on, and turn it on from there */
 window.AGC_soundOn=function(){return !!on};
 /* iPhone: a tap in the chat (send, a suggestion, unmute) keeps his voice allowed to play when the reply arrives a moment later */
-window.AGC_voicePrime=function(){if(!on||voOff||!TTS)return;try{var v=voEl();if(v.paused){v.src=SIL;var q=v.play();if(q&&q.then)q.then(function(){if(v.src===SIL)v.pause()},function(){})}}catch(e){}};
+window.AGC_voicePrime=function(){if(!on||voOff||!TTS)return;try{var v=voEl();if(!speaking&&(v.paused||v.src===SIL)){v.src=SIL;   /* 6.183: also while an earlier unlock is still pending */var q=v.play();if(q&&q.then)q.then(function(){if(v.src===SIL)v.pause()},function(){})}}catch(e){}};
 window.AGC_soundTurnOn=function(){if(on)return;if(waiting){waiting=false;btn.classList.remove('wait')}turnOn()};
 /* iPhone and iPad only allow speech that starts from a tap: say nothing once while the visitor is tapping, so later replies can be heard */
 function prime(){if(!SS)return;try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
@@ -6443,9 +6443,11 @@ if(isPortal){waiting=true;
   try{var _t=new AC();var _d=false,_ok=function(){if(_d)return;_d=true;var r=_t.state==='running';try{var _c=_t.close();if(_c&&_c.catch)_c.catch(function(){})}catch(e){}if(r)setTimeout(function(){window.AGC_soundAutoOn&&AGC_soundAutoOn()},50)};
     if(_t.state==='running')_ok();else{var _p=_t.resume();if(_p&&_p.then)_p.then(_ok,_ok);setTimeout(_ok,600)}}catch(e){}}
 window.AGC_soundAutoOn=function(){
-  if(on){try{if(ctx&&ctx.state!=='running'){unlockIOS();ctx.resume().catch(function(){})}if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}return}
+  if(on){try{if(ctx&&ctx.state!=='running'){ctx.resume().catch(function(){})}if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}return}
   if(!isPortal||userOff)return;if(waiting){waiting=false;btn.classList.remove('wait')}turnOn()};
-['pointerup','touchend','click','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){try{if(e.target&&e.target.closest&&e.target.closest('#sndBtn'))return}catch(x){}window.AGC_soundAutoOn()},true)});
+/* 6.183 (Chris: "i dont hear alfred anymore"): only touchend, click and keys count, because iPhone does not let a finger's pointerup
+   unlock sound; starting there left ALFRED's voice locked while the music played */
+['touchend','click','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){try{if(e.target&&e.target.closest&&e.target.closest('#sndBtn'))return}catch(x){}window.AGC_soundAutoOn()},true)});
 paint();if(waiting){btn.title=T('Tap to turn the sound back on');btn.setAttribute('aria-label',T('Turn sound on'))}
 /* clicks on buttons and links */
 document.addEventListener('click',function(e){if(!on)return;var t=e.target.closest&&e.target.closest('button,a,summary,[role=tab],label,.ap');if(!t||t.id==='sndBtn')return;
@@ -13295,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.182</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.183</span>
  </div>
 
  <div class="hero">
@@ -37868,7 +37870,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function gateTap(){ try { if (window.AGC_soundAutoOn) window.AGC_soundAutoOn(); } catch (e) {} }   /* 6.178: a tap in a page starts / wakes the sound */
   function gateWatch(w){
     try { ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(ev){ w.addEventListener(ev, gateActive, { capture: true, passive: true }); }); } catch (e) {}
-    try { if (w !== window) ['pointerup', 'touchend', 'click', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
+    try { if (w !== window) ['touchend', 'click', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
   }
   gateWatch(window);
   setInterval(function(){
@@ -38601,7 +38603,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6182; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6183; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
