@@ -13121,6 +13121,13 @@ window.AGC_LOOK_FIELD = {
  /* 6.175 (Chris, Nov 29: "the cards need an open me icon on the right"): a white chevron on the right of each tile.
     The words' box spans the tile so the chevron (its ::before) can sit at the tile's right edge. */
  html body .cards .card[aria-label] .tool-grid .tool-btn .tool-btn-label{width:100% !important;max-width:none !important;align-self:stretch !important;}
+ /* 6.177 (Chris, Nov 29: nothing should ever touch the ALFRED chat bubble): ALFRED's button is 62 px, 22 px from the right and
+    14 px from the bottom of a phone screen. The bottom 86 px of Home is kept for it: the version tag sits there, to its left,
+    and the main card ends above it. The calendar keeps the same space under its last row. */
+ html body .shell > .beta-strip{position:static !important;flex:0 0 86px !important;height:86px !important;min-height:86px !important;margin:0 !important;
+   display:flex !important;align-items:center !important;justify-content:center !important;padding:0 92px 0 12px !important;box-sizing:border-box !important;}
+ html body .shell > .cards{margin-bottom:0 !important;}
+ html body #cal-fs{padding-bottom:86px !important;box-sizing:border-box !important;}
  html body .cards .card[aria-label] .tool-grid .tool-btn .tool-btn-label::before{
    content:"\276F" !important;position:absolute !important;right:16px !important;top:50% !important;transform:translateY(-50%) !important;
    font-size:20px !important;font-weight:900 !important;line-height:1 !important;color:#fff !important;letter-spacing:0 !important;
@@ -13250,7 +13257,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.176</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.177</span>
  </div>
 
  <div class="hero">
@@ -29493,8 +29500,8 @@ function mdToHtml(s){
     mini card: brushed dark grey, the title in white capitals in the middle, the step's icon large, tilted and pressed into
     the card in the top-left corner. No number strip, no coloured tag, no status dot. They share the screen's height. */
  html body .sidebar .sidebar-footer:empty,html body .sidebar .sidebar-footer{display:none !important;}   /* an empty footer row pushed the steps 32 px past the screen */
- html body .sidebar .sidebar-inner{display:flex !important;flex-direction:column !important;min-height:100% !important;box-sizing:border-box !important;padding-bottom:12px !important;gap:18px !important;}   /* 6.176: more space between the cards (was 10 px) */
- html body .sidebar .sidebar-inner .step-btn{flex:1 1 0 !important;min-height:64px !important;display:flex !important;background:none !important;box-shadow:none !important;
+ html body .sidebar .sidebar-inner{display:flex !important;flex-direction:column !important;min-height:100% !important;box-sizing:border-box !important;padding-bottom:86px !important;gap:clamp(10px,2.6vh,18px) !important;}   /* 6.177: the bottom 86 px stay free for ALFRED's button; the gap shrinks on a short phone */   /* 6.176: more space between the cards (was 10 px) */
+ html body .sidebar .sidebar-inner .step-btn{flex:1 1 0 !important;min-height:48px !important;display:flex !important;background:none !important;box-shadow:none !important;
    border:0 !important;padding:0 !important;margin:0 !important;animation:none !important;transform:none !important;}
  html body .sidebar .sidebar-inner .step-btn::before,html body .sidebar .sidebar-inner .step-btn::after{display:none !important;}
  html body .sidebar .sidebar-inner .step-btn .step-pill{
@@ -38421,7 +38428,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6176; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6177; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
