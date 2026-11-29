@@ -13005,6 +13005,19 @@ window.AGC_LOOK_FIELD = {
    font-size:clamp(11px,19cqh,16px) !important;line-height:1.15 !important;color:#fff !important;letter-spacing:0.6px !important;
    height:auto !important;flex:none !important;position:static !important;}
  html body .cards .card[aria-label] .tool-btn.no-icon .tool-btn-label{color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,0.5) !important;}
+ /* 6.166 (Chris, Nov 29: "reduce to only my projects, my calendar and my profile under the progress bar row"):
+    three full-width tiles stacked under the earnings + progress row, named My Projects / My Calendar / My Profile.
+    The five profile steps are left off Home on a phone (they are in My Profile). */
+ html body .cards .card .tool-btn.step{display:none !important;}
+ html body .shell > .cards{grid-template-rows:auto repeat(3,minmax(0,1fr)) !important;gap:10px !important;}
+ html body .cards .card .tool-btn{grid-column:1 / -1 !important;}
+ html body .cards .card .tool-grid--two .tool-btn[aria-label="View Projects"] .tool-btn-label,
+ html body .cards .card .tool-grid--two .tool-btn[aria-label="View Calendar"] .tool-btn-label,
+ html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"] .tool-btn-label{font-size:0 !important;letter-spacing:0 !important;}
+ html body .cards .card .tool-btn[aria-label="View Projects"] .tool-btn-label::after{content:"My Projects";}
+ html body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:"My Calendar";}
+ html body .cards .card .tool-btn[aria-label="Update My Profile"] .tool-btn-label::after{content:"My Profile";}
+ html body .cards .card .tool-btn .tool-btn-label::after{font-size:clamp(15px,17cqh,22px);letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:#fff;}
  html body .cards .card.steps-gated .tool-btn.no-icon,html body .cards .card .tool-btn.no-icon,
  html body .cards .card.steps-gated .tool-btn.no-icon:hover,html body .cards .card .tool-btn.no-icon:hover{
    animation:none !important;
@@ -13083,7 +13096,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.165</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.166</span>
  </div>
 
  <div class="hero">
@@ -38131,7 +38144,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6165; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6166; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
