@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.191</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.192</span>
  </div>
 
  <div class="hero">
@@ -37744,11 +37744,11 @@ function mdToHtml(s){
   var DUR=RM?0:420,EASE='cubic-bezier(.22,1,.36,1)';
   /* inline styles must beat the layout's !important rules, so they are set as important too */
   function imp(el,k,v){if(v==='')el.style.removeProperty(k);else el.style.setProperty(k,v,'important')}
-  var KEYS=['transition','width','margin-left','flex','opacity','min-width','overflow'];
+  var KEYS=['transition','width','margin-left','flex','opacity','min-width','overflow','max-width'];
   function grow(cell,mate,box){
     var r=cell.getBoundingClientRect(),q=mate.getBoundingClientRect(),L=Math.min(r.left,q.left),W=Math.max(r.right,q.right)-L;
     var flexRow=getComputedStyle(box).display==='flex';
-    cell.__m={flex:flexRow,w:r.width,mw:q.width};cell.classList.add('m-wide');mate.classList.add('m-tuck');
+    cell.__m={flex:flexRow,w:r.width,mw:q.width};cell.classList.add('m-wide');mate.classList.add('m-tuck');imp(cell,'max-width','none');
     imp(mate,'transition','opacity '+Math.round(DUR*.55)+'ms ease, flex-basis '+DUR+'ms '+EASE);imp(mate,'opacity','0');
     if(flexRow){imp(cell,'flex','0 0 '+r.width+'px');imp(mate,'flex','0 1 '+q.width+'px');imp(mate,'min-width','0');imp(mate,'overflow','hidden');void cell.offsetWidth;
       imp(cell,'transition','flex-basis '+DUR+'ms '+EASE);imp(cell,'flex','0 0 '+W+'px');imp(mate,'flex','0 1 0px')}
@@ -39082,7 +39082,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6191; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6192; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
