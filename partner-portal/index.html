@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.189</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.190</span>
  </div>
 
  <div class="hero">
@@ -29879,12 +29879,50 @@ function mdToHtml(s){
    background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,transparent 46%),radial-gradient(ellipse 120% 80% at 28% -10%,rgba(255,255,255,.12) 0%,transparent 55%),linear-gradient(0deg,rgba(0,0,0,.34) 0%,transparent 26%),
      repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%,transparent 70%,rgba(0,0,0,.18)),linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%);
    border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 14px 26px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);will-change:transform,width,height;}
- @keyframes mtTxt{from{opacity:0;letter-spacing:.2em}to{opacity:1}}
+ @keyframes mtTxt{from{opacity:0}to{opacity:1}}
  /* a field that shares its row takes the whole row while it is being typed in */
  html body.m-open #main-content#main-content .m-wide{position:relative !important;z-index:3 !important;}
  html body.m-open #main-content#main-content .m-tuck{pointer-events:none !important;}
+ /* "the text boxes could be wider": one thin gutter around each box instead of two */
+ html body.m-open #main-content#main-content .m-f{padding:3px 6px !important;}
+ html body.m-open #main-content#main-content .portal-panel{padding:3px 6px !important;}
+ html body.m-open #main-content#main-content .portal-panel .m-f,html body.m-open #main-content#main-content .portal-panel .field-group{padding:0 !important;}
+ html body.m-open #main-content#main-content .m-f>input,html body.m-open #main-content#main-content .m-f>select,html body.m-open #main-content#main-content .m-f>textarea,
+ html body.m-open #main-content#main-content .field-group>input,html body.m-open #main-content#main-content .field-group>textarea,html body.m-open #main-content#main-content .m-f>.cdd-wrap{width:100% !important;max-width:none !important;box-sizing:border-box !important;}
+ /* the keyboard is open: room below the fields so the one being typed in can sit in view without pushing the page away */
+ html body.m-open.m-kb #main-content{padding-bottom:50vh !important;}
+ /* 6.190 (Chris: "rates view, stack the fields and add cancellation charge and time window"): Rate/Hr, After-Hrs, Min Charge, Cancel Fee
+    and the new Cancel Window, one under the other, each name above a full-width box */
+ html body.m-open #main-content#main-content #part-3 .portal-panel{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;justify-content:flex-start !important;padding:2px 8px !important;}
+ html body.m-open #main-content#main-content #part-3 .portal-panel>*{width:100% !important;max-width:none !important;flex:0 0 auto !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;margin:0 !important;width:100% !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:1px !important;
+   flex:0 0 auto !important;width:100% !important;max-width:none !important;padding:1px 2px 2px !important;margin:0 !important;}
+ html body.m-open #main-content#main-content #part-3 .field-label{display:flex !important;align-items:center !important;}
+ html body.m-open #main-content#main-content #part-3 .field-label .opt{margin-left:auto !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.field-label{margin:0 !important;font-size:9.5px !important;line-height:12px !important;white-space:nowrap !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.price-wrap{width:100% !important;max-width:none !important;margin:0 !important;height:30px !important;min-height:30px !important;}
+ html body.m-open #main-content#main-content #part-3 .price-wrap input{height:30px !important;min-height:30px !important;}
+ html body.m-open #main-content#main-content #part-3 .price-wrap .spin-btns button{height:15px !important;min-height:0 !important;line-height:15px !important;font-size:9px !important;}
+ html body.m-open #main-content#main-content #part-3 #p3-cancel-window{width:100% !important;height:30px !important;min-height:30px !important;}
+ html body.m-open #main-content#main-content #part-3 .portal-panel>.field-group{padding-top:3px !important;}
 }
 @media (max-width:700px) and (prefers-reduced-motion:reduce){html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt}
+@media (max-width:700px){
+ #m190-ibtn{display:none;}
+ html body.m-open #m190-ibtn{display:flex;flex:0 0 32px;width:32px;height:32px;margin-left:6px;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;padding:0;
+   border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,#4a4c50,#26272a);color:#92c64b;font:900 15px/1 Georgia,'Times New Roman',serif;font-style:italic;
+   box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18);}
+ #m190-info{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s ease;}
+ #m190-info.on{opacity:1;pointer-events:auto;}
+ #m190-info .m190-card{width:100%;max-width:300px;box-sizing:border-box;padding:18px 18px 16px;border-radius:18px;color:#fff;transform:translateY(10px) scale(.97);transition:transform .35s cubic-bezier(.16,1,.3,1);
+   background:linear-gradient(165deg,rgba(48,48,54,.98) 0%,rgba(22,22,26,.98) 50%,rgba(6,6,8,.98) 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 40px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.18);}
+ #m190-info.on .m190-card{transform:none;}
+ #m190-info .m190-step{font:800 9.5px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#92c64b;margin:0 0 6px;}
+ #m190-info .m190-title{font:800 16px/1.25 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.5px;margin:0 0 8px;}
+ #m190-info .m190-desc{font:400 13px/1.5 'Wix Madefor Display',Arial,sans-serif;color:#d4d4d8;margin:0 0 14px;}
+ #m190-info .m190-ok{width:100%;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,#5d5f65,#35363a);color:#fff;font:800 11px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;}
+}
 
 </style>
 </head>
@@ -30126,6 +30164,7 @@ function mdToHtml(s){
                 <div class="field-row" style="gap:20px;">
                   <div class="field-group"><label class="field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Min Charge <span class="opt">(Opt)</span></label><div class="price-wrap" data-color="red"><span class="currency">$</span><input class="field-input" id="p3-minimum" type="number" placeholder="0" min="0" step="1" /><div class="spin-btns"><button type="button" onclick="if(this.closest('.part-card').classList.contains('part-locked'))return;this.closest('.price-wrap').querySelector('input').stepUp();this.closest('.price-wrap').querySelector('input').dispatchEvent(new Event('input',{bubbles:true}))">▲</button><button type="button" onclick="if(this.closest('.part-card').classList.contains('part-locked'))return;this.closest('.price-wrap').querySelector('input').stepDown();this.closest('.price-wrap').querySelector('input').dispatchEvent(new Event('input',{bubbles:true}))">▼</button></div></div></div>
                   <div class="field-group"><label class="field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Cancel Fee <span class="opt">(Opt)</span></label><div class="price-wrap" data-color="red"><span class="currency">$</span><input class="field-input" id="p3-cancellation" type="number" placeholder="0" min="0" step="1" /><div class="spin-btns"><button type="button" onclick="if(this.closest('.part-card').classList.contains('part-locked'))return;this.closest('.price-wrap').querySelector('input').stepUp();this.closest('.price-wrap').querySelector('input').dispatchEvent(new Event('input',{bubbles:true}))">▲</button><button type="button" onclick="if(this.closest('.part-card').classList.contains('part-locked'))return;this.closest('.price-wrap').querySelector('input').stepDown();this.closest('.price-wrap').querySelector('input').dispatchEvent(new Event('input',{bubbles:true}))">▼</button></div></div></div>
+                  <div class="field-group" id="p3-cancel-window-group"><label class="field-label" for="p3-cancel-window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Cancel Window <span class="opt">(Opt)</span></label><select class="field-input" id="p3-cancel-window" title="How much notice you need before the cancellation fee applies"><option value="">Notice needed…</option><option value="Same day">Same day</option><option value="24 hours">24 hours</option><option value="48 hours">48 hours</option><option value="72 hours">72 hours</option><option value="1 week">1 week</option></select></div>
                 </div>
                 <div class="field-group">
                   <label class="field-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Current Status <span style="color:rgb(var(--pc,239,68,68));font-size:16px;font-weight:900;line-height:1;">*</span></label>
@@ -30996,7 +31035,7 @@ function mdToHtml(s){
         _setVal('p3-hourly', _s1.hourly);
         _setVal('p3-afterhours', _s1.afterhours);
         _setVal('p3-minimum', _s1.minimum);
-        _setVal('p3-cancellation', _s1.cancellation);
+        _setVal('p3-cancellation', _s1.cancellation); _setVal('p3-cancel-window', _s1.cancelWindow);
         _setVal('p4-notes', _s1.notes);
         if (_s1.social) {
           _setVal('p1-facebook', _s1.social.facebook);
@@ -31641,7 +31680,7 @@ function mdToHtml(s){
     if (avail && avail.value) _s1.availability = avail.value;
     const gn = id => { const el = document.getElementById(id); return el ? el.value : ''; };
     if (gn('p3-hourly')) _s1.hourly = gn('p3-hourly'); if (gn('p3-afterhours')) _s1.afterhours = gn('p3-afterhours');
-    if (gn('p3-minimum')) _s1.minimum = gn('p3-minimum'); if (gn('p3-cancellation')) _s1.cancellation = gn('p3-cancellation');
+    if (gn('p3-minimum')) _s1.minimum = gn('p3-minimum'); if (gn('p3-cancellation')) _s1.cancellation = gn('p3-cancellation'); { const _cw = document.getElementById('p3-cancel-window'); if (_cw && _cw.value) _s1.cancelWindow = _cw.value; }
     // Skills: required for completion, so capture the cleared state too.
     const dropdown = document.getElementById('ms-dropdown');
     if (dropdown) {
@@ -32262,7 +32301,7 @@ function mdToHtml(s){
         setTimeout(()=>{
           const g=(id,val)=>{const el=document.getElementById(id);if(el&&val)el.value=val;};
           g('p1-fname',_s1.fname);g('p1-lname',_s1.lname);g('p1-email',_s1.email);g('p1-phone',_s1.phone);g('p1-address',_s1.address);g('p1-company',_s1.company);g('p1-website',_s1.website);
-          g('p3-hourly',_s1.hourly);g('p3-afterhours',_s1.afterhours);g('p3-minimum',_s1.minimum);g('p3-cancellation',_s1.cancellation);
+          g('p3-hourly',_s1.hourly);g('p3-afterhours',_s1.afterhours);g('p3-minimum',_s1.minimum);g('p3-cancellation',_s1.cancellation);g('p3-cancel-window',_s1.cancelWindow);
           const av=document.getElementById('p3-availability');
           if(av&&_s1.availability){
             // Case-insensitive option match — Airtable's stored value may
@@ -32567,7 +32606,7 @@ function mdToHtml(s){
       const restoreStep1 = () => {
         const g=(id,val)=>{const el=document.getElementById(id);if(el&&val)el.value=val;};
         g('p1-fname',_s1.fname);g('p1-lname',_s1.lname);g('p1-email',_s1.email);g('p1-phone',_s1.phone);g('p1-address',_s1.address);g('p1-company',_s1.company);g('p1-website',_s1.website);
-        g('p3-hourly',_s1.hourly);g('p3-afterhours',_s1.afterhours);g('p3-minimum',_s1.minimum);g('p3-cancellation',_s1.cancellation);
+        g('p3-hourly',_s1.hourly);g('p3-afterhours',_s1.afterhours);g('p3-minimum',_s1.minimum);g('p3-cancellation',_s1.cancellation);g('p3-cancel-window',_s1.cancelWindow);
         const av=document.getElementById('p3-availability');
         if(av&&_s1.availability){
           const _opt=Array.from(av.options).find(o=>o.value && o.value.toLowerCase()===_s1.availability.toLowerCase());
@@ -34511,7 +34550,7 @@ function mdToHtml(s){
     function _wireStep1Listeners() {
       const ids = ['p1-fname','p1-lname','p1-email','p1-phone','p1-address',
                    'p1-website','p1-company',
-                   'p3-hourly','p3-afterhours','p3-minimum','p3-cancellation',
+                   'p3-hourly','p3-afterhours','p3-minimum','p3-cancellation','p3-cancel-window',
                    'p4-notes','p1-facebook','p1-instagram','p1-linkedin'];
       ids.forEach(id => {
         const el = document.getElementById(id);
@@ -34731,7 +34770,7 @@ function mdToHtml(s){
     website:'WEBSITE', address:'ADDRESS', company:'COMPANY',
     facebook:'FACEBOOK', instagram:'INSTAGRAM', linkedin:'LINKED IN',
     hourly:'HOURLY', afterhours:'PRORATED',
-    minimum:'MIN CHARGE', cancellation:'CANCELLATION FEE',
+    minimum:'MIN CHARGE', cancellation:'CANCELLATION FEE', cancelWindow:'CANCELLATION WINDOW',
     availability:'__AVAIL__', notes:'PORTAL NOTES', skillValues:'SKILLS',
     unionized:'UNIONIZED',
     c_fname:'Contract First Name', c_lname:'Contract Last Name',
@@ -34762,7 +34801,7 @@ function mdToHtml(s){
     website:'p1-website', address:'p1-address', company:'p1-company',
     facebook:'p1-facebook', instagram:'p1-instagram', linkedin:'p1-linkedin',
     hourly:'p3-hourly',
-    afterhours:'p3-afterhours', minimum:'p3-minimum', cancellation:'p3-cancellation',
+    afterhours:'p3-afterhours', minimum:'p3-minimum', cancellation:'p3-cancellation', cancelWindow:'p3-cancel-window',
     availability:'p3-availability', notes:'p4-notes',
     c_fname:'c-fname', c_lname:'c-lname', c_date:'c-date', c_company:'c-company',
     b_fname:'b-fname', b_lname:'b-lname', b_email:'b-email', b_company:'b-company',
@@ -34883,7 +34922,7 @@ function mdToHtml(s){
       _s1.social.instagram=g('p1-instagram')||_s1.social.instagram||'';
       _s1.social.linkedin=g('p1-linkedin')||_s1.social.linkedin||'';
       _s1.hourly=g('p3-hourly')||_s1.hourly; _s1.afterhours=g('p3-afterhours')||_s1.afterhours;
-      _s1.minimum=g('p3-minimum')||_s1.minimum; _s1.cancellation=g('p3-cancellation')||_s1.cancellation;
+      _s1.minimum=g('p3-minimum')||_s1.minimum; _s1.cancellation=g('p3-cancellation')||_s1.cancellation; _s1.cancelWindow=g('p3-cancel-window')||_s1.cancelWindow;
       _s1.availability=g('p3-availability')||_s1.availability; _s1.notes=g('p4-notes')||_s1.notes;
       // Union toggle — hidden checkbox, read .checked directly so this works
       // even when the visible toggle div was clicked instead of the field.
@@ -34970,7 +35009,7 @@ function mdToHtml(s){
         if(_s1.social.linkedin)raw[FM.linkedin]=_s1.social.linkedin;
       }
       if(_s1.hourly)raw[FM.hourly]=_s1.hourly; if(_s1.afterhours)raw[FM.afterhours]=_s1.afterhours;
-      if(_s1.minimum)raw[FM.minimum]=_s1.minimum; if(_s1.cancellation)raw[FM.cancellation]=_s1.cancellation;
+      if(_s1.minimum)raw[FM.minimum]=_s1.minimum; if(_s1.cancellation)raw[FM.cancellation]=_s1.cancellation; if(_s1.cancelWindow)raw[FM.cancelWindow]=_s1.cancelWindow;
       if(_s1.availability)raw[FM.availability]=_s1.availability;
       if(_s1.notes)raw[FM.notes]=_s1.notes;
       // Union toggle: always send the boolean (true OR false) so unchecking
@@ -35312,7 +35351,7 @@ function mdToHtml(s){
       else if(key==='instagram'){if(!_s1.social)_s1.social={};_s1.social.instagram=strVal;}
       else if(key==='linkedin'){if(!_s1.social)_s1.social={};_s1.social.linkedin=strVal;}
       else if(key==='hourly')_s1.hourly=strVal; else if(key==='afterhours')_s1.afterhours=strVal;
-      else if(key==='minimum')_s1.minimum=strVal; else if(key==='cancellation')_s1.cancellation=strVal;
+      else if(key==='minimum')_s1.minimum=strVal; else if(key==='cancellation')_s1.cancellation=strVal; else if(key==='cancelWindow')_s1.cancelWindow=strVal;
       else if(key==='availability'){
         // If a case-insensitive match was made later for the dropdown, we'll
         // normalize _s1.availability after the DOM update below.
@@ -37661,6 +37700,9 @@ function mdToHtml(s){
   function rect(el){return {x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}}
   /* the website hero's indicator: it stretches along the way, squeezes, overshoots a little and settles (same keyframes as the site) */
   function slide(box,to,instant){var ind=box.__ind;if(!ind)return;var t=rect(to),f=box.__cur;
+    /* 6.190 (Chris: "the profile menu is super glitchy"): the page changes classes many times a second, and each change used to restart
+       the slide from wherever it was. Now a slide that is already heading to the same spot is left alone. */
+    if(!instant&&box.__to===to&&f&&Math.abs(f.x-t.x)<1&&Math.abs(f.w-t.w)<1&&Math.abs(f.y-t.y)<1&&Math.abs(f.h-t.h)<1)return;box.__to=to;
     if(box.__anim){var r=ind.getBoundingClientRect(),q=box.getBoundingClientRect();f={x:r.left-q.left-box.clientLeft,y:r.top-q.top-box.clientTop,w:r.width,h:r.height};box.__anim.cancel();box.__anim=null}
     ind.style.width=t.w+'px';ind.style.height=t.h+'px';ind.style.transform=tf(t.x,t.y);box.__cur=t;
     if(instant||RM||!f||!ind.animate||(Math.abs(f.x-t.x)<1&&Math.abs(f.w-t.w)<1))return;
@@ -37700,22 +37742,24 @@ function mdToHtml(s){
      being typed in glides over its neighbour to the full row (its width, and for a right-hand box its left edge, ease over 0.42 s)
      while the neighbour fades out underneath; it glides back the same way. In a two-box flex row the two widths trade smoothly. */
   var DUR=RM?0:420,EASE='cubic-bezier(.22,1,.36,1)';
+  /* inline styles must beat the layout's !important rules, so they are set as important too */
+  function imp(el,k,v){if(v==='')el.style.removeProperty(k);else el.style.setProperty(k,v,'important')}
+  var KEYS=['transition','width','margin-left','flex','opacity','min-width','overflow'];
   function grow(cell,mate,box){
     var r=cell.getBoundingClientRect(),q=mate.getBoundingClientRect(),L=Math.min(r.left,q.left),W=Math.max(r.right,q.right)-L;
     var flexRow=getComputedStyle(box).display==='flex';
     cell.__m={flex:flexRow,w:r.width,mw:q.width};cell.classList.add('m-wide');mate.classList.add('m-tuck');
-    mate.style.transition='opacity '+(DUR*.55)+'ms ease, flex-basis '+DUR+'ms '+EASE+', width '+DUR+'ms '+EASE;mate.style.opacity='0';
-    if(flexRow){cell.style.flex='0 0 '+r.width+'px';mate.style.flex='0 1 '+q.width+'px';mate.style.minWidth='0';mate.style.overflow='hidden';void cell.offsetWidth;
-      cell.style.transition='flex-basis '+DUR+'ms '+EASE;cell.style.flex='0 0 '+W+'px';mate.style.flex='0 1 0px'}
-    else{cell.style.width=r.width+'px';cell.style.marginLeft='0px';void cell.offsetWidth;
-      cell.style.transition='width '+DUR+'ms '+EASE+', margin-left '+DUR+'ms '+EASE;cell.style.width=W+'px';cell.style.marginLeft=(L-r.left)+'px'}}
+    imp(mate,'transition','opacity '+Math.round(DUR*.55)+'ms ease, flex-basis '+DUR+'ms '+EASE);imp(mate,'opacity','0');
+    if(flexRow){imp(cell,'flex','0 0 '+r.width+'px');imp(mate,'flex','0 1 '+q.width+'px');imp(mate,'min-width','0');imp(mate,'overflow','hidden');void cell.offsetWidth;
+      imp(cell,'transition','flex-basis '+DUR+'ms '+EASE);imp(cell,'flex','0 0 '+W+'px');imp(mate,'flex','0 1 0px')}
+    else{imp(cell,'width',r.width+'px');imp(cell,'margin-left','0px');void cell.offsetWidth;
+      imp(cell,'transition','width '+DUR+'ms '+EASE+', margin-left '+DUR+'ms '+EASE);imp(cell,'width',W+'px');imp(cell,'margin-left',(L-r.left)+'px')}}
   function shrink(cell,mate){
     var m=cell.__m;if(!m)return;cell.__m=null;
-    var done=function(){if(cell.__m)return;['transition','width','marginLeft','flex'].forEach(function(k){cell.style[k]=''});
-      ['transition','opacity','flex','minWidth','overflow','width'].forEach(function(k){mate.style[k]=''});cell.classList.remove('m-wide');mate.classList.remove('m-tuck')};
-    mate.style.opacity='1';
-    if(m.flex){cell.style.flex='0 0 '+m.w+'px';mate.style.flex='0 1 '+m.mw+'px'}
-    else{cell.style.width=m.w+'px';cell.style.marginLeft='0px'}
+    var done=function(){if(cell.__m)return;KEYS.forEach(function(k){imp(cell,k,'');imp(mate,k,'')});cell.classList.remove('m-wide');mate.classList.remove('m-tuck')};
+    imp(mate,'opacity','1');
+    if(m.flex){imp(cell,'flex','0 0 '+m.w+'px');imp(mate,'flex','0 1 '+m.mw+'px')}
+    else{imp(cell,'width',m.w+'px');imp(cell,'margin-left','0px')}
     setTimeout(done,DUR+40)}
   function undo(){if(wide&&tuck)shrink(wide,tuck);wide=tuck=null}
   document.addEventListener('focusin',function(e){if(!phone())return;var f=e.target;if(!f||!f.matches||!f.matches('#main-content input:not([type=checkbox]):not([type=radio]):not([type=file]),#main-content textarea'))return;
@@ -37754,6 +37798,29 @@ function mdToHtml(s){
     var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
     if(!pos||!pos.s||Date.now()-at>30000)return;
     setTimeout(function(){try{nav.call(window,pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){try{part.call(window,pos.p)}catch(e){}},400)}catch(e){}},700)})();
+})();
+/* PORTAL 6.190 (Chris, Nov 29: "all views in profile. they either need a description of the view or a way to see the description like a
+   popup"): on phones an "i" button sits at the end of the progress row while a step is open; it opens the view's name and description
+   (the same words the desktop shows under the step title) in a pop-up. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function txt(id){var e=document.getElementById(id);return e?(e.textContent||'').replace(/\s+/g,' ').trim():''}
+  function clean(t){return t.replace(/\s*[–—]\s*/g,', ')}
+  function open(){
+    var title=clean(txt('part-sub-green')||txt('part-heading')),step=clean(txt('part-heading')),desc=clean(txt('part-subheading'));
+    var pop=document.getElementById('m190-info');
+    if(!pop){pop=document.createElement('div');pop.id='m190-info';pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');
+      pop.innerHTML='<div class="m190-card"><div class="m190-step"></div><div class="m190-title"></div><p class="m190-desc"></p><button type="button" class="m190-ok">Got it</button></div>';
+      document.body.appendChild(pop);
+      pop.addEventListener('click',function(e){if(e.target===pop||e.target.closest('.m190-ok'))pop.classList.remove('on')})}
+    pop.querySelector('.m190-step').textContent=step;pop.querySelector('.m190-title').textContent=title.replace(/^Part \d+,\s*/,'');pop.querySelector('.m190-desc').textContent=desc;
+    pop.classList.add('on')}
+  function place(){
+    if(!(MQ&&MQ.matches))return;var row=document.querySelector('.progress-strip-right');if(!row||row.querySelector('#m190-ibtn'))return;
+    var b=document.createElement('button');b.type='button';b.id='m190-ibtn';b.setAttribute('aria-label','About this step');b.textContent='i';
+    b.addEventListener('click',open);row.appendChild(b)}
+  var n=0;(function go(){place();if(++n<40&&!document.getElementById('m190-ibtn'))setTimeout(go,300)})();
+  try{new MutationObserver(function(){if(MQ&&MQ.matches&&!document.getElementById('m190-ibtn'))place()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
 
 <\/script>
@@ -38991,7 +39058,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6189; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6190; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
