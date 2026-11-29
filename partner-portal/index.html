@@ -6035,6 +6035,17 @@ function VOLG(){return UV<=1?UV*UV:1+(UV-1)*2.2}
 window.AGC_getVolume=function(){return UV};
 window.AGC_setVolume=function(v){UV=Math.max(0,Math.min(2,+v||0));try{localStorage.setItem('agc_vol',String(UV))}catch(e){}if(uvol&&ctx)try{uvol.gain.setTargetAtTime(VOLG(),ctx.currentTime,.05)}catch(e){uvol.gain.value=VOLG()}};
 var KEY='agcSound',on=false,ctx=null,master,music,fx,verb,delay,started=false,timers=[],chordIx=0,pads=[];
+/* PORTAL 6.198 (Chris, Nov 29: "switch it to a short recorded loop PREFERRED", for the iPhone shutting the page down): on phones the
+   music is a 48 second recorded loop of the same ambient (partner-portal/audio/ambient.m4a, made from the same chords and sparkles)
+   played from a file, instead of a dozen tones built live; the room echo for the button sounds is 0.9 s instead of 6 s. */
+var PH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),loopEl=null,loopSrc=null;
+var LOOP_URLS=['https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/audio/ambient.m4a','https://christo2345.github.io/agc-website/partner-portal/audio/ambient.m4a'];
+function playLoop(){try{
+  if(!loopEl){loopEl=new Audio();loopEl.loop=true;loopEl.preload='auto';loopEl.setAttribute('playsinline','');loopEl.crossOrigin='anonymous';
+    var ui=0;loopEl.addEventListener('error',function(){if(++ui<LOOP_URLS.length){loopEl.src=LOOP_URLS[ui];if(on)loopEl.play().catch(function(){})}});loopEl.src=LOOP_URLS[0];
+    try{loopSrc=ctx.createMediaElementSource(loopEl);loopSrc.connect(music)}catch(e){loopSrc=null;loopEl.volume=.35}}
+  var q=loopEl.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
+function stopLoop(){try{if(loopEl)loopEl.pause()}catch(e){}}
 function T(s){try{return window.AGC_T?AGC_T(s):s}catch(e){return s}}
 function pref(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function save(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}}
@@ -6047,10 +6058,10 @@ function impulse(sec,decay){var r=ctx.sampleRate,n=Math.floor(r*sec),b=ctx.creat
 function build(){ctx=new AC();try{ctx.resume()}catch(e){}ctx.onstatechange=function(){if(on&&ctx&&ctx.state==='interrupted')ctx.resume().catch(function(){})};
   var comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;uvol=ctx.createGain();uvol.gain.value=VOLG();var lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.12;uvol.connect(lim);lim.connect(ctx.destination);comp.connect(uvol);/* a limiter after the volume, so the louder settings never crackle */
   master=ctx.createGain();master.gain.value=0;master.connect(comp);
-  verb=ctx.createConvolver();verb.buffer=impulse(6,2.6);var vg=ctx.createGain();vg.gain.value=.9;verb.connect(vg);vg.connect(master);
+  verb=ctx.createConvolver();verb.buffer=PH?impulse(.9,2.6):impulse(6,2.6);var vg=ctx.createGain();vg.gain.value=.9;verb.connect(vg);vg.connect(master);
   delay=ctx.createDelay(2);delay.delayTime.value=.42;var fb=ctx.createGain();fb.gain.value=.38;var dl=ctx.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2600;
   delay.connect(dl);dl.connect(fb);fb.connect(delay);dl.connect(verb);
-  music=ctx.createGain();music.gain.value=.3;music.connect(master);music.connect(verb);
+  music=ctx.createGain();music.gain.value=PH?.55:.3;music.connect(master);if(!PH)music.connect(verb);
   fx=ctx.createGain();fx.gain.value=.65;fx.connect(master);fx.connect(verb)}
 var hz=function(m){return 440*Math.pow(2,(m-69)/12)};
 /* slow chords (MIDI notes) in D major, warm extended voicings with smooth voice leading: Dmaj9, Bm11, Gmaj9, A add9 */
@@ -6075,7 +6086,7 @@ function wind(){var n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=
   var s=ctx.createBufferSource();s.buffer=b;s.loop=true;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=.7;
   var lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.03;lg.gain.value=240;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
   var g=ctx.createGain();g.gain.value=.05;s.connect(f);f.connect(g);g.connect(music);s.start()}
-function startMusic(){if(started)return;started=true;wind();nextChord();timers.push(setTimeout(star,3000))}
+function startMusic(){if(started)return;started=true;if(PH){playLoop();return}wind();nextChord();timers.push(setTimeout(star,3000))}
 function fadeTo(v,sec){var t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(v,t+sec)}
 
 /* ── interface sounds ── */
@@ -6427,8 +6438,8 @@ function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
 function stopIOS(){try{if(sil)sil.pause()}catch(e){}}
 function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
-function turnOff(){hush();on=false;save(false);paint();stopIOS();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
-  setTimeout(function(){if(!on&&ctx){ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
+function turnOff(){hush();on=false;save(false);paint();stopIOS();stopLoop();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
+  setTimeout(function(){if(!on&&ctx){loopSrc=null;loopEl=null;ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
 btn.addEventListener('click',function(e){e.stopPropagation();var shownOn=on||(isPortal&&waiting&&!userOff);if(waiting){waiting=false;btn.classList.remove('wait')}
   if(on){userOff=true;turnOff()}else if(shownOn){userOff=true;paint()}else{userOff=false;turnOn()}});
 
@@ -6470,9 +6481,9 @@ var chat0=document.querySelector('.alfc');if(chat0)watchChat(chat0);else{var mo=
 /* quiet while the page is in the background */
 /* leaving the tab pauses everything; coming back fades the music in gently instead of releasing a backlog of notes all at once */
 document.addEventListener('visibilitychange',function(){if(!ctx||!on)return;
-  if(document.hidden){hush();timers.forEach(clearTimeout);timers=[];try{master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime)}catch(e){}ctx.suspend();stopIOS()}
+  if(document.hidden){hush();stopLoop();timers.forEach(clearTimeout);timers=[];try{master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime)}catch(e){}ctx.suspend();stopIOS()}
   else{unlockIOS();ctx.resume().then(function(){if(!on||document.hidden)return;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime);fadeTo(.5,2.5);
-    if(started){timers.forEach(clearTimeout);timers=[];nextChord();timers.push(setTimeout(star,2500))}}).catch(function(){})}});
+    if(started){if(PH){playLoop();return}timers.forEach(clearTimeout);timers=[];nextChord();timers.push(setTimeout(star,2500))}}).catch(function(){})}});
 /* translate the button label when the language changes */
 new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['lang']});
 })();
@@ -7571,14 +7582,15 @@ wrap.innerHTML='<div class="alfc-scrim" aria-hidden="true"></div><button type="b
  '<div class="alfc-k"><a class="alfc-a" href="tel:+18773957435">Call AGC</a><a class="alfc-a" href="mailto:projects@americangraphiccontractors.com">Email AGC</a></div></section>';
 document.body.appendChild(wrap);
 /* a quiet starfield behind the conversation and ALFRED, like the hero's: drawn only while the chat is open */
-(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(!box)return;var sky=document.createElement('canvas');sky.className='alfc-sky';sky.setAttribute('aria-hidden','true');box.insertBefore(sky,box.firstChild);
+(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:700px)').matches);   /* 6.198: still on phones */
+if(!box)return;var sky=document.createElement('canvas');sky.className='alfc-sky';sky.setAttribute('aria-hidden','true');box.insertBefore(sky,box.firstChild);
   var x=sky.getContext&&sky.getContext('2d');if(!x)return;var W=0,H=0,D=1,S=[],raf=0,last=0;
   function seed(){var r={width:box.offsetWidth,height:box.offsetHeight};if(!r.width)return;W=r.width;H=r.height;D=Math.min(window.devicePixelRatio||1,1.5);sky.width=Math.round(W*D);sky.height=Math.round(H*D);
     var n=Math.round(Math.min(260,Math.max(90,W*H/2400)));S=[];for(var i=0;i<n;i++){var z=Math.random();S.push({x:Math.random()*W,y:Math.random()*H,r:z<.72?.45+Math.random()*.4:z<.95?.85+Math.random()*.45:1.3+Math.random()*.5,a:z<.72?.28+Math.random()*.3:.55+Math.random()*.35,p:Math.random()*6.28,s:.4+Math.random()*1.4,g:Math.random()<.08})}}
   function draw(now){x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);var t=now/1000;
     for(var i=0;i<S.length;i++){var s=S[i],a=RM?s.a:s.a*(.6+.4*Math.sin(t*s.s+s.p));x.globalAlpha=a;x.fillStyle=s.g?'#cfe9a8':'#fff';x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();
       if(s.r>1.3){x.globalAlpha=a*.15;x.beginPath();x.arc(s.x,s.y,s.r*3.2,0,6.283);x.fill()}}x.globalAlpha=1}
-  function loop(now){if(!box.classList.contains('open')){raf=0;return}raf=requestAnimationFrame(loop);if(document.hidden||(RM&&last)||now-last<40)return;last=now;draw(now)}
+  function loop(now){if(!box.classList.contains('open')){raf=0;return}if(RM&&last){raf=0;return}raf=requestAnimationFrame(loop);if(document.hidden||now-last<40)return;last=now;draw(now)}
   function start(){seed();last=0;if(!raf)raf=requestAnimationFrame(loop)}
   new MutationObserver(function(){if(box.classList.contains('open'))setTimeout(start,30)}).observe(box,{attributes:true,attributeFilter:['class']});
   addEventListener('resize',function(){if(box.classList.contains('open'))start()})})();
@@ -8277,6 +8289,8 @@ window.AGC_LOOK_FIELD = {
   (document.body || document.documentElement).insertBefore(c, (document.body || document.documentElement).firstChild);
   var x = c.getContext('2d');
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* PORTAL 6.198 (Chris, Nov 29: "WE DONT NEED THE STAR ANIMATION AT ALL ... ON MOBILE"): phones get the still sky, drawn once */
+  if (window.matchMedia && matchMedia('(max-width:700px)').matches) rm = true;
   var W = 0, H = 0, D = 1, stars = [], shoot = null, nextShoot = 0, last = 0, raf = 0, active = true;
 
   /* a fixed "random" sequence, so every page lays out the same stars */
@@ -13301,7 +13315,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.197</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.198</span>
  </div>
 
  <div class="hero">
@@ -39144,7 +39158,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6197; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6198; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
