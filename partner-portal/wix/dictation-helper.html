@@ -1,18 +1,76 @@
-<!-- AGC Partner Portal · ALFRED dictation helper (Chris, Nov 23 2026)
-     Wix: Settings > Custom Code > + Add Custom Code. Paste this, "Load code on: Choose specific pages" = vendor-portal,
-     "Place code in: Body - end". The portal (GitHub frame) may not use the microphone itself (Wix gives its frame "fullscreen"
-     only), so this page listens when the portal's mic button asks, and hands the words back to that frame only.
-     It does nothing else: no data is sent anywhere, and messages from any other site are ignored. -->
+<!-- AGC Partner Portal · ALFRED dictation helper, version 2 (6.210, Nov 29 2026; first version Nov 23 2026)
+     Wix: Settings > Custom Code: replace the old "ALFRED dictation helper" with this, "Load code on: Choose specific pages" = vendor-portal,
+     "Place code in: Body - end". The portal (GitHub frame) may not use the microphone itself (Wix gives its frame "fullscreen" only),
+     so this page records when the portal's mic button asks, and hands the recording back to that frame only. The portal sends it to
+     AGC's own speech service (Cloudflare "agc-speech") for the text. On computers it still offers the browser's own speech engine.
+     It does nothing else: nothing is sent anywhere from here, and messages from any other site are ignored. -->
 <script>
+/* AGC voice recorder (6.210): records the mic as 16 kHz mono WAV and stops by itself once the speaker has been quiet for 2 seconds.
+   Works in every browser that can use the microphone (Chrome, Safari, Firefox, Edge, on phones and computers): no browser speech engine needed.
+   AGC_rec(onEvent) returns {stop, cancel}. Events: 'start', 'speech' (first words heard), 'audio' (ArrayBuffer WAV), 'none' (nothing heard),
+   'error' (name), 'cancel'. */
+function AGC_rec(on){
+  var SIL=2000,NOSPEECH=9000,MAX=45000,ctl={stop:function(){ctl.__stop='done'},cancel:function(){ctl.__stop='cancel'}},done=false;
+  function emit(e,d){try{on(e,d)}catch(x){}}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){setTimeout(function(){emit('error','NoMic')},0);return ctl}
+  var AC=window.AudioContext||window.webkitAudioContext,ctx=null;
+  try{ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(stream){
+    if(ctl.__stop==='cancel'){stream.getTracks().forEach(function(t){t.stop()});emit('cancel');return}
+    try{if(!ctx)ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){}
+    var src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+    var chunks=[],floorSum=0,floorN=0,floor=0,speaking=false,lastVoice=0,t0=0,peak=0;
+    function stop(why){if(done)return;done=true;
+      try{proc.disconnect();src.disconnect();mute.disconnect()}catch(e){}stream.getTracks().forEach(function(t){t.stop()});
+      var rate=ctx.sampleRate;try{ctx.close()}catch(e){}
+      if(why==='cancel'){emit('cancel');return}
+      if(!speaking&&peak<0.02){emit('none');return}
+      emit('audio',wav(chunks,rate))}
+    proc.onaudioprocess=function(e){if(done)return;var now=Date.now();if(!t0)t0=now;
+      if(ctl.__stop){stop(ctl.__stop);return}
+      var d=e.inputBuffer.getChannelData(0),s=0;for(var i=0;i<d.length;i++)s+=d[i]*d[i];var rms=Math.sqrt(s/d.length);
+      chunks.push(new Float32Array(d));if(rms>peak)peak=rms;
+      if(now-t0<300){floorSum+=rms;floorN++;floor=Math.min(0.02,floorSum/floorN);return}
+      var thr=Math.max(0.012,floor*2.5);
+      if(rms>thr||rms>0.05){if(!speaking){speaking=true;emit('speech')}lastVoice=now}
+      if(speaking&&now-lastVoice>=SIL){stop('done');return}
+      if(!speaking&&now-t0>NOSPEECH){stop('done');return}
+      if(now-t0>MAX)stop('done')};
+    src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+    emit('start');
+  },function(err){emit('error',(err&&err.name)||'NoMic')});
+  return ctl;
+  function wav(chunks,rate){var n=0,i,j;for(i=0;i<chunks.length;i++)n+=chunks[i].length;
+    var ratio=rate/16000,out=Math.floor(n/ratio),pcm=new Int16Array(out),all=new Float32Array(n),o=0;
+    for(i=0;i<chunks.length;i++){all.set(chunks[i],o);o+=chunks[i].length}
+    for(i=0;i<out;i++){var a=Math.floor(i*ratio),b=Math.min(n,Math.floor((i+1)*ratio)),sum=0,c=0;for(j=a;j<b;j++){sum+=all[j];c++}
+      var v=c?sum/c:0;v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*0x8000:v*0x7fff}
+    var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);
+    function w(p,s){for(var k=0;k<s.length;k++)dv.setUint8(p+k,s.charCodeAt(k))}
+    w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+    dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
+    new Int16Array(buf,44).set(pcm);return buf}
+}
+
 (function(){
   var ORIGIN = 'https://christo2345.github.io',
-      SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, src = null;
+      SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, src = null, rc = null;
   function send(m){ try { if (src) src.postMessage(Object.assign({ type: 'agc_dictate' }, m), ORIGIN); } catch (e) {} }
   window.addEventListener('message', function(e){
     var d = e.data;
     if (e.origin !== ORIGIN || !d || d.type !== 'agc_dictate') return;
     src = e.source;
-    if (d.cmd === 'ping') { send({ ev: SR ? 'ready' : 'none' }); return; }
+    if (d.cmd === 'ping') { send({ ev: 'ready', rec: true, sr: !!SR }); return; }
+    if (d.cmd === 'rec_start') {
+      if (rc) try { rc.cancel(); } catch (x) {}
+      rc = AGC_rec(function(what, data){
+        if (what === 'audio') { try { src.postMessage({ type: 'agc_dictate', ev: 'rec', what: 'audio', data: data }, ORIGIN, [data]); } catch (x) { send({ ev: 'rec', what: 'error', data: 'post' }); } }
+        else send({ ev: 'rec', what: what, data: typeof data === 'string' ? data : null });
+        if (what !== 'start' && what !== 'speech') rc = null;
+      });
+      return;
+    }
+    if (d.cmd === 'rec_stop') { if (rc) rc.stop(); return; }
     if (!SR) return;
     if (d.cmd === 'stop') { try { if (rec) rec.stop(); } catch (x) {} return; }
     if (d.cmd === 'start') {

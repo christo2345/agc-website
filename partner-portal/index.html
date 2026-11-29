@@ -7877,6 +7877,52 @@ function nextJoke(){var list=[BY.joke,BY.joke2].filter(Boolean),e=jokesTold<list
   if(jokesTold<list.length){jokesTold++;try{localStorage.setItem('agc_alf_jokes_v3',String(jokesTold))}catch(x){}}return e}
 var JOKE=/\b(joke|jokes|funny|make me laugh|humou?r|blague|blagues|dr[oô]le|fais[- ]moi rire|chiste|chistes|broma|gracioso|hazme re[ií]r)\b/i;
 form.addEventListener('submit',function(ev){ev.preventDefault();var t=inp.value.trim();if(!t||busy)return;if(window.AGC_voicePrime)AGC_voicePrime();inp.value='';lastQ=t;addUser(t);H.push({r:'u',t:t});save();ask(t)});
+/* AGC voice recorder (6.210): records the mic as 16 kHz mono WAV and stops by itself once the speaker has been quiet for 2 seconds.
+   Works in every browser that can use the microphone (Chrome, Safari, Firefox, Edge, on phones and computers): no browser speech engine needed.
+   AGC_rec(onEvent) returns {stop, cancel}. Events: 'start', 'speech' (first words heard), 'audio' (ArrayBuffer WAV), 'none' (nothing heard),
+   'error' (name), 'cancel'. */
+function AGC_rec(on){
+  var SIL=2000,NOSPEECH=9000,MAX=45000,ctl={stop:function(){ctl.__stop='done'},cancel:function(){ctl.__stop='cancel'}},done=false;
+  function emit(e,d){try{on(e,d)}catch(x){}}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){setTimeout(function(){emit('error','NoMic')},0);return ctl}
+  var AC=window.AudioContext||window.webkitAudioContext,ctx=null;
+  try{ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(stream){
+    if(ctl.__stop==='cancel'){stream.getTracks().forEach(function(t){t.stop()});emit('cancel');return}
+    try{if(!ctx)ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){}
+    var src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+    var chunks=[],floorSum=0,floorN=0,floor=0,speaking=false,lastVoice=0,t0=0,peak=0;
+    function stop(why){if(done)return;done=true;
+      try{proc.disconnect();src.disconnect();mute.disconnect()}catch(e){}stream.getTracks().forEach(function(t){t.stop()});
+      var rate=ctx.sampleRate;try{ctx.close()}catch(e){}
+      if(why==='cancel'){emit('cancel');return}
+      if(!speaking&&peak<0.02){emit('none');return}
+      emit('audio',wav(chunks,rate))}
+    proc.onaudioprocess=function(e){if(done)return;var now=Date.now();if(!t0)t0=now;
+      if(ctl.__stop){stop(ctl.__stop);return}
+      var d=e.inputBuffer.getChannelData(0),s=0;for(var i=0;i<d.length;i++)s+=d[i]*d[i];var rms=Math.sqrt(s/d.length);
+      chunks.push(new Float32Array(d));if(rms>peak)peak=rms;
+      if(now-t0<300){floorSum+=rms;floorN++;floor=Math.min(0.02,floorSum/floorN);return}
+      var thr=Math.max(0.012,floor*2.5);
+      if(rms>thr||rms>0.05){if(!speaking){speaking=true;emit('speech')}lastVoice=now}
+      if(speaking&&now-lastVoice>=SIL){stop('done');return}
+      if(!speaking&&now-t0>NOSPEECH){stop('done');return}
+      if(now-t0>MAX)stop('done')};
+    src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+    emit('start');
+  },function(err){emit('error',(err&&err.name)||'NoMic')});
+  return ctl;
+  function wav(chunks,rate){var n=0,i,j;for(i=0;i<chunks.length;i++)n+=chunks[i].length;
+    var ratio=rate/16000,out=Math.floor(n/ratio),pcm=new Int16Array(out),all=new Float32Array(n),o=0;
+    for(i=0;i<chunks.length;i++){all.set(chunks[i],o);o+=chunks[i].length}
+    for(i=0;i<out;i++){var a=Math.floor(i*ratio),b=Math.min(n,Math.floor((i+1)*ratio)),sum=0,c=0;for(j=a;j<b;j++){sum+=all[j];c++}
+      var v=c?sum/c:0;v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*0x8000:v*0x7fff}
+    var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);
+    function w(p,s){for(var k=0;k<s.length;k++)dv.setUint8(p+k,s.charCodeAt(k))}
+    w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+    dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
+    new Int16Array(buf,44).set(pcm);return buf}
+}
 /* PORTAL 6.149 · 🎤 DICTATION (Chris, Nov 23 2026: a microphone in the chat, speech to text into the box). The words go into the box only;
    Send stays a tap. Inside the Wix page the browser blocks the microphone in this frame (Wix gives it "fullscreen" only), so there the
    page's own helper listens (Wix custom code, "agc_dictate" messages, AGC's site only) and hands the words back. The button shows only when
@@ -7910,8 +7956,38 @@ form.addEventListener('submit',function(ev){ev.preventDefault();var t=inp.value.
   if(!framed&&SR)mic.hidden=false;
   if(MOB)mic.hidden=false;
   if(framed){window.addEventListener('message',function(e){var d=e.data;if(!PAR.test(e.origin)||!d||d.type!=='agc_dictate')return;
-      if(d.ev==='ready'){parentOK=true;mic.hidden=false;return}if(d.ev==='none')return;got(d.ev,d.text)});
+      if(d.ev==='ready'){parentOK=d.sr!==false;if(parentOK||MOB)mic.hidden=false;return}if(d.ev==='none')return;got(d.ev,d.text)});
     var pings=0;(function ping(){if(parentOK||pings++>8)return;tell('ping');setTimeout(ping,1500)})()}
+  /* PORTAL 6.210 (Chris, Nov 29: "IT HAS TO WORK ON CHROME AND ALL OTHER BROWSERS"). Phones no longer use the browser's own speech
+     engine (Chrome on iPhone has none): the phone records (AGC_rec, above), stops after 2 seconds of quiet, and AGC's Cloudflare service
+     "agc-speech" (Whisper) turns the recording into text, which ALFRED gets as the question. Inside the Wix page the portal frame may not
+     use the microphone, so the page's dictation helper records and hands the recording back (agc_dictate 'rec' messages). */
+  var STT=window.AGC_STT_URL||'https://agc-speech.empty-truth-ddcb.workers.dev',parentRec=false,recOn=false,recCtl=null;
+  function hint(t,ms){inp.setAttribute('placeholder',t);if(ms)setTimeout(function(){if(!listening&&!recOn)inp.setAttribute('placeholder',PH)},ms)}
+  function recDone(){recOn=false;recCtl=null;ui(false)}
+  function recEv(e,d){
+    if(e==='start'){ui(true);hint('Listening…');return}
+    if(e==='speech'){mic.classList.add('heard');return}
+    mic.classList.remove('heard');
+    if(e==='audio'){recDone();hint('Writing it down…');var lang=L();
+      fetch(STT+'/transcribe?lang='+encodeURIComponent(lang),{method:'POST',credentials:'omit',headers:{'Content-Type':'audio/wav'},body:d})
+        .then(function(r){return r.json()}).then(function(j){var t=String((j&&j.text)||'').trim();
+          if(!t){hint("I didn't catch that, tap the mic and try again",4000);return}
+          inp.setAttribute('placeholder',PH);inp.value=(base?base+' ':'')+t;
+          try{form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{cancelable:true}))}catch(x){}})
+        .catch(function(){hint('Voice is not answering right now, try again',4000)});return}
+    recDone();
+    if(e==='none'){hint("I didn't hear anything, tap the mic and talk",4000);return}
+    if(e==='error'){hint(!framed&&(d==='NotAllowedError'||d==='SecurityError')?'Allow the microphone to talk to ALFRED':'Voice is not available here, use the keyboard mic',5000);return}
+    inp.setAttribute('placeholder',PH)}
+  window.addEventListener('message',function(e){var d=e.data;if(!framed||!PAR.test(e.origin)||!d||d.type!=='agc_dictate')return;
+    if(d.ev==='ready'&&d.rec)parentRec=true;if(d.ev==='rec')recEv(d.what,d.data)});
+  mic.addEventListener('click',function(ev){if(!MOB)return;ev.stopImmediatePropagation();
+    if(recOn){if(recCtl)recCtl.stop();else tell('rec_stop');return}
+    if(listening){if(rec)try{rec.stop()}catch(x){}ui(false)}
+    if(window.AGC_hush)try{AGC_hush()}catch(x){}
+    base=inp.value.trim();recOn=true;ui(true);hint('Listening…');
+    if(framed&&parentRec)tell('rec_start');else recCtl=AGC_rec(recEv)});
   mic.addEventListener('click',function(){
     if(listening){if(rec)try{rec.stop()}catch(e){}else tell('stop');ui(false);return}
     if(window.AGC_hush)try{AGC_hush()}catch(e){}            /* he stops talking, so he is not what gets written down */
@@ -13346,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.209</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.210</span>
  </div>
 
  <div class="hero">
@@ -39411,7 +39487,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6209; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6210; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
