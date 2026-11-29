@@ -7062,22 +7062,97 @@ window.AGC_ALFRED_PORTAL = (function(){
     while ((m = re.exec(t))) if (out.indexOf(m[1]) < 0) out.push(m[1]);
     return out; }
   /* PORTAL 6.132 (Chris): dry humour, and a random joke when asked. Installer-shop jokes, clean, never about a client
-     or a person. In one visit he never repeats a joke until he has told them all. */
+     or a person.
+     PORTAL 6.176 (Chris, Nov 29: "the jokes are super lame, I want them different every time and much better"): a new set of
+     68. They are dealt like a shuffled deck that is remembered in this browser (localStorage, agc_fo_jokes_v2), so no
+     joke comes back until every one has been told, across visits too. A new deck never starts with the joke that ended the last. */
   var JOKES = [
-    'Why did the window graphic go to therapy? Too many bubbles it never dealt with.',
-    'A squeegee walks into a bar. Smooth exit. No bubbles.',
-    'What do you call a ladder that tells jokes? A step comedian.',
-    'Measure twice, cut once. Then the client changes the size. Measure a third time.',
-    'Why do window graphics win every argument? They can see both sides.',
-    'My favourite install is the one where the photos arrive before the invoice. I have heard it exists.',
-    'The forecast says sunny. The loading dock says a 45 minute walk through the food court.',
-    'Why did the installer bring a ladder to the meeting? He heard the project had high expectations.',
-    'First surface or second surface? The glass doesn’t care. The client does.',
-    'Heat gun, squeegee, patience. Only two of those come in a toolbox.',
-    'Hoarding walls are like secrets. Everyone walks by wondering what’s behind them.',
-    'I tried to write a joke about mall security, but it wasn’t allowed in before 9.'
-  ], joked = [];
-  function joke(){ if (joked.length >= JOKES.length) joked = []; var i; do { i = Math.floor(Math.random() * JOKES.length); } while (joked.indexOf(i) >= 0); joked.push(i); return JOKES[i]; }
+    "Nothing is more permanent than a temporary hoarding.",
+    "Removable adhesive is removable the same way a tattoo is removable.",
+    "Every install has three sizes: the one on the layout, the one on the site survey, and the wall that actually showed up.",
+    "The freight elevator is always on the far side of the building. Science has not explained this yet.",
+    "The paperwork said \"easy install.\" It was written by someone sitting down.",
+    "There is no such thing as a small bubble. There are only bubbles the photos haven't found yet.",
+    "The tiniest scrap of weeded vinyl will end up on your boot, your sleeve, and somehow your sandwich.",
+    "Why don't squeegees ever get lost? They always find the edge.",
+    "A tape measure is just a ruler that took up yoga.",
+    "Ladder safety tip: the top step is not a step. It's a dare.",
+    "Nothing humbles an installer like a perfectly cut letter and a sudden breeze.",
+    "Transfer tape: the only coworker who never lets go first.",
+    "If a graphic goes up and nobody takes a photo, did it even get installed? Accounting says no.",
+    "Before photos, after photos, and one blurry photo in the middle that proves you were there.",
+    "The job said \"simple vinyl swap.\" The old vinyl said \"I live here now.\"",
+    "Adhesive remover exists because yesterday's great idea is today's sticky situation.",
+    "A crooked sign is just a level sign in a crooked mall.",
+    "Floor graphics are the only signs people stand on and then complain they can't read.",
+    "Static cling is the only relationship in my life that works perfectly on glass and nowhere else.",
+    "Laminate protects the graphic from scratches, sun, and the one shopping cart that will find it anyway.",
+    "Glass shows every mistake you make and lets the whole food court watch you make it.",
+    "Corner wraps are vinyl's way of asking if you really love it.",
+    "Overlap seams are like small talk. Keep them short and nobody notices.",
+    "My knee pads have seen more floors than a real estate agent.",
+    "\"Liftgate,\" \"freight elevator\" and \"loading dock\" are three ways of saying \"bring snacks.\"",
+    "Applying a big window graphic alone is like wrestling a ghost. You both lose, but only one of you leaves wrinkles.",
+    "The weather app said zero percent chance of rain. The outdoor install heard that as a challenge.",
+    "Some people count sheep. Installers count anchors, then walk back to the van for two more.",
+    "I put a level on my lunch. Still crooked. At least it's consistent.",
+    "Air release vinyl: for when you want to say \"I meant to do that\" with total confidence.",
+    "What's an installer's favourite exercise? The ladder press.",
+    "My van has more stickers on the floor than a kindergarten classroom.",
+    "The first rule of a 5 AM install: the coffee shop across the hall opens at 7.",
+    "Primer, pressure, patience. Only two of them come in a can.",
+    "The \"pull here\" tab on the backing paper has never once pulled there.",
+    "Measure twice, cut once, then find the real measurement taped to the dashboard.",
+    "Every rollout has one store where the address, the hours and the wall are all a surprise.",
+    "Some installs go so smoothly I check the van to see who else came.",
+    "Wrapping a pillar is easy. Wrapping a pillar while people ask you where the washroom is: expert level.",
+    "At 2 AM a mall is so quiet you can hear one drop of application fluid hit the floor.",
+    "I asked the vinyl if it was ready to commit. It said it needed to feel out the surface first.",
+    "Why did the window graphic get the promotion? It always looked good under pressure.",
+    "A heat gun and a hair dryer walk into a bar. Only one of them gets the job.",
+    "I told my squeegee a secret. Now it's all over the window.",
+    "Why did the banner go to school? It wanted to be outstanding in its field.",
+    "My cutting mat has more scars than a hockey goalie and better stories.",
+    "The wall said \"fresh paint.\" The vinyl said \"see you tomorrow, maybe.\"",
+    "Never trust a wall that has been \"freshly cleaned.\" It means someone used dish soap.",
+    "Vinyl lettering is a team sport. The letters just don't know they're on the same team.",
+    "The hardest part of a ceiling hang isn't the height. It's pretending you meant to do the second attempt.",
+    "I'm not saying the drill bit was dull, but the wall felt sorry for it.",
+    "Why do window graphics win every argument? They can see both sides.",
+    "What do you call a ladder that tells jokes? A step comedian.",
+    "An installer's favourite kind of music? Anything with a good level.",
+    "The mall map says \"You are here.\" Your parking spot says otherwise.",
+    "Why did the decal get along with everyone? It was really easy to stick around.",
+    "Heat, stretch, squeegee, repeat. It's not a workout plan, but my forearms think it is.",
+    "The vinyl roll is always one foot shorter than the job. Every time. It knows.",
+    "Hoarding graphics are the only art judged entirely by people waiting in line for a pretzel.",
+    "Some say patience is a virtue. Installers call it \"the backing paper on a 12 foot panel.\"",
+    "Nothing tests a friendship like holding the other end of a 20 foot banner in the wind.",
+    "My tape measure snapped back and hit my thumb. I respect that. It has boundaries.",
+    "Edge sealing is like a good handshake. Firm, quick, and nobody wants to see it fail.",
+    "I don't always read the install notes. But when I don't, they always said something important.",
+    "Why was the wall graphic so relaxed? It had a great support system behind it.",
+    "Freight elevator music is the only playlist that sounds better with a cart full of panels.",
+    "A perfectly straight line in a building from 1974 is just an opinion.",
+    "If you can't find the box cutter, check your pocket. Then the other pocket. Then the first pocket again."
+  ];
+  var JOKE_KEY = 'agc_fo_jokes_v2', jokeMem = null;
+  function jokeDeck(){
+    if (!jokeMem) { try { jokeMem = JSON.parse(localStorage.getItem(JOKE_KEY) || 'null'); } catch (e) { jokeMem = null; } }
+    if (!jokeMem || !Array.isArray(jokeMem.order) || jokeMem.n !== JOKES.length) jokeMem = { n: JOKES.length, order: [], last: -1 };
+    if (!jokeMem.order.length) {
+      var o = []; for (var k = 0; k < JOKES.length; k++) o.push(k);
+      for (var a = o.length - 1; a > 0; a--) { var b = Math.floor(Math.random() * (a + 1)), t = o[a]; o[a] = o[b]; o[b] = t; }
+      if (o.length > 1 && o[0] === jokeMem.last) { var x = o[0]; o[0] = o[1]; o[1] = x; }
+      jokeMem.order = o;
+    }
+    return jokeMem;
+  }
+  function joke(){
+    var m = jokeDeck(), i = m.order.shift(); m.last = i;
+    try { localStorage.setItem(JOKE_KEY, JSON.stringify(m)); } catch (e) {}
+    return JOKES[i];
+  }
   var QUIPS = ['I read your projects so you don’t have to.', 'Ask away. I’m cheaper than a site visit.', 'I don’t climb ladders, but I know who’s booked on them.',
     'Unlike the loading dock, I’m open.', 'I’m here all day. That’s not a threat.', 'No pound signs, I promise.'];
   window.AGC_ALFRED_QUIP = function(){ return QUIPS[Math.floor(Math.random() * QUIPS.length)]; };
@@ -13175,7 +13250,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.175</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.176</span>
  </div>
 
  <div class="hero">
@@ -29418,7 +29493,7 @@ function mdToHtml(s){
     mini card: brushed dark grey, the title in white capitals in the middle, the step's icon large, tilted and pressed into
     the card in the top-left corner. No number strip, no coloured tag, no status dot. They share the screen's height. */
  html body .sidebar .sidebar-footer:empty,html body .sidebar .sidebar-footer{display:none !important;}   /* an empty footer row pushed the steps 32 px past the screen */
- html body .sidebar .sidebar-inner{display:flex !important;flex-direction:column !important;min-height:100% !important;box-sizing:border-box !important;padding-bottom:12px !important;}
+ html body .sidebar .sidebar-inner{display:flex !important;flex-direction:column !important;min-height:100% !important;box-sizing:border-box !important;padding-bottom:12px !important;gap:18px !important;}   /* 6.176: more space between the cards (was 10 px) */
  html body .sidebar .sidebar-inner .step-btn{flex:1 1 0 !important;min-height:64px !important;display:flex !important;background:none !important;box-shadow:none !important;
    border:0 !important;padding:0 !important;margin:0 !important;animation:none !important;transform:none !important;}
  html body .sidebar .sidebar-inner .step-btn::before,html body .sidebar .sidebar-inner .step-btn::after{display:none !important;}
@@ -38346,7 +38421,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6175; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6176; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
