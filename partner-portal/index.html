@@ -13301,7 +13301,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.196</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.197</span>
  </div>
 
  <div class="hero">
@@ -29927,6 +29927,32 @@ function mdToHtml(s){
  #m190-info .m190-desc{font:400 13px/1.5 'Wix Madefor Display',Arial,sans-serif;color:#d4d4d8;margin:0 0 14px;}
  #m190-info .m190-ok{width:100%;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,#5d5f65,#35363a);color:#fff;font:800 11px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;}
 }
+/* ═══ PORTAL 6.197 (Chris, Nov 29): phones only.
+   "EXPANDED SERVICES GOES OFF SCREEN, THERE IS SO MUCH DEAD SPACE BETWEEN ITEMS": an opened service is a tight list that fits the screen
+   (slim title bar, slim Select All / View More row, 30 px option rows, the list scrolls inside itself only if a service has very many).
+   "RATES VIEW, CONTACTS VIEW, NOTES VIEW: THE SAME STYLE SIZE HEADER LIKE ... SELECT YOUR SERVICES": every part of step 1 gets that bar. */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode{width:100% !important;margin:0 !important;padding:4px !important;box-sizing:border-box !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open{width:100% !important;max-width:none !important;margin:0 !important;max-height:244px !important;display:flex !important;flex-direction:column !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open .skill-group-header{min-height:36px !important;height:36px !important;padding:0 10px 0 12px !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open .skill-group-name{font-size:12px !important;letter-spacing:1px !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open .sg-icon-slot{transform:scale(.8);}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open .skill-group-items{grid-auto-rows:28px !important;align-content:start !important;overflow-y:auto !important;flex:1 1 auto !important;min-height:0 !important;max-height:none !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .sg-footer{height:30px !important;min-height:30px !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .sg-footer .sg-btn{height:30px !important;min-height:30px !important;padding:0 8px !important;font-size:9.5px !important;letter-spacing:1px !important;line-height:1.1 !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group-items .ms-option{min-height:28px !important;height:28px !important;padding:0 8px !important;gap:8px !important;font-size:11px !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group-items .ms-option input{width:15px !important;height:15px !important;margin:0 !important;flex:none !important;}
+ /* the Select Your Services bar, copied to Contact Info, Rates and Notes */
+ html body.m-open #main-content#main-content #part-1 .part-body>.m-hd,html body.m-open #main-content#main-content #part-3 .part-body>.m-hd,html body.m-open #main-content#main-content .m197-hd{
+   min-height:0 !important;height:auto !important;padding:7px 20px !important;margin:0 !important;gap:0 !important;border-bottom:1px solid #1a1a1a !important;
+   background:linear-gradient(rgba(24,24,28,.92) 0%,rgba(10,10,12,.95) 100%) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.5),inset 4px 0 0 #ef4444 !important;}
+ html body.m-open #main-content#main-content #part-1 .part-body>.m-hd svg,html body.m-open #main-content#main-content #part-3 .part-body>.m-hd svg{display:none !important;}
+ html body.m-open #main-content#main-content #part-1 .part-body>.m-hd span,html body.m-open #main-content#main-content #part-3 .part-body>.m-hd span,html body.m-open #main-content#main-content .m197-hd span{
+   font:800 16px/19px 'Wix Madefor Display',Arial,sans-serif !important;letter-spacing:1.8px !important;color:#ef4444 !important;text-transform:uppercase !important;}
+ html body.m-open #main-content#main-content .m197-hd{display:flex !important;align-items:center !important;}
+ html body.m-open #main-content#main-content #part-4 .part-body{display:flex !important;flex-direction:column !important;}
+ html body.m-open #main-content#main-content #part-4 #p4-notes{min-height:240px !important;}
+}
 
 </style>
 </head>
@@ -37831,6 +37857,11 @@ function mdToHtml(s){
   try{new MutationObserver(function(){if(MQ&&MQ.matches&&!document.getElementById('m190-ibtn'))place()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
 
+/* PORTAL 6.197: Notes gets the same title bar as the other parts of step 1 */
+(function(){function add(){var p=document.querySelector('#part-4 .part-body');if(!p||p.querySelector('.m197-hd'))return;var h=document.createElement('div');h.className='m197-hd';h.innerHTML='<span>Notes</span>';p.insertBefore(h,p.firstChild)}
+  add();try{new MutationObserver(function(){if(!document.querySelector('#part-4 .m197-hd'))add()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
+
 <\/script>
 </body>
 </html>
@@ -39113,7 +39144,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6196; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6197; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
