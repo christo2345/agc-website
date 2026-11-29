@@ -13168,7 +13168,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.173</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.174</span>
  </div>
 
  <div class="hero">
@@ -29407,6 +29407,42 @@ function mdToHtml(s){
  /* 6.172 (Chris, Nov 29): on a phone the two welcome buttons (Let's Get Started / Make Changes, Go To My Projects) are gone too;
     the steps are tapped directly. #welcome-view itself stays in the page (it tells the phone script that no step is open). */
  .welcome-copy .welcome-actions{display:none !important;}
+ /* 6.174 (Chris, Nov 29: "my profile cards, they need to look like the home cards"): the five step cards are the Home
+    mini card: brushed dark grey, the title in white capitals in the middle, the step's icon large, tilted and pressed into
+    the card in the top-left corner. No number strip, no coloured tag, no status dot. They share the screen's height. */
+ html body .sidebar .sidebar-footer:empty,html body .sidebar .sidebar-footer{display:none !important;}   /* an empty footer row pushed the steps 32 px past the screen */
+ html body .sidebar .sidebar-inner{display:flex !important;flex-direction:column !important;min-height:100% !important;box-sizing:border-box !important;padding-bottom:12px !important;}
+ html body .sidebar .sidebar-inner .step-btn{flex:1 1 0 !important;min-height:64px !important;display:flex !important;background:none !important;box-shadow:none !important;
+   border:0 !important;padding:0 !important;margin:0 !important;animation:none !important;transform:none !important;}
+ html body .sidebar .sidebar-inner .step-btn::before,html body .sidebar .sidebar-inner .step-btn::after{display:none !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill{
+   flex:1 1 auto !important;position:relative !important;overflow:hidden !important;isolation:isolate;display:flex !important;align-items:center !important;justify-content:center !important;
+   min-height:0 !important;height:auto !important;padding:0 14px !important;border-radius:10px !important;
+   background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 28%, transparent 55%),
+     radial-gradient(ellipse 100% 70% at 25% -10%, rgba(255,255,255,0.12) 0%, transparent 60%),
+     linear-gradient(165deg, rgba(48,48,54,0.95) 0%, rgba(22,22,26,0.92) 50%, rgba(6,6,8,0.9) 100%) !important;
+   border:1px solid rgba(255,255,255,0.18) !important;border-top-color:rgba(255,255,255,0.3) !important;border-left-color:rgba(255,255,255,0.14) !important;
+   border-right-color:rgba(0,0,0,0.55) !important;border-bottom:2px solid rgba(0,0,0,0.8) !important;
+   box-shadow:0 18px 28px -8px rgba(0,0,0,0.55),0 8px 14px -4px rgba(0,0,0,0.5),0 3px 5px -1px rgba(0,0,0,0.55),0 1px 2px 0 rgba(0,0,0,0.4),
+     inset 0 1.5px 0 rgba(255,255,255,0.32),inset 0 5px 10px -5px rgba(255,255,255,0.1),inset 0 -3px 8px -2px rgba(0,0,0,0.6),inset -2px 0 6px -2px rgba(0,0,0,0.4) !important;
+ }
+ html body .sidebar .sidebar-inner .step-btn .step-pill::before{display:none !important;content:none !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill::after{content:"" !important;display:block !important;position:absolute !important;inset:0 !important;z-index:-1 !important;pointer-events:none !important;
+   border-radius:inherit !important;background:none !important;
+   box-shadow:inset 0 2px 0 rgba(255,255,255,0.92),inset 2px 0 0 rgba(255,255,255,0.48),inset -2px 0 0 rgba(0,0,0,0.45),inset 0 -2px 0 rgba(0,0,0,0.58),inset 0 0 0 1px rgba(255,255,255,0.14) !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-label-wrap{position:static !important;display:flex !important;align-items:center !important;justify-content:center !important;width:100% !important;gap:0 !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-label-wrap > div:not(.step-icon-wrap){flex:none !important;text-align:center !important;position:relative !important;z-index:2 !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-icon-wrap{
+   position:absolute !important;top:0 !important;left:0 !important;z-index:1 !important;pointer-events:none !important;
+   height:150% !important;width:auto !important;min-width:0 !important;aspect-ratio:1/1 !important;margin:0 !important;padding:0 !important;
+   background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;animation:none !important;
+   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:url(#agc-deboss) !important;opacity:1 !important;
+   display:flex !important;align-items:center !important;justify-content:center !important;
+ }
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-icon-wrap svg{width:74% !important;height:74% !important;filter:none !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-label{font-size:17px !important;font-weight:800 !important;letter-spacing:1.5px !important;text-transform:uppercase !important;color:#fff !important;
+   text-shadow:0 1px 3px rgba(0,0,0,0.85) !important;white-space:nowrap !important;margin:0 !important;}
+ html body .sidebar .sidebar-inner .step-btn .step-pill .step-sublabel,html body .sidebar .sidebar-inner .step-btn .step-pill .step-status-dot{display:none !important;}
  body:not(.m-open) .main-content{padding-bottom:0 !important;}
  body:not(.m-open) .main-content{padding-top:4px !important;}
  #m-about-btn{display:none;}
@@ -37124,6 +37160,9 @@ function mdToHtml(s){
       if (!shown) { shown = true; setTimeout(open, 350); } }catch(e){}
   });
   window.agcShowAbout = open;
+  /* 6.174: the Home page's emboss filter, copied here so the step icons can be pressed into their cards the same way */
+  if (!document.getElementById('agc-deboss')) { var fx = document.createElement('div'); fx.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; fx.setAttribute('aria-hidden','true');
+    fx.innerHTML = '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false"><defs><filter id="agc-deboss" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum"/>     <feComponentTransfer in="lum" result="white"><feFuncA type="linear" slope="7" intercept="-5.5"/></feComponentTransfer>     <feComposite in="white" in2="SourceAlpha" operator="in" result="shape"/>     <feFlood flood-color="#000" flood-opacity="0.12" result="dark"/>     <feComposite in="dark" in2="shape" operator="in" result="fill"/>     <feOffset in="shape" dx="-0.32" dy="2.62" result="shifted"/>     <feGaussianBlur in="shifted" stdDeviation="1.3" result="shiftedSoft"/>     <feComposite in="shape" in2="shiftedSoft" operator="out" result="innerBand"/>     <feFlood flood-color="#000" flood-opacity="0.30" result="black"/>     <feComposite in="black" in2="innerBand" operator="in" result="innerShadow"/>     <feOffset in="shape" dx="-0.21" dy="1.73" result="lipShift"/>     <feComposite in="lipShift" in2="shape" operator="out" result="lipBand"/>     <feFlood flood-color="#fff" flood-opacity="0.30" result="light"/>     <feComposite in="light" in2="lipBand" operator="in" result="lip"/>     <feMerge><feMergeNode in="fill"/><feMergeNode in="innerShadow"/><feMergeNode in="lip"/></feMerge>   </filter></defs></svg>'; document.body.appendChild(fx); }
 }catch(e){} })();
 <\/script>
 </body>
@@ -38297,7 +38336,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6173; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6174; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
