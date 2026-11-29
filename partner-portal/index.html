@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.190</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.191</span>
  </div>
 
  <div class="hero">
@@ -37791,8 +37791,12 @@ function mdToHtml(s){
   var tries=0;(function wrap(){
     if(typeof window.navigateToStep!=='function'||typeof window.agcGoToPart!=='function'){if(++tries<40)setTimeout(wrap,250);return}
     var nav=window.navigateToStep,part=window.agcGoToPart,wel=window.agcShowWelcome;
-    window.navigateToStep=function(n){var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);return r};
-    window.agcGoToPart=function(n){var r=part.apply(this,arguments);save(1,+n);return r};
+    /* 6.191: ALFRED says what this step or part is about, the first time it opens in a visit (see AGC_narrate in the portal) */
+    function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
+      var line=((h&&h.textContent)||'').replace(/^\s*Part \d+\s*[\u2013\u2014-]\s*/,'').trim(),d=((e&&e.textContent)||'').trim();if(!d)return;
+      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},600)}
+    window.navigateToStep=function(n){var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
+    window.agcGoToPart=function(n){var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
     if(typeof wel==='function')window.agcShowWelcome=function(){var r=wel.apply(this,arguments);save(0,1);return r};
     /* back after a reload */
     var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
@@ -38057,7 +38061,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       ready[name] = true;
       try { gateWatch(frames[name].contentWindow); } catch (e) {}     /* activity inside the page keeps the sign-in alive */
       try { navSoundWatch(frames[name].contentWindow); } catch (e) {}     /* with sound on, buttons inside the page make the website's sounds */
-      if (name === 'home') { try { frames.home.contentWindow.addEventListener('resize', fitHomeSoon); } catch (e) {} fitHomeSoon(); setTimeout(fitHome, 1200); }
+      if (name === 'home') { try { frames.home.contentWindow.addEventListener('resize', fitHomeSoon); } catch (e) {} fitHomeSoon(); setTimeout(fitHome, 1200);
+        try { var pv = frames.home.contentDocument.getElementById('portal-version'); if (pv && window.AGC_VERSION_LABEL) pv.textContent = window.AGC_VERSION_LABEL; } catch (e) {} }   /* 6.191 */
       var q = waiting[name] || []; waiting[name] = [];
       q.forEach(function(msg){ post(name, msg); });
     });
@@ -38486,9 +38491,28 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) navViewEl.textContent = t;
+    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t) narrate(t); }
   }
   setInterval(navViewPaint, 400);
+  /* PORTAL 6.191 (Chris, Nov 29: "when entering a new view on the portal, alfred should talk about whats on screen"): the first time
+     in a visit that a view opens (and each My Profile step and part, via AGC_narrate from that page), ALFRED says in one or two
+     sentences what is on the screen. Only with sound on and his voice not muted; My Portal itself is covered by his welcome. */
+  var NARR = {
+    'My Projects': 'These are your projects with AGC. Tap one to see its address, dates, scope and files.',
+    'My Calendar': 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.',
+    'My Profile': 'This is your profile. Work through the steps, from contact info to tax forms, so AGC can send you work and pay you.'
+  };
+  var narrated = {};
+  function narrate(key, text){
+    try {
+      if (!gate.open || narrated[key]) return;
+      if (!(window.AGC_soundOn && AGC_soundOn()) || (window.AGC_voiceMuted && AGC_voiceMuted()) || !window.AGC_say) return;
+      var line = text || NARR[key]; if (!line) return;
+      narrated[key] = 1;
+      setTimeout(function(){ try { window.AGC_say(line, 'en', true); } catch (e) {} }, 500);
+    } catch (e) {}
+  }
+  window.AGC_narrate = narrate;
   /* The menu is opened and closed by the website's own setMenu (look/nav.html). */
   var navMenu = document.getElementById('links');
   function navOpen(on){
@@ -39058,12 +39082,19 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6190; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6191; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
-  (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
+  /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
+     page had been quiet before this load, are shown after the version, e.g. "Version 6.191 · L3 · 41s". L climbs only when the
+     whole page reloads, so it tells a real reload apart from a screen just redrawing. */
+  var AGC_LOADS = 1, AGC_GAP = '';
+  try { AGC_LOADS = (+sessionStorage.getItem('agc_loads') || 0) + 1; sessionStorage.setItem('agc_loads', String(AGC_LOADS));
+    var _lb = +sessionStorage.getItem('agc_beat') || 0; if (_lb) AGC_GAP = Math.round((Date.now() - _lb) / 1000) + 's';
+    setInterval(function(){ try { sessionStorage.setItem('agc_beat', String(Date.now())); } catch (e) {} }, 2000); } catch (e) {}
+  (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2') + (AGC_LOADS > 1 ? ' \u00b7 L' + AGC_LOADS + (AGC_GAP ? ' \u00b7 ' + AGC_GAP : '') : '');
     try { var b = document.getElementById('agc-lock-ver'); if (b) b.textContent = t; } catch (e) {}   /* the sign-in screen's label */
-    try { var a = document.getElementById('portal-version'); if (a) a.textContent = t; } catch (e) {} })();
+    try { var a = document.getElementById('portal-version'); if (a) a.textContent = t; } catch (e) {} window.AGC_VERSION_LABEL = t; })();
   (function(){
     if (!/(^|\.)github\.io$/i.test(location.hostname || '') || !window.fetch) return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
