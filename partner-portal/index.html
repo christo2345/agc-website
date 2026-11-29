@@ -1019,6 +1019,14 @@
    page uses too much memory). Phones: no see-through blur anywhere (each blurred panel keeps a full-size picture of what is behind
    it in memory, in every view); the dark glass looks the same without it. */
 @media (max-width:700px){*,*::before,*::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}}
+/* PORTAL 6.199 (still shut down after a minute on 6.198): phones stop the endless animations that redraw every frame: the spinning AGC
+   coin in the top bar, the sound button's pulse, and ALFRED's animated icon (spinning rings, glowing halo) in his chat button and chat
+   header; and the embossed tile icons use a plain shadow instead of an SVG filter (SVG filters are redrawn by the phone's processor). */
+@media (max-width:700px){
+  .brand .mark,img.mark,#sndBtn,#sndBtn *,.alfc-fab,.alfc-fab *,.alfc-av,.alfc-av *,.alfc-tag{animation:none !important;}
+  .svc-map-loading-spinner{animation-play-state:paused !important;}
+  .tool-btn-icon,.tool-btn-icon *{filter:drop-shadow(0 1px 0 rgba(255,255,255,.10)) drop-shadow(0 -1px 1px rgba(0,0,0,.55)) !important;}
+}
 :root{
   --ease-out:cubic-bezier(.16,1,.3,1);
   --brushed:
@@ -13164,7 +13172,7 @@ window.AGC_LOOK_FIELD = {
    display:block !important;position:absolute !important;top:0 !important;left:0 !important;z-index:1 !important;pointer-events:none !important;
    height:150% !important;width:auto !important;min-width:0 !important;min-height:0 !important;aspect-ratio:1/1 !important;
    margin:0 !important;padding:0 !important;background-color:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;
-   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:url(#agc-deboss) !important;opacity:1 !important;animation:none !important;
+   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:drop-shadow(0 1px 0 rgba(255,255,255,.10)) drop-shadow(0 -1px 1px rgba(0,0,0,.55)) !important;opacity:1 !important;animation:none !important;   /* 6.199: no SVG filter on phones */
  }
  html body .cards .card[aria-label] .tool-grid--two .tool-btn:not(.no-icon) .tool-btn-icon svg{width:100% !important;height:100% !important;filter:none !important;}
  html body .cards .card[aria-label] .tool-grid--two .tool-btn:not(.no-icon) .tool-btn-icon svg > defs + rect{display:none !important;}
@@ -13315,7 +13323,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.198</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.199</span>
  </div>
 
  <div class="hero">
@@ -29691,7 +29699,7 @@ function mdToHtml(s){
    position:absolute !important;top:0 !important;left:0 !important;z-index:1 !important;pointer-events:none !important;
    height:150% !important;width:auto !important;min-width:0 !important;aspect-ratio:1/1 !important;margin:0 !important;padding:0 !important;
    background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;animation:none !important;
-   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:url(#agc-deboss) !important;opacity:1 !important;
+   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:drop-shadow(0 1px 0 rgba(255,255,255,.10)) drop-shadow(0 -1px 1px rgba(0,0,0,.55)) !important;opacity:1 !important;   /* 6.199 */
    display:flex !important;align-items:center !important;justify-content:center !important;
  }
  html body .sidebar .sidebar-inner .step-btn .step-pill .step-icon-wrap svg{width:74% !important;height:74% !important;filter:none !important;}
@@ -39158,7 +39166,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6198; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6199; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
