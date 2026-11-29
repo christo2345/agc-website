@@ -13018,6 +13018,24 @@ window.AGC_LOOK_FIELD = {
  html body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:"My Calendar";}
  html body .cards .card .tool-btn[aria-label="Update My Profile"] .tool-btn-label::after{content:"My Profile";}
  html body .cards .card .tool-btn .tool-btn-label::after{font-size:clamp(15px,17cqh,22px);letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:#fff;}
+ /* 6.167 (Chris, Nov 29: "add the angled embossed icons like on desktop"): each tile gets the desktop icon, large,
+    tilted -24deg, in the top-left corner running off the edge, pressed into the card (#agc-deboss). My Profile has no
+    icon on desktop, so its tile uses the My Profile card's person symbol, drawn white so the same filter presses it in. */
+ html body .cards .card[aria-label] .tool-grid .tool-btn{position:relative !important;overflow:hidden !important;}
+ html body .cards .card[aria-label] .tool-grid--two .tool-btn:not(.no-icon) .tool-btn-icon,
+ html body .cards .card[aria-label] .tool-grid .tool-btn.no-icon::before{
+   display:block !important;position:absolute !important;top:0 !important;left:0 !important;z-index:1 !important;pointer-events:none !important;
+   height:150% !important;width:auto !important;min-width:0 !important;min-height:0 !important;aspect-ratio:1/1 !important;
+   margin:0 !important;padding:0 !important;background-color:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;
+   transform:translate(-36%,-34%) rotate(-24deg) !important;filter:url(#agc-deboss) !important;opacity:1 !important;animation:none !important;
+ }
+ html body .cards .card[aria-label] .tool-grid--two .tool-btn:not(.no-icon) .tool-btn-icon svg{width:100% !important;height:100% !important;filter:none !important;}
+ html body .cards .card[aria-label] .tool-grid--two .tool-btn:not(.no-icon) .tool-btn-icon svg > defs + rect{display:none !important;}
+ html body .cards .card[aria-label] .tool-grid .tool-btn.no-icon::before{
+   content:"" !important;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -9.25 92 92'><path fill='%23fff' d='M18.5 23.5a13.5 13.5 0 0 1 27 0Z'/><rect x='14.5' y='22.5' width='35' height='4.6' rx='2.3' fill='%23fff'/><path fill='%23fff' d='M22.6 29.4H41.4V31a9.4 9.4 0 0 1-18.8 0Z'/><path fill='%23fff' d='M9 61Q9 44.5 32 44.5Q55 44.5 55 61V63.5H9Z'/></svg>") center / 100% 100% no-repeat !important;
+ }
+ html body .cards .card .tool-btn .tool-btn-label{position:relative !important;z-index:2 !important;}
+ html body .cards .card .tool-btn .tool-btn-label::after{text-shadow:0 1px 3px rgba(0,0,0,0.85);}
  html body .cards .card.steps-gated .tool-btn.no-icon,html body .cards .card .tool-btn.no-icon,
  html body .cards .card.steps-gated .tool-btn.no-icon:hover,html body .cards .card .tool-btn.no-icon:hover{
    animation:none !important;
@@ -13096,7 +13114,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.166</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.167</span>
  </div>
 
  <div class="hero">
@@ -38144,7 +38162,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6166; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6167; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
