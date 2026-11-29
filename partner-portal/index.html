@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.210</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.211</span>
  </div>
 
  <div class="hero">
@@ -30162,6 +30162,13 @@ function mdToHtml(s){
  html body .m209-ghost *{animation:none !important;transition:none !important;}
 }
 @keyframes m209In{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 6.211: the step containers in the same dark brushed grey as the My Portal card */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .m211-dark{
+   background:linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.016) 28%,transparent 55%),radial-gradient(ellipse 120% 80% at 28% -10%,rgba(255,255,255,.04) 0%,transparent 55%),linear-gradient(0deg,rgba(0,0,0,.35) 0%,transparent 22%),linear-gradient(165deg,rgba(44,44,52,.95) 0%,rgba(18,18,22,.92) 45%,rgba(3,3,5,.9) 100%) !important;
+   background-color:transparent !important;border:1px solid rgba(255,255,255,.18) !important;
+   box-shadow:0 18px 34px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5) !important;}
+}
 
 </style>
 </head>
@@ -38160,6 +38167,18 @@ function mdToHtml(s){
   go();window.addEventListener('load',go);setTimeout(go,1500);
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('.m3-tab');if(t&&t.getAttribute('aria-selected')!=='true')x()},true);
 })();
+/* PORTAL 6.211 (Chris, Nov 29: "MY PROFILE STEPS VIEWS, I HAVE THE LIGHT BRUSHED GREY CONTAINER, MAKE THE SAME DARK BRUSHED GREY AS IN MY PORTAL").
+   Phones: each step's big container (the Basic Info part cards, the Contract / Banking / Insurance boxes, the tax forms box) gets the dark
+   brushed grey of the My Portal card (class m211-dark, CSS in m185.css). Found by its light brushed background, so new steps follow. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),t=0;
+  function run(){t=0;if(!(MQ&&MQ.matches))return;var mc=document.getElementById('main-content');if(!mc)return;
+    [].forEach.call(mc.querySelectorAll('.part-card,.tax-form-wrapper,#main-content>div>div,#main-content>div>div>div'),function(e){
+      if(e.classList.contains('m211-dark')||e.closest('.m209-ghost'))return;var r=e.getBoundingClientRect();if(r.width<240||r.height<100)return;
+      var bg=getComputedStyle(e).backgroundImage||'';if(/255, 255, 255, 0\.16\)/.test(bg)&&/(93, 95, 101|70, 72, 77|53, 54, 58)/.test(bg))e.classList.add('m211-dark')})}
+  function soon(){if(!t)t=setTimeout(run,120)}
+  run();try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}
+})();
 
 <\/script>
 </body>
@@ -39487,7 +39506,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6210; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6211; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
