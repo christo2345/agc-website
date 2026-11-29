@@ -7888,24 +7888,37 @@ form.addEventListener('submit',function(ev){ev.preventDefault();var t=inp.value.
   mic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/><path d="M8.5 21.5h7"/></svg>';
   form.insertBefore(mic,form.querySelector('.alfc-send'));
   function ui(o){listening=o;mic.classList.toggle('on',o);mic.setAttribute('aria-pressed',o?'true':'false');inp.setAttribute('placeholder',o?'Listening…':PH)}
+  /* PORTAL 6.209 (Chris, Nov 29: "THERE'S NO MIC BUTTON ON ALFRED MOBILE CHAT... WHEN THE USER PAUSES OR STOPS TALKING FOR 2 SECONDS
+     STOP THE RECORDING AND ENTER THE PROMPT INTO THE CHAT"). Phones: the mic always shows; it listens until 2 seconds pass with no new
+     words, then stops and sends what was said. Where the phone's browser cannot listen here, the box says so (keyboard mic still works). */
+  var MOB=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),heard=0,quiet=0,said=false;
+  function autoSend(){clearTimeout(quiet);quiet=0;if(!said)return;said=false;
+    if(listening){if(rec)try{rec.stop()}catch(e){}else tell('stop');ui(false)}
+    if(inp.value.trim())try{form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{cancelable:true}))}catch(e){}}
+  function nope(){ui(false);inp.setAttribute('placeholder','Voice is not available in this browser, use the keyboard mic');setTimeout(function(){if(!listening)inp.setAttribute('placeholder',PH)},5000)}
   function got(ev,text){if(ev==='start'){ui(true);return}
-    if(ev==='interim'||ev==='final'){var t=String(text||'').replace(/\s+/g,' ').trim();inp.value=(base?base+' ':'')+t;if(ev==='final')try{inp.focus()}catch(e){}return}
-    if(ev==='end'||ev==='error')ui(false)}
+    if(ev==='interim'||ev==='final'){var t=String(text||'').replace(/\s+/g,' ').trim();inp.value=(base?base+' ':'')+t;
+      if(MOB&&t){said=true;heard=Date.now();clearTimeout(quiet);quiet=setTimeout(autoSend,2000)}
+      if(ev==='final'&&!MOB)try{inp.focus()}catch(e){}return}
+    if(ev==='error'&&MOB&&!said&&!heard){nope();return}
+    if(ev==='end'||ev==='error'){ui(false);if(MOB&&said){clearTimeout(quiet);quiet=setTimeout(autoSend,Math.max(0,2000-(Date.now()-heard)))}}}
   var LANG={fr:'fr-CA',es:'es-MX'};
-  function startLocal(){try{rec&&rec.abort()}catch(e){}rec=new SR();rec.lang=LANG[L()]||'en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  function startLocal(){try{rec&&rec.abort()}catch(e){}rec=new SR();rec.lang=LANG[L()]||'en-US';rec.interimResults=true;rec.continuous=MOB;rec.maxAlternatives=1;
     rec.onstart=function(){got('start')};rec.onresult=function(r){var t='',fin=false;for(var i=0;i<r.results.length;i++){t+=r.results[i][0].transcript;if(r.results[i].isFinal)fin=true}got(fin?'final':'interim',t)};
     rec.onerror=function(){got('error')};rec.onend=function(){got('end')};try{rec.start()}catch(e){got('error')}}
   function tell(cmd){try{window.parent.postMessage({type:'agc_dictate',cmd:cmd,lang:L()},'*')}catch(e){}}
   if(!framed&&SR)mic.hidden=false;
+  if(MOB)mic.hidden=false;
   if(framed){window.addEventListener('message',function(e){var d=e.data;if(!PAR.test(e.origin)||!d||d.type!=='agc_dictate')return;
       if(d.ev==='ready'){parentOK=true;mic.hidden=false;return}if(d.ev==='none')return;got(d.ev,d.text)});
     var pings=0;(function ping(){if(parentOK||pings++>8)return;tell('ping');setTimeout(ping,1500)})()}
   mic.addEventListener('click',function(){
     if(listening){if(rec)try{rec.stop()}catch(e){}else tell('stop');ui(false);return}
     if(window.AGC_hush)try{AGC_hush()}catch(e){}            /* he stops talking, so he is not what gets written down */
-    base=inp.value.trim();ui(true);
-    if(!framed&&SR)startLocal();else if(parentOK)tell('start');else ui(false)});
-  form.addEventListener('submit',function(){if(listening){if(rec)try{rec.stop()}catch(e){}else tell('stop');ui(false)}},true);
+    base=inp.value.trim();ui(true);heard=0;said=false;clearTimeout(quiet);
+    if(!framed&&SR)startLocal();else if(parentOK)tell('start');else if(MOB&&SR)startLocal();else if(MOB)nope();else ui(false);
+    if(MOB)setTimeout(function(){if(listening&&!heard){try{rec&&rec.abort()}catch(e){}tell('stop');nope()}},8000)});
+  form.addEventListener('submit',function(){clearTimeout(quiet);said=false;if(listening){if(rec)try{rec.stop()}catch(e){}else tell('stop');ui(false)}},true);
 })();
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&box.classList.contains('open')&&!document.querySelector('dialog[open]')){ev.preventDefault();close()}});
 window.AGC_ALFRED_OPEN=open;window.AGC_ALFRED_CLOSE=function(){if(box.classList.contains('open'))close(true)};
@@ -13333,7 +13346,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.208</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.209</span>
  </div>
 
  <div class="hero">
@@ -30064,6 +30077,15 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .part-body{padding-top:8px !important;}
  html body.m-open #main-content#main-content .mt-plate>button:not(.mt-on){color:#fff !important;}
 }
+/* 6.209: slow, smooth change of view on phones (see m185.js); the part bar stays visible and live */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content.m209-hold{visibility:hidden !important;}
+ html body.m-open #main-content#main-content.m209-hold .mt-plate{visibility:visible !important;}
+ html body.m-open #main-content#main-content.m209-in,html body.m-open #main-content#main-content .m209-in{animation:m209In .75s cubic-bezier(.22,1,.36,1) both !important;}
+ html body.m-open #main-content#main-content .part-card.entering,html body.m-open #main-content#main-content #part-4.entering{animation:none !important;}
+ html body .m209-ghost *{animation:none !important;transition:none !important;}
+}
+@keyframes m209In{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 </style>
 </head>
@@ -38021,6 +38043,47 @@ function mdToHtml(s){
     b.addEventListener('click',function(){try{if(typeof window.goNext==='function')window.goNext();else if(window.navigateToStep)window.navigateToStep(2)}catch(e){}});p.appendChild(b)}
   put();try{new MutationObserver(put).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
+/* PORTAL 6.209 (Chris, Nov 29: "TRANSITIONS BETWEEN MY PROFILE VIEWS IS GLITCHY... THE ELEMENTS FROM ONE VIEW TO THE NEXT, THEY SHOULD
+   TRANSITION SLOW AND SMOOTH, THAT'S THE MAIN RULE FOR THIS SITE"). Phones only.
+   Before: the new view showed for a frame in its desktop layout, then snapped to the phone layout, and the old view vanished at once.
+   Now every change of view (step, Basic Info part, Holder / Bank / Void check tab) is a slow crossfade: a still copy of the old view
+   fades out while the new view waits for its phone layout, then fades and rises in. The part bar itself stays live (its own slide).
+   Opacity and transform only. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');var busy=null,tidy=null,lit=[];
+  function targets(mc){var p=mc.querySelector('.mt-plate');if(!p||!p.offsetParent)return[mc];var out=[],n=p;
+    while(n&&n!==mc){var par=n.parentNode;[].forEach.call(par.children,function(c){if(c!==n&&c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')out.push(c)});n=par}return out}
+  function clear(){lit.forEach(function(e){e.classList.remove('m209-in')});lit=[]}
+  function x(){
+    if(!(MQ&&MQ.matches&&document.body.classList.contains('m-open')))return;
+    var mc=document.getElementById('main-content');if(!mc)return;
+    var r=mc.getBoundingClientRect();if(!r.width||!r.height)return;
+    [].forEach.call(document.querySelectorAll('.m209-ghost'),function(e){e.remove()});clearTimeout(busy);clearTimeout(tidy);clear();
+    /* the copy keeps its ids so the phone styles still apply (it sits after the live view, so lookups by id still find the live one);
+       field names are stripped so its radio buttons can never untick the real ones */
+    var g=mc.cloneNode(true);g.classList.add('m209-ghost');g.setAttribute('aria-hidden','true');g.setAttribute('inert','');g.classList.remove('m209-hold');
+    [].forEach.call(g.querySelectorAll('[name]'),function(e){e.removeAttribute('name')});
+    [].forEach.call(g.querySelectorAll('.mt-plate'),function(e){e.style.setProperty('visibility','hidden','important')});
+    var s=g.style;s.setProperty('position','fixed','important');s.setProperty('left',r.left+'px','important');s.setProperty('top',r.top+'px','important');
+    s.setProperty('width',r.width+'px','important');s.setProperty('height',r.height+'px','important');s.setProperty('margin','0','important');
+    s.setProperty('pointer-events','none','important');s.setProperty('z-index','40','important');s.setProperty('overflow','hidden','important');
+    s.setProperty('background','transparent','important');s.setProperty('opacity','1','important');
+    s.setProperty('transition','opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1)','important');
+    var st=mc.scrollTop;document.body.appendChild(g);g.scrollTop=st;
+    mc.classList.add('m209-hold');
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      g.style.setProperty('opacity','0','important');g.style.setProperty('transform','translateY(-8px)','important');
+      busy=setTimeout(function(){lit=targets(mc);lit.forEach(function(e){e.classList.add('m209-in')});mc.classList.remove('m209-hold');
+        tidy=setTimeout(function(){g.remove();clear()},950)},260)})})}
+  window.AGC_m209=x;
+  function wrap(n,test){var f=window[n];if(typeof f!=='function'||f.__m209)return;var w=function(){try{if(!test||test.apply(this,arguments))x()}catch(e){}return f.apply(this,arguments)};w.__m209=1;window[n]=w}
+  function go(){
+    wrap('navigateToStep');
+    wrap('setStep1Part',function(n,o){var ps=document.getElementById('part-stage');return !(o&&o.animate===false)&&!(ps&&String(n)===ps.getAttribute('data-part'))});
+  }
+  go();window.addEventListener('load',go);setTimeout(go,1500);
+  document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('.m3-tab');if(t&&t.getAttribute('aria-selected')!=='true')x()},true);
+})();
 
 <\/script>
 </body>
@@ -39348,7 +39411,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6208; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6209; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
