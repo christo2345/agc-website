@@ -13333,7 +13333,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.203</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.204</span>
  </div>
 
  <div class="hero">
@@ -34537,27 +34537,26 @@ function mdToHtml(s){
     if (iconWrap) { iconWrap.style.opacity = '1'; iconWrap.style.display = 'flex'; }
   }
   const _pulseStart = Date.now();
+  /* PORTAL 6.204 (the iPhone kept shutting the page down after about a minute, on My Profile): every half second this used to stop
+     and restart the red pulse on every field and dot (a forced page layout and a new animation for each, about 1,700 a minute). Now
+     each field or dot is put in step once, when it starts pulsing, and left to run; they all share the same 2 s beat. */
+  const _pulseSynced = new WeakSet(); let _pulsePrev = new Set();
   function syncPulsePhase() {
     const elapsed = (Date.now() - _pulseStart) % 2000;
     const delay = -(elapsed / 1000).toFixed(3) + 's';
     document.documentElement.style.setProperty('--pulse-sync', delay);
-    document.querySelectorAll('.field-pulse').forEach(el => {
+    const now = new Set([...document.querySelectorAll('.field-pulse'), ...document.querySelectorAll('.step-btn:not(.done) .step-status-dot')]);
+    now.forEach(el => {
+      if (_pulseSynced.has(el)) return;
       el.style.animation = 'none';
       el.style.animationDelay = delay;
       void el.offsetWidth;
       el.style.animation = '';
       el.style.animationDelay = delay;
+      _pulseSynced.add(el);
     });
-    // Sync the incomplete-state warning dots to the same phase. Without this,
-    // a sidebar dot freshly painted (e.g. after a step transition) starts at
-    // its own phase and looks out of sync with the others.
-    document.querySelectorAll('.step-btn:not(.done) .step-status-dot').forEach(el => {
-      el.style.animation = 'none';
-      el.style.animationDelay = delay;
-      void el.offsetWidth;
-      el.style.animation = '';
-      el.style.animationDelay = delay;
-    });
+    _pulsePrev.forEach(el => { if (!now.has(el)) _pulseSynced.delete(el); });
+    _pulsePrev = now;
     // Welcome CTA used to pulse in unison with the warning dots; the user
     // asked to remove the glow/pulse, so leave only the fade-in animation.
     const wcb = document.getElementById('welcome-cta-btn');
@@ -37663,7 +37662,7 @@ function mdToHtml(s){
   var shown = false;
   window.addEventListener('message', function(ev){
     try{ if (ev.source !== window.parent) return; var m = ev.data; if (!m || m.type !== 'agc_show_welcome') return;
-      if (!shown) { shown = true; setTimeout(open, 350); } }catch(e){}
+      /* 6.204 (Chris: "REMOVE THE POPUP THAT AUTO APPEARS IN MY PROFILE"): it only opens from the i button now */ }catch(e){}
   });
   window.agcShowAbout = open;
   /* 6.174: the Home page's emboss filter, copied here so the step icons can be pressed into their cards the same way */
@@ -39220,7 +39219,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6203; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6204; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
