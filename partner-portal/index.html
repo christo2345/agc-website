@@ -1015,6 +1015,10 @@
 
 <!-- ═══════════ AGC 2027 LOOK · SHARED TOKENS (all three pages) ═══════════ -->
 <style id="agc-look-tokens">
+/* PORTAL 6.196 (Chris, Nov 29: the reset tag read "L2 · 2s · K": the iPhone killed the page about a minute in, which it does when a
+   page uses too much memory). Phones: no see-through blur anywhere (each blurred panel keeps a full-size picture of what is behind
+   it in memory, in every view); the dark glass looks the same without it. */
+@media (max-width:700px){*,*::before,*::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}}
 :root{
   --ease-out:cubic-bezier(.16,1,.3,1);
   --brushed:
@@ -13297,7 +13301,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.195</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.196</span>
  </div>
 
  <div class="hero">
@@ -38065,6 +38069,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         try { var pv = frames.home.contentDocument.getElementById('portal-version'); if (pv && window.AGC_VERSION_LABEL) pv.textContent = window.AGC_VERSION_LABEL; } catch (e) {} }   /* 6.191 */
       var q = waiting[name] || []; waiting[name] = [];
       q.forEach(function(msg){ post(name, msg); });
+      setTimeout(function(){ try { if (name !== current && window.matchMedia && matchMedia('(max-width:700px)').matches) frames[name].style.display = 'none'; } catch (e) {} }, 2500);   /* 6.196 */
     });
     frames[name].srcdoc = buildPage(name);
     prime(name);
@@ -38827,7 +38832,13 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     try { sessionStorage.setItem('agc_portal_view', name); } catch (e) {}   /* 6.189: where they are, for after a reload */
     navJobPaint();                                        /* the job name shows in My Projects only */
     try { navViewPaint(); } catch (e) {}                 /* 6.173: the view's name in the top bar (phones) */
+    /* 6.196: on phones a view that is not on screen is taken out of the page's drawing entirely (display none) once it has faded out,
+       so the phone does not keep three full screens in memory; it is put back the moment it is needed */
+    try { if (frames[name].style.display === 'none') { frames[name].style.display = ''; void frames[name].offsetWidth; } } catch (e) {}
     NAMES.forEach(function(n){ frames[n].classList.toggle('is-active', n === name); post(n, { type: 'agc_view', active: n === name }); });
+    clearTimeout(show.__hideT);
+    show.__hideT = setTimeout(function(){ try { if (!(window.matchMedia && matchMedia('(max-width:700px)').matches)) return;
+      NAMES.forEach(function(n){ if (n !== current && ready[n] && !frames[n].classList.contains('is-active')) frames[n].style.display = 'none'; }); } catch (e) {} }, 700);
     if (name === 'home') {
       /* Home fades itself out before it navigates; bring it back. */
       post('home', { type: 'agc_reset' });
@@ -39102,7 +39113,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6195; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6196; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
