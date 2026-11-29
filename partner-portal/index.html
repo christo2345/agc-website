@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.187</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.188</span>
  </div>
 
  <div class="hero">
@@ -20378,7 +20378,16 @@ async function refreshProjectsInBackground(cacheKey){
    const fresh=await fetchAllProjects(true);
    // Compare the full projects list (every field) so any Airtable edit — notes,
    // dates, scope, tracking number, shipping, etc. — triggers a re-render.
-   const changed=JSON.stringify(fresh)!==JSON.stringify(_allProjects);
+   // PORTAL 6.188 (Chris, Nov 29: "mobile still resets every minute"): Airtable hands out a new signed web address for every file and
+   // photo on every fetch, so this compare said "changed" on every 30 second poll and redrew My Projects (scroll position, open
+   // tabs and pop-ups lost). Compare without those addresses; when only the addresses changed, keep the new ones quietly.
+   const _noUrls=(k,v)=>(k==='url'||k==='thumbnails'||k==='signedUrl')?undefined:v;
+   const changed=JSON.stringify(fresh,_noUrls)!==JSON.stringify(_allProjects,_noUrls);
+   if(!changed&&JSON.stringify(fresh)!==JSON.stringify(_allProjects)){
+     _allProjects=fresh;
+     if(_selected){const u=fresh.find(p=>p.id===_selected.id);if(u)_selected=u;}
+     saveProjCache(cacheKey,fresh);
+   }
    // If the user is actively editing closeout (typing in a textarea, an
    // expanded trip card, or _editingTrip is set), defer the apply step.
    // We still log the detection so it's visible in the console, but we
@@ -29872,30 +29881,10 @@ function mdToHtml(s){
    border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 14px 26px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);will-change:transform,width,height;}
  @keyframes mtTxt{from{opacity:0;letter-spacing:.2em}to{opacity:1}}
  /* a field that shares its row takes the whole row while it is being typed in */
- html body.m-open #main-content#main-content .m-wide{grid-column:1 / -1 !important;flex:1 0 100% !important;max-width:none !important;animation:mWide .28s cubic-bezier(.16,1,.3,1) both;transform-origin:0 50%;}
- html body.m-open #main-content#main-content .m-tuck{display:none !important;}
- /* "the text boxes could be wider": one thin gutter around each box instead of two */
- html body.m-open #main-content#main-content .m-f{padding:3px 6px !important;}
- html body.m-open #main-content#main-content .portal-panel{padding:3px 6px !important;}
- html body.m-open #main-content#main-content .portal-panel .m-f,html body.m-open #main-content#main-content .portal-panel .field-group{padding:0 !important;}
- html body.m-open #main-content#main-content .m-f>input,html body.m-open #main-content#main-content .m-f>select,html body.m-open #main-content#main-content .m-f>textarea,
- html body.m-open #main-content#main-content .field-group>input,html body.m-open #main-content#main-content .field-group>textarea,html body.m-open #main-content#main-content .m-f>.cdd-wrap{width:100% !important;max-width:none !important;box-sizing:border-box !important;}
- /* 6.186 (Chris: "rates, stack them all, we also should add cancellation fee"): Rate/Hr, After-Hrs, Min Charge and Cancellation Fee
-    one under the other, the name on the left and the price box on the right (Cancellation Fee was already there and saved, just cut off) */
- html body.m-open #main-content#main-content #part-3 .portal-panel{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;justify-content:flex-start !important;padding:4px 8px !important;}
- html body.m-open #main-content#main-content #part-3 .portal-panel>*{width:100% !important;max-width:none !important;flex:0 0 auto !important;}
- html body.m-open #main-content#main-content #part-3 .field-row{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;margin:0 !important;width:100% !important;}
- html body.m-open #main-content#main-content #part-3 .field-row>.field-group{flex:0 0 auto !important;}
- html body.m-open #main-content#main-content #part-3 .field-row>.field-group{display:grid !important;grid-template-columns:minmax(0,1fr) 128px !important;align-items:center !important;column-gap:10px !important;
-   flex:none !important;width:100% !important;max-width:none !important;padding:5px 2px !important;border-bottom:1px solid rgba(255,255,255,.07) !important;}
- html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.field-label{margin:0 !important;font-size:10.5px !important;line-height:1.2 !important;white-space:normal !important;}
- html body.m-open #main-content#main-content #part-3 .field-row>.field-group>.price-wrap{width:128px !important;max-width:128px !important;margin:0 !important;}
- html body.m-open #main-content#main-content #part-3 .portal-panel>.field-group{padding-top:8px !important;}
- /* the keyboard is open: room below the fields so the one being typed in can sit in view without pushing the page away */
- html body.m-open.m-kb #main-content{padding-bottom:50vh !important;}
- @keyframes mWide{from{opacity:.55;transform:scaleX(.94)}to{opacity:1;transform:none}}
+ html body.m-open #main-content#main-content .m-wide{position:relative !important;z-index:3 !important;}
+ html body.m-open #main-content#main-content .m-tuck{pointer-events:none !important;}
 }
-@media (max-width:700px) and (prefers-reduced-motion:reduce){html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt,html body.m-open #main-content#main-content .m-wide{animation:none;}}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt}
 
 </style>
 </head>
@@ -37707,14 +37696,35 @@ function mdToHtml(s){
       if(ds==='grid')return {cell:real,box:p};if(ds==='flex'&&p.classList.contains('m-pair'))return {cell:real,box:p};
       if(p.id==='main-content')return null;e=p}return null}
   function cellsOf(box){var out=[];[].forEach.call(box.children,function(c){if(getComputedStyle(c).display==='contents')[].forEach.call(c.children,function(g){out.push(g)});else out.push(c)});return out}
-  function undo(){if(wide)wide.classList.remove('m-wide');if(tuck)tuck.classList.remove('m-tuck');wide=tuck=null}
+  /* 6.188 (Chris: "the transition between expand collapse needs to be super super smooth"): nothing else on the screen moves. The box
+     being typed in glides over its neighbour to the full row (its width, and for a right-hand box its left edge, ease over 0.42 s)
+     while the neighbour fades out underneath; it glides back the same way. In a two-box flex row the two widths trade smoothly. */
+  var DUR=RM?0:420,EASE='cubic-bezier(.22,1,.36,1)';
+  function grow(cell,mate,box){
+    var r=cell.getBoundingClientRect(),q=mate.getBoundingClientRect(),L=Math.min(r.left,q.left),W=Math.max(r.right,q.right)-L;
+    var flexRow=getComputedStyle(box).display==='flex';
+    cell.__m={flex:flexRow,w:r.width,mw:q.width};cell.classList.add('m-wide');mate.classList.add('m-tuck');
+    mate.style.transition='opacity '+(DUR*.55)+'ms ease, flex-basis '+DUR+'ms '+EASE+', width '+DUR+'ms '+EASE;mate.style.opacity='0';
+    if(flexRow){cell.style.flex='0 0 '+r.width+'px';mate.style.flex='0 1 '+q.width+'px';mate.style.minWidth='0';mate.style.overflow='hidden';void cell.offsetWidth;
+      cell.style.transition='flex-basis '+DUR+'ms '+EASE;cell.style.flex='0 0 '+W+'px';mate.style.flex='0 1 0px'}
+    else{cell.style.width=r.width+'px';cell.style.marginLeft='0px';void cell.offsetWidth;
+      cell.style.transition='width '+DUR+'ms '+EASE+', margin-left '+DUR+'ms '+EASE;cell.style.width=W+'px';cell.style.marginLeft=(L-r.left)+'px'}}
+  function shrink(cell,mate){
+    var m=cell.__m;if(!m)return;cell.__m=null;
+    var done=function(){if(cell.__m)return;['transition','width','marginLeft','flex'].forEach(function(k){cell.style[k]=''});
+      ['transition','opacity','flex','minWidth','overflow','width'].forEach(function(k){mate.style[k]=''});cell.classList.remove('m-wide');mate.classList.remove('m-tuck')};
+    mate.style.opacity='1';
+    if(m.flex){cell.style.flex='0 0 '+m.w+'px';mate.style.flex='0 1 '+m.mw+'px'}
+    else{cell.style.width=m.w+'px';cell.style.marginLeft='0px'}
+    setTimeout(done,DUR+40)}
+  function undo(){if(wide&&tuck)shrink(wide,tuck);wide=tuck=null}
   document.addEventListener('focusin',function(e){if(!phone())return;var f=e.target;if(!f||!f.matches||!f.matches('#main-content input:not([type=checkbox]):not([type=radio]):not([type=file]),#main-content textarea'))return;
     try{f.setAttribute('enterkeyhint','done')}catch(x){}
     kbOpen(f);
     var c=cellOf(f);if(!c){undo();return}if(wide===c.cell)return;undo();
-    var r=c.cell.getBoundingClientRect(),bw=c.box.getBoundingClientRect();if(r.width>bw.width*.8)return;   /* already the whole row */
-    var mate=cellsOf(c.box).filter(function(o){if(o===c.cell)return false;var q=o.getBoundingClientRect();return q.height>0&&Math.abs(q.top-r.top)<4})[0];if(!mate)return;
-    wide=c.cell;tuck=mate;wide.classList.add('m-wide');tuck.classList.add('m-tuck')},true);
+    if(c.cell.__m)return;var r=c.cell.getBoundingClientRect(),bw=c.box.getBoundingClientRect();if(r.width>bw.width*.8)return;   /* already the whole row */
+    var mate=cellsOf(c.box).filter(function(o){if(o===c.cell)return false;var q=o.getBoundingClientRect();return q.height>0&&!o.__m&&!o.classList.contains('m-tuck')&&Math.abs(q.top-r.top)<4})[0];if(!mate)return;
+    wide=c.cell;tuck=mate;grow(wide,tuck,c.box)},true);
   document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(wide&&!(a&&wide.contains(a)))undo();if(!isField(a))kbClose()},150)},true);
   /* Chris: "when opening the keyboard on mobile, part of the site disappears". The phone pushes the whole page up to make room for
      the keyboard and does not always bring it back. Now the field scrolls into view inside the profile area instead, and when the
@@ -38959,7 +38969,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6187; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6188; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
