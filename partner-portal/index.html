@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.184</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.185</span>
  </div>
 
  <div class="hero">
@@ -29841,6 +29841,51 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .m184-open.m184-open::after{content:"\276F";font-size:14px;opacity:.85;}
 }
 
+/* ═══ PORTAL 6.185 (Chris, Nov 29): phones only.
+   1. "the menu bar in profile views needs to be like the home page 2 button in hero section ... same animations. selected show text no
+      icon and deselected icon only" and "the selected view should have the name of the view ... the others should just be the icon":
+      the step 1 parts bar (Contact Info / Services / Rates / Notes) and the Payment Details bar (Holder / Bank / Void check) are the
+      website hero's dark plate with a brushed grey shape behind the selected tab, which slides across like a drop of water.
+   2. "when tapping on a textarea expand it to full width; when tapping into another one or pressing enter, back to normal size":
+      a field that shares its row takes the whole row while you type in it. */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .mt-plate{position:relative !important;display:flex !important;align-items:stretch !important;gap:4px !important;padding:4px !important;margin:0 0 6px !important;box-sizing:border-box !important;
+   background:#131519 !important;border:1px solid #2f343b !important;border-radius:16px !important;box-shadow:0 12px 26px -12px rgba(0,0,0,.85) !important;min-height:0 !important;height:auto !important;grid-template-columns:none !important;}
+ html body.m-open #main-content#main-content .mt-plate::before,html body.m-open #main-content#main-content .mt-plate::after{display:none !important;content:none !important;}
+ html body.m-open #main-content#main-content .mt-plate>button{position:relative !important;z-index:1 !important;flex:0 0 42px !important;width:42px !important;min-width:0 !important;height:32px !important;min-height:32px !important;margin:0 !important;padding:0 !important;
+   display:flex !important;align-items:center !important;justify-content:center !important;border:0 !important;border-radius:12px !important;background:transparent !important;box-shadow:none !important;
+   color:#8b9098 !important;cursor:pointer;transition:color .45s ease,scale .5s cubic-bezier(.2,.7,.2,1) !important;overflow:hidden !important;}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-on{flex:1 1 auto !important;width:auto !important;color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,.5);}
+ html body.m-open #main-content#main-content .mt-plate>button:active{scale:1.045;}
+ html body.m-open #main-content#main-content .mt-plate>button>*:not(.mt-ico):not(.mt-txt){display:none !important;}
+ html body.m-open #main-content#main-content .mt-plate>button::before,html body.m-open #main-content#main-content .mt-plate>button::after{display:none !important;content:none !important;}
+ html body.m-open #main-content#main-content .mt-plate .mt-ico{display:flex !important;align-items:center;justify-content:center;width:100%;height:100%;}
+ html body.m-open #main-content#main-content .mt-plate .mt-ico svg{width:18px;height:18px;display:block;}
+ html body.m-open #main-content#main-content .mt-plate .mt-txt{display:none !important;white-space:nowrap;font:800 10.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-ico{display:none !important;}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt{display:block !important;animation:mtTxt .45s ease both;}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-done:not(.mt-on){color:#92c64b !important;}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-need:not(.mt-on)::after{content:'' !important;display:block !important;position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:50%;background:#ef4444;}
+ html body.m-open #main-content#main-content .mt-plate .mt-ind{position:absolute;z-index:0;left:0;top:0;box-sizing:border-box;border-radius:12px;pointer-events:none;
+   background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,transparent 46%),radial-gradient(ellipse 120% 80% at 28% -10%,rgba(255,255,255,.12) 0%,transparent 55%),linear-gradient(0deg,rgba(0,0,0,.34) 0%,transparent 26%),
+     repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%,transparent 70%,rgba(0,0,0,.18)),linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%);
+   border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 14px 26px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);will-change:transform,width,height;}
+ @keyframes mtTxt{from{opacity:0;letter-spacing:.2em}to{opacity:1}}
+ /* a field that shares its row takes the whole row while it is being typed in */
+ html body.m-open #main-content#main-content .m-wide{grid-column:1 / -1 !important;flex:1 0 100% !important;max-width:none !important;animation:mWide .28s cubic-bezier(.16,1,.3,1) both;transform-origin:0 50%;}
+ html body.m-open #main-content#main-content .m-tuck{display:none !important;}
+ /* "the text boxes could be wider": one thin gutter around each box instead of two */
+ html body.m-open #main-content#main-content .m-f{padding:3px 6px !important;}
+ html body.m-open #main-content#main-content .portal-panel{padding:3px 6px !important;}
+ html body.m-open #main-content#main-content .portal-panel .m-f,html body.m-open #main-content#main-content .portal-panel .field-group{padding:0 !important;}
+ html body.m-open #main-content#main-content .m-f>input,html body.m-open #main-content#main-content .m-f>select,html body.m-open #main-content#main-content .m-f>textarea,
+ html body.m-open #main-content#main-content .field-group>input,html body.m-open #main-content#main-content .field-group>textarea,html body.m-open #main-content#main-content .m-f>.cdd-wrap{width:100% !important;max-width:none !important;box-sizing:border-box !important;}
+ /* the keyboard is open: room below the fields so the one being typed in can sit in view without pushing the page away */
+ html body.m-open.m-kb #main-content{padding-bottom:50vh !important;}
+ @keyframes mWide{from{opacity:.55;transform:scaleX(.94)}to{opacity:1;transform:none}}
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){html body.m-open #main-content#main-content .mt-plate>button.mt-on .mt-txt,html body.m-open #main-content#main-content .m-wide{animation:none;}}
+
 </style>
 </head>
 <body>
@@ -37583,7 +37628,7 @@ function mdToHtml(s){
     [].forEach.call(mc.querySelectorAll('p'),function(p){if(/business info your agent will/i.test(p.textContent||'')){var box=p.parentNode&&p.parentNode.parentNode;if(box&&box!==mc)popButton(box,'Info for your insurance agent','For your insurance agent')}})}
   var m3=0,m3blocks=null,m3bar=null;
   function m3paint(){if(!m3blocks)return;m3blocks.forEach(function(b,i){b.classList.toggle('m3-off',i!==m3)});
-    [].forEach.call(m3bar.children,function(b,i){b.classList.toggle('is-on',i===m3);b.setAttribute('aria-selected',String(i===m3));
+    [].forEach.call(m3bar.querySelectorAll(':scope>button'),function(b,i){if(!m3blocks[i])return;b.classList.toggle('is-on',i===m3);b.setAttribute('aria-selected',String(i===m3));
       /* a red dot on a tab that still has a required field to fill */
       var need=[].some.call(m3blocks[i].querySelectorAll('.field-pulse'),function(f){var s=getComputedStyle(f);return s.display!=='none'&&!(f.closest&&f.closest('[style*="display:none"],[style*="display: none"]'))});b.classList.toggle('needs',need)})}
   ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(m3paint,250)},true)});
@@ -37593,6 +37638,85 @@ function mdToHtml(s){
   if(MQ&&MQ.addEventListener)MQ.addEventListener('change',function(){if(!phone())closePop()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closePop()});
   window.agcM184=mark;
+})();
+
+<\/script>
+<script id="m185js">
+/* PORTAL 6.185: phones only. The website hero's sliding tab plate for the My Profile part bars, and fields that widen while typed in. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function phone(){return !!(MQ&&MQ.matches)}
+  var S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICO={
+    contact:S+'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    services:S+'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+    rates:S+'<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    notes:S+'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+    holder:S+'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    bank:S+'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>',
+    cheque:S+'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 14h6M15 11h3M6 10h3"/></svg>'};
+  var NAMES={nav:[['contact','Contact Info'],['services','Services'],['rates','Rates'],['notes','Notes']],m3:[['holder','Holder'],['bank','Bank'],['cheque','Void check']]};
+  function tf(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
+  function rect(el){return {x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}}
+  /* the website hero's indicator: it stretches along the way, squeezes, overshoots a little and settles (same keyframes as the site) */
+  function slide(box,to,instant){var ind=box.__ind;if(!ind)return;var t=rect(to),f=box.__cur;
+    if(box.__anim){var r=ind.getBoundingClientRect(),q=box.getBoundingClientRect();f={x:r.left-q.left-box.clientLeft,y:r.top-q.top-box.clientTop,w:r.width,h:r.height};box.__anim.cancel();box.__anim=null}
+    ind.style.width=t.w+'px';ind.style.height=t.h+'px';ind.style.transform=tf(t.x,t.y);box.__cur=t;
+    if(instant||RM||!f||!ind.animate||(Math.abs(f.x-t.x)<1&&Math.abs(f.w-t.w)<1))return;
+    var fp=f.x,dl=t.x-fp,fwd=dl>0,sz=t.w,ks=t.h,kc=t.y;
+    function span(back,front){var a=fwd?fp+dl*back:fp+dl*front,b=(fwd?fp+dl*front:fp+dl*back)+sz;return [a,b-a]}
+    function fr(p,s,k,off){return {offset:off,transform:tf(p,kc+(ks-k)/2),width:s+'px',height:k+'px'}}
+    var a=span(.12,.8),b=span(.88,1.03),sq=sz*.94,land=t.x+(sz-sq)/2+(fwd?sz*.02:-sz*.02);
+    box.__anim=ind.animate([{offset:0,transform:tf(f.x,f.y),width:f.w+'px',height:f.h+'px'},fr(a[0],a[1],ks*.84,.42),fr(b[0],b[1],ks*.92,.7),fr(land,sq,ks*1.1,.84),fr(t.x,sz,ks,1)],{duration:900,easing:'cubic-bezier(.4,0,.2,1)'});
+    box.__anim.onfinish=function(){box.__anim=null}}
+  function dress(box,kind,isOn){
+    if(!box)return;var btns=[].slice.call(box.querySelectorAll(':scope>button'));if(!btns.length)return;
+    if(!box.__mt){box.__mt=1;box.classList.add('mt-plate');var ind=document.createElement('span');ind.className='mt-ind';ind.setAttribute('aria-hidden','true');box.insertBefore(ind,box.firstChild);box.__ind=ind;
+      btns.forEach(function(b,i){var n=NAMES[kind][i]||['contact',b.textContent.trim()];var ic=document.createElement('span');ic.className='mt-ico';ic.innerHTML=ICO[n[0]]||'';var tx=document.createElement('span');tx.className='mt-txt';tx.textContent=n[1];
+        [].slice.call(b.childNodes).forEach(function(nd){if(nd.nodeType===3&&nd.nodeValue.trim()){var w=document.createElement('span');w.className='mt-old';b.insertBefore(w,nd);w.appendChild(nd)}});
+        b.appendChild(ic);b.appendChild(tx);if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',n[1])})}
+    var on=null;btns.forEach(function(b){var o=isOn(b);b.classList.toggle('mt-on',o);if(o)on=b;
+      b.classList.toggle('mt-done',b.classList.contains('is-done')||b.classList.contains('done')||/✓|✔/.test((b.querySelector('.s1-part-num')||{}).textContent||''));
+      b.classList.toggle('mt-need',b.classList.contains('needs'))});
+    if(on){var first=!box.__cur;if(box.offsetWidth)slide(box,on,first)}}
+  function paint(){if(!phone())return;var d=document;
+    dress(d.getElementById('s1-parts-nav'),'nav',function(b){return b.classList.contains('is-active')||b.getAttribute('aria-selected')==='true'});
+    dress(d.querySelector('#main-content .m3-tabs'),'m3',function(b){return b.classList.contains('is-on')})}
+  var t=0;function soon(){clearTimeout(t);t=setTimeout(paint,30)}
+  try{new MutationObserver(function(m){if(!phone())return;for(var i=0;i<m.length;i++){var x=m[i].target;if(x&&x.closest&&x.closest('#s1-parts-nav,.m3-tabs')&&!(x.classList&&(x.classList.contains('mt-ind')))){soon();return}
+      if(m[i].type==='childList'){soon();return}}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-selected']})}catch(e){}
+  window.addEventListener('resize',function(){[].forEach.call(document.querySelectorAll('.mt-plate'),function(b){b.__cur=null});soon()});
+  document.addEventListener('DOMContentLoaded',soon);window.addEventListener('load',soon);
+
+  /* ── fields that widen while typed in ── */
+  var wide=null,tuck=null;
+  function cellOf(el){var e=el,real=el;while(e&&e.parentElement){var p=e.parentElement,ds=getComputedStyle(p).display;
+      if(getComputedStyle(e).display!=='contents')real=e;
+      if(ds==='grid')return {cell:real,box:p};if(ds==='flex'&&p.classList.contains('m-pair'))return {cell:real,box:p};
+      if(p.id==='main-content')return null;e=p}return null}
+  function cellsOf(box){var out=[];[].forEach.call(box.children,function(c){if(getComputedStyle(c).display==='contents')[].forEach.call(c.children,function(g){out.push(g)});else out.push(c)});return out}
+  function undo(){if(wide)wide.classList.remove('m-wide');if(tuck)tuck.classList.remove('m-tuck');wide=tuck=null}
+  document.addEventListener('focusin',function(e){if(!phone())return;var f=e.target;if(!f||!f.matches||!f.matches('#main-content input:not([type=checkbox]):not([type=radio]):not([type=file]),#main-content textarea'))return;
+    try{f.setAttribute('enterkeyhint','done')}catch(x){}
+    kbOpen(f);
+    var c=cellOf(f);if(!c){undo();return}if(wide===c.cell)return;undo();
+    var r=c.cell.getBoundingClientRect(),bw=c.box.getBoundingClientRect();if(r.width>bw.width*.8)return;   /* already the whole row */
+    var mate=cellsOf(c.box).filter(function(o){if(o===c.cell)return false;var q=o.getBoundingClientRect();return q.height>0&&Math.abs(q.top-r.top)<4})[0];if(!mate)return;
+    wide=c.cell;tuck=mate;wide.classList.add('m-wide');tuck.classList.add('m-tuck')},true);
+  document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(wide&&!(a&&wide.contains(a)))undo();if(!isField(a))kbClose()},150)},true);
+  /* Chris: "when opening the keyboard on mobile, part of the site disappears". The phone pushes the whole page up to make room for
+     the keyboard and does not always bring it back. Now the field scrolls into view inside the profile area instead, and when the
+     keyboard closes everything is put back at the top. */
+  function isField(a){return !!(a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select,[contenteditable=true]'))}
+  var kbF=null;
+  function kbOpen(f){kbF=f;document.body.classList.add('m-kb');setTimeout(function(){if(kbF!==f)return;try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},350)}
+  function home(){try{window.scrollTo(0,0)}catch(e){}try{document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(e){}
+    try{if(window.parent&&window.parent!==window){window.parent.scrollTo(0,0);window.parent.document.documentElement.scrollTop=0;window.parent.document.body.scrollTop=0}}catch(e){}}
+  function kbClose(){kbF=null;if(!document.body.classList.contains('m-kb'))return;document.body.classList.remove('m-kb');var mc=document.getElementById('main-content');try{if(mc)mc.scrollTo({top:0,behavior:'smooth'})}catch(e){}home();setTimeout(home,300)}
+  try{var VV=window.visualViewport||(window.parent&&window.parent.visualViewport);if(VV){var lastH=VV.height;VV.addEventListener('resize',function(){if(VV.height>lastH+80&&!isField(document.activeElement))kbClose();
+    else if(VV.height>lastH+80)home();lastH=VV.height})}}catch(e){}
+  document.addEventListener('keydown',function(e){if(!phone()||e.key!=='Enter')return;var f=e.target;if(!f||!f.matches||!f.matches('#main-content input:not([type=checkbox]):not([type=radio]),#main-content textarea'))return;
+    e.preventDefault();try{f.blur()}catch(x){}undo()},true);
 })();
 
 <\/script>
@@ -38806,7 +38930,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6184; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6185; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
