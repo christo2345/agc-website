@@ -183,6 +183,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
     - My Projects on a tablet (701 to 1199 px): the list is a grid of cards; a job opens with the list hidden and a "Projects" button on top of the section buttons. From 1200 px up nothing changed.
     - My Profile on a phone: welcome and the five steps on one screen; a step opens full screen with a "Steps" back button; every form is one column with 16 px inputs.
     - Home on a phone: the Time off button no longer sits under the close button, the time off form is one column, menu labels wrap.
+  - 6.163 (Chris, Nov 29): Home on a phone has no picture buttons and no slide-in panels any more. The My Projects and My Profile cards sit on Home with their back side showing, like desktop: earnings, View Projects and View Calendar side by side, and the profile steps two to a row. Block "PORTAL 6.163: PHONE HOME CARDS" in the Home page; delete it to bring the picture buttons back.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from

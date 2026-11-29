@@ -12933,6 +12933,50 @@ window.AGC_LOOK_FIELD = {
  .pfp-placeholder span{font-size:7.5px !important;letter-spacing:0.2px !important;}      /* "Add Photo" was 5.5 px */
 }
 
+/* ═══ PORTAL 6.163: PHONE HOME CARDS (Chris, Nov 29: "remove the images from the 2 intro cards in mobile, flip the cards to see the back sides") ═══
+   Phones used to show two picture buttons (MY PROJECTS / MY PROFILE) that slid the card's back in as a full-screen panel.
+   Now there are no pictures and no panels: both cards sit on Home with their back side showing, like desktop.
+   Delete this block to bring the picture buttons and panels back. */
+@media (max-width:900px){
+ .cards .mobile-menu{display:none !important;}
+ .cards .card,.cards .card.mobile-panel-open{
+   position:relative !important;top:auto !important;bottom:auto !important;left:auto !important;right:auto !important;
+   width:100% !important;height:auto !important;min-height:0 !important;margin:0 0 14px !important;
+   z-index:auto !important;transition:none !important;background:transparent !important;
+   border-radius:22px !important;overflow:visible !important;
+ }
+ .cards .card:last-of-type{margin-bottom:0 !important;}
+ .cards .card .mobile-flip-close{display:none !important;}
+ .cards .card .card-face--back,.cards .card[aria-label="My Profile"] .card-face--back{
+   position:relative !important;inset:auto !important;height:auto !important;flex:none !important;
+   border-radius:22px !important;overflow:hidden !important;justify-content:flex-start !important;
+   padding:18px 16px 16px !important;
+ }
+ .cards .card .card-face--back .card-icon{display:none !important;}
+ .cards .card .card-face--back .card-title{display:block !important;margin:0 0 10px !important;font-size:20px !important;line-height:1.15 !important;padding-right:96px;}
+ .cards .card .profile-status-row{position:absolute !important;top:16px !important;right:14px !important;margin:0 !important;max-width:none !important;gap:6px !important;}
+ .cards .card .profile-progress{width:84px !important;max-width:none !important;}
+ .cards .card .profile-progress-track{height:12px !important;}
+ .cards .card .tool-grid,.cards .card .tool-grid--two,
+ .cards .card[aria-label="My Profile"] .tool-grid{
+   flex:none !important;height:auto !important;min-height:0 !important;margin-top:12px !important;
+   grid-template-columns:1fr 1fr !important;grid-auto-rows:96px !important;grid-template-rows:none !important;gap:10px !important;
+ }
+ .cards .card .tool-grid--two{grid-auto-rows:110px !important;}
+ .cards .card .tool-btn-icon,.cards .card .tool-btn-icon svg{width:34px !important;height:34px !important;}
+ .cards .card .tool-grid--two .tool-btn .tool-btn-icon svg{width:40px !important;height:40px !important;}
+ .cards .card .tool-btn-label,.cards .card .tool-grid--two .tool-btn .tool-btn-label{font-size:12.5px !important;}
+ .cards .card .tool-btn.no-icon .tool-btn-label{font-size:14px !important;}
+ .cards .card .tool-btn{flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:6px !important;padding:8px 6px !important;text-align:center !important;}
+ .cards .card .tool-btn-label{white-space:normal !important;word-break:normal !important;overflow-wrap:normal !important;hyphens:none !important;text-align:center !important;}
+ .cards .card .projects-summary-row,.cards .card .card-budget{min-height:0 !important;height:auto !important;}
+ .cards .card .card-budget{padding:12px 10px !important;gap:2px !important;}
+ .cards .card .card-budget-amount{font-size:30px !important;line-height:1.1 !important;}
+ .cards .card .card-budget-count{font-size:15px !important;}
+ .cards .card[aria-label="My Profile"] .tool-btn:not(.no-icon){flex-direction:column !important;align-items:center !important;justify-content:center !important;text-align:center !important;gap:6px !important;padding:8px 6px !important;}
+ .cards .card[aria-label="My Profile"] .tool-btn:not(.no-icon) .tool-btn-label{text-align:center !important;margin:0 !important;}
+}
+
 </style>
 </head>
 <body>
@@ -13000,7 +13044,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.162</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.163</span>
  </div>
 
  <div class="hero">
@@ -38048,7 +38092,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6162; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6163; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
