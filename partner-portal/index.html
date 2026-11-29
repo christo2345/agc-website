@@ -13333,7 +13333,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.207</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.208</span>
  </div>
 
  <div class="hero">
@@ -30048,6 +30048,22 @@ function mdToHtml(s){
    border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 10px 20px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);}
  html body.m-open #main-content#main-content #part-4 .m207-next:active{transform:scale(.98);}
 }
+/* ═══ PORTAL 6.208 (Chris, Nov 29: "TITLE NO LONGER NEED TO BE IN THE CONTAINERS IN THE PROFILE STEPS, REMOVE COMPLETELY IN THE MOBILE VIEW
+   AS WE HAVE THE MENU BAR SHOWING WHAT STEP THE USER IS IN"): phones only, every section title inside a My Profile step is gone
+   (Contact Info, Select Your Services, Rates, Notes, Sign Agreement, Account Holder, Bank Details, Canadian / US Banking, Insurance, Upload ...).
+   The services count badge stays when it shows. */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .m-hd,html body.m-open #main-content#main-content .m197-hd,
+ html body.m-open #main-content#main-content #part-1 .part-body>.m-hd,html body.m-open #main-content#main-content #part-3 .part-body>.m-hd,
+ html body.m-open #main-content#main-content .tax-upload-header,html body.m-open #main-content#main-content #skills-label-text,
+ html body.m-open #main-content#main-content #bank-canada-section>div:first-child,html body.m-open #main-content#main-content #bank-usa-section>div:first-child{display:none !important;}
+ html body.m-open #main-content#main-content #skills-label-row{padding:0 !important;min-height:0 !important;}
+}
+/* 6.208: with the titles gone, a little room above the first field; part bar icons that are not selected are white (were green) */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .part-body{padding-top:8px !important;}
+ html body.m-open #main-content#main-content .mt-plate>button:not(.mt-on){color:#fff !important;}
+}
 
 </style>
 </head>
@@ -39332,7 +39348,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6207; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6208; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
