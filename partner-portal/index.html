@@ -6366,9 +6366,9 @@ function forVoice(text,lang){var t=String(text||''),k=lang==='fr'?1:lang==='es'?
   /* tidy the pauses left behind */
   return digitsAGC(t).replace(/\s+/g,' ').replace(/\s+([,.!?;:])/g,'$1').replace(/,(\s*,)+/g,',').replace(/,\s*([.!?;:])/g,'$1').replace(/([.!?:])\s*,/g,'$1').replace(/^\s*,\s*/,'').trim()}
 try{window.AGC_cityOf=cityOf}catch(e){}
-window.AGC_say=function(text,lang){var cc=chatEl();if(!on||voOff||!text||(cc&&!cc.classList.contains('open')))return;
+window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(!force&&cc&&!cc.classList.contains('open')))return;   /* 6.178: force = the portal's spoken welcome, chat closed */
   /* 6.144: wait first (with the raw text), then clean it, so it is never cleaned twice */
-  var wait=1300-(performance.now()-openedAt);if(wait>0){clearTimeout(window.__sayT);window.__sayT=setTimeout(function(){window.AGC_say(text,lang)},wait);return}
+  var wait=force?0:1300-(performance.now()-openedAt);if(wait>0){clearTimeout(window.__sayT);window.__sayT=setTimeout(function(){window.AGC_say(text,lang)},wait);return}
   lang=(lang||'en').slice(0,2);
   /* 6.144 (Chris: "it rambles"): each paragraph (¶) is cleaned on its own; his real voice gets a short pause between them (ElevenLabs
      break tag, at most 8 per reply, since too many make the voice unstable); the phone's own voice just gets the plain text */
@@ -6407,11 +6407,21 @@ function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build()
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
 function turnOff(){hush();on=false;save(false);paint();stopIOS();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
   setTimeout(function(){if(!on&&ctx){ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
-btn.addEventListener('click',function(e){e.stopPropagation();if(waiting){waiting=false;btn.classList.remove('wait')}on?turnOff():turnOn()});
+btn.addEventListener('click',function(e){e.stopPropagation();if(waiting){waiting=false;btn.classList.remove('wait')}if(on){userOff=true;turnOff()}else{userOff=false;turnOn()}});
 
 /* sound only ever starts or stops from the sound switch. If it was on last visit, the switch pulses green as a reminder until it is tapped. */
 var waiting=false;
-if(pref()){waiting=true;btn.classList.add('wait')}
+/* PORTAL 6.178 (Chris, Nov 29: "make sure the sound is always defaulted to on when entering the portal"): in the portal sound is on
+   by default on every visit. A browser lets sound start only from a tap, so it starts on the first tap anywhere (the pages pass their
+   taps up too); the switch pulses until then. Turning it off with the switch keeps it off for the rest of the visit.
+   ("Sometimes the audio stops working on mobile"): a phone can pause the audio when it locks, takes a call or goes to the background;
+   every tap now wakes it up again (music, sounds and ALFRED's voice). */
+var userOff=false,isPortal=!!document.getElementById('agc-view-home');
+if(pref()||isPortal){waiting=true;btn.classList.add('wait')}
+window.AGC_soundAutoOn=function(){
+  if(on){try{if(ctx&&ctx.state!=='running'){unlockIOS();ctx.resume().catch(function(){})}if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}return}
+  if(!isPortal||userOff)return;if(waiting){waiting=false;btn.classList.remove('wait')}turnOn()};
+['pointerdown','touchend','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){try{if(e.target&&e.target.closest&&e.target.closest('#sndBtn'))return}catch(x){}window.AGC_soundAutoOn()},true)});
 paint();if(waiting){btn.title=T('Tap to turn the sound back on');btn.setAttribute('aria-label',T('Turn sound on'))}
 /* clicks on buttons and links */
 document.addEventListener('click',function(e){if(!on)return;var t=e.target.closest&&e.target.closest('button,a,summary,[role=tab],label,.ap');if(!t||t.id==='sndBtn')return;
@@ -13127,6 +13137,9 @@ window.AGC_LOOK_FIELD = {
  html body .shell > .beta-strip{position:static !important;flex:0 0 86px !important;height:86px !important;min-height:86px !important;margin:0 !important;
    display:flex !important;align-items:center !important;justify-content:center !important;padding:0 92px 0 12px !important;box-sizing:border-box !important;}
  html body .shell > .cards{margin-bottom:0 !important;}
+ /* 6.180 (Chris, Nov 29: "version number needs to move to the left and align with the middle of the chat bubble, justify with the
+    left edge of the My Calendar card"): the tag starts at the cards' left edge and its middle lines up with ALFRED's button */
+ html body .shell > .beta-strip{justify-content:flex-start !important;padding-left:var(--agc-card-left,12px) !important;padding-bottom:var(--agc-ver-lift,0px) !important;}
  html body #cal-fs{padding-bottom:86px !important;box-sizing:border-box !important;}
  html body .cards .card[aria-label] .tool-grid .tool-btn .tool-btn-label::before{
    content:"\276F" !important;position:absolute !important;right:16px !important;top:50% !important;transform:translateY(-50%) !important;
@@ -13257,7 +13270,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.177</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.180</span>
  </div>
 
  <div class="hero">
@@ -14952,6 +14965,7 @@ async function fetchInstallerName(){
     // here. The popup geocodes on open (lazy) so we don't burn a Nominatim
     // request for users who never open the Service Area tool.
     _installerAddress=String(f['ADDRESS']||'').trim();
+    try{agcWelcome.set({name:firstName||'',addr:_installerAddress||''})}catch(_e){}   /* 6.179 */
 
     // Hydrate the saved Service Area payload, if any. Stored as a JSON
     // string in the SERVICE AREA long-text field on the installer record.
@@ -15329,6 +15343,7 @@ async function fetchProjectsBudgetTotal(){
     // PII beyond what's already shown on the projects card.
     const calEntries=extractCalendarEntries(mine);
     buildCalendarFromEntries(calEntries);
+    try{agcWelcome.set({cal:calEntries,records:records.filter(rec=>INST_FIELDS.some(fn=>Array.isArray(rec.fields[fn])&&rec.fields[fn].includes(_recordId)))})}catch(_e){}   /* 6.179 */
 
     // Persist to sessionStorage so next visit paints instantly. Aggregate
     // values only — no per-project IDs, no addresses, no budgets per row.
@@ -15371,6 +15386,99 @@ function formatBudget(n){
   return '$'+Math.round(n).toLocaleString('en-US');
 }
 
+/* PORTAL 6.179 (Chris, Nov 29: "the welcome text under hey name should be different each time and suited to the person / location /
+   weather / projects"): the line under "Hey <name>" is written fresh on every visit (phone and desktop) from what the portal knows:
+   the weather where the installer is (Open-Meteo, from their address; the place is looked up once and remembered), their next
+   installs, jobs waiting on their quote, how far their profile is, and the day and time. It never repeats the last few lines.
+   It waits up to 4 seconds for the data, then writes the best line it has; with nothing at all it keeps the standard welcome. */
+/* 6.180: the phone version tag starts at the My Calendar card's left edge and its middle lines up with ALFRED's button (measured
+   live, since the button lives in the portal frame around this page) */
+(function(){
+  function fit(){try{
+    if(!matchMedia('(max-width:900px)').matches)return;
+    var pill=document.getElementById('portal-version'),strip=pill&&pill.parentNode;if(!strip)return;
+    var cal=[].slice.call(document.querySelectorAll('.tool-btn')).filter(function(b){return/calendar/i.test((b.getAttribute('aria-label')||'')+b.textContent)})[0];
+    if(cal){var dl=Math.round(cal.getBoundingClientRect().left-strip.getBoundingClientRect().left);if(dl>=0&&dl<80)strip.style.setProperty('padding-left',dl+'px','important')}
+    var P=window.parent,fe=window.frameElement,fab=P&&P!==window&&P.document.querySelector('.alfc-fab');if(!fab||!fe)return;
+    var fr=fab.getBoundingClientRect();if(!fr.height)return;
+    var s=parseFloat(P.getComputedStyle(fab).getPropertyValue('width'))||fr.height;   /* its real size, not a mid-animation scale */
+    var mid=P.innerHeight-(parseFloat(P.getComputedStyle(fab).bottom)||14)-s/2-fe.getBoundingClientRect().top;
+    pill.style.transform='none';var pr=pill.getBoundingClientRect(),d=Math.round(mid-(pr.top+pr.height/2));
+    if(Math.abs(d)<60)pill.style.transform=d?'translateY('+d+'px)':'none'}catch(e){}}
+  addEventListener('resize',fit);addEventListener('load',fit);setInterval(fit,1500);setTimeout(fit,300);
+})();
+var agcWelcome=(function(){
+  var D={name:'',addr:'',records:null,cal:null,steps:null,wx:null,wxDone:false,place:''},painted=false,started=Date.now(),geoBusy=false;
+  var el=function(){return document.querySelector('.hero .hero-sub')};
+  function clean(t){return String(t||'').replace(/\s*[–—]\s*/g,', ').replace(/\s+-\s+/g,', ').replace(/\s+/g,' ').trim()}
+  function shortName(t){t=clean(t).replace(/^AGC\s*#?\s*\d+\s*[,:]?\s*/i,'');return t.length>30?t.slice(0,28).replace(/[\s,]+\S*$/,'')+'…':t}
+  function pick(a){return a[Math.floor(Math.random()*a.length)]}
+  function recent(){try{return JSON.parse(localStorage.getItem('agc_welcome_recent')||'[]')}catch(e){return[]}}
+  function remember(t){try{var r=recent();r.unshift(t);localStorage.setItem('agc_welcome_recent',JSON.stringify(r.slice(0,6)))}catch(e){}}
+  function dayLabel(k){var t=new Date();t.setHours(0,0,0,0);var d=new Date(k+'T00:00:00'),n=Math.round((d-t)/864e5);
+    if(n===0)return'today';if(n===1)return'tomorrow';if(n<7)return'on '+d.toLocaleDateString('en-US',{weekday:'long'});return'on '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+  var WX={0:'clear skies',1:'mostly clear',2:'partly cloudy',3:'cloudy',45:'foggy',48:'foggy',51:'light drizzle',53:'drizzle',55:'heavy drizzle',56:'freezing drizzle',57:'freezing drizzle',
+    61:'light rain',63:'rain',65:'heavy rain',66:'freezing rain',67:'freezing rain',71:'light snow',73:'snow',75:'heavy snow',77:'snow grains',80:'showers',81:'showers',82:'heavy showers',85:'snow showers',86:'heavy snow showers',95:'thunderstorms',96:'thunderstorms',99:'thunderstorms'};
+  function kind(c){if(c>=95)return'storm';if(c>=71&&c<=77||c===85||c===86)return'snow';if(c>=51&&c<=67||c>=80&&c<=82)return'rain';if(c===45||c===48)return'fog';return c<=1?'clear':'cloud'}
+  /* the place and its weather */
+  function geo(){
+    if(geoBusy||!D.addr)return;geoBusy=true;
+    var key='agc_geo_v1',cache={};try{cache=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+    var hit=cache[D.addr];if(hit&&isFinite(hit.lat)){D.place=hit.place||'';return wx(hit.lat,hit.lon,hit.cc)}
+    var qs=[];try{qs=(typeof buildGeocodeQueries==='function'?buildGeocodeQueries(D.addr):[D.addr]).slice(0,2)}catch(e){qs=[D.addr]}
+    (function next(i){if(i>=qs.length){D.wxDone=true;return tryPaint()}
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q='+encodeURIComponent(qs[i]),{headers:{'Accept':'application/json'}})
+        .then(function(r){return r.ok?r.json():[]}).then(function(a){var x=a&&a[0];if(!x||!isFinite(parseFloat(x.lat)))return next(i+1);
+          var ad=x.address||{},pl=ad.city||ad.town||ad.village||ad.municipality||ad.county||'',cc=String(ad.country_code||'').toLowerCase();
+          var v={lat:+x.lat,lon:+x.lon,place:pl,cc:cc};cache[D.addr]=v;try{localStorage.setItem(key,JSON.stringify(cache))}catch(e){}D.place=pl;wx(v.lat,v.lon,cc)})
+        .catch(function(){next(i+1)})})(0)}
+  function wx(lat,lon,cc){
+    var f=cc==='us'?'&temperature_unit=fahrenheit&wind_speed_unit=mph':'';
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3'+f)
+      .then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.current)D.wx={t:Math.round(j.current.temperature_2m),c:j.current.weather_code,w:Math.round(j.current.wind_speed_10m||0),f:!!f,d:j.daily||null};D.wxDone=true;tryPaint()})
+      .catch(function(){D.wxDone=true;tryPaint()})}
+  /* the lines */
+  function lines(){
+    var ctx=[],job=[],h=new Date().getHours(),wd=new Date().getDay(),where=D.place?' in '+D.place:'';
+    if(D.wx){var w=D.wx,k=kind(w.c),deg=w.t+'°',cold=w.f?w.t<=20:w.t<=-7,hot=w.f?w.t>=90:w.t>=32;
+      var tail={snow:['Keep the ladder feet dry.','Good day to double check your drive times.','Bundle up out there.'],rain:['Good day for the indoor installs.','Keep the vinyl dry.','Rain gear in the truck?'],
+        storm:['Stay off the lifts until it passes.','Safety first on the high work today.'],fog:['Take it easy on the road.'],clear:['Great day for sign work.','Perfect install weather.','Nice day to be on a ladder.'],cloud:['Decent day for installs.','No glare on the vinyl today.']}[k];
+      if(cold)tail=['Cold one. Warm the vinyl before you apply it.','Cold one, so watch the adhesive temps.','Layer up today.'];if(hot)tail=['Hot one. Water and shade breaks.','Hot one, so watch the vinyl stretch.'];
+      var nowW=k==='snow'?(w.c===71?'light snow falling':'snowing'):k==='rain'?(w.c===51||w.c===61?'light rain':'raining'):k==='storm'?'stormy':WX[w.c];
+      ctx.push(deg+' and '+nowW+where+' right now. '+pick(tail));
+      if(w.w>=(w.f?25:40))ctx.push('Windy'+where+' today, about '+w.w+(w.f?' mph':' km/h')+'. Careful with the big panels and the lifts.');
+      if(w.d&&w.d.weather_code&&w.d.weather_code[1]!=null){var tk=kind(w.d.weather_code[1]),tm=Math.round(w.d.temperature_2m_max[1]);
+        ctx.push('Tomorrow'+where+': '+WX[w.d.weather_code[1]]+', high of '+tm+'°.'+(tk==='snow'||tk==='rain'||tk==='storm'?' Plan your outdoor work around it.':''))}}
+    if(h<11)ctx.push(pick(['Coffee first, then the jobs.','Early start. Here is your portal.','Morning. Everything you need is right here.']));
+    else if(h<17)ctx.push(pick(['Afternoon check in. Everything is right here.','Midday break? Your jobs are right here.']));
+    else ctx.push(pick(['Evening. Here is what is lined up.','Late check in. Your jobs are right here.']));
+    if(wd===1)ctx.push('New week. Here is what is lined up.');if(wd===5)ctx.push('Friday. Let us close the week out strong.');if(wd===0||wd===6)ctx.push('Working the weekend? We appreciate you.');
+    var today=new Date();today.setHours(0,0,0,0);var tk0=today.getTime();
+    if(Array.isArray(D.cal)){var up=D.cal.filter(function(e){return new Date(e.date+'T00:00:00').getTime()>=tk0}).sort(function(a,b){return a.date<b.date?-1:1});
+      if(up.length){var nx=up[0];job.push('Next install: '+shortName(nx.name)+', '+dayLabel(nx.date)+'.');
+        if(D.wx&&D.wx.d&&D.wx.d.time){var di=D.wx.d.time.indexOf(nx.date);if(di>=0&&di<3){var c2=D.wx.d.weather_code[di];job.push((di===0?'Install today':di===1?'Install tomorrow':'Install '+dayLabel(nx.date))+' at '+shortName(nx.name)+'. Forecast: '+WX[c2]+', high of '+Math.round(D.wx.d.temperature_2m_max[di])+'°.')}}
+        var wk=up.filter(function(e){return new Date(e.date+'T00:00:00').getTime()<tk0+7*864e5}).length;if(wk>1)job.push(wk+' installs on your calendar this week.')}
+      else if(D.cal.length)job.push('Nothing on the calendar yet. Keep an eye out, new jobs land here first.')}
+    if(Array.isArray(D.records)){var st=function(r){var v=r.fields['INSTALLER STATUS']||'';return String(typeof v==='object'&&v.name?v.name:v)};
+      var q=D.records.filter(function(r){return/NEED QUOTE/i.test(st(r))}).length;if(q)job.push(q===1?'One project is waiting on your quote. Open My Projects to send it.':q+' projects are waiting on your quotes. Open My Projects to send them.');
+      var act=D.records.filter(function(r){return!/COMPLETE|CANCEL|VOID|PAID/i.test(st(r))}).length;if(act>1&&!job.length)job.push('You have '+act+' open projects with us.')}
+    if(typeof D.steps==='number'&&D.steps<5)job.push('Your profile is '+D.steps+' of 5 done. Finish it so we can send you more work.');
+    return{ctx:ctx,job:job}}
+  function compose(){var L=lines(),r=recent(),tries=0,t='';
+    var plain=L.ctx.filter(function(x){return!/°|Windy/.test(x)});
+    do{var b=L.job.length?pick(L.job):'',pool=/Forecast:/.test(b)?plain:L.ctx,a=pool.length?pick(pool):'';
+      /* a weather or day sentence goes with a job sentence when both together stay short enough for the phone */
+      t=a&&b?(a.length+b.length<=125?a+' '+b:(Math.random()<.5?a:b)):(a||b);tries++}while(t&&r.indexOf(t)>=0&&tries<12);
+    return clean(t)}
+  function tryPaint(force){
+    if(painted)return;var e=el();if(!e)return;
+    var ready=D.name&&(D.records||D.cal)&&(D.wxDone||!D.addr);
+    if(!ready&&!force)return;
+    var t=compose();if(!t)return;painted=true;remember(t);
+    e.style.transition='opacity .35s ease';e.style.opacity='0';setTimeout(function(){e.textContent=t;e.style.opacity='1'},350)}
+  setTimeout(function(){tryPaint(true)},4000);
+  return{set:function(o){for(var k in o)if(o[k]!=null)D[k]=o[k];if(o.addr)geo();tryPaint()}};
+})();
 function setName(name){
   if(!name)return;
   const el=document.getElementById('user-name');
@@ -15574,6 +15682,7 @@ const STEP_COLORS=['#ef4444','#f97316','#eab308','#92C64B','#3b82f6'];   // red,
 const STEP_LABELS=['Basic Info','Contract','Banking','Insurance','Tax Forms'];
 
 function renderProfileProgress(stateOrSet){
+  try{var _dn=stateOrSet&&stateOrSet.done?stateOrSet.done:stateOrSet;if(_dn&&typeof _dn.size==='number')agcWelcome.set({steps:_dn.size})}catch(_e){}   /* 6.179 */
   // Backward-compatible signature: accepts either the old plain Set or the
   // new {done:Set, warnings:Map} shape. Cache hydration uses the new shape;
   // any older callers (or future external triggers) using a Set still work.
@@ -37713,15 +37822,28 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function gateNotice(t){ try { if (t) sessionStorage.setItem('agc_portal_notice', t); else sessionStorage.removeItem('agc_portal_notice'); } catch (e) {} }
   function gateSignOut(why){
     gateNotice(why || '');
+    try { sessionStorage.removeItem(SESS_KEY); } catch (e) {}          /* 6.178: signed out means forgotten in this tab too */
     up({ type: 'agc_partner_logout' });
     try { sessionStorage.removeItem('agc_portal_last'); } catch (e) {}
     setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60);
   }
   var AGC_IDLE_MS = 5 * 60 * 1000;
   var lastActive = Date.now();
-  function gateActive(){ lastActive = Date.now(); }
+  /* PORTAL 6.178 (Chris, Nov 29: "the portal refreshes every minute and signs me out"): a phone can reload the whole page on its own
+     (low memory, the tab sent to the background), and the portal used to forget the sign-in on every reload. Now the session is kept
+     for this tab only (sessionStorage, gone when the tab is closed) and comes back after a reload, as long as the installer was active
+     in the last 5 minutes (AGC_IDLE_MS). Sign out, the 5 minute idle sign-out and an ended session (401) still forget it. */
+  var SESS_KEY = 'agc_portal_sess', sessSavedAt = 0;
+  function sessSave(force){
+    if (!gate.open || !gate.token || !recordId) return;
+    var now = Date.now(); if (!force && now - sessSavedAt < 10000) return; sessSavedAt = now;
+    try { sessionStorage.setItem(SESS_KEY, JSON.stringify({ t: gate.token, r: recordId, n: gate.name || '', a: lastActive })); } catch (e) {}
+  }
+  function gateActive(){ lastActive = Date.now(); sessSave(false); }
+  function gateTap(){ try { if (window.AGC_soundAutoOn) window.AGC_soundAutoOn(); } catch (e) {} }   /* 6.178: a tap in a page starts / wakes the sound */
   function gateWatch(w){
     try { ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(ev){ w.addEventListener(ev, gateActive, { capture: true, passive: true }); }); } catch (e) {}
+    try { if (w !== window) ['pointerdown', 'touchend', 'keydown'].forEach(function(ev){ w.addEventListener(ev, gateTap, { capture: true, passive: true }); }); } catch (e) {}
   }
   gateWatch(window);
   setInterval(function(){
@@ -37734,6 +37856,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (!t || String(t).indexOf('agc_partner_') !== 0) return false;
     switch (t) {
       case 'agc_partner_login_required':
+        if (gate.resumed && gate.open) return true;     /* 6.178: signed in again from this tab's session after a reload; the Wix page just doesn't know yet */
         gate.answered = true;
         if (gate.open) { gate.open = false; gate.rid = null; }       /* a brand-new partner who just started a profile */
         gate.name = String(m.firstName || '').trim().split(/\s+/)[0] || '';
@@ -37748,6 +37871,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         if (m.firstName) gate.name = String(m.firstName).trim().split(/\s+/)[0];
         recordId = m.recordId;
         gateUnlock(recordId);
+        sessSave(true);
+        setTimeout(sayWelcome, 1200);                      /* 6.178: the sound may already be on from the sign-in tap */
         return true;
       case 'agc_partner_temp_ok':
         gate.temp = gate.tempTry || ''; gateShow('create');
@@ -38420,6 +38545,29 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   try { var mbk = sessionStorage.getItem('agc-mb'); if (mbk && /^pk\./.test(mbk) && !(keys && keys.mapbox)) setKeys({ mapbox: mbk }); } catch (e) {}
   gateStart();
   askHost();
+  /* 6.178: back in after a reload of this tab (see SESS_KEY) */
+  (function(){ try {
+    var sv = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
+    if (!sv || typeof sv.t !== 'string' || !sv.t || !RID_FULL.test(String(sv.r || '')) || !(Date.now() - (+sv.a || 0) < AGC_IDLE_MS)) { sessionStorage.removeItem(SESS_KEY); return; }
+    gate.token = sv.t; gate.name = String(sv.n || ''); recordId = sv.r; gate.answered = true; gate.resumed = true; lastActive = Date.now();
+    gateUnlock(recordId); sessSave(true);
+  } catch (e) {} })();
+  /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
+     visit, when the sound comes on and someone is signed in, ALFRED says hello in his own voice and points to his chat button. */
+  var welcomed = false;
+  function sayWelcome(){
+    if (welcomed || !gate.open || !(window.AGC_soundOn && AGC_soundOn()) || !window.AGC_say) return;
+    welcomed = true;
+    var n = gate.name ? ', ' + gate.name : '';
+    var lines = [
+      'Welcome back' + n + '. Anything you need on your jobs, just tap my chat at the bottom right and ask.',
+      'Good to see you' + n + '. If you need a detail on any project, my chat is at the bottom right.',
+      'Hi' + n + ', ALFRED here. Your jobs, your schedule, your profile: ask me anything in the chat at the bottom right.',
+      'Welcome' + n + '. Need an address, a date or a scope? Tap the chat at the bottom right and I will find it.'
+    ];
+    setTimeout(function(){ try { window.AGC_say(lines[Math.floor(Math.random() * lines.length)], 'en', true); } catch (e) {} }, 700);
+  }
+  document.addEventListener('agc:sound', function(e){ if (e && e.detail && e.detail.on) setTimeout(sayWelcome, 900); });
 
   /* NEWEST VERSION, AUTOMATICALLY (the copy served from GitHub only)
      GitHub keeps handing out a saved copy of this page for a few minutes after an update. So on
@@ -38428,7 +38576,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6177; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6180; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
