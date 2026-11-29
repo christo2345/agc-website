@@ -13315,7 +13315,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.200</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.201</span>
  </div>
 
  <div class="hero">
@@ -38103,10 +38103,30 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     }
     return html;
   }
+  /* PORTAL 6.201 (Chris, Nov 29: the iPhone still shuts the page down after about a minute, in Safari too): on phones My Projects and
+     My Profile are only loaded when they are opened, and a view that has been left for 30 seconds is let go of (it loads again, fresh,
+     the next time it is opened). Home always stays. Nothing looks different. */
+  var PHONE_LAZY = !!(window.matchMedia && matchMedia('(max-width:700px)').matches);
+  var unloadT = {};
+  function unloadSoon(){
+    if (!PHONE_LAZY) return;
+    NAMES.forEach(function(n){
+      clearTimeout(unloadT[n]);
+      if (n === 'home' || n === current || !started[n]) return;
+      unloadT[n] = setTimeout(function(){
+        if (n === current || !started[n]) return;
+        started[n] = false; ready[n] = false; waiting[n] = []; ridSent[n] = null;
+        try { frames[n].srcdoc = '<!doctype html><title></title>'; } catch (e) {}
+      }, 30000);
+    });
+  }
   function start(name){
     if (started[name]) return;
     started[name] = true;
+    if (frames[name].__agcLoad) { frames[name].srcdoc = buildPage(name); prime(name); return; }   /* 6.201: loaded again after being let go */
+    frames[name].__agcLoad = true;
     frames[name].addEventListener('load', function(){
+      if (!started[name]) return;                     /* 6.201: the blank page a let-go view is left with */
       ready[name] = true;
       try { gateWatch(frames[name].contentWindow); } catch (e) {}     /* activity inside the page keeps the sign-in alive */
       try { navSoundWatch(frames[name].contentWindow); } catch (e) {}     /* with sound on, buttons inside the page make the website's sounds */
@@ -38881,6 +38901,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        so the phone does not keep three full screens in memory; it is put back the moment it is needed */
     try { if (frames[name].style.display === 'none') { frames[name].style.display = ''; void frames[name].offsetWidth; } } catch (e) {}
     NAMES.forEach(function(n){ frames[n].classList.toggle('is-active', n === name); post(n, { type: 'agc_view', active: n === name }); });
+    unloadSoon();
     clearTimeout(show.__hideT);
     show.__hideT = setTimeout(function(){ try { if (!(window.matchMedia && matchMedia('(max-width:700px)').matches)) return;
       NAMES.forEach(function(n){ if (n !== current && ready[n] && !frames[n].classList.contains('is-active')) frames[n].style.display = 'none'; }); } catch (e) {} }, 700);
@@ -38938,7 +38959,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         if (src === 'projects') navJob(m.title, m.budget, m.id);
         return;
       case 'agc_intro_loaded':
-        start('projects'); start('profile'); up(m); return;
+        if (!PHONE_LAZY) { start('projects'); start('profile'); } up(m); return;
       case 'agc_go_to_projects':
         show('projects');
         if (m.project) post('projects', { type: 'agc_focus_project', name: m.project });
@@ -38966,7 +38987,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         if (src !== 'projects') post('projects', m);
         return;
       case 'agc_request_step_state':
-        start('profile');
+        if (!PHONE_LAZY) start('profile');
         if (lastStepState) post(src, lastStepState);
         return;
       case 'agc_recordId':
@@ -38985,7 +39006,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         return;
     }
     if (TO_HOME[t]) { if (src !== 'home') post('home', m); return; }
-    if (TO_PROJECTS[t]) { if (src !== 'projects') { start('projects'); post('projects', m); } return; }
+    if (TO_PROJECTS[t]) { if (src !== 'projects' && (!PHONE_LAZY || started.projects)) { start('projects'); post('projects', m); } return; }   /* 6.201: phones do not load My Projects just for Home's warning badges */
     up(m);   /* agc_open_tool, agc_save_service_area, agc_complete, anything else → Wix */
   }
 
@@ -39158,7 +39179,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6200; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6201; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -39221,7 +39242,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (lockBox && lockBox.hidden) gateSky(false);
   } catch (e) {}
   if (first === 'projects' || first === 'profile') show(first);
-  setTimeout(function(){ start('projects'); start('profile'); }, 1200);
+  setTimeout(function(){ if (!PHONE_LAZY) { start('projects'); start('profile'); } }, 1200);
 
   window.AGC_PORTAL = { show: show, current: function(){ return current; }, locked: function(){ return !gate.open; } };
 })();
