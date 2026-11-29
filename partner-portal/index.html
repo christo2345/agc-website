@@ -13039,11 +13039,15 @@ window.AGC_LOOK_FIELD = {
  /* 6.168 (Chris, Nov 29: "my profile should be the first on the list and make it match the others in color and design"):
     My Profile is the first tile, and it gets the same edges, shadows and bevel as My Projects / My Calendar
     (their bevel is their ::before; My Profile's ::before holds its icon, so its bevel is drawn by ::after). */
- html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"]{grid-row:2 !important;}
- html body .cards .card[aria-label] .tool-btn[aria-label="View Projects"]{grid-row:3 !important;}
- html body .cards .card[aria-label] .tool-btn[aria-label="View Calendar"]{grid-row:4 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"]{grid-row:3 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Projects"]{grid-row:4 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Calendar"]{grid-row:5 !important;}
  html body .cards .card[aria-label].steps-gated .tool-btn.no-icon,html body .cards .card[aria-label] .tool-btn.no-icon,
  html body .cards .card[aria-label].steps-gated .tool-btn.no-icon:hover,html body .cards .card[aria-label] .tool-btn.no-icon:hover{
+   animation:none !important;
+   background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 28%, transparent 55%),
+     radial-gradient(ellipse 100% 70% at 25% -10%, rgba(255,255,255,0.12) 0%, transparent 60%),
+     linear-gradient(165deg, rgba(48,48,54,0.95) 0%, rgba(22,22,26,0.92) 50%, rgba(6,6,8,0.9) 100%) !important;
    border-top-color:rgba(255,255,255,0.3) !important;border-left-color:rgba(255,255,255,0.14) !important;border-right-color:rgba(0,0,0,0.55) !important;
    border-bottom:2px solid rgba(0,0,0,0.8) !important;
    box-shadow:0 18px 28px -8px rgba(0,0,0,0.55),0 8px 14px -4px rgba(0,0,0,0.5),0 3px 5px -1px rgba(0,0,0,0.55),0 1px 2px 0 rgba(0,0,0,0.4),
@@ -13053,6 +13057,25 @@ window.AGC_LOOK_FIELD = {
  html body .hero .hero-sub{font-size:10.5px !important;line-height:1.35 !important;}
  html body .hero .pfp-placeholder span{font-size:6px !important;letter-spacing:0.1px !important;}
  html body .hero .pfp-placeholder svg{width:16px !important;height:16px !important;}
+ /* 6.169 (Chris, Nov 29: "total earnings needs work, too jammed"): the earnings get the full width of the card,
+    label and project count on the left, the total on the right; the profile progress is a full-width row under it. */
+ html body .shell > .cards{grid-template-rows:auto auto repeat(3,minmax(0,1fr)) !important;}
+ html body .cards .card .projects-summary-row{grid-column:1 / -1 !important;grid-row:1 !important;}
+ html body .cards .card .profile-status-row{grid-column:1 / -1 !important;grid-row:2 !important;padding:0 4px !important;}
+ html body .cards .card .card-budget{
+   display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;grid-template-areas:"label amount" "count amount" !important;
+   align-items:center !important;column-gap:10px !important;row-gap:2px !important;padding:10px 14px !important;text-align:left !important;min-height:0 !important;
+ }
+ html body .cards .card .card-budget .cb-head{grid-area:label !important;display:block !important;margin:0 !important;}
+ html body .cards .card .card-budget .cb-company{display:none !important;}
+ html body .cards .card .card-budget .card-budget-label{font-size:8.5px !important;letter-spacing:1.2px !important;text-align:left !important;padding:0 !important;margin:0 !important;white-space:nowrap !important;}
+ html body .cards .card .card-budget .card-budget-count{grid-area:count !important;font-size:11px !important;text-align:left !important;margin:0 !important;opacity:0.75;}
+ html body .cards .card .card-budget .card-budget-main{grid-area:amount !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;margin:0 !important;min-width:0 !important;}
+ html body .cards .card .card-budget .card-budget-amount{font-size:26px !important;line-height:1 !important;white-space:nowrap !important;text-align:right !important;}
+ html body .cards .card .card-budget .card-budget-amount .cb-sym{font-size:13px !important;vertical-align:top;}
+ html body .cards .card .card-budget .card-budget-amount .cb-cur{font-size:10px !important;margin-left:3px;}
+ html body .cards .card .card-budget .card-budget-loading{font-size:12px !important;line-height:1.2 !important;white-space:nowrap !important;}
+ html body .cards .card .card-budget .card-budget-amount.loading{display:none !important;}
  html body .cards .card[aria-label] .tool-grid .tool-btn.no-icon::after{
    content:"" !important;display:block !important;position:absolute !important;inset:0 !important;z-index:-1 !important;pointer-events:none !important;
    border-radius:inherit !important;background:none !important;opacity:1 !important;animation:none !important;
@@ -13136,7 +13159,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.168</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.169</span>
  </div>
 
  <div class="hero">
@@ -38184,7 +38207,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6168; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6169; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
