@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.211</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.212</span>
  </div>
 
  <div class="hero">
@@ -30169,6 +30169,11 @@ function mdToHtml(s){
    background-color:transparent !important;border:1px solid rgba(255,255,255,.18) !important;
    box-shadow:0 18px 34px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5) !important;}
 }
+/* 6.212: Contact Info, more room above and below the fields inside the grey card */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #part-1 .part-body{padding-top:16px !important;padding-bottom:14px !important;}
+ html body.m-open #main-content#main-content #part-1{transition:margin-top .45s cubic-bezier(.22,1,.36,1);}
+}
 
 </style>
 </head>
@@ -38179,6 +38184,23 @@ function mdToHtml(s){
   function soon(){if(!t)t=setTimeout(run,120)}
   run();try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}
 })();
+/* PORTAL 6.212 (Chris, Nov 29: "CONTACT INFO VIEW. WE NEED MORE PADDING TOP AND BOTTOM OF GREY CONTAINER, ALSO CENTER THE CONTAINER BETWEEN
+   THE MENU BAR AND THE CHAT BUBBLE AT BOTTOM"). Phones: the Contact Info card gets more room inside (CSS) and sits halfway between the
+   part bar and the space kept for ALFRED's bubble (the main area's bottom padding). Not while the keyboard is open. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),t=0,last='';
+  function place(){t=0;var c=document.getElementById('part-1');if(!c)return;
+    var on=MQ&&MQ.matches&&document.body.classList.contains('m-open')&&c.classList.contains('active-part')&&!document.body.classList.contains('m-kb');
+    if(!on){if(last){c.style.removeProperty('margin-top');last=''}return}
+    var mc=document.getElementById('main-content'),pl=document.querySelector('#part-stage .mt-plate');if(!mc||!pl)return;
+    var mr=mc.getBoundingClientRect(),pad=parseFloat(getComputedStyle(mc).paddingBottom)||0,cur=parseFloat(c.style.marginTop)||0;
+    var top=pl.getBoundingClientRect().bottom,h=c.getBoundingClientRect().height,room=(mr.bottom-pad)-top-h;
+    var m=Math.max(6,Math.round(room/2));if(String(m)!==last){c.style.setProperty('margin-top',m+'px','important');last=String(m)}}
+  function soon(){if(!t)t=setTimeout(place,60)}
+  place();addEventListener('resize',soon);
+  try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    var ro=new ResizeObserver(soon);var w=setInterval(function(){var c=document.getElementById('part-1');if(c){ro.observe(c);clearInterval(w)}},500)}catch(e){}
+})();
 
 <\/script>
 </body>
@@ -39506,7 +39528,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6211; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6212; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
