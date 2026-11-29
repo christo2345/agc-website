@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.188</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.189</span>
  </div>
 
  <div class="hero">
@@ -37740,6 +37740,21 @@ function mdToHtml(s){
   document.addEventListener('keydown',function(e){if(!phone()||e.key!=='Enter')return;var f=e.target;if(!f||!f.matches||!f.matches('#main-content input:not([type=checkbox]):not([type=radio]),#main-content textarea'))return;
     e.preventDefault();try{f.blur()}catch(x){}undo()},true);
 })();
+/* PORTAL 6.189: My Profile remembers its step and part for this tab, and goes back to them after the phone reloads the page */
+(function(){
+  function save(step,part){try{sessionStorage.setItem('agc_prof_pos',JSON.stringify({s:step,p:part||1,at:Date.now()}))}catch(e){}}
+  function curPart(){var st=document.getElementById('part-stage');return st&&+st.getAttribute('data-part')||1}
+  var tries=0;(function wrap(){
+    if(typeof window.navigateToStep!=='function'||typeof window.agcGoToPart!=='function'){if(++tries<40)setTimeout(wrap,250);return}
+    var nav=window.navigateToStep,part=window.agcGoToPart,wel=window.agcShowWelcome;
+    window.navigateToStep=function(n){var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);return r};
+    window.agcGoToPart=function(n){var r=part.apply(this,arguments);save(1,+n);return r};
+    if(typeof wel==='function')window.agcShowWelcome=function(){var r=wel.apply(this,arguments);save(0,1);return r};
+    /* back after a reload */
+    var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
+    if(!pos||!pos.s||Date.now()-at>30000)return;
+    setTimeout(function(){try{nav.call(window,pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){try{part.call(window,pos.p)}catch(e){}},400)}catch(e){}},700)})();
+})();
 
 <\/script>
 </body>
@@ -38704,6 +38719,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     start(name);
     if (name !== current) navSound('sec');                /* moving to another view: the website's soft swish (only while sound is on) */
     current = name;
+    try { sessionStorage.setItem('agc_portal_view', name); } catch (e) {}   /* 6.189: where they are, for after a reload */
     navJobPaint();                                        /* the job name shows in My Projects only */
     try { navViewPaint(); } catch (e) {}                 /* 6.173: the view's name in the top bar (phones) */
     NAMES.forEach(function(n){ frames[n].classList.toggle('is-active', n === name); post(n, { type: 'agc_view', active: n === name }); });
@@ -38944,6 +38960,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (!sv || typeof sv.t !== 'string' || !sv.t || !RID_FULL.test(String(sv.r || '')) || !(Date.now() - (+sv.a || 0) < AGC_IDLE_MS)) { sessionStorage.removeItem(SESS_KEY); return; }
     gate.token = sv.t; gate.name = String(sv.n || ''); recordId = sv.r; gate.answered = true; gate.resumed = true; lastActive = Date.now(); gate.typed = !!sv.p; gate.sent = !!sv.p;
     gateUnlock(recordId); sessSave(true);
+    /* PORTAL 6.189 (Chris, Nov 29: "mobile still resets every minute", it goes back to My Portal): the iPhone reloads the page on its
+       own (Chrome and Safari on iPhone both do this to heavy pages); the portal now comes back on the same screen, and My Profile on
+       the same step and part, with no welcome animation. */
+    try { sessionStorage.setItem('agc_restore', String(Date.now())); } catch (e) {}
+    var lastView = ''; try { lastView = sessionStorage.getItem('agc_portal_view') || ''; } catch (e) {}
+    if (lastView && lastView !== 'home' && NAMES.indexOf(lastView) >= 0) setTimeout(function(){ try { showInstant(lastView); } catch (e) {} }, 250);
   } catch (e) {} })();
   /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
      visit, when the sound comes on and someone is signed in, ALFRED says hello in his own voice and points to his chat button. */
@@ -38969,7 +38991,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6188; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6189; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
