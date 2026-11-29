@@ -13333,7 +13333,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.206</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.207</span>
  </div>
 
  <div class="hero">
@@ -30037,6 +30037,17 @@ function mdToHtml(s){
  /* the pick lists themselves: dark, like the rest of the site */
  html body.m-open #main-content#main-content #p3-cancel-window,html body.m-open #main-content#main-content #p3-availability:not(.m206-on){background:linear-gradient(165deg,rgba(48,48,54,.95) 0%,rgba(22,22,26,.92) 50%,rgba(6,6,8,.9) 100%) !important;color:#fff !important;border:1px solid rgba(255,255,255,.16) !important;}
 }
+/* 6.207: Notes, no label under the title, and the Go to next step button */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #part-4 .field-label{display:none !important;}
+ html body.m-open #main-content#main-content #part-4 #p4-notes{min-height:200px !important;}
+ .m207-next{display:none;}
+ html body.m-open #main-content#main-content #part-4 .m207-next{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:calc(100% - 16px);height:46px;margin:10px 8px 12px;border-radius:12px;cursor:pointer;
+   color:#fff;font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;
+   background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,transparent 46%),repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%);
+   border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 10px 20px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);}
+ html body.m-open #main-content#main-content #part-4 .m207-next:active{transform:scale(.98);}
+}
 
 </style>
 </head>
@@ -37984,6 +37995,16 @@ function mdToHtml(s){
   arm();try{new MutationObserver(arm).observe(document.body,{childList:true,subtree:true})}catch(e){}
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 })();
+/* PORTAL 6.207 (Chris: "NOTES SECTION REMOVE THE ADDITIONAL NOTE TEXT UNDER THE NOTES TITLE. ALSO ADD A BUTTON BELOW THAT SAYS GO TO NEXT STEP"):
+   phones: Notes shows only its title and the notes box, then a Go to next step button (the same as the desktop's Save / continue:
+   it checks step 1 and moves on to the contract) */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function put(){if(!(MQ&&MQ.matches))return;var p=document.querySelector('#part-4 .part-body');if(!p||p.querySelector('.m207-next'))return;
+    var b=document.createElement('button');b.type='button';b.className='m207-next';b.textContent='Go to next step';
+    b.addEventListener('click',function(){try{if(typeof window.goNext==='function')window.goNext();else if(window.navigateToStep)window.navigateToStep(2)}catch(e){}});p.appendChild(b)}
+  put();try{new MutationObserver(put).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
 
 <\/script>
 </body>
@@ -39311,7 +39332,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6206; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6207; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
