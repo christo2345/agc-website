@@ -13036,6 +13036,28 @@ window.AGC_LOOK_FIELD = {
  }
  html body .cards .card .tool-btn .tool-btn-label{position:relative !important;z-index:2 !important;}
  html body .cards .card .tool-btn .tool-btn-label::after{text-shadow:0 1px 3px rgba(0,0,0,0.85);}
+ /* 6.168 (Chris, Nov 29: "my profile should be the first on the list and make it match the others in color and design"):
+    My Profile is the first tile, and it gets the same edges, shadows and bevel as My Projects / My Calendar
+    (their bevel is their ::before; My Profile's ::before holds its icon, so its bevel is drawn by ::after). */
+ html body .cards .card[aria-label] .tool-btn[aria-label="Update My Profile"]{grid-row:2 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Projects"]{grid-row:3 !important;}
+ html body .cards .card[aria-label] .tool-btn[aria-label="View Calendar"]{grid-row:4 !important;}
+ html body .cards .card[aria-label].steps-gated .tool-btn.no-icon,html body .cards .card[aria-label] .tool-btn.no-icon,
+ html body .cards .card[aria-label].steps-gated .tool-btn.no-icon:hover,html body .cards .card[aria-label] .tool-btn.no-icon:hover{
+   border-top-color:rgba(255,255,255,0.3) !important;border-left-color:rgba(255,255,255,0.14) !important;border-right-color:rgba(0,0,0,0.55) !important;
+   border-bottom:2px solid rgba(0,0,0,0.8) !important;
+   box-shadow:0 18px 28px -8px rgba(0,0,0,0.55),0 8px 14px -4px rgba(0,0,0,0.5),0 3px 5px -1px rgba(0,0,0,0.55),0 1px 2px 0 rgba(0,0,0,0.4),
+     inset 0 1.5px 0 rgba(255,255,255,0.32),inset 0 5px 10px -5px rgba(255,255,255,0.1),inset 0 -3px 8px -2px rgba(0,0,0,0.6),inset -2px 0 6px -2px rgba(0,0,0,0.4) !important;
+ }
+ /* 6.168 (Chris): the welcome line under "Hey <name>" a bit smaller, and "Add Photo" smaller so it clears the dotted ring. */
+ html body .hero .hero-sub{font-size:10.5px !important;line-height:1.35 !important;}
+ html body .hero .pfp-placeholder span{font-size:6px !important;letter-spacing:0.1px !important;}
+ html body .hero .pfp-placeholder svg{width:16px !important;height:16px !important;}
+ html body .cards .card[aria-label] .tool-grid .tool-btn.no-icon::after{
+   content:"" !important;display:block !important;position:absolute !important;inset:0 !important;z-index:-1 !important;pointer-events:none !important;
+   border-radius:inherit !important;background:none !important;opacity:1 !important;animation:none !important;
+   box-shadow:inset 0 2px 0 rgba(255,255,255,0.92),inset 2px 0 0 rgba(255,255,255,0.48),inset -2px 0 0 rgba(0,0,0,0.45),inset 0 -2px 0 rgba(0,0,0,0.58),inset 0 0 0 1px rgba(255,255,255,0.14) !important;
+ }
  html body .cards .card.steps-gated .tool-btn.no-icon,html body .cards .card .tool-btn.no-icon,
  html body .cards .card.steps-gated .tool-btn.no-icon:hover,html body .cards .card .tool-btn.no-icon:hover{
    animation:none !important;
@@ -13114,7 +13136,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.167</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.168</span>
  </div>
 
  <div class="hero">
@@ -38162,7 +38184,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6167; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6168; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
