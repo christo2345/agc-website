@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.192</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.193</span>
  </div>
 
  <div class="hero">
@@ -38318,6 +38318,13 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   setInterval(function(){
     if (gate.open && gate.rid && gate.typed && Date.now() - lastActive >= AGC_IDLE_MS) gateIdleLock();
   }, 5000);
+  var recheckAt = 0;
+  function gateRecheck(){
+    if (Date.now() - recheckAt < 10000) return;      /* every page may report the same hiccup at once */
+    recheckAt = Date.now();
+    gate.resumed = false;                            /* so a real "sign in" answer from Wix is honoured */
+    askHost(true);
+  }
   function gateIdleLock(){
     try { sessionStorage.removeItem(SESS_KEY); } catch (e) {}
     up({ type: 'agc_partner_logout' });
@@ -38345,6 +38352,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         if (typeof m.token !== 'string' || !m.token || !RID_FULL.test(String(m.recordId || ''))) { gateShow('offline', 'Your sign-in could not be completed. Please try again.'); return true; }
         if (gate.idleRid && gate.idleRid !== m.recordId) { gateNotice(''); setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60); return true; }   /* 6.186: someone else */
         gate.idleRid = null;
+        if (gate.open && recordId === m.recordId) {        /* 6.193: the quiet re-check above: same person, just a fresh session */
+          gate.token = m.token; NAMES.forEach(gateSession); sessSave(true); return true;
+        }
         gate.typed = !!gate.sent;                          /* 6.186: a password was typed for this session */
         gate.token = m.token;
         if (m.firstName) gate.name = String(m.firstName).trim().split(/\s+/)[0];
@@ -38372,6 +38382,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         return true;
       case 'agc_partner_error':
         gate.answered = true;
+        if (gate.open) return true;                        /* 6.193: a hiccup while signed in never takes the page away */
         gateShow('offline', m.error || '');
         return true;
       case 'agc_partner_viewport':
@@ -38902,7 +38913,13 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       case 'agc_recordId':
         up(m); return;                 /* a brand-new partner's profile: the Wix page asks them to create a password */
       case 'agc_session_expired':
-        if (gate.token) gateSignOut('Your session has ended. Please sign in again.');
+        /* PORTAL 6.193 (Chris, Nov 29: "ITS STILL RESETTING EVERY MINUTE", the version tag shows L climbing, so the whole page was
+           reloading): the Wix backend reads the installer's record again once a minute to check the session; when that read fails for
+           a moment (Airtable busy), the backend answers "sign in again", and the portal signed out and RELOADED the page; the link then
+           signed straight back in. Now a "sign in again" just asks the Wix page to check the session again, quietly, with no reload:
+           still good, nothing changes; a link session gets a fresh one; a password session that really ended shows the sign-in screen
+           over the page. */
+        if (gate.token) gateRecheck();
         return;
       case 'agc_nav_morph':
         if (src === 'home') morphNavigate(m);
@@ -39082,7 +39099,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6192; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6193; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
