@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.194</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.195</span>
  </div>
 
  <div class="hero">
@@ -38288,6 +38288,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     try { sessionStorage.removeItem(SESS_KEY); } catch (e) {}          /* 6.178: signed out means forgotten in this tab too */
     up({ type: 'agc_partner_logout' });
     try { sessionStorage.removeItem('agc_portal_last'); } catch (e) {}
+    try { window.AGC_bye && AGC_bye('out'); } catch (e) {}
     setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60);
   }
   var AGC_IDLE_MS = 5 * 60 * 1000;
@@ -38350,7 +38351,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       case 'agc_partner_init':
         gate.answered = true;
         if (typeof m.token !== 'string' || !m.token || !RID_FULL.test(String(m.recordId || ''))) { gateShow('offline', 'Your sign-in could not be completed. Please try again.'); return true; }
-        if (gate.idleRid && gate.idleRid !== m.recordId) { gateNotice(''); setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60); return true; }   /* 6.186: someone else */
+        if (gate.idleRid && gate.idleRid !== m.recordId) { gateNotice(''); try { window.AGC_bye && AGC_bye('who'); } catch (e) {} setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60); return true; }   /* 6.186: someone else */
         gate.idleRid = null;
         if (gate.open && recordId === m.recordId) {        /* 6.193: the quiet re-check above: same person, just a fresh session */
           gate.token = m.token; NAMES.forEach(gateSession); sessSave(true); return true;
@@ -39101,17 +39102,25 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6194; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6195; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
      page had been quiet before this load, are shown after the version, e.g. "Version 6.191 · L3 · 41s". L climbs only when the
      whole page reloads, so it tells a real reload apart from a screen just redrawing. */
-  var AGC_LOADS = 1, AGC_GAP = '';
+  var AGC_LOADS = 1, AGC_GAP = '', AGC_WHY = '';
   try { AGC_LOADS = (+sessionStorage.getItem('agc_loads') || 0) + 1; sessionStorage.setItem('agc_loads', String(AGC_LOADS));
     var _lb = +sessionStorage.getItem('agc_beat') || 0; if (_lb) AGC_GAP = Math.round((Date.now() - _lb) / 1000) + 's';
+    /* 6.195: why the last page went away. R:<reason> = this page reloaded itself (and why); U = it was unloaded by something else
+       (the Wix page or the browser navigating it); K = it never said goodbye (the phone killed or froze it); H = it was in the background */
+    if (AGC_LOADS > 1) { var _why = sessionStorage.getItem('agc_bye') || 'K', _hid = +sessionStorage.getItem('agc_hid') || 0, _end = +sessionStorage.getItem('agc_byeAt') || +sessionStorage.getItem('agc_beat') || 0;
+      if (_hid && _end - _hid > 1500) _why += 'H'; AGC_WHY = _why; }
+    sessionStorage.removeItem('agc_bye'); sessionStorage.removeItem('agc_byeAt'); sessionStorage.setItem('agc_hid', '0');
+    addEventListener('pagehide', function(){ try { sessionStorage.setItem('agc_byeAt', String(Date.now())); if (!sessionStorage.getItem('agc_bye')) sessionStorage.setItem('agc_bye', 'U'); } catch (e) {} });
+    document.addEventListener('visibilitychange', function(){ try { sessionStorage.setItem('agc_hid', document.hidden ? String(Date.now()) : '0'); } catch (e) {} });
+    window.AGC_bye = function(why){ try { sessionStorage.setItem('agc_bye', 'R:' + why); } catch (e) {} };
     setInterval(function(){ try { sessionStorage.setItem('agc_beat', String(Date.now())); } catch (e) {} }, 2000); } catch (e) {}
-  (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2') + (AGC_LOADS > 1 ? ' \u00b7 L' + AGC_LOADS + (AGC_GAP ? ' \u00b7 ' + AGC_GAP : '') : '');
+  (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2') + (AGC_LOADS > 1 ? ' \u00b7 L' + AGC_LOADS + (AGC_GAP ? ' \u00b7 ' + AGC_GAP : '') + (AGC_WHY ? ' \u00b7 ' + AGC_WHY : '') : '');
     try { var b = document.getElementById('agc-lock-ver'); if (b) b.textContent = t; } catch (e) {}   /* the sign-in screen's label */
     try { var a = document.getElementById('portal-version'); if (a) a.textContent = t; } catch (e) {} window.AGC_VERSION_LABEL = t; })();
   (function(){
@@ -39122,6 +39131,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       var key = 'agc-portal-reload-' + v;
       try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
       var q = location.search.replace(/([?&])v=\d+&?/, '$1').replace(/[?&]$/, '');
+      try { window.AGC_bye && AGC_bye('ver'); } catch (e) {}
       location.replace(location.pathname + (q ? q + '&' : '?') + 'v=' + v + location.hash);
     }).catch(function(){});
   })();
