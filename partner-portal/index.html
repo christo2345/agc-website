@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.186</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.187</span>
  </div>
 
  <div class="hero">
@@ -29852,10 +29852,10 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .mt-plate{position:relative !important;display:flex !important;align-items:stretch !important;gap:4px !important;padding:4px !important;margin:0 0 6px !important;box-sizing:border-box !important;
    background:#131519 !important;border:1px solid #2f343b !important;border-radius:16px !important;box-shadow:0 12px 26px -12px rgba(0,0,0,.85) !important;min-height:0 !important;height:auto !important;grid-template-columns:none !important;}
  html body.m-open #main-content#main-content .mt-plate::before,html body.m-open #main-content#main-content .mt-plate::after{display:none !important;content:none !important;}
- html body.m-open #main-content#main-content .mt-plate>button{position:relative !important;z-index:1 !important;flex:0 0 42px !important;width:42px !important;min-width:0 !important;height:32px !important;min-height:32px !important;margin:0 !important;padding:0 !important;
+ html body.m-open #main-content#main-content .mt-plate>button{position:relative !important;z-index:1 !important;flex:1 1 0 !important;width:auto !important;min-width:0 !important;height:32px !important;min-height:32px !important;margin:0 !important;padding:0 !important;
    display:flex !important;align-items:center !important;justify-content:center !important;border:0 !important;border-radius:12px !important;background:transparent !important;box-shadow:none !important;
    color:#8b9098 !important;cursor:pointer;transition:color .45s ease,scale .5s cubic-bezier(.2,.7,.2,1) !important;overflow:hidden !important;}
- html body.m-open #main-content#main-content .mt-plate>button.mt-on{flex:1 1 auto !important;width:auto !important;color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,.5);}
+ html body.m-open #main-content#main-content .mt-plate>button.mt-on{flex:0 0 auto !important;width:auto !important;padding:0 16px !important;color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,.5);}
  html body.m-open #main-content#main-content .mt-plate>button:active{scale:1.045;}
  html body.m-open #main-content#main-content .mt-plate>button>*:not(.mt-ico):not(.mt-txt){display:none !important;}
  html body.m-open #main-content#main-content .mt-plate>button::before,html body.m-open #main-content#main-content .mt-plate>button::after{display:none !important;content:none !important;}
@@ -38959,7 +38959,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6186; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6187; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
