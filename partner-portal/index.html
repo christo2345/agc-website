@@ -13333,7 +13333,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.205</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.206</span>
  </div>
 
  <div class="hero">
@@ -30005,6 +30005,38 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content #bank-canada-section>div:first-child span:last-child,html body.m-open #main-content#main-content #bank-usa-section>div:first-child span:last-child{
    font:800 15px/1.15 'Wix Madefor Display',Arial,sans-serif !important;letter-spacing:2.2px !important;color:#fff !important;}
 }
+/* 6.206: room under the availability pick list (it touched the bottom edge), and the coloured pick list keeps bold text */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #part-3 .portal-panel{padding-bottom:10px !important;}
+ html body.m-open #main-content#main-content #p3-availability.m206-on{font-weight:800 !important;box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35) !important;}
+}
+/* 6.207: the site's own look for the Rates pick lists and price buttons, phones only */
+@media (max-width:700px){
+ .m207-hit{display:none;}
+ html body.m-open #main-content .m207-hit{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer;z-index:3;}
+ #m207-pick{position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62);opacity:0;pointer-events:none;transition:opacity .22s ease;}
+ #m207-pick.on{opacity:1;pointer-events:auto;}
+ #m207-pick .m207-card{width:100%;max-width:320px;max-height:78vh;display:flex;flex-direction:column;box-sizing:border-box;border-radius:18px;padding:14px 12px 12px;transform:translateY(10px) scale(.97);transition:transform .32s cubic-bezier(.16,1,.3,1);
+   background:linear-gradient(165deg,rgba(48,48,54,.98) 0%,rgba(22,22,26,.98) 50%,rgba(6,6,8,.98) 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 40px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.18);}
+ #m207-pick.on .m207-card{transform:none;}
+ #m207-pick .m207-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 10px;}
+ #m207-pick .m207-t{font:800 16px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:2.2px;text-transform:uppercase;color:#fff;}
+ #m207-pick .m207-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,#4a4c50,#26272a);color:#fff;font-size:15px;line-height:1;cursor:pointer;}
+ #m207-pick .m207-list{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px;}
+ #m207-pick .m207-o{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 14px;border-radius:12px;cursor:pointer;text-align:left;
+   background:linear-gradient(165deg,rgba(48,48,54,.95) 0%,rgba(22,22,26,.92) 50%,rgba(6,6,8,.9) 100%);border:1px solid rgba(255,255,255,.14);border-bottom:2px solid rgba(0,0,0,.8);
+   box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:700 12px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;}
+ #m207-pick .m207-o i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px var(--c,transparent);}
+ #m207-pick .m207-o.on{border-color:var(--c,#92c64b);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px var(--c,#92c64b);}
+ #m207-pick .m207-o:active{transform:scale(.98);}
+ /* ▲▼ price buttons: the site's dark brushed buttons with white arrows */
+ html body.m-open #main-content#main-content #part-3 .price-wrap .spin-btns{display:flex !important;flex-direction:column !important;gap:2px !important;padding:2px !important;background:#131519 !important;border-left:1px solid #2f343b !important;}
+ html body.m-open #main-content#main-content #part-3 .price-wrap .spin-btns button{flex:1 1 0 !important;width:34px !important;height:auto !important;border:1px solid rgba(255,255,255,.16) !important;border-bottom:1px solid rgba(0,0,0,.8) !important;border-radius:6px !important;
+   background:linear-gradient(180deg,#4a4c50 0%,#2a2b2e 100%) !important;color:#fff !important;font-size:8px !important;line-height:1 !important;padding:0 !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2) !important;}
+ html body.m-open #main-content#main-content #part-3 .price-wrap .spin-btns button:active{background:linear-gradient(180deg,#2a2b2e 0%,#4a4c50 100%) !important;}
+ /* the pick lists themselves: dark, like the rest of the site */
+ html body.m-open #main-content#main-content #p3-cancel-window,html body.m-open #main-content#main-content #p3-availability:not(.m206-on){background:linear-gradient(165deg,rgba(48,48,54,.95) 0%,rgba(22,22,26,.92) 50%,rgba(6,6,8,.9) 100%) !important;color:#fff !important;border:1px solid rgba(255,255,255,.16) !important;}
+}
 
 </style>
 </head>
@@ -37915,6 +37947,43 @@ function mdToHtml(s){
 /* 6.205: the services title reads "Services Offered" on phones (one line, the name Chris chose) */
 (function(){var MQ=window.matchMedia&&matchMedia('(max-width:700px)');function fix(){if(!(MQ&&MQ.matches))return;var t=document.getElementById('skills-label-text');if(!t)return;var x=t.textContent;if(x==='Select Your Services')t.textContent='Services Offered';else if(x==='Total Skills:')t.textContent='Services:'}
   fix();try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+/* PORTAL 6.206 (Chris: "MAKE THE SELECTION FULL COLOR"): phones: once an availability is chosen, the whole pick list takes that status's
+   colour (green for Anytime, red for Very Busy, and so on) instead of only a dot and a coloured edge */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  var C={'ANYTIME':'#22c55e','FLEXIBLE':'#4ade80','DAYTIME ONLY':'#a3e635','EVENINGS ONLY':'#facc15','WEEKENDS ONLY':'#fb923c','EVENINGS AND WEEKENDS ONLY':'#f97316','BY REQUEST':'#f59e0b','VERY BUSY!!!':'#ef4444','Working Hours ONLY':'#60a5fa','Regular Working Hours ONLY':'#3b82f6','CURRENTLY NOT AVAILABLE':'#dc2626'};
+  var DARK={'ANYTIME':1,'FLEXIBLE':1,'DAYTIME ONLY':1,'EVENINGS ONLY':1,'WEEKENDS ONLY':1,'BY REQUEST':1};
+  function paint(){if(!(MQ&&MQ.matches))return;var s=document.getElementById('p3-availability');if(!s)return;var v=s.value,c=C[v];
+    if(!c){s.classList.remove('m206-on');s.style.removeProperty('background');s.style.removeProperty('color');return}
+    s.classList.add('m206-on');s.style.setProperty('background',c,'important');s.style.setProperty('color',DARK[v]?'#0b0b0c':'#fff','important');s.style.setProperty('border-color',c,'important');
+    var d=document.getElementById('status-dot');if(d)d.style.setProperty('background',DARK[v]?'#0b0b0c':'#fff','important')}
+  document.addEventListener('change',function(e){if(e.target&&e.target.id==='p3-availability')paint()},true);
+  setInterval(paint,1500);paint();
+})();
+/* PORTAL 6.207 (Chris: "RATES ARROWS AND POPUPS ARE UGLY. MAKE IT MATCH THE SITE MORE"): phones: the two pick lists on Rates (Cancel Window,
+   Current Status) open the site's own dark pop-up instead of the phone's grey picker; each choice is a site-style row (availability
+   rows carry their colour). The ▲▼ price buttons are restyled in the CSS. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  var C={'ANYTIME':'#22c55e','FLEXIBLE':'#4ade80','DAYTIME ONLY':'#a3e635','EVENINGS ONLY':'#facc15','WEEKENDS ONLY':'#fb923c','EVENINGS AND WEEKENDS ONLY':'#f97316','BY REQUEST':'#f59e0b','VERY BUSY!!!':'#ef4444','Working Hours ONLY':'#60a5fa','Regular Working Hours ONLY':'#3b82f6','CURRENTLY NOT AVAILABLE':'#dc2626'};
+  var IDS=['p3-cancel-window','p3-availability'],pop=null;
+  function title(sel){var g=sel.closest('.field-group'),l=g&&g.querySelector('.field-label');return l?(l.childNodes[l.childNodes.length-1]&&l.textContent.replace(/\(Opt\)|\*/g,'').trim()):''}
+  function close(){if(pop)pop.classList.remove('on')}
+  function open(sel){
+    if(!pop){pop=document.createElement('div');pop.id='m207-pick';pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');
+      pop.innerHTML='<div class="m207-card"><div class="m207-h"><span class="m207-t"></span><button type="button" class="m207-x" aria-label="Close">✕</button></div><div class="m207-list" role="listbox"></div></div>';
+      document.body.appendChild(pop);pop.addEventListener('click',function(e){if(e.target===pop||e.target.closest('.m207-x'))close()})}
+    pop.querySelector('.m207-t').textContent=title(sel);var list=pop.querySelector('.m207-list');list.innerHTML='';
+    [].forEach.call(sel.options,function(o){if(!o.value)return;var b=document.createElement('button');b.type='button';b.className='m207-o'+(o.value===sel.value?' on':'');b.setAttribute('role','option');
+      var dot=C[o.value]?'<i style="background:'+C[o.value]+'"></i>':'';b.innerHTML=dot+'<span></span>';b.querySelector('span').textContent=o.textContent;if(C[o.value])b.style.setProperty('--c',C[o.value]);
+      b.addEventListener('click',function(){sel.value=o.value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));close()});list.appendChild(b)});
+    pop.classList.add('on');var on=list.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}
+  function arm(){if(!(MQ&&MQ.matches))return;IDS.forEach(function(id){var s=document.getElementById(id);if(!s||s.__m207)return;s.__m207=1;var p=s.parentNode;
+    if(getComputedStyle(p).position==='static')p.style.position='relative';var o=document.createElement('button');o.type='button';o.className='m207-hit';o.setAttribute('aria-label',(title(s)||'Choose')+': '+(s.options[s.selectedIndex]?s.options[s.selectedIndex].textContent:''));
+    o.addEventListener('click',function(e){e.preventDefault();open(s)});p.appendChild(o)})}
+  arm();try{new MutationObserver(arm).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
 
 <\/script>
 </body>
@@ -39242,7 +39311,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6205; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6206; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
