@@ -13297,7 +13297,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.193</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.194</span>
  </div>
 
  <div class="hero">
@@ -31525,7 +31525,7 @@ function mdToHtml(s){
   let savedContractHTML = null, savedBankingHTML = null, savedInsuranceHTML = null;
   const PART_META = [null,
     { title: 'Step 1 of 5 — Basic Info', part: 'Part 1 — Contact Info', sub: 'Tell us about yourself, this information starts your partner file at AGC.' },
-    { title: 'Step 1 of 5 — Basic Info', part: 'Part 2 — Skills & Work Type', sub: 'Select all services you provide and indicate if any of your workers are unionized.' },
+    { title: 'Step 1 of 5 — Basic Info', part: 'Part 2 — Services Offered', sub: 'Select all services you offer and tell us if any of your workers are unionized.' },
     { title: 'Step 1 of 5 — Basic Info', part: 'Part 3 — Price & Availability', sub: 'Set your rates and let us know your current availability for new projects.' },
     { title: 'Step 1 of 5 — Basic Info', part: 'Part 4 — Notes', sub: 'Add any additional notes before continuing to the contract.' },
   ];
@@ -38513,14 +38513,16 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     'My Calendar': 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.',
     'My Profile': 'This is your profile. Work through the steps, from contact info to tax forms, so AGC can send you work and pay you.'
   };
-  var narrated = {};
+  var narrated = {}, narrT = 0;
   function narrate(key, text){
     try {
       if (!gate.open || narrated[key]) return;
       if (!(window.AGC_soundOn && AGC_soundOn()) || (window.AGC_voiceMuted && AGC_voiceMuted()) || !window.AGC_say) return;
       var line = text || NARR[key]; if (!line) return;
-      narrated[key] = 1;
-      setTimeout(function(){ try { window.AGC_say(line, 'en', true); } catch (e) {} }, 500);
+      /* 6.194 (Chris: "ALFREDS VOICE IN SERVICES IS GLITCHY"): one tap could ask for two lines a moment apart (the step, then its
+         part), and each one cut the other off. Now only the last request in a 0.9 s window is spoken. */
+      clearTimeout(narrT);
+      narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);
     } catch (e) {}
   }
   window.AGC_narrate = narrate;
@@ -39099,7 +39101,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6193; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6194; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
