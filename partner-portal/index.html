@@ -12996,6 +12996,24 @@ window.AGC_LOOK_FIELD = {
  html body .cards .card[aria-label] .tool-btn:not(.no-icon) .tool-btn-icon,html body .cards .card[aria-label] .tool-btn:not(.no-icon) .tool-btn-icon svg{width:clamp(18px,36cqh,40px) !important;height:clamp(18px,36cqh,40px) !important;min-width:0 !important;min-height:0 !important;}
  html body .cards .card .tool-btn .tool-btn-icon,html body .cards .card .tool-btn.step .tool-btn-icon,
  html body .cards .card .tool-btn .tool-btn-icon svg{width:clamp(18px,36cqh,40px) !important;height:clamp(18px,36cqh,40px) !important;min-width:0 !important;min-height:0 !important;flex:none !important;}
+ /* 6.165 (Chris, Nov 29: "i hate the icons ... the green checkmark circles ... the green update my profile button"):
+    words only on the mini cards, no step numbers, no green check circles, Update My Profile is a grey tile like the rest. */
+ html body .cards .card .tool-btn .tool-btn-icon,html body .cards .card[aria-label] .tool-btn:not(.no-icon) .tool-btn-icon,
+ html body .cards .card .tool-btn .tool-btn-stepnum,html body .cards .card .tool-btn .step-badge-check{display:none !important;}
+ html body .cards .card .tool-btn .tool-btn-label,html body .cards .card .tool-grid--two .tool-btn .tool-btn-label,
+ html body .cards .card[aria-label] .tool-btn:not(.no-icon) .tool-btn-label,html body .cards .card .tool-btn.no-icon .tool-btn-label{
+   font-size:clamp(11px,19cqh,16px) !important;line-height:1.15 !important;color:#fff !important;letter-spacing:0.6px !important;
+   height:auto !important;flex:none !important;position:static !important;}
+ html body .cards .card[aria-label] .tool-btn.no-icon .tool-btn-label{color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,0.5) !important;}
+ html body .cards .card.steps-gated .tool-btn.no-icon,html body .cards .card .tool-btn.no-icon,
+ html body .cards .card.steps-gated .tool-btn.no-icon:hover,html body .cards .card .tool-btn.no-icon:hover{
+   animation:none !important;
+   background:linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 28%, transparent 55%),
+     radial-gradient(ellipse 100% 70% at 25% -10%, rgba(255,255,255,0.12) 0%, transparent 60%),
+     linear-gradient(165deg, rgba(48,48,54,0.95) 0%, rgba(22,22,26,0.92) 50%, rgba(6,6,8,0.9) 100%) !important;
+   border-color:rgba(255,255,255,0.18) !important;border-bottom:2px solid rgba(0,0,0,0.8) !important;
+   box-shadow:0 18px 28px -8px rgba(0,0,0,0.55),0 8px 14px -4px rgba(0,0,0,0.5),inset 0 1.5px 0 rgba(255,255,255,0.32),inset 0 -3px 8px -2px rgba(0,0,0,0.6) !important;
+ }
 }
 
 </style>
@@ -13065,7 +13083,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.164</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.165</span>
  </div>
 
  <div class="hero">
@@ -38113,7 +38131,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6164; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6165; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');
