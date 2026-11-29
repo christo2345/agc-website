@@ -196,8 +196,10 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 
 ## The Wix side
 
-The **Vendor Portal** page holds one full-screen HTML box (`#html3`) that loads the address above, on
-desktop and on mobile, and nothing else. Its page code is kept here for reference in
+The **Vendor Portal** page holds a full-screen HTML box (`#html3`) that loads the address above on desktop.
+On phones that box is hidden and a second box, `#mobileHtml1` (pasted code, live Nov 29 2026), fetches the newest
+portal file through GitHub's data service instead, because some phones and networks cannot open github.io
+addresses. See [`wix/vendor-portal-mobile-box.md`](wix/vendor-portal-mobile-box.md). Its page code is kept here for reference in
 [`wix/vendor-portal.page.js`](wix/vendor-portal.page.js): it signs the installer in (the personal link
 `/vendor-portal?id=rec…` names them; without it, email + password) and passes the window's height.
 

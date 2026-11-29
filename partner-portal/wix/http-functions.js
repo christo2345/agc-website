@@ -55,7 +55,9 @@ const LIVEKIT_TOKEN_TTL = 60 * 60 * 6;
 const ALLOWED_ORIGINS = [
   'https://christo2345.github.io',
   'https://www.americangraphiccontractors.com',
-  'https://americangraphiccontractors.com'
+  'https://americangraphiccontractors.com',
+  'https://www-americangraphiccontractors-com.filesusr.com',
+  'https://americangraphiccontractors-com.filesusr.com'
 ];
 function corsFor(request) {
   const h = (request && request.headers) || {};

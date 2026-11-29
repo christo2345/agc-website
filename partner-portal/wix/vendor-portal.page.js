@@ -36,7 +36,8 @@ function friendly(e) {
   return msg || 'Something went wrong. Please try again.';
 }
 function findPortal() {
-  const ids = [HTML_ID, '#partnerPortal', '#html1', '#html2', '#html4', '#html5', '#htmlComponent1'];
+  let onPhone = false; try { onPhone = wixWindowFrontend.formFactor === 'Mobile'; } catch (e) { /* desktop box */ }
+  const ids = (onPhone ? ['#mobileHtml1'] : []).concat([HTML_ID, '#partnerPortal', '#mobileHtml1', '#html1', '#html2', '#html4', '#html5', '#htmlComponent1']);
   for (const id of ids) {
     try { const el = $w(id); if (el && typeof el.onMessage === 'function') return el; } catch (e) { /* not on this page */ }
   }

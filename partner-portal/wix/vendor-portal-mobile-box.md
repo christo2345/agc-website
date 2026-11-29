@@ -1,4 +1,4 @@
-# Vendor Portal on phones: the mobile-only box (READY, NOT ON WIX YET · Nov 28 2026)
+# Vendor Portal on phones: the mobile-only box (PUBLISHED · live on Wix, checked Nov 29 2026)
 
 Why: some phones and networks cannot open github.io addresses, so the portal's box (`#html3`, loaded by address)
 stays black there. The main page solved this on Nov 16 with a second, mobile-only HTML box (`mobileHtml1`) that
@@ -50,3 +50,13 @@ Mr Chris approved these four changes and the publish in that chat. That chat cou
   3. the box fills the window (step 4), and desktop still loads the portal by address.
 - Then update this repo: `vendor-portal.page.js`, `http-functions.js`, this file's first line (to PUBLISHED with the date), and the "The Wix side" part of `partner-portal/README.md`.
 - Mr Chris's phone shows a black screen on the Vendor Portal today (his phone cannot open github.io addresses). Ask him to check his phone at the end.
+
+## Live check, Nov 29 2026 (desk Alfred, Chrome)
+
+All four changes were already in the Wix editor and on the live site when this check ran, so nothing was changed or republished.
+- Step 1: `mobileHtml1` (comp-mx0ti98n) is on the Vendor Portal page; its code is byte-for-byte this repo's `vendor-portal-mobile-box.html`. The desktop box is hidden on mobile.
+- Step 2: the `onPhone` line is in `public/pages/etip3.js`.
+- Step 3: both filesusr lines are in `ALLOWED_ORIGINS` in `backend/http-functions.js`.
+- Step 4: `agc-fullscreen-code.html` is applied on VENDOR PORTAL, CLIENT PORTAL and HOME NEW.
+- Live, `/vendor-portal?showMobileView=true`: the box's frame host is `www-americangraphiccontractors-com.filesusr.com` (one of the step 3 lines), it fills the window and shows the sign-in screen. Desktop `/vendor-portal` still loads the portal from github.io.
+- Not checked: a real sign-in with projects loading (no installer password is used by Alfred). Chrome showed a safety warning on the box's raw filesusr address, so the 401 test from that address was not run. Mr Chris to check on his phone.
