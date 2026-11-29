@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.212</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.213</span>
  </div>
 
  <div class="hero">
@@ -30174,6 +30174,14 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content #part-1 .part-body{padding-top:16px !important;padding-bottom:14px !important;}
  html body.m-open #main-content#main-content #part-1{transition:margin-top .45s cubic-bezier(.22,1,.36,1);}
 }
+/* 6.213: Steps under the step's container (left), no "i", the progress strip shows on each new view then fades and folds away */
+@media (max-width:700px){
+ html body #m190-ibtn,html body.m-open #m190-ibtn{display:none !important;}
+ html body:not(.m-open) #m-steps-back{display:none !important;}
+ html body.m-open #main-content#main-content > #m-steps-back{display:inline-flex !important;align-self:flex-start;margin:14px 0 0 2px !important;flex:0 0 auto;}
+ html body.m-open .progress-strip{max-height:90px;overflow:hidden;transition:opacity .8s ease,max-height .8s cubic-bezier(.4,0,.2,1),padding .8s cubic-bezier(.4,0,.2,1) !important;}
+ html body.m-open .progress-strip.m213-gone{opacity:0 !important;max-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;border-width:0 !important;pointer-events:none;}
+}
 
 </style>
 </head>
@@ -38194,12 +38202,39 @@ function mdToHtml(s){
     if(!on){if(last){c.style.removeProperty('margin-top');last=''}return}
     var mc=document.getElementById('main-content'),pl=document.querySelector('#part-stage .mt-plate');if(!mc||!pl)return;
     var mr=mc.getBoundingClientRect(),pad=parseFloat(getComputedStyle(mc).paddingBottom)||0,cur=parseFloat(c.style.marginTop)||0;
-    var top=pl.getBoundingClientRect().bottom,h=c.getBoundingClientRect().height,room=(mr.bottom-pad)-top-h;
+    var sb=document.getElementById('m-steps-back'),sbh=sb&&sb.parentNode===mc&&sb.offsetParent?sb.getBoundingClientRect().height+14:0;   /* 6.213: Steps sits under the card */
+    var top=pl.getBoundingClientRect().bottom,h=c.getBoundingClientRect().height,room=(mr.bottom-pad)-top-h-sbh;
     var m=Math.max(6,Math.round(room/2));if(String(m)!==last){c.style.setProperty('margin-top',m+'px','important');last=String(m)}}
   function soon(){if(!t)t=setTimeout(place,60)}
+  window.AGC_m212place=soon;
   place();addEventListener('resize',soon);
   try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     var ro=new ResizeObserver(soon);var w=setInterval(function(){var c=document.getElementById('part-1');if(c){ro.observe(c);clearInterval(w)}},500)}catch(e){}
+})();
+/* PORTAL 6.213 (Chris, Nov 29: "STEPS BUTTON, PUT IT BELOW THE PROFILE VIEW CONTAINERS ON THE LEFT. REMOVE THE INFORMATION ICON TOTALLY.
+   ALSO THE FIRST TIME SHOWING THE PROGRESS BAR, ANIMATE IT SO THE BAR SLOWLY GROWS TO ITS LENGTH, THEN MAKE IT FADE OUT OF VIEW UNTIL THE
+   VIEW IS CHANGED TO ANOTHER ONE, THEN DO THE SAME THING"). Phones, inside a step:
+   - "Steps" is moved to the end of the main area, under the step's container, on the left (kept there when a step redraws the area);
+   - the "i" button is gone (CSS);
+   - each time a view opens (a step, a Basic Info part) the progress strip shows, its bar grows slowly from empty to the real value,
+     stays a moment, then fades and folds away until the next view. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),B=null,tm=[],t=0,wasOpen=false;
+  function on(){return MQ&&MQ.matches&&document.body.classList.contains('m-open')}
+  function keepSteps(){t=0;B=B||document.getElementById('m-steps-back');var mc=document.getElementById('main-content');if(!B||!mc)return;
+    if(B.parentNode!==mc||mc.lastElementChild!==B){mc.appendChild(B);if(window.AGC_m212place)AGC_m212place()}
+    var o=on();if(o&&!wasOpen)show();wasOpen=o}
+  function show(){var st=document.querySelector('.progress-strip'),bar=document.getElementById('progress-bar');if(!st||!on())return;
+    tm.forEach(clearTimeout);tm=[];st.classList.remove('m213-gone');
+    if(bar){var w=bar.style.width||'0%';bar.style.setProperty('transition','none','important');bar.style.width='0%';void bar.offsetWidth;
+      tm.push(setTimeout(function(){bar.style.setProperty('transition','width 1.6s cubic-bezier(.22,1,.36,1)','important');bar.style.width=w;
+        tm.push(setTimeout(function(){bar.style.removeProperty('transition')},1700))},350))}
+    tm.push(setTimeout(function(){st.classList.add('m213-gone');tm.push(setTimeout(function(){if(window.AGC_m212place)AGC_m212place()},800))},3400))}
+  window.AGC_m213show=show;
+  function wrap(n,test){var f=window[n];if(typeof f!=='function'||f.__m213)return;var w=function(){var r=f.apply(this,arguments);try{if(!test||test.apply(this,arguments))setTimeout(show,60)}catch(e){}return r};w.__m213=1;for(var k in f)if(f.hasOwnProperty(k))w[k]=f[k];window[n]=w}
+  function go(){wrap('navigateToStep');wrap('setStep1Part',function(n,o){return !(o&&o.animate===false)})}
+  go();addEventListener('load',go);setTimeout(go,1600);
+  keepSteps();try{new MutationObserver(function(){if(!t)t=setTimeout(keepSteps,80)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
 })();
 
 <\/script>
@@ -39528,7 +39563,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6212; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6213; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
