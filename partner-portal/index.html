@@ -1535,6 +1535,9 @@ body{background:transparent!important}
 <style id="agc-m162">
 /* PORTAL 6.173: the view's name in the top bar, phones only (the router writes it) */
 #agc-nav-view{display:none}
+/* 6.203 (Chris, Nov 29: "MOVE MY PROFILE TEXT OUT OF MENU BAR AND PLACE ABOVE THE STATUS BAR AS A VIEW TITLE ... IN ALL VIEWS"):
+   the name now sits at the top of each view (agcViewTitles in the router), so the bar shows it no more */
+@media (max-width:700px){#agc-nav #agc-nav-view{visibility:hidden !important}}
 @media (max-width:700px){
   #agc-nav-view{display:block;flex:1 1 0;min-width:0;margin:0 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     font:800 13px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#fff;pointer-events:none}
@@ -13330,7 +13333,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.202</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.203</span>
  </div>
 
  <div class="hero">
@@ -38591,6 +38594,29 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t) narrate(t); }
   }
   setInterval(navViewPaint, 400);
+  /* 6.203: each view's title at the top of the view itself, phones only: MY PORTAL above the greeting, MY PROJECTS above the search,
+     MY CALENDAR at the top of the calendar, MY PROFILE above the progress bar on the steps screen (not inside a step) */
+  var VT_CSS = '@media (max-width:700px){.agc-vtitle{display:block;box-sizing:border-box;width:100%;margin:0;padding:8px 14px 6px;' +
+    "font:800 18px/1.15 'Wix Madefor Display',Arial,sans-serif;letter-spacing:2.6px;text-transform:uppercase;color:#fff;" +
+    'text-shadow:0 1px 2px rgba(0,0,0,.6);flex:0 0 auto;position:relative;z-index:2;pointer-events:none}' +
+    'body.m-open .agc-vtitle{display:none !important}}@media (min-width:701px){.agc-vtitle{display:none !important}}';
+  function vtPut(doc, where, before, text){
+    if (!doc || !where || !where.parentNode) return;
+    var prev = before ? where.previousElementSibling : where.firstElementChild;
+    if (prev && prev.classList && prev.classList.contains('agc-vtitle')) return;
+    if (!doc.getElementById('agc-vtitle-css')) { var st = doc.createElement('style'); st.id = 'agc-vtitle-css'; st.textContent = VT_CSS; (doc.head || doc.documentElement).appendChild(st); }
+    var t = doc.createElement('div'); t.className = 'agc-vtitle'; t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); t.textContent = text;
+    if (before) where.parentNode.insertBefore(t, where); else where.insertBefore(t, where.firstChild);
+  }
+  function agcViewTitles(){
+    if (!(window.matchMedia && matchMedia('(max-width:700px)').matches)) return;
+    try { var h = frames.home && ready.home && frames.home.contentDocument; if (h) {
+      vtPut(h, h.querySelector('.shell > .hero') || h.querySelector('.hero'), true, 'My Portal');
+      var cal = h.getElementById('cal-fs'); if (cal) vtPut(h, cal, false, 'My Calendar'); } } catch (e) {}
+    try { var pj = frames.projects && ready.projects && frames.projects.contentDocument; if (pj) { var si = pj.getElementById('search-input'); var box = si && (si.closest('.search-wrap,.search-bar,.search') || si.parentNode); if (box) { vtPut(pj, box, true, 'My Projects'); try { var vt = box.previousElementSibling; if (vt && vt.classList.contains('agc-vtitle')) { var L = vt.getBoundingClientRect().left; if (L > 0) vt.style.paddingLeft = Math.max(0, 14 - L) + 'px'; } } catch (e) {} } } } catch (e) {}
+    try { var pf = frames.profile && ready.profile && frames.profile.contentDocument; if (pf) { var ps = pf.querySelector('.progress-strip'); if (ps) vtPut(pf, ps, true, 'My Profile'); } } catch (e) {}
+  }
+  setInterval(agcViewTitles, 1000);
   /* PORTAL 6.191 (Chris, Nov 29: "when entering a new view on the portal, alfred should talk about whats on screen"): the first time
      in a visit that a view opens (and each My Profile step and part, via AGC_narrate from that page), ALFRED says in one or two
      sentences what is on the screen. Only with sound on and his voice not muted; My Portal itself is covered by his welcome. */
@@ -39194,7 +39220,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6202; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6203; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
