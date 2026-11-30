@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.223</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.224</span>
  </div>
 
  <div class="hero">
@@ -30339,6 +30339,16 @@ html body.m-open #main-content#main-content #part-2 #ms-dropdown{padding-top:4px
 html body.m-open #main-content#main-content #part-2 .agree-row.union{margin-bottom:4px !important;}
 html body.m-open #main-content#main-content #part-3 > .part-body > .portal-panel{padding-top:6px !important;padding-bottom:6px !important;row-gap:6px !important;}
 </style>
+<style id="agc-m6224">
+/* PORTAL 6.224 (Chris: "if a step is complete like contract or banking add another button beside steps same style but it should say
+   next, justify to the right"): phones only. It sits on the Steps row, at the right edge. It comes after Steps in the column (order) and
+   is lifted onto Steps' row by its own height, so the Steps button stays the last thing in the column as before. */
+#m224-next{display:none;}
+html body.m-open #main-content#main-content > #m224-next.on{display:inline-flex !important;align-items:center;gap:3px;flex:0 0 auto;align-self:flex-end;order:3;
+  height:38px;margin:-38px 2px 0 0 !important;padding:0 7px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;
+  font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+html body.m-open #main-content#main-content > #m-steps-back{order:2;}
+</style>
 </head>
 <body>
 
@@ -38567,6 +38577,36 @@ html body.m-open #main-content#main-content #part-3 > .part-body > .portal-panel
   document.addEventListener('click', function(){ setTimeout(fit, 60); setTimeout(fit, 450); }, true);
 })();
 <\/script>
+<script>
+/* PORTAL 6.224: the Next button (see the style above). Shown only while the step that is open is complete and a later step exists. */
+(function(){
+  var N=null;
+  function make(){ N=document.createElement('button'); N.type='button'; N.id='m224-next'; N.setAttribute('aria-label','Next step');
+    N.innerHTML='Next<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    N.addEventListener('click',function(){ var n=+N.dataset.to; if(n&&typeof window.navigateToStep==='function'){ try{ window.navigateToStep(n); }catch(e){} } }); return N; }
+  function stepDone(n){ var b=document.querySelector('.step-btn[data-step="'+n+'"]'); if(b&&b.classList.contains('done')) return true;
+    try{ if(typeof _isStepComplete==='function') return !!_isStepComplete(n); }catch(e){} return false; }
+  function tick(){
+    var mc=document.getElementById('main-content'), sb=document.getElementById('m-steps-back');
+    if(!N) make();
+    var act=document.querySelector('.step-btn.active'), n=act?+act.dataset.step:0;
+    var last=document.querySelectorAll('.step-btn[data-step]').length||5;
+    var show=!!(mc&&sb&&sb.parentNode===mc&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
+    if(mc&&sb&&sb.parentNode===mc&&N.nextElementSibling!==sb) mc.insertBefore(N,sb);
+    N.dataset.to=show?String(n+1):'';
+    N.classList.toggle('on',show);
+    /* the Alfred button sits fixed at the bottom right of the screen: when Next would be under it, Next moves left to clear it */
+    var mr=2;
+    if(show){ try{ var fab=window.parent.document.querySelector('.alfc-fab'), fe=window.frameElement;
+      if(fab&&fe&&fab.getClientRects().length){ var fr=fab.getBoundingClientRect(), off=fe.getBoundingClientRect();
+        N.style.setProperty('margin-right','2px','important'); var nr=N.getBoundingClientRect();
+        var top=fr.top-off.top, left=fr.left-off.left, bot=fr.bottom-off.top;
+        if(nr.bottom>top-4&&nr.top<bot+4&&nr.right>left-6) mr=2+Math.ceil(nr.right-left)+10; } }catch(e){} }
+    N.style.setProperty('margin-right',mr+'px','important');
+  }
+  setInterval(tick,350); document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,500); },true);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -39907,7 +39947,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6223; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6224; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
