@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.260</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.261</span>
  </div>
 
  <div class="hero">
@@ -29014,6 +29014,9 @@ function mdToHtml(s){
  #lightbox>div:first-child>div:last-child>*:active{background:rgba(255,255,255,.14) !important;}
  #lightbox>div:first-child>div:last-child svg{width:22px !important;height:22px !important;stroke:#fff !important;}
  #lb-filename{max-width:none !important;flex:1;min-width:0;font-size:12px !important;}
+ /* 6.261 (Chris: "The image name still shows in full screen"): no file name in the full-screen viewer either; its icons sit on the right */
+ #lightbox #lb-filename{display:none !important;}
+ #lightbox>div:first-child{justify-content:flex-end !important;}
 }
 </style>
 <script id="m258js">
@@ -41282,7 +41285,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6260; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6261; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
