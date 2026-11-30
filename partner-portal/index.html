@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.240</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.241</span>
  </div>
 
  <div class="hero">
@@ -29971,6 +29971,16 @@ function mdToHtml(s){
  html body.m-open .tax-form-card .tax-form-title{font-size:12px !important;line-height:1.2 !important;}
  html body.m-open .tax-form-card{display:grid !important;grid-template-columns:30px minmax(0,1fr) auto !important;align-items:center !important;column-gap:10px !important;padding:8px 10px !important;min-height:0 !important;height:auto !important;}
  html body.m-open .tax-form-card .tax-form-icon{width:30px !important;height:30px !important;margin:0 !important;}
+/* 6.241 (Chris: "tax form icons on cards make them the same embossed look as the other mini cards"): white symbol pressed into the card
+   (#agc-deboss), large and tilted in the top-left corner running off the edge, like the step and Home tiles */
+.tax-form-icon{color:#fff !important;filter:url(#agc-deboss) !important;}
+html body.m-open .tax-form-card{position:relative !important;overflow:hidden !important;grid-template-columns:minmax(0,1fr) auto !important;}
+html body.m-open .tax-form-card > *:not(.tax-form-icon){position:relative;z-index:2;}
+html body.m-open .tax-form-card > .tax-form-icon{position:absolute !important;top:0 !important;left:0 !important;z-index:1 !important;pointer-events:none !important;
+  height:150% !important;width:auto !important;aspect-ratio:1/1 !important;transform:translate(-30%,-30%) rotate(-24deg) !important;grid-row:auto !important;}
+html body.m-open .tax-form-card > .tax-form-icon svg{width:74% !important;height:74% !important;}
+html body.m-open .tax-form-card > .tax-form-title{grid-column:1;padding-left:30px !important;}
+html body.m-open .tax-form-card > .tax-complete-btn{grid-column:2;}
  html body.m-open .tax-form-card .tax-form-icon svg{width:30px !important;height:30px !important;}
  html body.m-open .tax-form-card .tax-form-title{margin:0 !important;font-size:13px !important;}
  html body.m-open .tax-form-card .tax-form-description,html body.m-open .tax-form-card .tax-help-btn{display:none !important;}
@@ -30377,17 +30387,19 @@ html body.m-open #main-content#main-content{padding-bottom:var(--m230-pb,12px) !
 /* 6.230 (Chris: "steps views all need the title of the step under the menu at the top"): same look as MY PROFILE */
 #m230-title{display:none;}
 html body.m-open #main-content#main-content{padding-top:4px !important;}
-html body.m-open #main-content#main-content > #m230-title{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0 0 4px;padding:0 4px;font:800 16px/1.1 'Wix Madefor Display',Arial,sans-serif;
+html body.m-open #main-content#main-content > #m230-title{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:10px 0 4px;padding:0 4px;font:800 16px/1.1 'Wix Madefor Display',Arial,sans-serif;
   letter-spacing:2.6px;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;}
 /* 6.230 (Chris: "tax forms... make the attachment field at the bottom larger, also we need way more helper information"): */
-html body.m-open .tax-form-card{grid-template-columns:30px minmax(0,1fr) auto !important;}
+html body.m-open .tax-form-card{grid-template-columns:minmax(0,1fr) auto !important;}
 html body.m-open .tax-form-card > .tax-form-title{white-space:nowrap;font-size:13px !important;line-height:1.1 !important;letter-spacing:0 !important;overflow:visible;}
 html body.m-open .tax-form-card > .tax-complete-btn{width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:10px !important;letter-spacing:1px !important;white-space:nowrap;}
 html body.m-open .tax-form-card .m230-fw{display:block;font-size:10px;letter-spacing:1.5px;color:#a8a8a8;line-height:1.2;}
 html body.m-open .tax-form-card > .tax-form-icon,html body.m-open .tax-form-card > .tax-form-title,html body.m-open .tax-form-card > .tax-complete-btn{grid-row:1;}
 html body.m-open .tax-form-card .m230-who{display:block;grid-row:2;grid-column:1 / -1;margin:2px 0 0;font:600 10.5px/1.3 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.2px;text-transform:none;color:#c9c9c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 html body.m-open #m230-title .m230-t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-html body.m-open #m230-title:has(#m230-which){letter-spacing:1.6px;}
+#m230-title.m241-tax{letter-spacing:.5px !important;font-size:14.5px !important;gap:6px !important;}
+#m230-title .agc-vt-ic{flex:0 0 auto;width:19px;height:19px;color:#92C64B;filter:drop-shadow(0 0 6px rgba(146,198,75,.45));}
+html body.m-open #m230-title:has(#m230-which){letter-spacing:.6px;font-size:15px;gap:6px;}   /* 6.241: room for the icon and Which form? */
 html body.m-open #m230-which{pointer-events:auto;display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;height:26px;margin:0;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#1c1c1c;color:#fff;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer;text-shadow:none;}
 html body.m-open #main-content#main-content #s1-parts-nav{min-height:0 !important;padding-top:2px !important;padding-bottom:2px !important;}
 html body.m-open #main-content#main-content #part-2 #ms-dropdown{row-gap:4px !important;gap:4px !important;}
@@ -38113,7 +38125,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     all.forEach(function(d){
       var k=d.children;if(!k.length)return;
       /* a section bar: an icon and a title, nothing else */
-      if(k.length===2&&k[0].tagName==='svg'&&k[1].tagName==='SPAN'&&!d.closest('.clause-card'))d.classList.add('m-hd');
+      if(k.length===2&&k[0].tagName==='svg'&&k[1].tagName==='SPAN'&&!d.closest('.clause-card')&&d.id!=='m230-title')d.classList.add('m-hd');   /* 6.241: the step title has an icon now, it is not a section bar */
       /* a field: a label and its input */
       var lab=null,inp=null;for(var i=0;i<k.length;i++){var t=k[i].tagName;if(t==='LABEL')lab=1;else if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||(k[i].classList&&k[i].classList.contains('cdd-wrap')))inp=1}
       if(lab&&inp)d.classList.add('m-f')});
@@ -38277,7 +38289,10 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if(typeof window.navigateToStep!=='function'||typeof window.agcGoToPart!=='function'){if(++tries<40)setTimeout(wrap,250);return}
     var nav=window.navigateToStep,part=window.agcGoToPart,wel=window.agcShowWelcome;
     /* 6.191: ALFRED says what this step or part is about, the first time it opens in a visit (see AGC_narrate in the portal) */
-    function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
+    function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;
+      /* 6.241: the partner has left this step (back to Steps, or another view) before the line was due: say nothing */
+      if(P.AGC_viewNow&&P.AGC_viewNow()!=='My Profile')return;
+      var wv=document.getElementById('welcome-view');if(wv&&wv.isConnected&&wv.style.display!=='none'&&wv.getClientRects().length)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
       var line=((h&&h.textContent)||'').replace(/^\s*Part \d+\s*[\u2013\u2014-]\s*/,'').trim(),d=((e&&e.textContent)||'').trim();
       /* 6.226: a step whose status is known says the status instead of the explainer (AGC_stepVoice) */
       var st=null;try{st=window.AGC_stepVoice&&window.AGC_stepVoice(key)}catch(x){}
@@ -38289,9 +38304,10 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
       P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},1100)}
-    window.navigateToStep=function(n){if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
-    window.agcGoToPart=function(n){if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
-    if(typeof wel==='function')window.agcShowWelcome=function(){var r=wel.apply(this,arguments);save(0,1);return r};
+    function hushP(){try{var P=window.parent;if(P&&P!==window&&P.AGC_stopTalk)P.AGC_stopTalk()}catch(e){}}   /* 6.241: leaving a step stops ALFRED at once */
+    window.navigateToStep=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
+    window.agcGoToPart=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
+    if(typeof wel==='function')window.agcShowWelcome=function(){hushP();var r=wel.apply(this,arguments);save(0,1);return r};
     /* back after a reload */
     var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
     if(!pos||!pos.s||Date.now()-at>30000)return;
@@ -38767,7 +38783,11 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if(!t){ t=document.createElement('div'); t.id='m230-title'; t.setAttribute('role','heading'); t.setAttribute('aria-level','1'); }
     var act=document.querySelector('.step-btn.active'), lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:'Insurance',5:'US Tax Forms'}[act.dataset.step]||''):'';
     var sp=t.querySelector('.m230-t'); if(!sp){ t.textContent=''; sp=document.createElement('span'); sp.className='m230-t'; t.appendChild(sp); }
-    if(sp.textContent!==lab) sp.textContent=lab;
+    t.classList.toggle('m241-tax',!!(act&&act.dataset.step==='5'));
+    if(sp.textContent!==lab){ sp.textContent=lab;
+      /* 6.241: the step's icon in front of its title */
+      var ic=t.querySelector('.agc-vt-ic'); if(ic) ic.remove();
+      try{ var mk=window.parent&&window.parent.AGC_titleIcon; var h=mk?mk(lab):''; if(h){ var w=document.createElement('span'); w.innerHTML=h; t.insertBefore(w.firstChild,sp); } }catch(e){} }
     var wb=document.getElementById('m230-which');
     if(act&&act.dataset.step==='5'){ if(!wb){ wb=document.createElement('button'); wb.type='button'; wb.id='m230-which';
         wb.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7.5" x2="12" y2="7.6"/></svg>Which form?';
@@ -38796,7 +38816,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     pop.classList.add('on'); try{ window.parent.document.documentElement.classList.add('agc-blackout'); }catch(e){}
     try{ var P=window.parent; if(P&&P.AGC_narrate) P.AGC_narrate('tax-which-'+Date.now(),'AGC is a US company, so we need one US tax form before we can pay you. W 9 is for US citizens, US residents and US businesses. W 8 BEN is for people outside the US working under their own name, like a Canadian sole proprietor. W 8 BEN E is for companies set up outside the US, like a Canadian Inc. or Ltd. Fill in your form, sign it, and upload it below.'); }catch(e){}
   }
-  function closePop(){ if(pop) pop.classList.remove('on'); try{ window.parent.document.documentElement.classList.remove('agc-blackout'); }catch(e){} }
+  function closePop(){ if(pop) pop.classList.remove('on'); try{ window.parent.document.documentElement.classList.remove('agc-blackout'); }catch(e){} try{ if(window.parent.AGC_stopTalk) window.parent.AGC_stopTalk(); }catch(e){} }   /* 6.241: closing the guide stops ALFRED */
   function tax(){
     var cards=document.querySelectorAll('.tax-form-card'); if(!cards.length) return;
     [].forEach.call(cards,function(c){ var h=c.querySelector('.tax-form-title');
@@ -39538,7 +39558,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
+    if (navViewEl.textContent !== t) { if (navViewEl.textContent) stopTalk(); navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
   }
   /* 6.240: My Profile with a warning on its step cards (the insurance !) says the warning instead of the general line. Waits a moment so the profile has loaded */
   var profT = 0;
@@ -39553,7 +39573,13 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   setInterval(navViewPaint, 400);
   /* 6.203: each view's title at the top of the view itself, phones only: MY PORTAL above the greeting, MY PROJECTS above the search,
      MY CALENDAR at the top of the calendar, MY PROFILE above the progress bar on the steps screen (not inside a step) */
-  var VT_CSS = '@media (max-width:700px){.agc-vtitle{display:block;box-sizing:border-box;width:100%;margin:0;padding:8px 14px 6px;' +
+  /* 6.241 (Chris: "titles in each view ... are too close to the menu bar in mobile and should also have an icon for each title"):
+     10 px more room under the menu bar, and an icon in front of each title */
+  var VT_ICON = {"My Portal": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/>", "My Projects": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "My Profile": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7\"/>", "My Calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "Basic Info": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2.5\"/><path d=\"M14 10h4M14 14h4\"/>", "Contract": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6\"/><path d=\"M8 17c1.5-2 2.5-2 3 0s1.5 2 3 0\"/>", "Banking": "<path d=\"M3 10 12 4l9 6\"/><path d=\"M5 10v8M9.5 10v8M14.5 10v8M19 10v8\"/><path d=\"M3 21h18\"/>", "Insurance": "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/>", "US Tax Forms": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>"};
+  function vtIcon(name){ var p = VT_ICON[name]; return p ? '<svg class="agc-vt-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' : ''; }
+  window.AGC_titleIcon = vtIcon;
+  var VT_CSS = '@media (max-width:700px){.agc-vtitle{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;margin:0;padding:18px 14px 6px;' +
+    '}.agc-vtitle .agc-vt-ic{flex:0 0 auto;color:#92C64B;filter:drop-shadow(0 0 6px rgba(146,198,75,.45));}.agc-vtitle{' +
     "font:800 18px/1.15 'Wix Madefor Display',Arial,sans-serif;letter-spacing:2.6px;text-transform:uppercase;color:#fff;" +
     'text-shadow:0 1px 2px rgba(0,0,0,.6);flex:0 0 auto;position:relative;z-index:2;pointer-events:none}' +
     'body.m-open .agc-vtitle{display:none !important}}@media (min-width:701px){.agc-vtitle{display:none !important}}';
@@ -39562,7 +39588,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var prev = before ? where.previousElementSibling : where.firstElementChild;
     if (prev && prev.classList && prev.classList.contains('agc-vtitle')) return;
     if (!doc.getElementById('agc-vtitle-css')) { var st = doc.createElement('style'); st.id = 'agc-vtitle-css'; st.textContent = VT_CSS; (doc.head || doc.documentElement).appendChild(st); }
-    var t = doc.createElement('div'); t.className = 'agc-vtitle'; t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); t.textContent = text;
+    var t = doc.createElement('div'); t.className = 'agc-vtitle'; t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); t.innerHTML = vtIcon(text) + '<span></span>'; t.lastChild.textContent = text;
     if (before) where.parentNode.insertBefore(t, where); else where.insertBefore(t, where.firstChild);
   }
   function agcViewTitles(){
@@ -39603,9 +39629,28 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       var line = text || NARR[key]; if (!line) return;
       /* 6.194 (Chris: "ALFREDS VOICE IN SERVICES IS GLITCHY"): one tap could ask for two lines a moment apart (the step, then its
          part), and each one cut the other off. Now only the last request in a 0.9 s window is spoken. */
+      /* 6.241 (Chris: "narration alfred is bland. he should add some humor into he voice messages here and there"): every other line
+         ALFRED narrates gets a short dry quip that fits the screen, rotated so the same joke never plays twice in a row */
+      try { var qk = quipKey(key, line); if (qk) { quipN++; if (quipN % 2 === 1) { var pool = QUIPS[qk], i = (quipAt[qk] || 0) % pool.length; quipAt[qk] = i + 1; line = line.replace(/\s*$/, '') + ' ' + pool[i]; } } } catch (e) {}
       clearTimeout(narrT);
       narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);
     } catch (e) {}
+  }
+  var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Anything we should know? Allergies to vinyl, fear of mall escalators?"], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here."]}, quipN = 0, quipAt = {};
+  /* 6.241 (Chris: "when closing or leaving a view make voice alfred stop talking and begin talking about the new view instead"):
+     leaving a view, a step or a pop-up stops what he is saying at once (not while his chat is open: that is a conversation) */
+  function stopTalk(){ try { clearTimeout(narrT); clearTimeout(profT); if (document.querySelector('.alfc.open')) return; if (window.AGC_hush) AGC_hush(); } catch (e) {} }
+  window.AGC_stopTalk = stopTalk;
+  window.AGC_viewNow = function(){ return navViewEl.textContent; };
+  function quipKey(key, line){
+    key = String(key || '');
+    if (/^tax-which/.test(key)) return 'tax-which';
+    if (/^My Calendar/.test(key)) return 'My Calendar';
+    if (/-onfile$/.test(key)) return 'onfile';
+    if (/^My Profile$/.test(key)) return /Heads up/.test(line) ? 'warn' : 'My Profile';
+    if (/-status$/.test(key)) return /expire/i.test(line) ? 'warn' : (/on file/i.test(line) ? 'onfile' : null);
+    var m = key.match(/^(step1-[1-4]|step[2-5])$/); if (m) return m[1];
+    return QUIPS[key] ? key : null;
   }
   window.AGC_narrate = narrate;
   /* The menu is opened and closed by the website's own setMenu (look/nav.html). */
@@ -40215,7 +40260,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6240; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6241; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -40312,7 +40357,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var d=homeDoc(), open=!!(d&&d.querySelector('.cal-fs.show'));
     if(open===was) return; was=open;
     if(open){ snd('open'); var k='My Calendar #'+(++n); line().then(function(t){ try{ if(window.AGC_narrate) AGC_narrate(k,t); }catch(e){} }); }
-    else snd('close');
+    else { snd('close'); try{ if(window.AGC_stopTalk) AGC_stopTalk(); }catch(e){} }
   },250);
 })();
 </script>
