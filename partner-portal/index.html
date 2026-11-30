@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.214</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.215</span>
  </div>
 
  <div class="hero">
@@ -30185,6 +30185,21 @@ function mdToHtml(s){
 }
 
 </style>
+<style id="agc-m6215">
+/* PORTAL 6.215 (Chris): phone, My Profile, Services. An open service group shows all of its services:
+   the card grows to hold them and the page scrolls, instead of a small box that scrolls inside.
+   More room above and below Unionized Workers, and between the Rates fields. */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode{overflow:visible !important;flex:0 0 auto !important;height:auto !important;max-height:none !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open{flex:0 0 auto !important;height:auto !important;max-height:none !important;min-height:0 !important;}
+ html body.m-open #main-content#main-content #ms-dropdown.expanded-mode .skill-group.sg-open .skill-group-items{overflow:visible !important;flex:0 0 auto !important;height:auto !important;max-height:none !important;}
+ html body.m-open #part-2,html body.m-open #part-2 .part-body,html body.m-open #part-2 .part-body>.portal-panel{height:auto !important;max-height:none !important;flex:0 0 auto !important;}
+ html body.m-open #part-2 label.agree-row.union{margin:14px 8px 14px !important;}
+ /* Rates: room between the fields */
+ html body.m-open #main-content#main-content #part-3 .portal-panel{gap:12px !important;padding:12px 10px 14px !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row{gap:12px !important;}
+}
+</style>
 </head>
 <body>
 
@@ -39560,7 +39575,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6214; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6215; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
