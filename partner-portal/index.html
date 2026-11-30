@@ -13432,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.229</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.230</span>
  </div>
 
  <div class="hero">
@@ -30358,6 +30358,56 @@ html body.m-open #main-content#main-content #ins-expiry{height:var(--m228-h,46px
 html body.m-open #main-content#main-content #ins-expiry::-webkit-date-and-time-value{line-height:var(--m228-lh,20px) !important;margin:0 !important;padding:0 !important;min-height:0 !important;text-align:left !important;}
 html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{padding:0 !important;line-height:var(--m228-lh,20px) !important;}
 </style>
+<style id="agc-m6230">
+@media (max-width:700px){
+/* 6.230: the pinned bar with Steps and Next (see fit() in the 6.222 script) */
+#m230-bar{display:none;}
+html body.m-open #m230-bar{display:flex;align-items:center;gap:8px;position:fixed;left:12px;top:var(--m230-top,auto);z-index:40;}
+html body.m-open #m230-bar > #m-steps-back{display:inline-flex !important;position:static !important;margin:0 !important;animation:none !important;transition:none !important;}
+#m230-bar > #m224-next{display:none;}
+html body.m-open #m230-bar > #m224-next.on{display:inline-flex !important;align-items:center;gap:3px;flex:0 0 auto;height:38px;margin:0 !important;padding:0 7px 0 12px;border-radius:999px;
+  border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;animation:none !important;-webkit-tap-highlight-color:transparent;}
+html body.m-open #main-content#main-content{padding-bottom:var(--m230-pb,12px) !important;}
+/* 6.230 (Chris: "steps views all need the title of the step under the menu at the top"): same look as MY PROFILE */
+#m230-title{display:none;}
+html body.m-open #main-content#main-content{padding-top:4px !important;}
+html body.m-open #main-content#main-content > #m230-title{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0 0 4px;padding:0 4px;font:800 16px/1.1 'Wix Madefor Display',Arial,sans-serif;
+  letter-spacing:2.6px;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;}
+/* 6.230 (Chris: "tax forms... make the attachment field at the bottom larger, also we need way more helper information"): */
+html body.m-open .tax-form-card{grid-template-columns:30px minmax(0,1fr) auto !important;}
+html body.m-open .tax-form-card > .tax-form-title{white-space:nowrap;font-size:13px !important;line-height:1.1 !important;letter-spacing:0 !important;overflow:visible;}
+html body.m-open .tax-form-card > .tax-complete-btn{width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:10px !important;letter-spacing:1px !important;white-space:nowrap;}
+html body.m-open .tax-form-card .m230-fw{display:block;font-size:10px;letter-spacing:1.5px;color:#a8a8a8;line-height:1.2;}
+html body.m-open .tax-form-card > .tax-form-icon,html body.m-open .tax-form-card > .tax-form-title,html body.m-open .tax-form-card > .tax-complete-btn{grid-row:1;}
+html body.m-open .tax-form-card .m230-who{display:block;grid-row:2;grid-column:1 / -1;margin:2px 0 0;font:600 10.5px/1.3 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.2px;text-transform:none;color:#c9c9c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html body.m-open #m230-title .m230-t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html body.m-open #m230-title:has(#m230-which){letter-spacing:1.6px;}
+html body.m-open #m230-which{pointer-events:auto;display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;height:26px;margin:0;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#1c1c1c;color:#fff;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer;text-shadow:none;}
+html body.m-open #main-content#main-content #s1-parts-nav{min-height:0 !important;padding-top:2px !important;padding-bottom:2px !important;}
+html body.m-open #main-content#main-content #part-2 #ms-dropdown{row-gap:4px !important;gap:4px !important;}
+html body.m-open #main-content#main-content #part-2 .agree-row.union{margin-top:4px !important;}
+/* 6.230 (Chris: "if insurance is expiring soon we need to add that orange icon to the step card in my profile insurance card") */
+.step-btn[data-step="4"]{position:relative;}
+.step-btn .m230-warn{position:absolute;right:46px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:#f97316;color:#111;font:900 14px/1 'Wix Madefor Display',Arial,sans-serif;box-shadow:0 0 0 3px rgba(249,115,22,.25),0 0 12px rgba(249,115,22,.6);pointer-events:none;z-index:3;}
+.step-btn .m230-warn.red{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.25),0 0 12px rgba(239,68,68,.6);}
+html body.m-open #tax-upload-zone{min-height:var(--m230-zone,46px) !important;display:flex !important;align-items:center;justify-content:center;box-sizing:border-box;}
+html body.m-open #tax-upload-zone .tax-upload-placeholder{flex-direction:column;gap:6px;}
+html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:30px;}
+}
+#m230-pop{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:10px;background:#000;}
+#m230-pop.on{display:flex;}
+#m230-pop .m230-card{width:100%;max-width:360px;max-height:100%;overflow:auto;box-sizing:border-box;padding:14px 14px 14px;border-radius:18px;color:#fff;
+  background:linear-gradient(180deg,rgba(48,48,52,.98) 0%,rgba(20,20,22,.98) 100%);border:1px solid rgba(255,255,255,.16);font-family:'Wix Madefor Display',Arial,sans-serif;}
+#m230-pop h3{margin:0 0 6px;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;}
+#m230-pop .m230-lead{margin:0 0 8px;font-size:12.5px;line-height:1.4;color:#cfcfcf;}
+#m230-pop .m230-f{margin:0 0 8px;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);}
+#m230-pop .m230-f b{display:block;font-size:13.5px;letter-spacing:.5px;margin-bottom:2px;}
+#m230-pop .m230-f p{margin:0;font-size:12px;line-height:1.35;color:#d6d6d6;}
+#m230-pop .m230-steps{margin:4px 0 12px;padding-left:18px;font-size:13px;line-height:1.5;color:#d6d6d6;}
+#m230-pop .m230-note{margin:2px 0 12px;font-size:12px;line-height:1.4;color:#b3b3b3;}
+#m230-pop .m230-ok{width:100%;min-height:42px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0a0a0a;font:800 13px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
+</style>
 </head>
 <body>
 
@@ -38184,6 +38234,8 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
 })();
 /* PORTAL 6.189: My Profile remembers its step and part for this tab, and goes back to them after the phone reloads the page */
 (function(){
+  /* 6.230 (Chris: "i clicked on contact info and ach loaded"): any tap on a step, a part tab, Steps or Next counts as the partner choosing, from the very first moment, so the after-reload return to the last step is skipped */
+  document.addEventListener('click',function(e){try{if(e.target.closest&&e.target.closest('.step-btn,.s1-part-tab,#m-steps-back,#m224-next,#welcome-cta-btn'))window.__agcNavSinceLoad=1}catch(x){}},true);
   function save(step,part){try{sessionStorage.setItem('agc_prof_pos',JSON.stringify({s:step,p:part||1,at:Date.now()}))}catch(e){}}
   function curPart(){var st=document.getElementById('part-stage');return st&&+st.getAttribute('data-part')||1}
   var tries=0;(function wrap(){
@@ -38369,7 +38421,7 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),B=null,t=0,wasOpen=null,busy=0;
   function open(){return document.body.classList.contains('m-open')}
   function keepSteps(){t=0;B=B||document.getElementById('m-steps-back');var mc=document.getElementById('main-content');
-    if(B&&mc&&(B.parentNode!==mc||mc.lastElementChild!==B)){mc.appendChild(B);if(window.AGC_m212place)AGC_m212place()}
+    var bar=document.getElementById('m230-bar');if(!bar){bar=document.createElement('div');bar.id='m230-bar';document.body.appendChild(bar);}if(B&&B.parentNode!==bar){bar.insertBefore(B,bar.firstChild);if(window.AGC_m212place)AGC_m212place()}   /* 6.230: Steps lives in its own pinned bar, outside the area each step redraws */
     var o=open();if(wasOpen!==o){if(!o&&wasOpen!==null)grow();wasOpen=o}}
   function grow(){var bar=document.getElementById('progress-bar');if(!bar||!(MQ&&MQ.matches)||open())return;
     var w=bar.style.width||'0%';clearTimeout(busy);bar.classList.add('m214-reset');bar.style.width='0%';void bar.offsetWidth;
@@ -38565,7 +38617,7 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
    tabs, or under the top edge on steps 2 to 5), and the Steps button sits 14 px under the box. A view that is too tall for
    that gets as much of the space as fits, never a scroll. */
 (function(){
-  var WANT=32, MIN1=6;
+  var WANT=32, MIN1=2;   /* 6.230: a little more give on Basic Info now that the step title sits above it */
   function vis(e){ if(!e) return false; var r=e.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(e).display!=='none'; }
   function box(mc){
     var c=document.querySelector('.part-card.active-part');
@@ -38574,34 +38626,28 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
     return f ? {el:f, s1:false} : null;
   }
   var last=null;
-  /* 6.229 (Chris: "contact info view is glitchy"): one calculation sets both the space above the box and the Steps row, from where
-     things would sit with no extra space at all, so nothing is reset and re-measured each time (that made the box and the buttons twitch).
-     Goal, as before: 32 px above the box (22 + the 10 px padding on steps 2 to 5), Steps and Next on the line of ALFRED's bubble, and
-     never a scroll; when space is short the Steps row gives way first, then the space above the box (down to its minimum). */
+  /* 6.230 (Chris: "steps / next buttons should be sticky on each view they show up on. it seems they reload on each view"): Steps and Next sit
+     in their own bar (#m230-bar), pinned on the line of ALFRED's bubble, so a step redrawing its area never moves or blinks them. The area
+     keeps room for the bar at the bottom, and the box above gets its usual 32 px on top as long as it fits above the bar (down to the minimum). */
   function fit(){
     if (!document.body.classList.contains('m-open')) return;
     var mc=document.getElementById('main-content'); if (!mc) return;
+    var root=document.documentElement, h=38, top=null;
+    try { var fab=window.parent.document.querySelector('.alfc-fab'), fe=window.frameElement;
+      if (fab && fe && fab.getClientRects().length) { var f=fab.getBoundingClientRect(), o=fe.getBoundingClientRect(); top=Math.round((f.top+f.bottom)/2-o.top-h/2); } } catch (e) {}
+    if (top==null || top<120 || top>window.innerHeight-h) top=window.innerHeight-h-14;
+    if (root.__m230top!==top) { root.__m230top=top; root.style.setProperty('--m230-top', top+'px'); }
+    var mr=mc.getBoundingClientRect(), pb=Math.max(12, Math.round(mr.bottom-top+6));
+    if (root.__m230pb!==pb) { root.__m230pb=pb; root.style.setProperty('--m230-pb', pb+'px'); }
     var b=box(mc); if (!b) return;
     if (last && last!==b.el) last.style.removeProperty('margin-top');
     last=b.el;
     var want=b.s1?WANT:WANT-10, min=b.s1?MIN1:0;
-    var sb=document.getElementById('m-steps-back');
-    var ok=sb && sb.parentNode===mc && sb.offsetParent;
-    var cs=getComputedStyle(b.el), cm=parseFloat(cs.marginTop)||0;
-    if (!ok) { if (Math.abs(cm-want)>0.5) b.el.style.setProperty('margin-top', want+'px', 'important'); return; }
-    var sm=parseFloat(getComputedStyle(sb).marginTop)||0, sr=sb.getBoundingClientRect(), mr=mc.getBoundingClientRect();
-    var pb=parseFloat(getComputedStyle(mc).paddingBottom)||0, h=sr.height;
-    var base=sr.top-cm-sm;                         /* where Steps would start with no space above the box and none above Steps */
-    var maxTop=mr.bottom-pb-h;                     /* lowest Steps can sit without a scroll */
-    var goal=base+want+14;                         /* where it sits with the usual spacing */
-    var fab=null; try { fab=window.parent.document.querySelector('.alfc-fab'); } catch (e) {}
-    var fe=window.frameElement;
-    if (fab && fe && fab.getClientRects().length) { var f=fab.getBoundingClientRect(), o=fe.getBoundingClientRect(); goal=(f.top+f.bottom)/2-o.top-h/2; }
-    var top=Math.min(goal, maxTop), T=Math.max(top-base, min+14);   /* total of the two spaces */
-    var ncm=Math.max(min, Math.min(want, T-14)), nsm=Math.max(14, T-ncm);
-    ncm=Math.round(ncm); nsm=Math.round(nsm);
+    var cm=parseFloat(getComputedStyle(b.el).marginTop)||0, bottom=0;
+    [].forEach.call(mc.children,function(c){ if(c.id==='m230-title'||!c.getClientRects().length) return; var r=c.getBoundingClientRect(); if(r.height>0&&r.bottom>bottom) bottom=r.bottom; });
+    var free=Math.floor((top-6)-bottom);
+    var ncm=Math.round(Math.max(min, Math.min(want, cm+free)));
     if (Math.abs(ncm-cm)>1) b.el.style.setProperty('margin-top', ncm+'px', 'important');
-    if (Math.abs(nsm-sm)>1) sb.style.setProperty('margin-top', nsm+'px', 'important');
   }
   setInterval(fit, 400); window.addEventListener('resize', fit);
   document.addEventListener('click', function(){ setTimeout(fit, 60); setTimeout(fit, 450); }, true);
@@ -38621,8 +38667,9 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
     if(!N) make();
     var act=document.querySelector('.step-btn.active'), n=act?+act.dataset.step:0;
     var last=document.querySelectorAll('.step-btn[data-step]').length||5;
-    var show=!!(mc&&sb&&sb.parentNode===mc&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
-    if(mc&&sb&&sb.parentNode===mc&&N.nextElementSibling!==sb) mc.insertBefore(N,sb);
+    var inBar=!!(sb&&sb.parentNode&&sb.parentNode.id==='m230-bar');
+    var show=!!(inBar&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
+    if(inBar&&N.previousElementSibling!==sb) sb.parentNode.insertBefore(N,sb.nextSibling);
     N.dataset.to=show?String(n+1):'';
     N.classList.toggle('on',show);
     /* 6.225 (Chris: "next button move to the left next to other button"): Next sits right beside Steps, 8 px apart */
@@ -38667,6 +38714,79 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
 (function(){ setInterval(function(){ var d=document.getElementById('ins-expiry'), c=document.getElementById('ins-coverage'); if(!d||!c||!c.offsetHeight) return;
   var cs=getComputedStyle(d), b=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0), h=c.offsetHeight;
   if(d.__h!==h){ d.__h=h; d.style.setProperty('--m228-h',h+'px'); d.style.setProperty('--m228-lh',Math.max(16,h-b)+'px'); } },500); })();
+<\/script>
+<script>
+/* PORTAL 6.230: step title, Tax Forms help. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  /* step title under the top bar, in every step (phones) */
+  function title(){
+    var mc=document.getElementById('main-content'); if(!mc) return;
+    var t=document.getElementById('m230-title');
+    if(!t){ t=document.createElement('div'); t.id='m230-title'; t.setAttribute('role','heading'); t.setAttribute('aria-level','1'); }
+    var act=document.querySelector('.step-btn.active'), lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:'Insurance',5:'US Tax Forms'}[act.dataset.step]||''):'';
+    var sp=t.querySelector('.m230-t'); if(!sp){ t.textContent=''; sp=document.createElement('span'); sp.className='m230-t'; t.appendChild(sp); }
+    if(sp.textContent!==lab) sp.textContent=lab;
+    var wb=document.getElementById('m230-which');
+    if(act&&act.dataset.step==='5'){ if(!wb){ wb=document.createElement('button'); wb.type='button'; wb.id='m230-which';
+        wb.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7.5" x2="12" y2="7.6"/></svg>Which form?';
+        wb.setAttribute('aria-label','Which tax form do I need?'); wb.addEventListener('click',function(e){ e.stopPropagation(); openPop(); }); }
+      if(wb.parentNode!==t) t.appendChild(wb); }
+    else if(wb&&wb.parentNode) wb.parentNode.removeChild(wb);
+    if(mc.firstElementChild!==t) mc.insertBefore(t,mc.firstChild);
+  }
+  /* Tax Forms: who each form is for, a "Which form do I need?" guide, and a bigger upload box (the box size is in the CSS) */
+  var WHO={'Form W-9':'US citizens, US residents and US businesses.',
+           'Form W-8BEN':'Individuals outside the US (sole proprietors).',
+           'Form W-8BEN-E':'Companies set up outside the US (Inc., Ltd.).'};
+  var pop=null;
+  function openPop(){
+    if(!pop){ pop=document.createElement('div'); pop.id='m230-pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-modal','true');
+      pop.innerHTML='<div class="m230-card"><h3>Which tax form do I need?</h3>'
+        +'<p class="m230-lead">AGC is a US company, so we need one of these before we can pay you. Fill in only one.</p>'
+        +'<div class="m230-f"><b>Form W-9</b><p>US citizen, US resident, or a business set up in the US. Uses your SSN or EIN.</p></div>'
+        +'<div class="m230-f"><b>Form W-8BEN</b><p>Outside the US, working under your own name with no company (like a Canadian sole proprietor). Uses your SIN.</p></div>'
+        +'<div class="m230-f"><b>Form W-8BEN-E</b><p>A company set up outside the US (like a Canadian Inc. or Ltd.). Uses your business number.</p></div>'
+        +'<p class="m230-note">Tap COMPLETE FORM on yours, sign it, upload it here. Not sure? Reply to any AGC email.</p>'
+        +'<button type="button" class="m230-ok">Got it</button></div>';
+      document.body.appendChild(pop);
+      pop.addEventListener('click',function(e){ if(e.target===pop) closePop(); });
+      pop.querySelector('.m230-ok').addEventListener('click',closePop); }
+    pop.classList.add('on'); try{ window.parent.document.documentElement.classList.add('agc-blackout'); }catch(e){}
+    try{ var P=window.parent; if(P&&P.AGC_narrate) P.AGC_narrate('tax-which-'+Date.now(),'AGC is a US company, so we need one US tax form before we can pay you. W 9 is for US citizens, US residents and US businesses. W 8 BEN is for people outside the US working under their own name, like a Canadian sole proprietor. W 8 BEN E is for companies set up outside the US, like a Canadian Inc. or Ltd. Fill in your form, sign it, and upload it below.'); }catch(e){}
+  }
+  function closePop(){ if(pop) pop.classList.remove('on'); try{ window.parent.document.documentElement.classList.remove('agc-blackout'); }catch(e){} }
+  function tax(){
+    var cards=document.querySelectorAll('.tax-form-card'); if(!cards.length) return;
+    [].forEach.call(cards,function(c){ var h=c.querySelector('.tax-form-title');
+      if(h&&!h.dataset.m230){ var m=h.textContent.trim().match(/^Form\s+(.+)$/i); if(m){ h.dataset.m230='1'; h.innerHTML='<span class="m230-fw">Form </span>'+m[1].replace(/[<>&]/g,''); } }
+      if(!h||c.querySelector('.m230-who')) return;
+      var w=WHO[h.textContent.trim()]; if(!w) return; var p=document.createElement('span'); p.className='m230-who'; p.textContent=w; h.parentNode.insertBefore(p,h.nextSibling); });
+    /* the upload box takes the room that is left above the Steps bar (never a scroll) */
+    var z=document.getElementById('tax-upload-zone'), mc=document.getElementById('main-content'), top=document.documentElement.__m230top;
+    if(z&&mc&&top&&z.getClientRects().length&&MQ&&MQ.matches){ var bot=0;
+      [].forEach.call(mc.children,function(c){ if(c.id==='m230-title'||!c.getClientRects().length) return; var r=c.getBoundingClientRect(); if(r.bottom>bot) bot=r.bottom; });
+      var cur=z.getBoundingClientRect().height, want=Math.round(Math.max(46, Math.min(220, cur+((top-6)-bot))));
+      if(Math.abs(want-cur)>1) document.documentElement.style.setProperty('--m230-zone', want+'px'); }
+  }
+  /* Insurance step card: orange "!" while the policy expires within 30 days, red once it has expired (from the date and status on file) */
+  function warn(){
+    var t=document.querySelector('.step-btn[data-step="4"]'); if(!t) return;
+    var lvl='';
+    try{ if(typeof _s4!=='undefined'&&_s4){ var m=String(_s4.expiry||'').match(/^(\d{4})-(\d{2})-(\d{2})/), st=String(_s4.status||'').toUpperCase();
+      var today=new Date(); today.setHours(0,0,0,0);
+      var left=m?Math.round((new Date(+m[1],+m[2]-1,+m[3])-today)/86400000):null;
+      if((left!==null&&left<0)||/EXPIRED/.test(st)) lvl='red'; else if((left!==null&&left<=30)||/EXPIRING/.test(st)) lvl='orange'; } }catch(e){}
+    var b=t.querySelector('.m230-warn');
+    if(!lvl){ if(b) b.remove(); return; }
+    if(!b){ b=document.createElement('span'); b.className='m230-warn'; b.textContent='!'; b.setAttribute('aria-label',lvl==='red'?'Insurance expired':'Insurance expiring soon'); t.appendChild(b); }
+    b.classList.toggle('red',lvl==='red'); b.title=lvl==='red'?'Insurance expired':'Insurance expiring soon';
+  }
+  function tick(){ if(MQ&&MQ.matches&&document.body.classList.contains('m-open')) title(); tax(); warn(); }
+  setInterval(tick,300);
+  try{ new MutationObserver(function(){ tick(); }).observe(document.getElementById('main-content')||document.body,{childList:true}); }catch(e){}
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&pop&&pop.classList.contains('on')) closePop(); });
+})();
 <\/script>
 </body>
 </html>
@@ -40011,7 +40131,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6229; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6230; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
