@@ -20,7 +20,7 @@
 //      partnerPortal.web.js; these endpoints refuse to touch it.
 //
 //  Wix Secrets: AIRTABLE_TOKEN (records read/write + schema read on the AGC
-//  base), IMGBB_KEY, TEAMSPACE + teamspacesecret (LiveKit).
+//  base), TEAMSPACE + teamspacesecret (LiveKit). IMGBB_KEY is no longer used (Nov 30 2026).
 //  After editing: Save → Publish (the /_functions/ endpoints update on publish;
 //  /_functions-dev/ runs the saved-but-unpublished code).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -32,6 +32,7 @@ import { AccessToken } from 'livekit-server-sdk';
 import { OFFICE_HTML } from 'backend/officeHtml';
 import { sessionInstaller, installerProjectIds } from 'backend/partnerSession';
 import { rulesForPortal, writeLog, aiEnabledFor } from 'backend/fieldOpsAlfred';   // FIELD OPS ALFRED steps 2 + 3 (Nov 23 2026)
+import { storeUpload } from 'backend/portalUploads';   // portal uploads into Airtable, not ImgBB (Nov 30 2026)
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const BASE = 'app7LeveIY3JoIqBp';
@@ -42,7 +43,6 @@ const STORES_TABLE = 'tblmO5352IqyYu7Pd';
 
 const AIRTABLE_API = 'https://api.airtable.com/v0';
 const AIRTABLE_CONTENT = 'https://content.airtable.com/v0';
-const IMGBB_UPLOAD = 'https://api.imgbb.com/1/upload';
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 const LIVEKIT_ROOM = 'agc-virtual-office';
@@ -823,23 +823,19 @@ export async function post_timeOffDelete(request) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FILE UPLOADS (ImgBB, signed-in installers only)
+// FILE UPLOADS (into AGC's own Airtable, signed-in installers only; ImgBB dropped Nov 30 2026)
 // ═══════════════════════════════════════════════════════════════════════════
 export async function post_uploadFile(request) {
+  // Nov 30 2026 (Chris: "drop ImgBB"): the file goes into AGC's own Airtable (🔒 PORTAL UPLOADS, see backend/portalUploads.js),
+  // never to ImgBB. The answer keeps the shape the portal already reads, so no page changes.
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
     const body = await request.body.json();
     if (!body || !isStr(body.data, 16 * 1024 * 1024)) return badRequestJson('missing data', request);
-    if (Math.floor(body.data.length * 0.75) > MAX_FILE_BYTES) return badRequestJson('file too large', request);
-    const imgbbKey = await getSecret('IMGBB_KEY');
-    const form = 'image=' + encodeURIComponent(body.data) + (body.filename ? '&name=' + encodeURIComponent(String(body.filename).slice(0, 200)) : '');
-    const r = await fetch(IMGBB_UPLOAD + '?key=' + encodeURIComponent(imgbbKey), {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.success || !j.data) { console.warn('imgbb upload error', r.status); return serverErrorJson('upload failed', request); }
-    return okJson({ url: j.data.url, display_url: j.data.display_url, thumb_url: j.data.thumb && j.data.thumb.url, delete_url: j.data.delete_url }, request);
+    const r = await storeUpload(inst.id, body.data, body.filename);
+    if (r.error) return r.status === 400 ? badRequestJson(r.error, request) : serverErrorJson(r.error, request);
+    return okJson(r, request);
   } catch (e) { console.error('uploadFile', e); return serverErrorJson(null, request); }
 }
 
