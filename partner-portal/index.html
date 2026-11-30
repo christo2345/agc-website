@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.259</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.260</span>
  </div>
 
  <div class="hero">
@@ -20572,6 +20572,9 @@ async function refreshProjectsInBackground(cacheKey){
    const fresh=await fetchAllProjects(true);
    /* 6.245 (the log showed it): the store names and job warnings are worked out here after loading; a fresh copy does not have them
       yet, so every 30 s refresh looked like a change and redrew My Projects. They are carried over from the copy on screen. */
+   /* 6.260 (the report: My Projects redrawn every 30 s, "changed: _closeoutStoreMeta"): the closeout progress is worked out after
+      loading too, so it is carried over the same way when the fresh copy does not have it */
+   try{ fresh.forEach(function(p){ const o=_allProjects.find(function(x){return x.id===p.id;}); if(o&&o._closeoutStoreMeta!==undefined&&p._closeoutStoreMeta===undefined) p._closeoutStoreMeta=o._closeoutStoreMeta; }); }catch(_e){}
    try{ ['allStoreNames','storeName','_warnings','_auditedWarnings'].forEach(function(k){ fresh.forEach(function(p){ const o=_allProjects.find(function(x){return x.id===p.id;}); if(o&&o[k]!==undefined&&JSON.stringify(o._rawStoreField)===JSON.stringify(p._rawStoreField)) p[k]=o[k]; }); }); }catch(_e){}
    // Compare the full projects list (every field) so any Airtable edit — notes,
    // dates, scope, tracking number, shipping, etc. — triggers a re-render.
@@ -20579,7 +20582,12 @@ async function refreshProjectsInBackground(cacheKey){
    // photo on every fetch, so this compare said "changed" on every 30 second poll and redrew My Projects (scroll position, open
    // tabs and pop-ups lost). Compare without those addresses; when only the addresses changed, keep the new ones quietly.
    const _noUrls=(k,v)=>(k==='url'||k==='thumbnails'||k==='signedUrl')?undefined:v;
-   const changed=JSON.stringify(fresh,_noUrls)!==JSON.stringify(_allProjects,_noUrls);
+   /* 6.260: compared field by field, so a field carried over above (which lands in a different place in the record) is not a change */
+   const changed=(function(){ try{ if(fresh.length!==_allProjects.length) return true;
+       for(const p of fresh){ const o=_allProjects.find(function(x){return x.id===p.id;}); if(!o) return true;
+         const ks=new Set(Object.keys(o).concat(Object.keys(p)));
+         for(const k of ks){ if(JSON.stringify(p[k],_noUrls)!==JSON.stringify(o[k],_noUrls)) return true; } }
+       return false; }catch(_e){ return JSON.stringify(fresh,_noUrls)!==JSON.stringify(_allProjects,_noUrls); } })();
    if(!changed&&JSON.stringify(fresh)!==JSON.stringify(_allProjects)){
      _allProjects=fresh;
      if(_selected){const u=fresh.find(p=>p.id===_selected.id);if(u)_selected=u;}
@@ -29215,6 +29223,73 @@ function mdToHtml(s){
  html body .m259-maptog svg{width:14px;height:14px;transition:transform .25s;}
  html body .map-overlay:not(.m259-mini) .m259-maptog svg{transform:rotate(180deg);}
  html body #map, html body #map .mapboxgl-canvas-container, html body #map canvas{touch-action:none !important;}
+}
+</style>
+<style id="m260css">
+/* PORTAL 6.260, phones only (Chris: "SHIPPING VIEW IS COMPLETELY A MESS. MAKE IT LOOK LIKE THE OTHER VIEWS. WEATHER VIEW... MANY OF THE
+   ELEMENTS ARE HIDDEN OFF SCREEN, I SAID NO SCROLLING. SAME WITH PROJECT CLOSEOUT VIEW"). Desktop and tablets are unchanged. */
+@media (max-width:700px){
+ /* ── SHIPPING: the same dark rounded cards and small grey headings as Scope ── */
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2){padding:6px !important;gap:6px !important;align-items:stretch !important;justify-content:flex-start !important;text-align:left !important;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2) > svg{width:26px !important;height:26px !important;align-self:flex-start;margin:6px 0 0 10px;opacity:.85;position:absolute;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2) > div[style*="font-size:20px"]{font-size:14px !important;letter-spacing:0 !important;padding:12px 12px 2px 46px;background:rgba(0,0,0,.22);border-radius:10px 10px 0 0;min-height:40px;box-sizing:border-box;display:flex;align-items:center;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2) > div[style*="font-size:14px"]{font-size:12.5px !important;line-height:1.45 !important;max-width:none !important;margin-top:-6px !important;padding:2px 12px 10px 46px;background:rgba(0,0,0,.22);border-radius:0 0 10px 10px;color:#a9adb3 !important;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2){position:relative;}
+ html body #detail-content-panel[data-sec="shipping"] .d-box{background:rgba(0,0,0,.22) !important;border:0 !important;border-radius:10px !important;padding:9px 12px !important;max-width:none !important;box-shadow:none !important;}
+ html body #detail-content-panel[data-sec="shipping"] .d-label{font-size:10.5px !important;font-weight:800 !important;letter-spacing:.12em !important;text-transform:uppercase;color:#9aa0a6 !important;margin-bottom:3px;}
+ html body #detail-content-panel[data-sec="shipping"] .d-val{font-size:13.5px !important;line-height:1.45 !important;}
+ html body #detail-content-panel[data-sec="shipping"] .d-box .d-val[style*="font-size:18px"]{font-size:15px !important;}
+ html body #detail-content-panel[data-sec="shipping"] [style*="gap:3px"] > .d-label{padding-left:2px;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2)[style*="gap:16px"]{flex-direction:column !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2)[style*="gap:16px"] > div{flex:0 0 auto !important;overflow:visible !important;min-height:0 !important;height:auto !important;}
+ html body #detail-content-panel[data-sec="shipping"] > div:nth-child(2)[style*="gap:16px"] > div:first-child{gap:6px !important;}
+ html body #shipping-right{order:-1;}
+ html body #shipping-right > div{gap:6px !important;height:auto !important;}
+ html body #shipping-right > div > div:first-child{gap:6px !important;}
+ html body #shipping-right > div > div:first-child > button{flex:1 1 0 !important;min-width:0 !important;padding:9px 8px !important;min-height:0 !important;}
+ html body #shipping-right > div > div:nth-child(2){font-size:12px !important;line-height:1.35 !important;}
+ html body #shipping-right > div > div:nth-child(3):empty{display:none !important;}
+
+ /* ── WEATHER: everything on one screen. Today's picture and its six readings share a row; the 7 days, then the hours,
+    which still slide sideways as before ── */
+ html body #wx-fs-content{overflow-y:auto !important;}
+ html body #wx-fs-content>div{min-height:0 !important;}
+ html body #agc-wx-place{display:flex !important;flex-wrap:nowrap !important;align-items:center !important;padding:4px 10px !important;gap:8px !important;}
+ html body #agc-wx-place>span:first-child{flex:1 1 auto;min-width:0;display:block !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font-size:11px !important;}
+ html body #agc-wx-place>span:first-child>span{display:inline !important;white-space:nowrap !important;font-size:11px !important;}
+ html body #agc-wx-place>span:last-child{flex:0 0 auto;font-size:8px !important;opacity:.8;}
+ html body #wx-fs-content>div>div:nth-child(2)>div{padding:4px 1px !important;gap:1px !important;}
+ html body #wx-fs-content>div>div:nth-child(2)>div>span:first-child{font-size:9px !important;letter-spacing:.5px !important;}
+ html body #wx-fs-content>div>div:nth-child(2)>div>span:nth-child(2){font-size:16px !important;}
+ html body #wx-fs-content>div>div:nth-child(2)>div>span:nth-child(3){font-size:10px !important;white-space:nowrap;}
+ html body .m-wx-top{display:grid !important;grid-template-columns:84px minmax(0,1fr) !important;align-items:stretch !important;}
+ html body .m-wx-big{flex-direction:column !important;gap:2px !important;padding:4px 2px !important;justify-content:center !important;border-right:0 !important;}
+ html body .m-wx-big>div:first-child{font-size:28px !important;}
+ html body .m-wx-big>div:last-child{font-size:28px !important;}
+ html body .m-wx-big>div:last-child span{font-size:12px !important;}
+ html body .m-wx-stats{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:4px !important;padding:5px 8px 5px 0 !important;}
+ html body .m-wx-stats>div{padding:4px 6px !important;display:grid !important;grid-template-columns:auto minmax(0,1fr) !important;column-gap:4px !important;row-gap:1px !important;align-items:center !important;text-align:left !important;border-radius:8px !important;min-width:0;}
+ html body .m-wx-stats>div>div:first-child{font-size:11px !important;margin:0 !important;line-height:1 !important;}
+ html body .m-wx-stats>div>div:nth-child(2){font-size:7.5px !important;margin:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em !important;}
+ html body .m-wx-stats>div>div:nth-child(n+3){grid-column:1 / span 2;font-size:12.5px !important;line-height:1.15 !important;margin:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;}
+ html body #wx-graph-scroll{height:66px !important;overflow:hidden !important;}
+ html body #wx-graph-scroll svg{height:66px !important;display:block;}
+ html body .m-wx-hourly>div:last-child{flex:0 0 auto !important;}
+ html body .m-wx-hourly>div:first-child{padding:3px 10px 2px !important;font-size:9px !important;}
+ html body .m-wx-hourly>div:last-child{padding-bottom:4px !important;}
+ html body #wx-graph-scroll,html body #wx-cards-scroll{min-width:520px !important;padding-left:8px !important;padding-right:8px !important;}
+ html body #wx-cards-scroll{padding-bottom:4px !important;}
+ html body #wx-cards-scroll>div{padding:5px 1px !important;gap:2px !important;}
+ html body #wx-cards-scroll>div>span:nth-child(2){font-size:16px !important;}
+ html body #wx-cards-scroll>div>span{font-size:9.5px !important;}
+
+ /* ── CLOSEOUT: a slimmer requirements button and search, and shorter store rows, so the list gets the screen ── */
+ html body #agc-closeout-bar{padding:4px 8px !important;}
+ html body #agc-closeout-bar button{padding:7px 12px !important;font-size:10.5px !important;min-height:0 !important;}
+ html body #closeout-new-grid>div>div:first-child{padding:4px 8px 2px !important;}
+ html body #closeout-new-grid>div>div:first-child>div:first-child{display:none !important;}
+ html body #store-list-search{padding-top:6px !important;padding-bottom:6px !important;}
+ html body #store-closeouts-list{padding:4px 8px !important;}
 }
 </style>
 <script id="m259js">
@@ -40666,8 +40741,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         var imgs = d.images, px = 0, mx = 0, cv = d.getElementsByTagName('canvas'), cpx = 0;
         for (var i = 0; i < imgs.length; i++) { var p = (imgs[i].naturalWidth || 0) * (imgs[i].naturalHeight || 0); px += p; if (p > mx) mx = p; }
         for (var j = 0; j < cv.length; j++) cpx += (cv[j].width || 0) * (cv[j].height || 0);
-        var tab = ''; try { tab = w._currentTab || ''; } catch (e) {}
-        out.push(n + ': ' + d.getElementsByTagName('*').length + ' nodes, ' + imgs.length + ' img ' + (px/1e6).toFixed(1) + 'MP (biggest ' + (mx/1e6).toFixed(1) + 'MP), ' + cv.length + ' canvas ' + (cpx/1e6).toFixed(1) + 'MP, ' + Math.round((rafN[n]||0)/5) + ' anim/s' + (tab ? ', tab ' + tab : '') + (w._map ? ', map on' : '') + (w.__agcPdfLoads ? ', pdf ' + (w.__agcPdfOpen||0) + ' open of ' + w.__agcPdfLoads + ' read' : '') + ', ' + d.getElementsByTagName('iframe').length + ' frames');
+        var tab = ''; try { tab = w.eval("(typeof _currentTab!=='undefined'?_currentTab:'')+(typeof _currentSection!=='undefined'&&_currentSection?'/'+_currentSection:'')") || ''; } catch (e) {}
+        var mapOn = ''; try { mapOn = w.eval("typeof _map!=='undefined'&&_map?', map on'+(_map.getTerrain&&_map.getTerrain()?' 3D':''):''") || ''; } catch (e) {}
+        out.push(n + ': ' + d.getElementsByTagName('*').length + ' nodes, ' + imgs.length + ' img ' + (px/1e6).toFixed(1) + 'MP (biggest ' + (mx/1e6).toFixed(1) + 'MP), ' + cv.length + ' canvas ' + (cpx/1e6).toFixed(1) + 'MP, ' + Math.round((rafN[n]||0)/5) + ' anim/s' + (tab ? ', tab ' + tab : '') + mapOn + (w.__agcPdfLoads ? ', pdf ' + (w.__agcPdfOpen||0) + ' open of ' + w.__agcPdfLoads + ' read' : '') + ', ' + d.getElementsByTagName('iframe').length + ' frames');
         rafN[n] = 0; } catch (e) {} });
       try { sessionStorage.setItem('agc_mem', hms(Date.now()) + ' ' + out.join(' | ')); } catch (e) {} }
     setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} sample(); }, 5000);
@@ -41206,7 +41282,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6259; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6260; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
