@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.235</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.236</span>
  </div>
 
  <div class="hero">
@@ -30370,6 +30370,7 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
 html body.m-open #m230-bar{display:flex;align-items:center;gap:8px;position:fixed;left:12px;top:var(--m230-top,auto);z-index:40;}
 html body.m-open #m230-bar > #m-steps-back{display:inline-flex !important;position:static !important;margin:0 !important;animation:none !important;transition:none !important;}
 #m230-bar > #m224-next{display:none;}
+@media (min-width:701px){html body #m224-next{display:none !important;}}
 html body.m-open #m230-bar > #m224-next.on{display:inline-flex !important;align-items:center;gap:3px;flex:0 0 auto;height:38px;margin:0 !important;padding:0 7px 0 12px;border-radius:999px;
   border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;animation:none !important;-webkit-tap-highlight-color:transparent;}
 html body.m-open #main-content#main-content{padding-bottom:var(--m230-pb,12px) !important;}
@@ -33664,7 +33665,13 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if(!mc) return;
     if(mc.querySelector('.contract-legacy-overlay')) return; // already applied
     // The contract page's outer card matches the same selector as banking's
-    const cardWrap = mc.querySelector('div[style*="border-radius:16px"][style*="flex-direction:row"]');
+    /* 6.236 (Chris: "contract is missing overlay for patrick. he already signed a contract"): once the phone restyle touches the card,
+       the browser rewrites its style text with spaces ("border-radius: 16px"), the exact match failed and the overlay quietly never showed.
+       Now it also finds the card written either way, like banking's finder does. */
+    const cardWrap = mc.querySelector('div[style*="border-radius:16px"][style*="flex-direction:row"]')
+                  || mc.querySelector('div[style*="border-radius: 16px"][style*="flex-direction: row"]')
+                  || mc.querySelector('div[style*="flex-direction: row"][style*="border-radius"]')
+                  || mc.querySelector('div[style*="flex-direction:row"][style*="border-radius"]');
     if(!cardWrap) return;
     cardWrap.style.position = 'relative';
     const ov = document.createElement('div');
@@ -38682,7 +38689,9 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     var act=document.querySelector('.step-btn.active'), n=act?+act.dataset.step:0;
     var last=document.querySelectorAll('.step-btn[data-step]').length||5;
     var inBar=!!(sb&&sb.parentNode&&sb.parentNode.id==='m230-bar');
-    var show=!!(inBar&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
+    /* 6.236 (Chris: "you added the next button to desktop i didnt want that, only mobile") */
+    var phone=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+    var show=!!(phone&&inBar&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
     if(inBar&&N.previousElementSibling!==sb) sb.parentNode.insertBefore(N,sb.nextSibling);
     N.dataset.to=show?String(n+1):'';
     N.classList.toggle('on',show);
@@ -40165,7 +40174,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6235; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6236; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
