@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.254</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.255</span>
  </div>
 
  <div class="hero">
@@ -28934,6 +28934,75 @@ function mdToHtml(s){
   window.addEventListener('load',soon);
 })();
 <\/script>
+<script id="m255js">
+/* PORTAL 6.255, phones only (the report: still killed after 4 minutes, My Projects holding one 21.3 MP photo, about 85 MB, shown in
+   a box about 300 px wide; Chris: "CAN WE NOT CHANGE THE SIZE OF THE ATTACHMENTS ON THE MOBILE DEVICE TO SMALLER ONES?"):
+   every picture in My Projects is shown from a sharp phone-size copy (1600 px on its long side, about 1.9 MP) made on the phone
+   from the original. The Download button still gives the original file, untouched. Desktop and tablets are unchanged. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  var MAX=1600, BIG=2600000;                     /* pictures over about 2.6 MP get a phone-size copy */
+  var made={}, order=[], busy={};
+  function inUse(u){ var im=document.images; for(var i=0;i<im.length;i++){ if(im[i].src===u||im[i].getAttribute('data-agc-src')===u) return true; } return false; }
+  function keep(url,small){ made[url]=small; order.push(url);
+    while(order.length>10){ var o=order.shift(); if(made[o]&&!inUse(made[o])){ try{ URL.revokeObjectURL(made[o]); }catch(e){} delete made[o]; } else { order.push(o); break; } } }
+  function draw(src,w,h,done){
+    var k=Math.min(1,MAX/Math.max(w,h)), cw=Math.max(1,Math.round(w*k)), ch=Math.max(1,Math.round(h*k));
+    var c=document.createElement('canvas'); c.width=cw; c.height=ch;
+    var g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(src,0,0,cw,ch);
+    c.toBlob(function(b){ c.width=0; c.height=0; done(b?URL.createObjectURL(b):null); },'image/jpeg',0.9);
+  }
+  /* the original is read once, made phone-size, and let go of */
+  function shrink(url,cb){
+    if(made[url]){ cb(made[url]); return; }
+    if(busy[url]){ busy[url].push(cb); return; }
+    busy[url]=[cb];
+    function finish(small){ var l=busy[url]||[]; delete busy[url]; if(small) keep(url,small); l.forEach(function(f){ try{ f(small); }catch(e){} }); }
+    fetch(url,{mode:'cors',credentials:'omit'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(blob){
+      if(window.createImageBitmap){
+        return createImageBitmap(blob).then(function(bm){
+          if(bm.width*bm.height<=BIG){ if(bm.close) bm.close(); finish(null); return; }
+          draw(bm,bm.width,bm.height,function(u){ if(bm.close) bm.close(); finish(u); }); });
+      }
+      return new Promise(function(res){ var ou=URL.createObjectURL(blob), im=new Image();
+        im.onload=function(){ var w=im.naturalWidth,h=im.naturalHeight; if(w*h<=BIG){ URL.revokeObjectURL(ou); finish(null); res(); return; }
+          draw(im,w,h,function(u){ im.src=''; URL.revokeObjectURL(ou); finish(u); res(); }); };
+        im.onerror=function(){ URL.revokeObjectURL(ou); finish(null); res(); }; im.src=ou; });
+    }).catch(function(){ finish(null); });
+  }
+  function isPic(u,name){ return /^https?:/i.test(u||'')&&!/\.pdf(\?|$)/i.test(name||u||''); }
+  /* the big Files picture: the phone-size copy goes in as soon as it is ready */
+  function mainPic(){
+    var im=document.getElementById('main-layout-img'); if(!im||im.tagName!=='IMG') return;
+    var full=im.dataset.fullUrl||im.getAttribute('data-full-url')||'', cur=im.getAttribute('src')||'';
+    if(!full&&/^https?:/i.test(cur)) full=cur;
+    if(!full||!isPic(full,im.dataset.filename)||im.dataset.agcSmallFor===full) return;
+    im.dataset.agcSmallFor=full;
+    shrink(full,function(small){ if(small&&im.isConnected&&(im.dataset.fullUrl||full)===full) im.src=small; });
+  }
+  /* any other picture already showing at more than about 2.6 MP (a photo in the viewer, closeout photos) gets the same */
+  function sweep(){
+    if(!phone()) return;
+    mainPic();
+    var ims=document.images;
+    for(var i=0;i<ims.length;i++){ var im=ims[i], u=im.currentSrc||im.src;
+      if(!im.complete||!im.naturalWidth||im.naturalWidth*im.naturalHeight<=BIG||!/^https?:/i.test(u)||im.dataset.agcSmallFor===u) continue;
+      (function(im,u){ im.dataset.agcSmallFor=u; shrink(u,function(small){ if(small&&im.isConnected&&(im.currentSrc||im.src)===u) im.src=small; }); })(im,u); }
+  }
+  if(typeof window.setMainLayout==='function'){
+    var orig=window.setMainLayout;
+    window.setMainLayout=function(url,thumbUrl,filename){
+      var r=orig.apply(this,arguments);
+      if(phone()&&isPic(url,filename)){ var im=document.getElementById('main-layout-img');
+        if(im&&im.tagName==='IMG'){ if(made[url]) im.src=made[url]; else if(thumbUrl&&thumbUrl!==url) im.src=thumbUrl; im.dataset.agcSmallFor=''; mainPic(); } }
+      return r;
+    };
+  }
+  setInterval(sweep,1200);
+  document.addEventListener('click',function(){ setTimeout(sweep,150); setTimeout(sweep,900); },true);
+})();
+<\/script>
 <script id="m254js">
 /* PORTAL 6.254, phones only (Chris: "I CAN NOT SEE MORE THAN ONE ATTACHMENT ON MOBILE IN MY PROJECTS. THE ARROWS ARE NOT WORKING.
    ALSO MAKE THE IMAGES REPEAT, SO IF THE USER KEEPS TAPPING AN ARROW IT CYCLES THROUGH EACH ATTACHMENT AGAIN IN ORDER"): on phones the
@@ -40791,7 +40860,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6254; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6255; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
