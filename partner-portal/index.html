@@ -9651,6 +9651,8 @@ window.AGC_LOOK_FIELD = {
     brighter white border, AGC green ambient glow, lift + tilt. Mirrors
     the .tool-btn.step.done:hover treatment (the "completed step" stamp
     in card 3) so all three cards share one hover-state visual language. */
+ /* 6.244 (Chris: "my calendar card ... sometimes turns green on its own"): a phone keeps :hover on after a tap; the green look is for a mouse only */
+ @media (hover:hover) and (pointer:fine){
  .tool-btn:not(.step):not(.soon):hover{
    transform:scale(1.05);
    background:
@@ -9665,6 +9667,7 @@ window.AGC_LOOK_FIELD = {
      0 6px 10px -2px rgba(0,0,0,0.5),
      inset 0 2px 0 rgba(255,255,255,0.5),
      inset 0 -3px 8px -2px rgba(0,0,0,0.5);
+ }
  }
  /* On hover, the icon goes back to its natural full color (the rest-state
     grayscale filter is lifted) plus the standard saturation/brightness
@@ -13437,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.243</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.244</span>
  </div>
 
  <div class="hero">
@@ -20403,6 +20406,15 @@ function hideSidebarLoadingMore(){
  if(row)row.remove();
 }
 
+/* 6.244: every redraw of the project list (the 30 s refresh, the store names coming in) keeps where the partner had scrolled to */
+(function(){
+  function grab(){ var out=[]; try{ out.push(['win',window.scrollY]); document.querySelectorAll('*').forEach(function(e){ if(e.scrollTop>0) out.push([e, e.scrollTop, e.id]); }); }catch(x){} return out; }
+  function put(list){ try{ list.forEach(function(it){ if(it[0]==='win'){ if(Math.abs(window.scrollY-it[1])>2) window.scrollTo(0,it[1]); return; }
+      var e=it[0]; if(!e.isConnected&&it[2]) e=document.getElementById(it[2]); if(e&&e.isConnected&&Math.abs(e.scrollTop-it[1])>2) e.scrollTop=it[1]; }); }catch(x){} }
+  var tries=0; (function wrap(){ if(typeof window.renderSidebar!=='function'){ if(++tries<60) setTimeout(wrap,250); return; }
+    if(window.renderSidebar.__m244) return; var orig=window.renderSidebar;
+    var w=function(){ var keep=grab(); var r=orig.apply(this,arguments); put(keep); requestAnimationFrame(function(){ put(keep); }); return r; }; w.__m244=1; window.renderSidebar=w; })();
+})();
 async function resolveStoreNamesBackground(parsedProjects,cacheKey){
  const storeIds=new Set();
  parsedProjects.forEach(p=>{
@@ -20547,7 +20559,9 @@ async function refreshProjectsInBackground(cacheKey){
        // Sync any updates to the currently-selected project's fields
        // (notes, dates, status, etc.) into the live _selected reference.
        const updated=fresh.find(p=>p.id===_selected.id);
-       if(updated){_selected=updated;renderDetails({silent:true});}
+       /* 6.244 (Chris: "my projects view just reset on its own again after 1 min"): on a phone or tablet the open project is not
+          redrawn by the background refresh (its tabs, scroll and pop-ups were lost); it shows the new data the next time it is opened */
+       if(updated){_selected=updated;if(!(window.matchMedia&&matchMedia('(max-width:1199px)').matches))renderDetails({silent:true});}
      }
      // Then run idempotent auto-select. Cases handled inside:
      //   • Nothing selected yet → pick first (e.g. cache was empty,
@@ -31842,7 +31856,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     else if (pct < 60) bg = 'linear-gradient(to right,#f97316,#eab308)';
     else if (pct < 80) bg = 'linear-gradient(to right,#eab308,#65a30d)';
     else bg = 'linear-gradient(to right,#65a30d,#92C64B)';
-    bar.style.width = pct + '%';
+    bar.dataset.agcTarget = pct;   /* 6.244: on the phone steps screen the bar holds at empty until it is on screen, then grows once to this */
+    if (!(window.AGC_m244hold && window.AGC_m244hold())) bar.style.width = pct + '%';
     bar.style.background = bg;
     pctEl.textContent = pct + '%';
     pctEl.style.color = pct >= 80 ? '#92C64B' : pct >= 55 ? '#facc15' : pct >= 30 ? '#f97316' : '#ef4444';
@@ -38524,14 +38539,23 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   function open(){return document.body.classList.contains('m-open')}
   function keepSteps(){t=0;B=B||document.getElementById('m-steps-back');var mc=document.getElementById('main-content');
     var bar=document.getElementById('m230-bar');if(!bar){bar=document.createElement('div');bar.id='m230-bar';document.body.appendChild(bar);}if(B&&B.parentNode!==bar){bar.insertBefore(B,bar.firstChild);if(window.AGC_m212place)AGC_m212place()}   /* 6.230: Steps lives in its own pinned bar, outside the area each step redraws */
-    var o=open();if(wasOpen!==o){if(!o&&wasOpen!==null)grow();wasOpen=o}}
+    var o=open();if(wasOpen!==o){if(o)hold();else if(wasOpen!==null)grow();wasOpen=o}}
+  /* 6.244 (Chris: "the progress bar struggles. it loads then drops then loads.. it should just slowly grow to where it ends"): the bar stays
+     empty until the steps screen is on screen, then grows once from empty to the latest value; a value that comes in while it grows just
+     carries it on (no restart) */
+  var held=true, growing=false;
+  window.AGC_m244hold=function(){ return !!(MQ&&MQ.matches) && held; };
+  (function(){ var b=document.getElementById('progress-bar'); if(b&&MQ&&MQ.matches){ b.classList.add('m214-reset'); b.style.width='0%'; void b.offsetWidth; setTimeout(function(){ b.classList.remove('m214-reset'); },30); } })();
   function grow(){var bar=document.getElementById('progress-bar');if(!bar||!(MQ&&MQ.matches)||open())return;
-    var w=bar.style.width||'0%';clearTimeout(busy);bar.classList.add('m214-reset');bar.style.width='0%';void bar.offsetWidth;
-    busy=setTimeout(function(){bar.classList.remove('m214-reset');bar.style.width=w},250)}
+    if(!held||growing)return;
+    growing=true;clearTimeout(busy);
+    busy=setTimeout(function(){held=false;growing=false;bar.classList.remove('m214-reset');var t=bar.dataset.agcTarget;bar.style.width=(t!=null&&t!==''?t:parseFloat(bar.style.width)||0)+'%'},120)}
+  /* leaving the steps screen (into a step): next time it shows, it grows again from empty */
+  function hold(){var bar=document.getElementById('progress-bar');if(!bar||!(MQ&&MQ.matches))return;held=true;growing=false;clearTimeout(busy);bar.classList.add('m214-reset');bar.style.width='0%';void bar.offsetWidth;}
   window.AGC_m214grow=grow;
   keepSteps();try{new MutationObserver(function(){if(!t)t=setTimeout(keepSteps,80)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
   /* the view comes on screen (the profile page itself is shown again, or opened for the first time) */
-  try{var seen=false,io=new IntersectionObserver(function(es){var v=es[es.length-1].isIntersecting;if(v&&!seen)grow();seen=v});
+  try{var seen=false,io=new IntersectionObserver(function(es){var v=es[es.length-1].isIntersecting;if(v&&!seen)grow();if(!v&&seen&&!open())hold();seen=v});
     var wt=setInterval(function(){var o=document.querySelector('.progress-bar-outer');if(o){io.observe(o);clearInterval(wt)}},300)}catch(e){}
 })();
 
@@ -40341,7 +40365,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6243; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6244; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
