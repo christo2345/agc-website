@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.221</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.222</span>
  </div>
 
  <div class="hero">
@@ -30322,6 +30322,23 @@ function mdToHtml(s){
 #m221-ask .m221-keep{color:#0a0a0a;background:#fff;border:1px solid #fff;}
 #m221-ask .m221-go{color:#ef4444;background:rgba(0,0,0,.35);border:1px solid #ef4444;}
 </style>
+<style id="agc-m6222">
+/* PORTAL 6.222 (Chris: "mobile expiry date runs off screen on right"): iPhone Safari sizes a date box by its own content and
+   ignores width:100%, so the Policy Expiry Date (and the contract date) ran past the right edge. Plain look + min-width 0 makes
+   it obey the column width; the boxes around it may shrink too. */
+html body.m-open #main-content#main-content input[type=date]{-webkit-appearance:none !important;appearance:none !important;display:block !important;
+  width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;min-height:32px !important;overflow:hidden !important;}
+html body.m-open #main-content#main-content input[type=date]::-webkit-date-and-time-value{text-align:left !important;margin:0 !important;}
+html body.m-open #main-content#main-content :has(> input[type=date]){min-width:0 !important;max-width:100% !important;}
+</style>
+<style id="agc-m6222-b">
+/* 6.222: Services and Rates are the two tallest parts; a little of their inner spacing goes so they get the same 32 px on top. */
+html body.m-open #main-content#main-content #part-2 > .part-body,html body.m-open #main-content#main-content #part-3 > .part-body{padding-top:2px !important;}
+html body.m-open #main-content#main-content #part-2 .skills-label-row{height:22px !important;min-height:0 !important;overflow:visible !important;}
+html body.m-open #main-content#main-content #part-2 #ms-dropdown{padding-top:4px !important;padding-bottom:4px !important;}
+html body.m-open #main-content#main-content #part-2 .agree-row.union{margin-bottom:4px !important;}
+html body.m-open #main-content#main-content #part-3 > .part-body > .portal-panel{padding-top:6px !important;padding-bottom:6px !important;row-gap:6px !important;}
+</style>
 </head>
 <body>
 
@@ -33885,11 +33902,11 @@ function mdToHtml(s){
 <label style="font-family:'Wix Madefor Display',Arial,sans-serif;font-size:12px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:4px;">Insurance Status</label>
 <div style="position:relative;">
 <select id="ins-status" disabled style="font-family:'Wix Madefor Display',Arial,sans-serif;background:#ef4444;border:2px solid #ef4444;border-radius:8px;padding:12px 14px;font-size:15px;color:#fff;outline:none;width:100%;box-sizing:border-box;appearance:none;-webkit-appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 stroke=%27%23fff%27 stroke-width=%272%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;cursor:not-allowed;font-weight:800;pointer-events:none;">
-<option value="" disabled selected>— Auto-calculated from policy expiry</option>
-<option value="ACTIVE">✓ Active — Currently Insured</option>
-<option value="EXPIRING SOON">⚠ Expiring Soon — Within 2 Weeks</option>
-<option value="EXPIRED">✗ Expired — Renew Your Policy</option>
-<option value="NOT APPROVED">⊘ Not Approved — Insurance Issue</option>
+<option value="" disabled selected>Set from your expiry date</option>
+<option value="ACTIVE">✓ Active, insured</option>
+<option value="EXPIRING SOON">⚠ Expiring soon</option>
+<option value="EXPIRED">✗ Expired, please renew</option>
+<option value="NOT APPROVED">⊘ Not approved</option>
 </select>
 </div>
 </div>
@@ -38517,6 +38534,39 @@ function mdToHtml(s){
   setInterval(tick, 1000); setTimeout(tick, 300);
 })();
 <\/script>
+<script>
+/* PORTAL 6.222 (Chris: "my profile views only contact info layout is correct adjust the others to match (same padding above and
+   below the container with elements"): on phones every view gets Contact Info's 32 px of space above its box (under the part
+   tabs, or under the top edge on steps 2 to 5), and the Steps button sits 14 px under the box. A view that is too tall for
+   that gets as much of the space as fits, never a scroll. */
+(function(){
+  var WANT=32, MIN1=6;
+  function vis(e){ if(!e) return false; var r=e.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(e).display!=='none'; }
+  function box(mc){
+    var c=document.querySelector('.part-card.active-part');
+    if (vis(c)) { var stage=c.closest('.part-stage'); var e=c; while (e.parentElement && e.parentElement!==stage) e=e.parentElement; return {el:e, s1:true}; }
+    var f=null; [].some.call(mc.querySelectorAll('.m211-dark'), function(x){ if (vis(x) && x.getBoundingClientRect().height>120){ f=x; return true; } });
+    return f ? {el:f, s1:false} : null;
+  }
+  var last=null;
+  function fit(){
+    if (!document.body.classList.contains('m-open')) return;
+    var mc=document.getElementById('main-content'); if (!mc) return;
+    var b=box(mc); if (!b) return;
+    if (last && last!==b.el) last.style.removeProperty('margin-top');
+    last=b.el;
+    /* on steps 2 to 5 the main area already has 10 px padding on top, so 22 more makes the same 32 */
+    var want=b.s1?WANT:WANT-10, min=b.s1?MIN1:0;
+    var cur=parseFloat(b.el.style.marginTop)||0;
+    b.el.style.setProperty('margin-top', want+'px', 'important');
+    var over=mc.scrollHeight-mc.clientHeight;
+    var m=over>0 ? Math.max(min, want-over) : want;
+    if (m!==want) b.el.style.setProperty('margin-top', m+'px', 'important');
+  }
+  setInterval(fit, 400); window.addEventListener('resize', fit);
+  document.addEventListener('click', function(){ setTimeout(fit, 60); setTimeout(fit, 450); }, true);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -39356,7 +39406,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function navSoundWatch(win){
     var d = win.document;
     d.addEventListener('click', function(e){
-      var t = e.target && e.target.closest ? e.target.closest('button,a,summary,[role=tab],label,[role=button]') : null;
+      /* 6.222 (Chris: "theres no clicking sounds when i click on any of the steps in my profile"): the step tiles are plain boxes
+         with an onclick, not buttons, so anything tappable now counts too. */
+      var t = e.target && e.target.closest ? e.target.closest('button,a,summary,[role=tab],label,[role=button],.step-btn,[data-step],[data-part],[onclick]:not(body):not(html)') : null;
       if (!t) return;
       navSound(t.matches('[role=tab],.tab,.s1-part-tab,.chip') ? 'pop' : 'click');
     }, true);
@@ -39855,7 +39907,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6221; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6222; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
