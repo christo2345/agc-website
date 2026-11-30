@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.224</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.225</span>
  </div>
 
  <div class="hero">
@@ -30344,8 +30344,8 @@ html body.m-open #main-content#main-content #part-3 > .part-body > .portal-panel
    next, justify to the right"): phones only. It sits on the Steps row, at the right edge. It comes after Steps in the column (order) and
    is lifted onto Steps' row by its own height, so the Steps button stays the last thing in the column as before. */
 #m224-next{display:none;}
-html body.m-open #main-content#main-content > #m224-next.on{display:inline-flex !important;align-items:center;gap:3px;flex:0 0 auto;align-self:flex-end;order:3;
-  height:38px;margin:-38px 2px 0 0 !important;padding:0 7px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;
+html body.m-open #main-content#main-content > #m224-next.on{display:inline-flex !important;align-items:center;gap:3px;flex:0 0 auto;align-self:flex-start;order:3;
+  height:38px;margin:-38px 0 0 var(--m225-left,120px) !important;padding:0 7px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:#1c1c1c;color:#fff;
   font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 html body.m-open #main-content#main-content > #m-steps-back{order:2;}
 </style>
@@ -38595,14 +38595,9 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     if(mc&&sb&&sb.parentNode===mc&&N.nextElementSibling!==sb) mc.insertBefore(N,sb);
     N.dataset.to=show?String(n+1):'';
     N.classList.toggle('on',show);
-    /* the Alfred button sits fixed at the bottom right of the screen: when Next would be under it, Next moves left to clear it */
-    var mr=2;
-    if(show){ try{ var fab=window.parent.document.querySelector('.alfc-fab'), fe=window.frameElement;
-      if(fab&&fe&&fab.getClientRects().length){ var fr=fab.getBoundingClientRect(), off=fe.getBoundingClientRect();
-        N.style.setProperty('margin-right','2px','important'); var nr=N.getBoundingClientRect();
-        var top=fr.top-off.top, left=fr.left-off.left, bot=fr.bottom-off.top;
-        if(nr.bottom>top-4&&nr.top<bot+4&&nr.right>left-6) mr=2+Math.ceil(nr.right-left)+10; } }catch(e){} }
-    N.style.setProperty('margin-right',mr+'px','important');
+    /* 6.225 (Chris: "next button move to the left next to other button"): Next sits right beside Steps, 8 px apart */
+    if(show){ try{ var cs=getComputedStyle(mc), left=sb.getBoundingClientRect().right-mc.getBoundingClientRect().left-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.borderLeftWidth)||0)+8;
+      N.style.setProperty('--m225-left',Math.max(0,Math.round(left))+'px'); }catch(e){} }
   }
   setInterval(tick,350); document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,500); },true);
 })();
@@ -39947,7 +39942,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6224; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6225; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
