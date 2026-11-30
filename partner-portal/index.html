@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.226</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.227</span>
  </div>
 
  <div class="hero">
@@ -38575,6 +38575,22 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     var over=mc.scrollHeight-mc.clientHeight;
     var m=over>0 ? Math.max(min, want-over) : want;
     if (m!==want) b.el.style.setProperty('margin-top', m+'px', 'important');
+    /* 6.227 (Chris: "steps and next buttons should align vertically with chat bubble"): Steps (and Next beside it) sit on the same line
+       as ALFRED's bubble. Space below the box moves them down; when they sit too low, the box's top space shrinks (never below the minimum).
+       Never a scroll: they only move into empty space. */
+    var sb=document.getElementById('m-steps-back');
+    if (sb && sb.parentNode===mc && sb.offsetParent) {
+      var fab=null; try { fab=window.parent.document.querySelector('.alfc-fab'); } catch (e) {}
+      var fe=window.frameElement;
+      if (fab && fe && fab.getClientRects().length) {
+        var f=fab.getBoundingClientRect(), o=fe.getBoundingClientRect(), s=sb.getBoundingClientRect();
+        var d=Math.round((f.top+f.bottom)/2-o.top-(s.top+s.bottom)/2);
+        var pb=parseFloat(getComputedStyle(mc).paddingBottom)||0, room=Math.floor(mc.getBoundingClientRect().bottom-pb-s.bottom);
+        var sm=parseFloat(sb.style.marginTop)||14, nm2=Math.min(sm+d, sm+Math.max(0,room));
+        if (nm2<14) { var cm=parseFloat(b.el.style.marginTop)||0, nm=Math.max(min, cm+(nm2-14)); if (nm!==cm) b.el.style.setProperty('margin-top', nm+'px', 'important'); nm2=14; }
+        if (Math.abs(nm2-sm)>1) sb.style.setProperty('margin-top', nm2+'px', 'important');
+      }
+    }
   }
   setInterval(fit, 400); window.addEventListener('resize', fit);
   document.addEventListener('click', function(){ setTimeout(fit, 60); setTimeout(fit, 450); }, true);
@@ -39331,7 +39347,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t) narrate(t); }
+    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
   }
   setInterval(navViewPaint, 400);
   /* 6.203: each view's title at the top of the view itself, phones only: MY PORTAL above the greeting, MY PROJECTS above the search,
@@ -39975,7 +39991,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6226; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6227; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -39993,7 +40009,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     document.addEventListener('visibilitychange', function(){ try { sessionStorage.setItem('agc_hid', document.hidden ? String(Date.now()) : '0'); } catch (e) {} });
     window.AGC_bye = function(why){ try { sessionStorage.setItem('agc_bye', 'R:' + why); } catch (e) {} };
     setInterval(function(){ try { sessionStorage.setItem('agc_beat', String(Date.now())); } catch (e) {} }, 2000); } catch (e) {}
-  (function(){ var t = 'Version ' + String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2') + (AGC_LOADS > 1 ? ' \u00b7 L' + AGC_LOADS + (AGC_GAP ? ' \u00b7 ' + AGC_GAP : '') + (AGC_WHY ? ' \u00b7 ' + AGC_WHY : '') : '');
+  (function(){ var t = String(AGC_BUILD).replace(/^(\d)(\d{3})$/, '$1.$2');   /* 6.227 (Chris: "just the 6.225 and nothing else after it"): number only, no word, no reload codes */
     try { var b = document.getElementById('agc-lock-ver'); if (b) b.textContent = t; } catch (e) {}   /* the sign-in screen's label */
     try { var a = document.getElementById('portal-version'); if (a) a.textContent = t; } catch (e) {} window.AGC_VERSION_LABEL = t; })();
   (function(){
@@ -40041,6 +40057,39 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   setTimeout(function(){ if (!PHONE_LAZY) { start('projects'); start('profile'); } }, 1200);
 
   window.AGC_PORTAL = { show: show, current: function(){ return current; }, locked: function(){ return !gate.open; } };
+})();
+</script>
+<script>
+/* PORTAL 6.227 (Chris: "im missing sound click on calendar popup opening. also alfred should talk when the popup is opened"):
+   the calendar pop-up plays the website's opening chime when it opens and its closing note when it closes, and every time it opens
+   ALFRED says what is on it: the next scheduled install and how many are coming up in the next 30 days (or that nothing is booked). */
+(function(){
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'],
+      DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var DONE=/INVOICE|PAID|CANCEL|COMPLETE|NO CHARGE|DECLINED/i;
+  function homeDoc(){ var fs=document.querySelectorAll('iframe'); for(var i=0;i<fs.length;i++){ try{ var d=fs[i].contentDocument; if(d&&d.getElementById('cal-fs')) return d; }catch(e){} } return null; }
+  function snd(k){ try{ if(window.AGC_soundOn&&AGC_soundOn()&&window.AGC_sound&&AGC_sound[k]) AGC_sound[k](); }catch(e){} }
+  function dateOf(v){ var m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
+  function line(){
+    var get=window.AGC_ALFRED_DATA; if(typeof get!=='function') return Promise.resolve('This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.');
+    return Promise.resolve(get()).then(function(d){
+      var today=new Date(); today.setHours(0,0,0,0); var soon=new Date(today); soon.setDate(soon.getDate()+30);
+      var up=((d&&d.projects)||[]).map(function(p){ var f=p.fields||{}; return {at:dateOf(f['DATE SCHEDULED:']||f['DATE SCHEDULED']), st:String(f['INSTALLER STATUS']||'')}; })
+        .filter(function(x){ return x.at&&x.at>=today&&!DONE.test(x.st); }).sort(function(a,b){ return a.at-b.at; });
+      if(!up.length) return 'This is your calendar. You have no installs scheduled right now. You can add your time off here so we plan around it.';
+      var n=up[0].at, diff=Math.round((n-today)/86400000);
+      var when=diff===0?'today':diff===1?'tomorrow':DAY[n.getDay()]+', '+MON[n.getMonth()]+' '+n.getDate()+(n.getFullYear()!==today.getFullYear()?', '+n.getFullYear():'');
+      var cnt=up.filter(function(x){ return x.at<=soon; }).length;
+      return 'This is your calendar. Your next install is '+when+'.'+(cnt>1?' You have '+cnt+' installs in the next 30 days.':cnt===1?' That is your only install in the next 30 days.':'');
+    }).catch(function(){ return 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.'; });
+  }
+  var was=false, n=0;
+  setInterval(function(){
+    var d=homeDoc(), open=!!(d&&d.querySelector('.cal-fs.show'));
+    if(open===was) return; was=open;
+    if(open){ snd('open'); var k='My Calendar #'+(++n); line().then(function(t){ try{ if(window.AGC_narrate) AGC_narrate(k,t); }catch(e){} }); }
+    else snd('close');
+  },250);
 })();
 </script>
 </body>
