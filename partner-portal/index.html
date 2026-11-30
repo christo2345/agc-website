@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.215</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.216</span>
  </div>
 
  <div class="hero">
@@ -30200,6 +30200,28 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content #part-3 .field-row{gap:12px !important;}
 }
 </style>
+<style id="agc-m6216">
+/* PORTAL 6.216 (Chris: "notes is optional in my profile, if there are none ask the user to tap the next step button to proceed"):
+   phones, My Profile step 1, Notes: while the notes box is empty, a line above the button says so. */
+.m216-hint{display:none;}
+@media (max-width:700px){
+ html body.m-open #main-content#main-content #part-4 .m216-hint{display:block;margin:12px 14px 0;color:#c8c8c8;font:600 12.5px/1.45 'Wix Madefor Display',Arial,sans-serif;text-align:center;}
+ html body.m-open #main-content#main-content #part-4 .m216-hint[hidden]{display:none !important;}
+ html body.m-open #main-content#main-content #part-4 .m216-hint b{color:#fff;font-weight:800;}
+}
+/* PORTAL 6.216 (Chris: "contract view is f***ed in mobile"): phones, My Profile step 2 (Contractor Agreement).
+   The Agreement terms window was 97 percent opaque, so the form and its button showed through (the doubled "...NT TERMS" by the title):
+   now solid. The date box had too much padding for the date. Clear is a real button. The "I agree" line is readable. The signature box takes
+   the finger straight to the ink (see the script). */
+@media (max-width:700px){
+ #m184-pop{background:#050507 !important;}
+ html body.m-open #main-content#main-content #c-date{padding-left:8px !important;padding-right:6px !important;}
+ html body.m-open #main-content#main-content #sig-canvas{touch-action:none !important;}
+ html body.m-open #main-content#main-content button[onclick="clearSig()"]{top:4px !important;right:4px !important;height:28px !important;min-width:56px !important;padding:0 10px !important;
+   border-radius:8px !important;font-size:11px !important;font-weight:800 !important;letter-spacing:1px !important;color:#ddd !important;background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.18) !important;}
+ html body.m-open #main-content .m-agree,html body.m-open #main-content .m-agree *:not(input){font-size:12px !important;line-height:1.4 !important;}
+}
+</style>
 </head>
 <body>
 
@@ -37896,7 +37918,7 @@ function mdToHtml(s){
   function openPop(src,title){ensurePop();closePop();home=document.createComment('m184');src.parentNode.insertBefore(home,src);held=src;src.classList.remove('m-pop-src');
     pop.querySelector('.m184-pop-t').textContent=title;pop.querySelector('.m184-pop-b').appendChild(src);pop.querySelector('.m184-pop-b').scrollTop=0;document.body.classList.add('m184-pop-open')}
   function closePop(){if(held&&home&&home.parentNode){home.parentNode.insertBefore(held,home);held.classList.add('m-pop-src');home.remove()}held=null;home=null;document.body.classList.remove('m184-pop-open')}
-  function popButton(src,label,title){if(!src||src.__m184)return;src.__m184=1;src.classList.add('m-pop-src');var b=document.createElement('button');b.type='button';b.className='m184-open';b.textContent=label;
+  function popButton(src,label,title){if(!src||src.__m184)return;src.__m184=1;src.classList.add('m-pop-src');var b=document.createElement('button');b.type='button';b.className='m184-open';b.__live=1;b.textContent=label;
     b.addEventListener('click',function(){openPop(src,title)});src.parentNode.insertBefore(b,src)}
   function mark(){
     if(!phone())return;var mc=document.getElementById('main-content');if(!mc)return;
@@ -38150,8 +38172,8 @@ function mdToHtml(s){
    it checks step 1 and moves on to the contract) */
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
-  function put(){if(!(MQ&&MQ.matches))return;var p=document.querySelector('#part-4 .part-body');if(!p||p.querySelector('.m207-next'))return;
-    var b=document.createElement('button');b.type='button';b.className='m207-next';b.textContent='Go to next step';
+  function put(){if(!(MQ&&MQ.matches))return;var p=document.querySelector('#part-4 .part-body');if(!p)return;var o=p.querySelector('.m207-next');if(o&&o.__live)return;if(o)o.remove();/* 6.216: a stale copy from a saved screen has no click */
+    var b=document.createElement('button');b.type='button';b.className='m207-next';b.__live=1;b.textContent='Go to next step';
     b.addEventListener('click',function(){try{if(typeof window.goNext==='function')window.goNext();else if(window.navigateToStep)window.navigateToStep(2)}catch(e){}});p.appendChild(b)}
   put();try{new MutationObserver(put).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
@@ -38249,6 +38271,60 @@ function mdToHtml(s){
     var wt=setInterval(function(){var o=document.querySelector('.progress-bar-outer');if(o){io.observe(o);clearInterval(wt)}},300)}catch(e){}
 })();
 
+<\/script>
+<script>
+/* PORTAL 6.216: the Notes hint (phones). Shown while the notes box is empty, gone once something is typed. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function sync(){
+    if(!(MQ&&MQ.matches))return;
+    var body=document.querySelector('#part-4 .part-body'),btn=body&&body.querySelector('.m207-next'),ta=document.getElementById('p4-notes');
+    if(!body||!btn||!ta)return;
+    var h=body.querySelector('.m216-hint');
+    if(!h){h=document.createElement('div');h.className='m216-hint';h.setAttribute('role','note');
+      h.innerHTML='Notes are optional. Nothing to add? Tap <b>Go to next step</b> to continue.';body.insertBefore(h,btn);}
+    else if(h.nextElementSibling!==btn)body.insertBefore(h,btn);
+    var empty=!String(ta.value||'').trim();if(h.hidden===empty)h.hidden=!empty;
+  }
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='p4-notes')sync();},true);
+  try{new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(sync,1000);sync();
+})();
+/* PORTAL 6.216: the contract signature on phones.
+   The first time the contract opens, its signature box only listens to a mouse, so a finger could not sign. And the box's drawing surface
+   kept the size it had before the phone layout shrank it (80 px tall drawn into 64), so the ink landed above the finger.
+   Here, on phones: the drawing surface is matched to the box (anything already drawn is kept) before each stroke, and the finger draws
+   directly. When the finger lifts, the page's own "mouseup" runs, which saves the signature and checks the step, as before. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),on=false;
+  function cv(e){var t=e.target;return t&&t.id==='sig-canvas'&&MQ&&MQ.matches?t:null;}
+  function pen(g){g.strokeStyle='#f97316';g.lineWidth=2;g.lineCap='round';g.lineJoin='round';}
+  function fit(c){var r=c.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);if(!w||!h||(c.width===w&&c.height===h))return;
+    var old=null;try{if(c.width&&c.height){old=document.createElement('canvas');old.width=c.width;old.height=c.height;old.getContext('2d').drawImage(c,0,0);}}catch(x){old=null;}
+    c.width=w;c.height=h;var g=c.getContext('2d');if(old)g.drawImage(old,0,0,w,h);pen(g);}
+  function at(c,t){var r=c.getBoundingClientRect();return[(t.clientX-r.left)*c.width/r.width,(t.clientY-r.top)*c.height/r.height];}
+  document.addEventListener('mousedown',function(e){var c=cv(e);if(c)fit(c);},true);
+  document.addEventListener('touchstart',function(e){var c=cv(e);if(!c)return;e.preventDefault();e.stopPropagation();fit(c);
+    var g=c.getContext('2d'),p=at(c,e.touches[0]);pen(g);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+0.1,p[1]+0.1);g.stroke();on=true;},{capture:true,passive:false});
+  document.addEventListener('touchmove',function(e){var c=cv(e);if(!c)return;e.preventDefault();e.stopPropagation();if(!on)return;
+    var g=c.getContext('2d'),p=at(c,e.touches[0]);g.lineTo(p[0],p[1]);g.stroke();},{capture:true,passive:false});
+  function end(e){var c=cv(e);if(!c)return;e.stopPropagation();if(!on)return;on=false;
+    try{c.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));}catch(x){}}
+  document.addEventListener('touchend',end,true);document.addEventListener('touchcancel',end,true);
+})();
+/* PORTAL 6.216: leaving a step and coming back redraws it from a saved copy of the screen, and that copy holds the phone buttons too
+   (the Steps button, Read the agreement terms, Go to next step). The live buttons are put back as well, so each came out twice and
+   the copies did nothing. Copies without a live click are removed as soon as they appear. */
+(function(){
+  var live=document.getElementById('m-steps-back');if(live)live.__live=1;
+  function tidy(){
+    var mc=document.getElementById('main-content');if(!mc)return;
+    [].forEach.call(document.querySelectorAll('[id="m-steps-back"]'),function(b){if(!b.__live)b.remove();});
+    [].forEach.call(mc.querySelectorAll('.m184-open,.m207-next'),function(b){if(!b.__live)b.remove();});
+  }
+  var t=0;try{new MutationObserver(function(){if(!t)t=requestAnimationFrame(function(){t=0;tidy();});}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  tidy();
+})();
 <\/script>
 </body>
 </html>
@@ -39575,7 +39651,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6215; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6216; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
