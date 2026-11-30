@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.220</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.221</span>
  </div>
 
  <div class="hero">
@@ -30307,6 +30307,21 @@ function mdToHtml(s){
  html body.m-open #main-content input[type=date]::-webkit-date-and-time-value{text-align:left !important;}
 }
 </style>
+<style id="agc-m6221">
+/* PORTAL 6.221 (Chris: "there should be a warning when the user clicks the x"): the remove buttons in My Profile (certificate of
+   insurance, void cheque, tax form) ask first. Removing the certificate deletes it from the AGC record straight away. */
+#m221-ask{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:20px;background:#000;}
+#m221-ask.on{display:flex;}
+#m221-ask .m221-card{width:100%;max-width:330px;box-sizing:border-box;padding:22px 18px 18px;border-radius:18px;color:#fff;text-align:center;
+  background:linear-gradient(180deg,rgba(48,48,52,.98) 0%,rgba(20,20,22,.98) 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 40px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.18);
+  font-family:'Wix Madefor Display',Arial,sans-serif;}
+#m221-ask .m221-t{margin:0 0 8px;font-size:17px;font-weight:800;line-height:1.3;}
+#m221-ask .m221-d{margin:0 0 18px;font-size:14px;line-height:1.5;color:#cfcfcf;}
+#m221-ask .m221-b{display:flex;gap:10px;}
+#m221-ask button{flex:1 1 0;min-height:46px;border-radius:12px;font:800 13px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
+#m221-ask .m221-keep{color:#0a0a0a;background:#fff;border:1px solid #fff;}
+#m221-ask .m221-go{color:#ef4444;background:rgba(0,0,0,.35);border:1px solid #ef4444;}
+</style>
 </head>
 <body>
 
@@ -34427,6 +34442,7 @@ function mdToHtml(s){
     let scale = 1, tx = 0, ty = 0;
     let levelIdx = 0;
     let isDragging = false, dragMoved = false;
+    let gestureEnd = 0;   // PORTAL 6.221: time the last pinch or finger drag ended
 
     function refreshCursor(){
       if (scale > 1.02) img.style.cursor = isDragging ? 'grabbing' : 'grab';
@@ -34466,7 +34482,7 @@ function mdToHtml(s){
     // Click on image: cycle to next zoom level. After max, wrap to fit (1x).
     img.addEventListener('click', e => {
       e.stopPropagation();
-      if (dragMoved){ dragMoved = false; return; }   // suppress click that ended a drag
+      if (dragMoved || Date.now() - gestureEnd < 450){ dragMoved = false; return; }   // suppress click that ended a drag or pinch
       const next = (levelIdx + 1) % LEVELS.length;
       setLevel(next, e.clientX, e.clientY);
     });
@@ -34508,6 +34524,58 @@ function mdToHtml(s){
       window.addEventListener('mouseup', onUp);
     });
 
+    // PORTAL 6.221 (Chris: "when tapping to go full screen allow pinch gesture for zoom and positioning on screen"):
+    // two fingers pinch to zoom toward the fingers, one finger drags it around once zoomed. Tap still steps the zoom.
+    // Sharp when zoomed: without will-change the browser redraws the picture at the new size instead of stretching the first one.
+    img.style.willChange = 'auto';
+    // Full screen on a phone: hide the portal's top bar and Alfred button behind it (same black-out as the info popups).
+    try { window.parent.document.documentElement.classList.add('agc-blackout'); } catch (e) {}
+    const _boT = setInterval(() => { if (!overlay.isConnected){ clearInterval(_boT); try { window.parent.document.documentElement.classList.remove('agc-blackout'); } catch (e) {} } }, 200);
+    let tg = null;
+    function tgStart(e){
+      const r = img.getBoundingClientRect();
+      const cx = r.left + r.width / 2 - tx, cy = r.top + r.height / 2 - ty;
+      if (e.touches.length >= 2){
+        const a = e.touches[0], b = e.touches[1];
+        const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+        tg = { k: 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s: scale, cx: cx, cy: cy,
+               px: (mx - cx - tx) / scale, py: (my - cy - ty) / scale, moved: false };
+      } else if (e.touches.length === 1){
+        const t = e.touches[0];
+        tg = { k: 1, x: t.clientX, y: t.clientY, tx: tx, ty: ty, moved: false };
+      } else tg = null;
+    }
+    overlay.addEventListener('touchstart', e => { img.style.transition = 'none'; tgStart(e); }, { passive: false });
+    overlay.addEventListener('touchmove', e => {
+      if (!tg) return;
+      e.preventDefault();
+      if (tg.k === 2 && e.touches.length >= 2){
+        const a = e.touches[0], b = e.touches[1];
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+        scale = Math.max(1, Math.min(6, tg.s * d / tg.d));
+        tx = mx - tg.cx - scale * tg.px; ty = my - tg.cy - scale * tg.py;
+        tg.moved = true; applyTransform();
+      } else if (tg.k === 1 && e.touches.length === 1 && scale > 1.02){
+        const t = e.touches[0], dx = t.clientX - tg.x, dy = t.clientY - tg.y;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) tg.moved = true;
+        tx = tg.tx + dx; ty = tg.ty + dy; applyTransform();
+      }
+    }, { passive: false });
+    const tgEnd = e => {
+      if (tg && tg.moved) gestureEnd = Date.now();
+      if (e.touches && e.touches.length){ const was = tg && tg.moved; tgStart(e); if (tg) tg.moved = !!was; return; }
+      tg = null;
+      if (scale < 1.02){ scale = 1; tx = 0; ty = 0; }
+      let best = 0;
+      for (let i = 0; i < LEVELS.length; i++){ if (Math.abs(LEVELS[i] - scale) < Math.abs(LEVELS[best] - scale)) best = i; }
+      levelIdx = best;
+      applyTransform();
+      img.style.transition = 'transform 0.2s ease-out';
+    };
+    overlay.addEventListener('touchend', tgEnd);
+    overlay.addEventListener('touchcancel', tgEnd);
+
     // Close button (top-right).
     const closeBtn = document.createElement('button');
     closeBtn.innerHTML = '&times;';
@@ -34544,7 +34612,7 @@ function mdToHtml(s){
     };
     window.addEventListener('keydown', onKey);
     closeBtn.onclick = e => { e.stopPropagation(); close(); };
-    overlay.onclick = close;
+    overlay.onclick = () => { if (Date.now() - gestureEnd < 450) return; close(); };
 
     overlay.appendChild(img);
     overlay.appendChild(toolbar);
@@ -34562,6 +34630,8 @@ function mdToHtml(s){
     if (typeof _s4 === 'undefined' || !_s4) return;
     const isImg = /\.(jpg|jpeg|png|gif|webp)$/i.test(_s4.coiFilename || '');
     const url = (isImg && _s4.coiUrl) ? _s4.coiUrl : (_s4.coiThumbUrl || _s4.coiUrl);
+    // PORTAL 6.221: a PDF certificate opens as a sharp full size render of page 1, not Airtable's small thumbnail.
+    if (window.AGC_coiHiRes){ window.AGC_coiHiRes().then(function(u){ if (u || url) openLightbox(u || url); }); return; }
     if (url) openLightbox(url);
   }
   function cddInit(hiddenId, btnId, listId, onChange) {
@@ -38362,6 +38432,91 @@ function mdToHtml(s){
   setInterval(sync,1000);sync();
 })();
 <\/script>
+<script>
+/* PORTAL 6.221: ask before removing a document. Keep it is the default (it has the focus); Escape or a tap outside keeps it. */
+(function(){
+  var TXT={
+    removeCOI:['Remove your certificate of insurance?','This deletes it from your AGC profile right away. AGC needs a current certificate before it can send you work.'],
+    removeVoidCheck:['Remove your void cheque?','You will need to upload it again to finish Banking.'],
+    removeTaxUpload:['Remove your tax form?','You will need to upload it again to finish US Tax Forms.']
+  };
+  var box=null,go=null;
+  function close(){if(!box)return;box.classList.remove('on');go=null;try{window.parent.document.documentElement.classList.remove('agc-blackout');}catch(e){}}
+  function ask(t,run){
+    if(!box){box=document.createElement('div');box.id='m221-ask';box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+      box.innerHTML='<div class="m221-card"><p class="m221-t"></p><p class="m221-d"></p><div class="m221-b"><button type="button" class="m221-keep">Keep it</button><button type="button" class="m221-go">Remove</button></div></div>';
+      document.body.appendChild(box);
+      box.addEventListener('click',function(e){if(e.target===box)close();});
+      box.querySelector('.m221-keep').addEventListener('click',close);
+      box.querySelector('.m221-go').addEventListener('click',function(){var f=go;close();if(f)f();});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('on'))close();});}
+    box.querySelector('.m221-t').textContent=t[0];box.querySelector('.m221-d').textContent=t[1];go=run;box.classList.add('on');
+    try{window.parent.document.documentElement.classList.add('agc-blackout');}catch(e){}
+    setTimeout(function(){try{box.querySelector('.m221-keep').focus();}catch(e){}},30);
+  }
+  function wrap(){Object.keys(TXT).forEach(function(n){var f=window[n];if(typeof f!=='function'||f.__m221)return;
+    var w=function(){var self=this,a=arguments;ask(TXT[n],function(){f.apply(self,a);});};w.__m221=1;window[n]=w;});}
+  wrap();var k=0,t=setInterval(function(){wrap();if(++k>20)clearInterval(t);},500);
+})();
+<\/script>
+<script>
+/* PORTAL 6.221 (Chris: "the insurance document in mobile is super blurry, i cant read it"): a PDF certificate is drawn
+   from the PDF itself with pdf.js (sharp at the phone's pixel density) instead of Airtable's 512 px thumbnail.
+   Full screen gets a 2400 px wide render so it stays readable when pinched in. Falls back to the thumbnail if the PDF won't load. */
+(function(){
+  var CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', libP=null, docs={}, pre={}, hiP={}, bad={}, busy=false;
+  function lib(){
+    if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js'; return Promise.resolve(window.pdfjsLib); }
+    if (!libP) libP = new Promise(function(ok, no){ var sc = document.createElement('script'); sc.src = CDN + 'pdf.min.js';
+      sc.onload = function(){ if (window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js'; ok(pdfjsLib); } else no(new Error('no pdfjs')); };
+      sc.onerror = function(){ libP = null; no(new Error('pdfjs load failed')); }; document.head.appendChild(sc); });
+    return libP;
+  }
+  function page1(url){
+    if (!docs[url]) docs[url] = lib().then(function(L){ return L.getDocument({ url: url, cMapUrl: CDN + 'cmaps/', cMapPacked: true }).promise; })
+      .then(function(d){ return d.getPage(1); }).catch(function(e){ delete docs[url]; throw e; });
+    return docs[url];
+  }
+  function render(url, w){
+    return page1(url).then(function(pg){
+      var vp = pg.getViewport({ scale: w / pg.getViewport({ scale: 1 }).width });
+      var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      return pg.render({ canvasContext: x, viewport: vp }).promise.then(function(){ return c.toDataURL('image/jpeg', 0.92); });
+    });
+  }
+  function isPdf(u){
+    if (typeof _s4 === 'undefined' || !_s4) return false;
+    var f = _s4.coiFilename || '';
+    if (/\.pdf$/i.test(f)) return true;
+    if (/\.(jpe?g|png|gif|webp|heic)$/i.test(f)) return false;
+    return /\.pdf(\?|$)/i.test(u || '');
+  }
+  function cur(){ return (typeof _s4 !== 'undefined' && _s4 && _s4.coiUploaded && _s4.coiUrl && isPdf(_s4.coiUrl)) ? _s4.coiUrl : null; }
+  window.AGC_coiHiRes = function(){
+    var u = cur(); if (!u) return Promise.resolve(null);
+    if (!hiP[u]) hiP[u] = render(u, 2400).catch(function(e){ console.warn('AGC: full size COI render failed', e); delete hiP[u]; return null; });
+    return hiP[u];
+  };
+  function show(pv, src){
+    if (pv.getAttribute('src') !== src) pv.src = src;
+    pv.style.display = 'block';
+    var ph = document.getElementById('coi-placeholder'); if (ph) ph.style.display = 'none';
+  }
+  function tick(){
+    var u = cur(), pv = document.getElementById('coi-preview');
+    if (!u || !pv || bad[u]) return;
+    if (pre[u]) { show(pv, pre[u]); return; }
+    if (busy) return; busy = true;
+    var box = pv.parentElement ? pv.parentElement.clientWidth : 0;
+    var w = Math.min(1800, Math.max(320, box || 320) * (window.devicePixelRatio || 1) * 1.5);
+    render(u, w).then(function(src){ pre[u] = src; if (cur() === u) show(pv, src); window.AGC_coiHiRes(); })
+      .catch(function(e){ bad[u] = 1; console.warn('AGC: sharp COI preview failed, keeping the thumbnail', e); })
+      .then(function(){ busy = false; });
+  }
+  setInterval(tick, 1000); setTimeout(tick, 300);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -39700,7 +39855,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6220; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6221; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
