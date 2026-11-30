@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.238</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.239</span>
  </div>
 
  <div class="hero">
@@ -32109,6 +32109,10 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if (typeof auditStepsCompletion === 'function') auditStepsCompletion();
     if (typeof _renderHeaderCompany === 'function') _renderHeaderCompany();
   }
+  /* 6.239: which banking boxes the partner changed themselves (typing, or picking from a list) */
+  (function(){ function mark(e){ try{ if(!e.isTrusted) return; var t=e.target&&e.target.closest&&e.target.closest('[id^="b-"]'); if(!t) return;
+      var id=t.id.replace(/-(btn|list|row)$/,''); (window.__agcBankTouched=window.__agcBankTouched||{})[id]=1; }catch(x){} }
+    ['input','change','click'].forEach(function(ev){ document.addEventListener(ev, mark, true); }); })();
   function saveS3() {
     const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
     // When the banking page is rendered (element exists), trust the DOM as
@@ -32126,9 +32130,18 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
                    email:'b-email',bankname:'b-bankname',country:'b-country',currency:'b-currency',
                    acctName:'b-acct-name',acctType:'b-acct-type',acctCa:'b-acct-ca',
                    transit:'b-transit',institution:'b-institution',routing:'b-routing',acctUs:'b-acct-us'};
+    /* 6.239 (Chris: "a vendor had issues entering banking information, and then the next time he came to his portal it didnt populate"):
+       on a return visit the country is put back first and the account name, type and numbers a moment later; a save in that gap read the
+       still-empty boxes and wiped what had just loaded (and the next save sent the blanks to Airtable). An empty box now only clears a
+       saved value when the partner emptied that box themselves. */
+    const _touched = window.__agcBankTouched || {};
     fields.forEach(key => {
       const el = document.getElementById(idMap[key]);
-      if (el) _s3[key] = el.value.trim(); // DOM is authoritative — include ''
+      if (el) {
+        const val = el.value.trim();
+        if (val === '' && _s3[key] && !_touched[idMap[key]]) return;   // not loaded into the box yet: keep the saved value
+        _s3[key] = val; // DOM is authoritative — include '' (when the partner cleared it)
+      }
       // else: element not rendered, leave _s3 alone
     });
     if (typeof auditStepsCompletion === 'function') auditStepsCompletion();
@@ -35246,7 +35259,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     c_date:'Contract Date', c_company:'Contract Company',
     sig_date:'DATE SIGNED', sig_agreed:'I AGREE', sig_image:'SIGNATURE',
     b_fname:'FIRST NAME:', b_lname:'LAST NAME:',
-    b_email:'ACCOUNTING EMAIL:', b_company:'BILLING ADDRESS:',
+    b_email:'ACCOUNTING EMAIL:', b_company:'COMPANY',   /* 6.239: the banking Company box shows the partner's company (it showed the billing address); never saved from here */
     b_address:'BILLING ADDRESS:', b_bankname:'NAME OF BANK:',
     b_country:'BANK COUNTRY:', b_currency:'CURRENCY:',
     b_acct_name:'ACCOUNT NAME:', b_acct_type:'ACCOUNT TYPE:',
@@ -35420,7 +35433,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       };
       for (const [k, id] of Object.entries(_bankMap)) {
         const _el = document.getElementById(id);
-        if (_el) _s3[k] = _el.value.trim(); // DOM authoritative — include ''
+        if (_el) { const _v = _el.value.trim(); if (_v === '' && _s3[k] && !((window.__agcBankTouched||{})[id])) continue; _s3[k] = _v; } // 6.239: a box not filled in yet never wipes a saved value
       }
     }
     if(typeof _s4!=='undefined'){
@@ -40179,7 +40192,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6238; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6239; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
