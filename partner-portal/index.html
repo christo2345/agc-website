@@ -6069,7 +6069,7 @@ function playLoop(){try{
 function playLoopEl(){window.AGC_loopMode='file';try{
   if(!loopEl){loopEl=new Audio();loopEl.loop=true;loopEl.preload='auto';loopEl.setAttribute('playsinline','');loopEl.crossOrigin='anonymous';
     var ui=0;loopEl.addEventListener('error',function(){if(++ui<LOOP_URLS.length){loopEl.src=LOOP_URLS[ui];if(on)loopEl.play().catch(function(){})}});loopEl.src=LOOP_URLS[0];
-    try{loopSrc=ctx.createMediaElementSource(loopEl);loopSrc.connect(music)}catch(e){loopSrc=null;loopEl.volume=.35}}
+    try{loopSrc=ctx.createMediaElementSource(loopEl);loopSrc.connect(music)}catch(e){loopSrc=null;loopEl.volume=.18}}
   var q=loopEl.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
 function stopLoop(){clearTimeout(loopT);loopNodes.splice(0).forEach(function(s){try{s.stop()}catch(e){}});loopNext=0;try{if(loopEl)loopEl.pause()}catch(e){}}
 function T(s){try{return window.AGC_T?AGC_T(s):s}catch(e){return s}}
@@ -6087,7 +6087,7 @@ function build(){ctx=new AC();try{ctx.resume()}catch(e){}ctx.onstatechange=funct
   verb=ctx.createConvolver();verb.buffer=PH?impulse(.9,2.6):impulse(6,2.6);var vg=ctx.createGain();vg.gain.value=.9;verb.connect(vg);vg.connect(master);
   delay=ctx.createDelay(2);delay.delayTime.value=.42;var fb=ctx.createGain();fb.gain.value=.38;var dl=ctx.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2600;
   delay.connect(dl);dl.connect(fb);fb.connect(delay);dl.connect(verb);
-  music=ctx.createGain();music.gain.value=PH?.55:.3;music.connect(master);if(!PH)music.connect(verb);
+  /* 6.223 (Chris: "music is too loud"): music halved, about 6 dB quieter (phones .55 to .28, computers .3 to .15) */music=ctx.createGain();music.gain.value=PH?.28:.15;music.connect(master);if(!PH)music.connect(verb);
   fx=ctx.createGain();fx.gain.value=.65;fx.connect(master);fx.connect(verb)}
 var hz=function(m){return 440*Math.pow(2,(m-69)/12)};
 /* slow chords (MIDI notes) in D major, warm extended voicings with smooth voice leading: Dmaj9, Bm11, Gmaj9, A add9 */
@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.222</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.223</span>
  </div>
 
  <div class="hero">
@@ -39907,7 +39907,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6222; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6223; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
