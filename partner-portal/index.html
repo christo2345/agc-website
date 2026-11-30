@@ -13432,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.228</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.229</span>
  </div>
 
  <div class="hero">
@@ -38574,35 +38574,34 @@ html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{p
     return f ? {el:f, s1:false} : null;
   }
   var last=null;
+  /* 6.229 (Chris: "contact info view is glitchy"): one calculation sets both the space above the box and the Steps row, from where
+     things would sit with no extra space at all, so nothing is reset and re-measured each time (that made the box and the buttons twitch).
+     Goal, as before: 32 px above the box (22 + the 10 px padding on steps 2 to 5), Steps and Next on the line of ALFRED's bubble, and
+     never a scroll; when space is short the Steps row gives way first, then the space above the box (down to its minimum). */
   function fit(){
     if (!document.body.classList.contains('m-open')) return;
     var mc=document.getElementById('main-content'); if (!mc) return;
     var b=box(mc); if (!b) return;
     if (last && last!==b.el) last.style.removeProperty('margin-top');
     last=b.el;
-    /* on steps 2 to 5 the main area already has 10 px padding on top, so 22 more makes the same 32 */
     var want=b.s1?WANT:WANT-10, min=b.s1?MIN1:0;
-    var cur=parseFloat(b.el.style.marginTop)||0;
-    b.el.style.setProperty('margin-top', want+'px', 'important');
-    var over=mc.scrollHeight-mc.clientHeight;
-    var m=over>0 ? Math.max(min, want-over) : want;
-    if (m!==want) b.el.style.setProperty('margin-top', m+'px', 'important');
-    /* 6.227 (Chris: "steps and next buttons should align vertically with chat bubble"): Steps (and Next beside it) sit on the same line
-       as ALFRED's bubble. Space below the box moves them down; when they sit too low, the box's top space shrinks (never below the minimum).
-       Never a scroll: they only move into empty space. */
     var sb=document.getElementById('m-steps-back');
-    if (sb && sb.parentNode===mc && sb.offsetParent) {
-      var fab=null; try { fab=window.parent.document.querySelector('.alfc-fab'); } catch (e) {}
-      var fe=window.frameElement;
-      if (fab && fe && fab.getClientRects().length) {
-        var f=fab.getBoundingClientRect(), o=fe.getBoundingClientRect(), s=sb.getBoundingClientRect();
-        var d=Math.round((f.top+f.bottom)/2-o.top-(s.top+s.bottom)/2);
-        var pb=parseFloat(getComputedStyle(mc).paddingBottom)||0, room=Math.floor(mc.getBoundingClientRect().bottom-pb-s.bottom);
-        var sm=parseFloat(sb.style.marginTop)||14, nm2=Math.min(sm+d, sm+Math.max(0,room));
-        if (nm2<14) { var cm=parseFloat(b.el.style.marginTop)||0, nm=Math.max(min, cm+(nm2-14)); if (nm!==cm) b.el.style.setProperty('margin-top', nm+'px', 'important'); nm2=14; }
-        if (Math.abs(nm2-sm)>1) sb.style.setProperty('margin-top', nm2+'px', 'important');
-      }
-    }
+    var ok=sb && sb.parentNode===mc && sb.offsetParent;
+    var cs=getComputedStyle(b.el), cm=parseFloat(cs.marginTop)||0;
+    if (!ok) { if (Math.abs(cm-want)>0.5) b.el.style.setProperty('margin-top', want+'px', 'important'); return; }
+    var sm=parseFloat(getComputedStyle(sb).marginTop)||0, sr=sb.getBoundingClientRect(), mr=mc.getBoundingClientRect();
+    var pb=parseFloat(getComputedStyle(mc).paddingBottom)||0, h=sr.height;
+    var base=sr.top-cm-sm;                         /* where Steps would start with no space above the box and none above Steps */
+    var maxTop=mr.bottom-pb-h;                     /* lowest Steps can sit without a scroll */
+    var goal=base+want+14;                         /* where it sits with the usual spacing */
+    var fab=null; try { fab=window.parent.document.querySelector('.alfc-fab'); } catch (e) {}
+    var fe=window.frameElement;
+    if (fab && fe && fab.getClientRects().length) { var f=fab.getBoundingClientRect(), o=fe.getBoundingClientRect(); goal=(f.top+f.bottom)/2-o.top-h/2; }
+    var top=Math.min(goal, maxTop), T=Math.max(top-base, min+14);   /* total of the two spaces */
+    var ncm=Math.max(min, Math.min(want, T-14)), nsm=Math.max(14, T-ncm);
+    ncm=Math.round(ncm); nsm=Math.round(nsm);
+    if (Math.abs(ncm-cm)>1) b.el.style.setProperty('margin-top', ncm+'px', 'important');
+    if (Math.abs(nsm-sm)>1) sb.style.setProperty('margin-top', nsm+'px', 'important');
   }
   setInterval(fit, 400); window.addEventListener('resize', fit);
   document.addEventListener('click', function(){ setTimeout(fit, 60); setTimeout(fit, 450); }, true);
@@ -39511,6 +39510,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       /* 6.222 (Chris: "theres no clicking sounds when i click on any of the steps in my profile"): the step tiles are plain boxes
          with an onclick, not buttons, so anything tappable now counts too. */
       var t = e.target && e.target.closest ? e.target.closest('button,a,summary,[role=tab],label,[role=button],.step-btn,[data-step],[data-part],[onclick]:not(body):not(html)') : null;
+      /* 6.229 (Chris: "when i click on a project date in calendar i dont hear a click sound"): calendar days and project pills (and any other
+         spot the page made tappable in script) show a pointer cursor, so that counts as a button too */
+      if (!t) { var el = e.target, k = 0; while (el && el.nodeType === 1 && k++ < 5 && el !== d.body) { try { if (win.getComputedStyle(el).cursor === 'pointer') { t = el; break; } } catch (x) {} el = el.parentElement; } }
       if (!t) return;
       navSound(t.matches('[role=tab],.tab,.s1-part-tab,.chip') ? 'pop' : 'click');
     }, true);
@@ -40009,7 +40011,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6228; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6229; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
