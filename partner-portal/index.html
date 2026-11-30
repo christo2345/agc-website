@@ -13432,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.231</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.232</span>
  </div>
 
  <div class="hero">
@@ -39635,6 +39635,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function navSound(k, a){ try { if (window.AGC_soundOn && AGC_soundOn() && window.AGC_sound && AGC_sound[k]) AGC_sound[k](a); } catch (e) {} }
   function navSoundWatch(win){
     var d = win.document;
+    /* 6.232: a tap inside a page counts as the first tap for ALFRED's welcome (see AGC_gesture) */
+    ['touchend', 'click', 'keydown'].forEach(function(ev){ d.addEventListener(ev, function(){ try { if (window.AGC_gesture) window.AGC_gesture(); } catch (e) {} }, true); });
     d.addEventListener('click', function(e){
       /* 6.222 (Chris: "theres no clicking sounds when i click on any of the steps in my profile"): the step tiles are plain boxes
          with an onclick, not buttons, so anything tappable now counts too. */
@@ -40119,8 +40121,15 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
      visit, when the sound comes on and someone is signed in, ALFRED says hello in his own voice and points to his chat button. */
   var welcomed = false;
+  /* 6.232 (Chris: "alfred voice no longer greets the visitor when entering"): a phone keeps all sound locked until the first tap, but the
+     welcome fired about a second after entering (no tap yet with the personal link), so it played into silence and was used up. Now it
+     waits for the first tap anywhere in the portal, inside a page too, and plays just after it. */
+  var gestured = false, welcomeWaiting = false;
+  window.AGC_gesture = function(){ if (gestured) return; gestured = true; if (welcomeWaiting) { welcomeWaiting = false; setTimeout(sayWelcome, 600); } };
+  ['touchend', 'click', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ window.AGC_gesture(); }, true); });
   function sayWelcome(){
     if (welcomed || !gate.open || !(window.AGC_soundOn && AGC_soundOn()) || !window.AGC_say) return;
+    if (!gestured) { welcomeWaiting = true; return; }
     welcomed = true;
     var n = gate.name ? ', ' + gate.name : '';
     var lines = [
@@ -40140,7 +40149,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6231; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6232; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
