@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.239</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.240</span>
  </div>
 
  <div class="hero">
@@ -38810,6 +38810,19 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var cur=z.getBoundingClientRect().height, want=Math.round(Math.max(46, Math.min(220, cur+((top-6)-bot))));
       if(Math.abs(want-cur)>1) document.documentElement.style.setProperty('--m230-zone', want+'px'); }
   }
+  /* 6.240 (Chris: "my profile view. if theres a warning icon address it in the voice message from alfred"): the warning on the step cards, said in words */
+  window.AGC_profileWarn=function(){
+    try{ if(typeof _s4==='undefined'||!_s4) return null;
+      var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      var m=String(_s4.expiry||'').match(/^(\d{4})-(\d{2})-(\d{2})/), st=String(_s4.status||'').toUpperCase();
+      var today=new Date(); today.setHours(0,0,0,0);
+      var d=m?new Date(+m[1],+m[2]-1,+m[3]):null, left=d?Math.round((d-today)/86400000):null;
+      var said=d?MON[d.getMonth()]+' '+d.getDate()+(d.getFullYear()!==today.getFullYear()?', '+d.getFullYear():''):'';
+      var AI=', with American Graphic Contractors LLC named as additional insured.';
+      if((left!==null&&left<0)||/EXPIRED/.test(st)) return 'Heads up, your insurance expired'+(said?' on '+said:'')+'. Tap Insurance and upload your renewed certificate'+AI;
+      if((left!==null&&left<=30)||/EXPIRING/.test(st)){ var when=left===0?'today':left===1?'tomorrow':left!==null?'on '+said+', in '+left+' days':'soon';
+        return 'Heads up, your insurance expires '+when+'. Tap Insurance and upload your renewed certificate before then'+AI; }
+    }catch(e){} return null; };
   /* Insurance step card: orange "!" while the policy expires within 30 days, red once it has expired (from the date and status on file) */
   function warn(){
     var t=document.querySelector('.step-btn[data-step="4"]'); if(!t) return;
@@ -39525,7 +39538,17 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
+    if (navViewEl.textContent !== t) { navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
+  }
+  /* 6.240: My Profile with a warning on its step cards (the insurance !) says the warning instead of the general line. Waits a moment so the profile has loaded */
+  var profT = 0;
+  function profileLine(){
+    clearTimeout(profT);
+    profT = setTimeout(function(){
+      var w = null;
+      try { var pw = frames.profile && frames.profile.contentWindow; if (pw && pw.AGC_profileWarn) w = pw.AGC_profileWarn(); } catch (e) {}
+      narrate('My Profile', w ? 'This is your profile. ' + w : null);
+    }, 1500);
   }
   setInterval(navViewPaint, 400);
   /* 6.203: each view's title at the top of the view itself, phones only: MY PORTAL above the greeting, MY PROJECTS above the search,
@@ -40192,7 +40215,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6239; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6240; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
