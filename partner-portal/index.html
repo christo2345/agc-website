@@ -13422,7 +13422,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.216</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.217</span>
  </div>
 
  <div class="hero">
@@ -30222,6 +30222,26 @@ function mdToHtml(s){
  html body.m-open #main-content .m-agree,html body.m-open #main-content .m-agree *:not(input){font-size:12px !important;line-height:1.4 !important;}
 }
 </style>
+<style id="agc-m6217">
+/* PORTAL 6.217 (Chris: "the overlay that says contract on file, thats the part thats not positioned correctly"): phones.
+   Contract on file and Banking on file were pinned over the form card at its size, but their content is taller than that card on a phone,
+   so the icon was cut off at the top and the button hung below the card over Steps. Now the overlay takes the card's place and is as tall
+   as its own content (the form under it is hidden while it shows; Sign New Contract or Enter New Banking Info brings it back). */
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .contract-legacy-overlay,html body.m-open #main-content#main-content .banking-legacy-overlay{
+   position:relative !important;inset:auto !important;width:100% !important;height:auto !important;min-height:0 !important;max-height:none !important;
+   box-sizing:border-box !important;padding:22px 16px 20px !important;gap:12px !important;margin:0 !important;}
+ html body.m-open #main-content#main-content :has(> .contract-legacy-overlay)>:not(.contract-legacy-overlay),
+ html body.m-open #main-content#main-content :has(> .banking-legacy-overlay)>:not(.banking-legacy-overlay){display:none !important;}
+ html body.m-open #main-content#main-content :has(> .contract-legacy-overlay),html body.m-open #main-content#main-content :has(> .banking-legacy-overlay){
+   height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;flex:0 0 auto !important;}
+ html body.m-open #main-content .contract-legacy-icon,html body.m-open #main-content .banking-legacy-icon{width:56px !important;height:56px !important;flex:0 0 auto !important;}
+ html body.m-open #main-content .contract-legacy-icon svg,html body.m-open #main-content .banking-legacy-icon svg{width:30px !important;height:30px !important;}
+ html body.m-open #main-content .contract-legacy-title,html body.m-open #main-content .banking-legacy-title{font-size:19px !important;line-height:1.2 !important;}
+ html body.m-open #main-content .contract-legacy-message,html body.m-open #main-content .banking-legacy-message{font-size:14px !important;line-height:1.5 !important;}
+ html body.m-open #main-content .contract-legacy-btn,html body.m-open #main-content .banking-legacy-btn{width:100% !important;justify-content:center !important;padding:12px 16px !important;margin-top:4px !important;box-sizing:border-box !important;}
+}
+</style>
 </head>
 <body>
 
@@ -38089,15 +38109,19 @@ function mdToHtml(s){
     var nav=window.navigateToStep,part=window.agcGoToPart,wel=window.agcShowWelcome;
     /* 6.191: ALFRED says what this step or part is about, the first time it opens in a visit (see AGC_narrate in the portal) */
     function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
-      var line=((h&&h.textContent)||'').replace(/^\s*Part \d+\s*[\u2013\u2014-]\s*/,'').trim(),d=((e&&e.textContent)||'').trim();if(!d)return;
-      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},600)}
+      var line=((h&&h.textContent)||'').replace(/^\s*Part \d+\s*[\u2013\u2014-]\s*/,'').trim(),d=((e&&e.textContent)||'').trim();
+      /* 6.217: a step already on file says so (its usual line asks them to sign or enter details) */
+      var ov=document.querySelector('#main-content .contract-legacy-overlay,#main-content .banking-legacy-overlay');
+      if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
+      if(!d)return;
+      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},1100)}
     window.navigateToStep=function(n){var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
     window.agcGoToPart=function(n){var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
     if(typeof wel==='function')window.agcShowWelcome=function(){var r=wel.apply(this,arguments);save(0,1);return r};
     /* back after a reload */
     var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
     if(!pos||!pos.s||Date.now()-at>30000)return;
-    setTimeout(function(){try{nav.call(window,pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){try{part.call(window,pos.p)}catch(e){}},400)}catch(e){}},700)})();
+    setTimeout(function(){try{window.navigateToStep(pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){try{window.agcGoToPart(pos.p)}catch(e){}},400)}catch(e){}},700)})();   /* 6.217: through the wrappers, so ALFRED's line plays after a reload too */
 })();
 /* PORTAL 6.190 (Chris, Nov 29: "all views in profile. they either need a description of the view or a way to see the description like a
    popup"): on phones an "i" button sits at the end of the progress row while a step is open; it opens the view's name and description
@@ -39056,10 +39080,23 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     'My Calendar': 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.',
     'My Profile': 'This is your profile. Work through the steps, from contact info to tax forms, so AGC can send you work and pay you.'
   };
-  var narrated = {}, narrT = 0;
+  var narrated = {}, narrT = 0, narrWait = {};
   function narrate(key, text){
     try {
-      if (!gate.open || narrated[key]) return;
+      if (narrated[key]) return;
+      /* 6.217: a line asked for before the sign-in finished (a phone reload back onto a step) waits for the sign-in and then for
+         ALFRED's welcome to finish (3 s after sign-in and 2 quiet seconds in a row), instead of being dropped */
+      var w = narrWait[key];
+      if (!gate.open || w) {
+        w = narrWait[key] = w || { n: 0, open: 0, quiet: 0 };
+        if (++w.n > 60) return;
+        var later = function(){ setTimeout(function(){ narrate(key, text); }, 1000); };
+        if (!gate.open) { later(); return; }
+        if (!w.open) w.open = Date.now();
+        w.quiet = (window.AGC_voiceProgress && AGC_voiceProgress() >= 0) ? 0 : w.quiet + 1;
+        if (Date.now() - w.open < 3000 || w.quiet < 2) { later(); return; }
+        delete narrWait[key];
+      }
       if (!(window.AGC_soundOn && AGC_soundOn()) || (window.AGC_voiceMuted && AGC_voiceMuted()) || !window.AGC_say) return;
       var line = text || NARR[key]; if (!line) return;
       /* 6.194 (Chris: "ALFREDS VOICE IN SERVICES IS GLITCHY"): one tap could ask for two lines a moment apart (the step, then its
@@ -39651,7 +39688,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6216; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6217; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
