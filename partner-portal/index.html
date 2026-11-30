@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.244</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.245</span>
  </div>
 
  <div class="hero">
@@ -15678,6 +15678,7 @@ function setCompany(company){
 // Field names match html1's FM mapping exactly, with fallbacks for variations
 // we've seen in the live Airtable base (e.g. "Amount Covered" vs "Amount Covered:").
 function detectCompletedSteps(f){
+  try{ window.__agcIns={ expiry:(f&&(f['Liability Insurance Expiry Date']||f['LIABILITY INSURANCE EXPIRY DATE']))||'', status:(f&&f['INSURANCE STATUS'])||'' }; }catch(_e){}   /* 6.245: for the menu's My Profile warning */
   const done=new Set();
   // Per-step warning state — populated only when a step is BOTH not-done AND
   // has an actionable issue (insurance expired, COI uploaded but data
@@ -20450,10 +20451,10 @@ async function resolveStoreNamesBackground(parsedProjects,cacheKey){
            const raw=p._rawStoreField||[];
            const idArr=(Array.isArray(raw)?raw:[raw]).filter(v=>typeof v==='string'&&/^rec/.test(v));
            const names=idArr.map(id=>window._storeNames?.[id]).filter(Boolean);
-           if(names.length){p.allStoreNames=names;p.storeName=names.join(', ');}
+           if(names.length){const nn=names.join(', ');if(p.storeName!==nn)window.__agcSnChg=1;p.allStoreNames=names;p.storeName=nn;}
          });
          console.log('AGC: store names resolved via',tbl.name);
-         renderSidebar();
+         if(window.__agcSnChg){ window.__agcSnChg=0; renderSidebar(); }   /* 6.245: only when a name actually changed */
          // If the user is currently looking at the Closeout pane, refresh
          // the per-store cards/detail so names that were "Store 1" before
          // resolution now show as "Stickerguy Graphic Installs" etc. The
@@ -20528,6 +20529,9 @@ function _hasInFlightCloseoutWork(){
 async function refreshProjectsInBackground(cacheKey){
  try{
    const fresh=await fetchAllProjects(true);
+   /* 6.245 (the log showed it): the store names and job warnings are worked out here after loading; a fresh copy does not have them
+      yet, so every 30 s refresh looked like a change and redrew My Projects. They are carried over from the copy on screen. */
+   try{ ['allStoreNames','storeName','_warnings','_auditedWarnings'].forEach(function(k){ fresh.forEach(function(p){ const o=_allProjects.find(function(x){return x.id===p.id;}); if(o&&o[k]!==undefined&&JSON.stringify(o._rawStoreField)===JSON.stringify(p._rawStoreField)) p[k]=o[k]; }); }); }catch(_e){}
    // Compare the full projects list (every field) so any Airtable edit — notes,
    // dates, scope, tracking number, shipping, etc. — triggers a re-render.
    // PORTAL 6.188 (Chris, Nov 29: "mobile still resets every minute"): Airtable hands out a new signed web address for every file and
@@ -20552,6 +20556,9 @@ async function refreshProjectsInBackground(cacheKey){
      return;
    }
    console.log('AGC poll:',new Date().toLocaleTimeString(),changed?'→ changes detected, refreshing':'→ no changes');
+   if(changed){ try{ var keys={}; fresh.forEach(function(p){ var o=_allProjects.find(function(x){return x.id===p.id}); if(!o){keys['(new job)']=1;return;} Object.keys(Object.assign({},o,p)).forEach(function(k){ if(JSON.stringify(p[k],_noUrls)!==JSON.stringify(o[k],_noUrls)) keys[k]=1; }); });
+       if(fresh.length!==_allProjects.length) keys['(job count)']=1;
+       var PL=JSON.parse(sessionStorage.getItem('agc_projlog')||'[]'); PL.push(new Date().toLocaleTimeString()+' redrawn, changed: '+Object.keys(keys).slice(0,6).join(', ')); if(PL.length>8)PL=PL.slice(-8); sessionStorage.setItem('agc_projlog',JSON.stringify(PL)); }catch(e){} }   /* 6.245 */
    if(changed){
      _allProjects=fresh;
      renderSidebar();
@@ -28683,8 +28690,21 @@ function mdToHtml(s){
     const count=function(){ pane.classList.toggle('m-one-store',list.querySelectorAll(':scope > button').length===1); };
     new MutationObserver(count).observe(list,{childList:true}); count();
   }
+  /* 6.245: remember the open project, its tab and the list's scroll, so a phone that reloads the page comes back to the same place */
+  const st=function(o){ try{ const s=JSON.parse(sessionStorage.getItem('agc_proj_state')||'{}'); Object.assign(s,o,{at:Date.now()}); sessionStorage.setItem('agc_proj_state',JSON.stringify(s)); }catch(e){} };
+  document.addEventListener('click',function(e){ try{ if(e.target.closest('#m-back-btn')) st({id:null,tab:null}); const tb=e.target.closest('#detail-nav button, #detail-nav [role="tab"], #detail-nav a'); if(tb) st({tab:tb.textContent.trim()}); }catch(x){} },true);
+  let scT=0; document.addEventListener('scroll',function(e){ const el=e.target&&e.target.id==='project-list'?e.target:null; if(!el)return; clearTimeout(scT); scT=setTimeout(function(){ st({list:el.scrollTop}); },250); },true);
+  (function(){ try{ const at=+sessionStorage.getItem('agc_restore')||0, rv=sessionStorage.getItem('agc_restore_view')||'', s=JSON.parse(sessionStorage.getItem('agc_proj_state')||'null');
+    if(!s||rv!=='projects'||Date.now()-at>30000) return;
+    let n=0; (function go(){ const list=document.getElementById('project-list');
+      if(!(typeof _allProjects!=='undefined'&&_allProjects.length&&list&&list.children.length)){ if(++n<60) setTimeout(go,250); return; }
+      if(s.list) list.scrollTop=s.list;
+      if(s.id&&_allProjects.find(function(p){return p.id===s.id})&&typeof window.selectProject==='function'){ window.selectProject(s.id);
+        if(s.tab) setTimeout(function(){ try{ [].some.call(document.querySelectorAll('#detail-nav button, #detail-nav [role="tab"], #detail-nav a'),function(b){ if(b.textContent.trim()===s.tab){ b.click(); return true; } }); }catch(e){} },700); }
+    })(); }catch(e){} })();
   const _sel=window.selectProject;
   window.selectProject=function(id){
+    st({id:id,tab:null});
     const r=_sel.apply(this,arguments);
     try{const t=document.getElementById('m-back-title'); if(t)t.textContent=(_selected&&(_selected.title||_selected.name))||'';}catch(e){}
     Promise.resolve().then(function(){ if(one.matches&&_selected&&!window._autoSelectedFirst){document.body.classList.add('m-open');place();} if(window._agcTellNav)window._agcTellNav(); });
@@ -38942,6 +38962,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       if((left!==null&&left<=30)||/EXPIRING/.test(st)){ var when=left===0?'today':left===1?'tomorrow':left!==null?'on '+said+', in '+left+' days':'soon';
         return 'Heads up, your insurance expires '+when+'. Tap Insurance and upload your renewed certificate before then'+AI; }
     }catch(e){} return null; };
+  /* 6.245: the step cards' warning level, for the menu's My Profile button */
+  window.AGC_profileWarnLevel=function(){ var t=null; try{ t=window.AGC_profileWarn&&window.AGC_profileWarn(); }catch(e){} if(!t) return ''; return /expired/.test(t)?'red':'orange'; };
   /* Insurance step card: orange "!" while the policy expires within 30 days, red once it has expired (from the date and status on file) */
   function warn(){
     var t=document.querySelector('.step-btn[data-step="4"]'); if(!t) return;
@@ -39845,8 +39867,40 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       p.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;max-height:70vh;overflow:auto;background:#0b0b0b;color:#d7ffd0;border:1px solid #92C64B;border-radius:12px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.7)';
       p.addEventListener('click', function(){ p.remove(); }); document.body.appendChild(p); }
     var st = 'sound on=' + (window.AGC_soundOn ? AGC_soundOn() : '?') + '  voice muted=' + (window.AGC_voiceMuted ? AGC_voiceMuted() : '?') + '  version=' + (window.AGC_VERSION_LABEL || '');
-    p.textContent = 'ALFRED VOICE LOG (tap to close)\n' + st + '\n\n' + ((window.__agcVoiceLog || []).join('\n') || 'nothing yet: he has not tried to speak');
+    p.textContent = 'ALFRED VOICE LOG (tap to close)\n' + st + '\n\n' + ((window.__agcVoiceLog || []).join('\n') || 'nothing yet: he has not tried to speak') + '\n\n' + (window.AGC_pageLog ? AGC_pageLog() : '');
   };
+  /* 6.245 (Chris: "warning icons that show in the my profile cards. make a similar icon show in the menu popup") */
+  (function(){
+    var css = document.createElement('style');
+    css.textContent = '.ap[data-nav="profile"] .ap-ic{position:relative;}' +
+      '.agc-ap-warn{position:absolute;top:-5px;right:-7px;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+      'background:#f97316;color:#111;font:900 12px/1 "Wix Madefor Display",Arial,sans-serif;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 10px rgba(249,115,22,.7);pointer-events:none;z-index:3;}' +
+      '.agc-ap-warn.red{background:#ef4444;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 10px rgba(239,68,68,.7);}';
+    document.head.appendChild(css);
+    function paint(){ try {
+      var btn = document.querySelector('#links .ap[data-nav="profile"] .ap-ic'); if (!btn) return;
+      var lvl = ''; try { var pw = frames.profile && frames.profile.contentWindow; if (pw && pw.AGC_profileWarnLevel) lvl = pw.AGC_profileWarnLevel(); } catch (e) {}
+      if (!lvl) { try { var hi = frames.home && frames.home.contentWindow && frames.home.contentWindow.__agcIns;
+        if (hi) { var mm = String(hi.expiry || '').match(/^(\d{4})-(\d{2})-(\d{2})/), st = String(hi.status || '').toUpperCase(), td = new Date(); td.setHours(0,0,0,0);
+          var left = mm ? Math.round((new Date(+mm[1], +mm[2]-1, +mm[3]) - td) / 86400000) : null;
+          if ((left !== null && left < 0) || /EXPIRED/.test(st)) lvl = 'red'; else if ((left !== null && left <= 30) || /EXPIRING/.test(st)) lvl = 'orange'; } } catch (e) {} }
+      var b = btn.querySelector('.agc-ap-warn');
+      if (!lvl) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'agc-ap-warn'; b.textContent = '!'; btn.appendChild(b); }
+      b.classList.toggle('red', lvl === 'red'); b.setAttribute('aria-label', lvl === 'red' ? 'Insurance expired' : 'Insurance expiring soon');
+    } catch (e) {} }
+    setInterval(paint, 1500);
+  })();
+  /* 6.245 (Chris: "my projects view reset again after a minute"): a log of every load of this tab (a phone that reloads the page on its own
+     shows here) and of every time My Projects redraws itself, in the hidden panel (tap the version number 3 times) */
+  (function(){ try {
+    var nt = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type || '?';
+    var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); var d = new Date();
+    L.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' page loaded ('+(nt==='reload'?'RELOADED':nt)+', last view '+(sessionStorage.getItem('agc_portal_view')||'none')+')');
+    if (L.length > 10) L = L.slice(-10); sessionStorage.setItem('agc_loadlog', JSON.stringify(L));
+  } catch (e) {} })();
+  window.AGC_pageLog = function(){ var a=[], b=[]; try { a = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); } catch (e) {} try { b = JSON.parse(sessionStorage.getItem('agc_projlog') || '[]'); } catch (e) {}
+    return 'PAGE LOADS IN THIS TAB\n' + (a.join('\n') || 'none') + '\n\nMY PROJECTS REDRAWS\n' + (b.join('\n') || 'none'); };
   function navSoundWatch(win){
     var d = win.document;
     d.addEventListener('click', function(e){ try { if (e.target && e.target.closest && e.target.closest('#portal-version')) { var n = Date.now(); vlN = (n - vlT < 1500) ? vlN + 1 : 1; vlT = n; if (vlN >= 3) { vlN = 0; window.AGC_voiceLogShow(); } } } catch (x) {} }, true);
@@ -40365,7 +40419,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6244; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6245; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
