@@ -1570,6 +1570,14 @@ body{background:transparent!important}
   html body .alfc.open{opacity:1!important;transition:opacity .2s ease,visibility 0s!important}
 }
 </style>
+<style id="agc-m6218">
+/* PORTAL 6.218 (Chris: "when tapping on information icon in my profile and popup opens, make the rest of the screen black so only the
+   popup is visible, return to normal when closing"): the My Profile information pop-ups (the "i" in a step, and About on the main view)
+   sit on solid black, and the portal's top bar, ALFRED's bubble and the stars behind them go dark too while one is open. */
+#agc-nav,.alfc-root,canvas.agc-space{transition:opacity .25s ease;}
+html.agc-blackout body{background:#000 !important;}
+html.agc-blackout #agc-nav,html.agc-blackout .alfc-root,html.agc-blackout canvas.agc-space{opacity:0 !important;pointer-events:none !important;}
+</style>
 </head>
 <body>
 
@@ -13422,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.217</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.218</span>
  </div>
 
  <div class="hero">
@@ -30242,6 +30250,12 @@ function mdToHtml(s){
  html body.m-open #main-content .contract-legacy-btn,html body.m-open #main-content .banking-legacy-btn{width:100% !important;justify-content:center !important;padding:12px 16px !important;margin-top:4px !important;box-sizing:border-box !important;}
 }
 </style>
+<style id="agc-m6218">
+/* PORTAL 6.218 (Chris: "when tapping on information icon in my profile and popup opens, make the rest of the screen black so only the
+   popup is visible, return to normal when closing"): the My Profile information pop-ups (the "i" in a step, and About on the main view)
+   sit on solid black, and the portal's top bar, ALFRED's bubble and the stars behind them go dark too while one is open. */
+#m190-info,#m-about-pop{background:#000 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+</style>
 </head>
 <body>
 
@@ -38350,6 +38364,21 @@ function mdToHtml(s){
   tidy();
 })();
 <\/script>
+<script>
+/* PORTAL 6.218: tell the portal around this page when an information pop-up is open, so it can darken its own bar and ALFRED */
+(function(){
+  var was=null;
+  function sync(){
+    var a=document.getElementById('m190-info'),b=document.getElementById('m-about-pop');
+    var on=!!((a&&a.classList.contains('on'))||(b&&b.classList.contains('open')));
+    try{var fe=window.frameElement;if(fe&&!fe.classList.contains('is-active'))on=false;}catch(e){}
+    if(on===was)return;was=on;
+    try{window.parent.document.documentElement.classList.toggle('agc-blackout',on);}catch(e){}
+  }
+  try{new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});}catch(e){}
+  setInterval(sync,500);sync();
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -39688,7 +39717,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6217; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6218; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
