@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.257</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.258</span>
  </div>
 
  <div class="hero">
@@ -28979,6 +28979,183 @@ function mdToHtml(s){
   window.addEventListener('load',soon);
 })();
 <\/script>
+<style id="m258css">
+/* PORTAL 6.258, phones only (Chris: "WHEN SHOWING PDFS THEY ARE GETTING CROPPED OFF IN MY PROJECTS. ALSO THERE'S NO WAY TO SEE THEM
+   FULL SCREEN OR TO DOWNLOAD"): see the 6.258 script. */
+@media (max-width:700px){
+ .m258-tools{position:absolute;top:8px;right:8px;z-index:6;display:flex;gap:8px;}
+ .m258-tools button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+ .m258-tools button:active{background:#fff;color:#131519;border-color:#fff;}
+ .m258-tools svg{width:18px;height:18px;display:block;}
+ #lightbox #lb-body.m258-on{position:relative;padding:0 !important;display:block !important;overflow:hidden !important;}
+ .m258-pages{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 0 70px;box-sizing:border-box;}
+ .m258-pg{margin:0 auto 10px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.5);position:relative;}
+ .m258-pg canvas{display:block;width:100%;height:100%;}
+ .m258-pg .m258-n{position:absolute;left:6px;bottom:6px;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:999px;}
+ #lightbox{background:#0d0d0f !important;}
+ .m258-zoom{position:absolute;left:12px;bottom:14px;z-index:3;display:flex;gap:8px;}
+ .m258-zoom button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,22,.85);color:#fff;font:800 22px/1 Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;}
+ .m258-zoom button:active{background:#fff;color:#131519;}
+ .m258-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c0c0c0;font:700 13px/1.4 'Wix Madefor Display',Arial,sans-serif;text-align:center;padding:20px;}
+ /* the viewer's top bar fits a phone: the buttons show their icons, the file name takes the rest */
+ #lightbox>div:first-child{padding:10px 12px !important;gap:8px;}
+ /* (Chris: "PRINT DOWNLOAD CLOSE. THESE NEED TO BE SIMPLE ICONS") plain white icons, no boxes */
+ #lightbox>div:first-child>div:last-child{gap:4px !important;}
+ #lightbox>div:first-child>div:last-child>*{width:40px !important;height:40px !important;padding:0 !important;font-size:0 !important;gap:0 !important;justify-content:center !important;align-items:center !important;
+   background:transparent !important;border:0 !important;box-shadow:none !important;color:#fff !important;border-radius:50% !important;-webkit-tap-highlight-color:transparent;}
+ #lightbox>div:first-child>div:last-child>*:active{background:rgba(255,255,255,.14) !important;}
+ #lightbox>div:first-child>div:last-child svg{width:22px !important;height:22px !important;stroke:#fff !important;}
+ #lb-filename{max-width:none !important;flex:1;min-width:0;font-size:12px !important;}
+}
+</style>
+<script id="m258js">
+/* PORTAL 6.258, phones only. A PDF in Files used to sit in a frame: an iPhone shows a PDF in a frame at full size, so it was cut off,
+   and the frame took every tap, so there was no full screen and no download.
+   • The PDF's first page is drawn fitted inside the box (as the first file already was), and the box has two buttons on its top
+     right: full screen and download. A tap on the page opens full screen too. Pictures get the same two buttons.
+   • Full screen shows every page fitted to the width, one under the other, with + and - to zoom; only the pages on or near the screen
+     are drawn, and the PDF is closed again when the viewer closes. The viewer's Download button gives the original file.
+   Desktop keeps its own viewer. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  function isPdf(name,url){ return /\.pdf$/i.test(name||'')||/\.pdf(\?|$)/i.test(url||''); }
+  var CMAP='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
+  function lib(){ if(typeof pdfjsLib==='undefined') return null; try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){} return pdfjsLib; }
+  var I_FULL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  var I_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
+
+  /* the original file, saved to the phone (or opened in a new tab if the phone will not save it from here) */
+  function download(url,name){
+    fetch(url,{mode:'cors'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+      var u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=name||'file'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); },4000);
+    }).catch(function(){ window.open(url,'_blank'); });
+  }
+  function cur(){ var m=document.getElementById('main-layout-img'); if(!m) return null; return { url:m.dataset.fullUrl||m.dataset.pdfUrl||m.getAttribute('src')||'', name:m.dataset.filename||'' }; }
+
+  /* ── the Files box: a fitted first page, and the two buttons ── */
+  function pdfCanvas(url,name){
+    var c=document.createElement('canvas'); c.className='pdf-thumb-canvas'; c.id='main-layout-img';
+    c.dataset.fullUrl=url; c.dataset.pdfUrl=url; c.dataset.filename=name||'';
+    c.style.cssText='width:100%;height:100%;flex:1;min-height:0;display:block;cursor:pointer;background:#1c1c1c;';
+    c.onclick=function(){ openLightbox(this.dataset.fullUrl,this.dataset.filename); };
+    return c;
+  }
+  function tools(){
+    if(!phone()) return;
+    var m=document.getElementById('main-layout-img'); if(!m||!m.parentElement) return;
+    var box=m.parentElement; if(box.querySelector(':scope>.m258-tools')) return;
+    var t=document.createElement('div'); t.className='m258-tools';
+    t.innerHTML='<button type="button" aria-label="Full screen" data-a="full">'+I_FULL+'</button><button type="button" aria-label="Download" data-a="down">'+I_DOWN+'</button>';
+    t.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); var c=cur(); if(!c||!c.url) return;
+      if(b.dataset.a==='full') openLightbox(c.url,c.name); else download(c.url,c.name); });
+    box.appendChild(t);
+  }
+  /* a PDF that arrived as a frame becomes a fitted page */
+  function fix(){
+    if(!phone()) return;
+    var m=document.getElementById('main-layout-img');
+    if(m&&m.tagName==='IFRAME'&&isPdf(m.dataset.filename,m.dataset.fullUrl||m.src)){
+      var url=m.dataset.fullUrl||m.src, c=pdfCanvas(url,m.dataset.filename); m.replaceWith(c);
+      requestAnimationFrame(function(){ try{ renderPdfThumb(url,c); }catch(e){} });
+    }
+    tools();
+  }
+  if(typeof window.setMainLayout==='function'){
+    var orig=window.setMainLayout;
+    window.setMainLayout=function(url,thumbUrl,filename){
+      if(phone()){ var ex=document.getElementById('main-layout-img');
+        /* the box's own code only knows a picture or a frame: a drawn page is swapped for an empty frame first, so it can go on */
+        if(ex&&ex.tagName==='CANVAS'){ var f=document.createElement('iframe'); f.id='main-layout-img'; f.style.cssText=ex.style.cssText; ex.replaceWith(f); } }
+      var r=orig.apply(this,arguments);
+      if(phone()) fix();
+      return r;
+    };
+  }
+
+  /* ── full screen: every page, fitted to the width, drawn only near the screen ── */
+  var view=null;
+  function closeView(){ if(!view) return; var v=view; view=null; try{ v.io&&v.io.disconnect(); }catch(e){} try{ v.pdf&&v.pdf.destroy(); }catch(e){}
+    try{ var b=document.getElementById('lb-body'); b&&b.classList.remove('m258-on'); }catch(e){} }
+  function draw(v,pg){
+    var n=+pg.dataset.n; if(!v.pdf||pg.__z===v.zoom||pg.__busy) return; pg.__busy=1;
+    v.pdf.getPage(n).then(function(page){
+      if(view!==v){ pg.__busy=0; return; }
+      var base=page.getViewport({scale:1}), w=pg.clientWidth||300, dpr=Math.min(window.devicePixelRatio||1,2);
+      var vp=page.getViewport({scale:(w*dpr)/base.width});
+      pg.style.height=Math.round(w*base.height/base.width)+'px';
+      var c=pg.querySelector('canvas')||pg.insertBefore(document.createElement('canvas'),pg.firstChild);
+      c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      var z=v.zoom;
+      return page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){ pg.__z=z; pg.__busy=0; try{ page.cleanup(); }catch(e){} });
+    }).catch(function(){ pg.__busy=0; });
+  }
+  function drop(pg){ var c=pg.querySelector('canvas'); if(c){ c.width=0; c.height=0; c.remove(); } pg.__z=null; }
+  function layout(v){ var W=v.wrap.clientWidth-20, w=Math.round(W*v.zoom);
+    [].forEach.call(v.wrap.querySelectorAll('.m258-pg'),function(pg){ pg.style.width=w+'px'; pg.style.height=Math.round(w*v.ratio)+'px'; pg.__z=null; });
+    [].forEach.call(v.wrap.querySelectorAll('.m258-pg.m258-near'),function(pg){ draw(v,pg); }); }
+  function openView(url,name){
+    var body=document.getElementById('lb-body'), L=lib(); if(!body) return;
+    closeView(); body.classList.add('m258-on'); body.innerHTML='';
+    var v={ url:url, zoom:1, ratio:1.294, pdf:null, io:null }; view=v;
+    var wrap=document.createElement('div'); wrap.className='m258-pages'; body.appendChild(wrap); v.wrap=wrap;
+    var msg=document.createElement('div'); msg.className='m258-msg'; msg.textContent='Opening the PDF…'; body.appendChild(msg);
+    var zm=document.createElement('div'); zm.className='m258-zoom';
+    zm.innerHTML='<button type="button" aria-label="Zoom out">&minus;</button><button type="button" aria-label="Zoom in">+</button>';
+    zm.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b||!view) return; var Z=[1,1.5,2,3], i=Z.indexOf(v.zoom);
+      v.zoom=Z[Math.max(0,Math.min(Z.length-1,i+(b.getAttribute('aria-label')==='Zoom in'?1:-1)))]; layout(v); });
+    body.appendChild(zm);
+    if(!L){ msg.textContent='This PDF can not be shown here. Use Download to open it.'; return; }
+    L.getDocument({url:url,cMapUrl:CMAP,cMapPacked:true}).promise.then(function(pdf){
+      if(view!==v){ pdf.destroy(); return; }
+      v.pdf=pdf;
+      return pdf.getPage(1).then(function(p1){
+        var b=p1.getViewport({scale:1}); v.ratio=b.height/b.width; msg.remove();
+        for(var n=1;n<=pdf.numPages;n++){ var pg=document.createElement('div'); pg.className='m258-pg'; pg.dataset.n=n;
+          pg.innerHTML='<span class="m258-n">'+n+' / '+pdf.numPages+'</span>'; wrap.appendChild(pg); }
+        layout(v);
+        v.io=new IntersectionObserver(function(es){ es.forEach(function(en){ var pg=en.target;
+          if(en.isIntersecting){ pg.classList.add('m258-near'); draw(v,pg); } else { pg.classList.remove('m258-near'); drop(pg); } }); },
+          { root:wrap, rootMargin:'100% 0px 100% 0px' });
+        [].forEach.call(wrap.querySelectorAll('.m258-pg'),function(pg){ v.io.observe(pg); });
+      });
+    }).catch(function(){ if(view===v) msg.textContent='This PDF can not be shown here. Use Download to open it.'; });
+  }
+  if(typeof window.openLightbox==='function'){
+    var ol=window.openLightbox;
+    window.openLightbox=function(url,filename){
+      closeView();
+      var r=ol.apply(this,arguments);
+      if(phone()&&isPdf(filename,url)) openView(url,filename);
+      return r;
+    };
+  }
+  if(typeof window.lbClose==='function'){
+    var lc=window.lbClose;
+    window.lbClose=function(){ closeView(); return lc.apply(this,arguments); };
+  }
+  /* the viewer's Download button: the original file on a phone too */
+  if(typeof window.lbDownload==='function'){
+    var ld=window.lbDownload;
+    window.lbDownload=function(e){ if(!phone()) return ld.apply(this,arguments);
+      if(e&&e.preventDefault) e.preventDefault(); var dl=document.getElementById('lb-download'); if(!dl) return false;
+      download(dl.href,dl.getAttribute('data-filename')||dl.download||'file'); return false; };
+  }
+  /* (Chris: "ACTIVATE SWIPE TO THE IMAGE/FILES TO CONTROL") a swipe left on the Files picture shows the next file, a swipe right the one
+     before, the same as the arrows (and round again after the last). A swipe never opens full screen. */
+  var sx=0, sy=0, st=0, on=false, swiped=0;
+  function inBox(t){ var m=document.getElementById('main-layout-img'); return !!(m&&m.parentElement&&m.parentElement.contains(t)&&!t.closest('.m258-tools')); }
+  document.addEventListener('touchstart',function(e){ if(!phone()||e.touches.length!==1||!inBox(e.target)){ on=false; return; }
+    on=true; sx=e.touches[0].clientX; sy=e.touches[0].clientY; st=Date.now(); },{passive:true});
+  document.addEventListener('touchend',function(e){ if(!on) return; on=false; var t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+    var dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-st<800){ swiped=Date.now(); try{ navCarousel(dx<0?1:-1); }catch(x){} } },{passive:true});
+  document.addEventListener('click',function(e){ if(Date.now()-swiped<450&&inBox(e.target)){ e.stopPropagation(); e.preventDefault(); } },true);
+  setInterval(fix,1000);
+  document.addEventListener('click',function(){ setTimeout(fix,120); },true);
+})();
+<\/script>
 <script id="m255js">
 /* PORTAL 6.255, phones only (the report: still killed after 4 minutes, My Projects holding one 21.3 MP photo, about 85 MB, shown in
    a box about 300 px wide; Chris: "CAN WE NOT CHANGE THE SIZE OF THE ATTACHMENTS ON THE MOBILE DEVICE TO SMALLER ONES?"):
@@ -40905,7 +41082,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6257; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6258; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
