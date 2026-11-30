@@ -6427,25 +6427,29 @@ function forVoice(text,lang){var t=String(text||''),k=lang==='fr'?1:lang==='es'?
   /* tidy the pauses left behind */
   return digitsAGC(t).replace(/\s+/g,' ').replace(/\s+([,.!?;:])/g,'$1').replace(/,(\s*,)+/g,',').replace(/,\s*([.!?;:])/g,'$1').replace(/([.!?:])\s*,/g,'$1').replace(/^\s*,\s*/,'').trim()}
 try{window.AGC_cityOf=cityOf}catch(e){}
-window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(!force&&cc&&!cc.classList.contains('open')))return;   /* 6.178: force = the portal's spoken welcome, chat closed */
+/* 6.234 (Chris: "still no alfred voice its not muted"): a short log of each time ALFRED tries to speak (tap the version number 3 times to see it) */
+var VLOG=window.__agcVoiceLog=window.__agcVoiceLog||[];function vlog(m){try{var d=new Date();VLOG.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' '+m);if(VLOG.length>14)VLOG.shift()}catch(e){}}
+window.AGC_vlog=vlog;
+window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(!force&&cc&&!cc.classList.contains('open'))){vlog('skipped: '+(!on?'sound off':voOff?'voice muted':!text?'no text':'chat closed')+' "'+String(text||'').slice(0,28)+'"');return;}   /* 6.178: force = the portal's spoken welcome, chat closed */
   /* 6.144: wait first (with the raw text), then clean it, so it is never cleaned twice */
   var wait=force?0:1300-(performance.now()-openedAt);if(wait>0){clearTimeout(window.__sayT);window.__sayT=setTimeout(function(){window.AGC_say(text,lang)},wait);return}
   lang=(lang||'en').slice(0,2);
   /* 6.144 (Chris: "it rambles"): each paragraph (¶) is cleaned on its own; his real voice gets a short pause between them (ElevenLabs
      break tag, at most 8 per reply, since too many make the voice unstable); the phone's own voice just gets the plain text */
   var segs=String(text).split(/\s*\u00b6\s*/).map(function(x){return forVoice(x,lang)}).filter(function(x){return x&&/[A-Za-z0-9]/.test(x)});if(!segs.length)return;
-  if(!TTS)return sayBrowser(segs.join(' '),lang);
+  if(!TTS){vlog('no voice service set, phone voice');return sayBrowser(segs.join(' '),lang);}
+  vlog('say'+(force?' (auto)':'')+': "'+segs.join(' ').slice(0,34)+'" engine='+(ctx?ctx.state:'none'));
   text=segs.reduce(function(a,x,i){return a+(i?(i<=8?' <break time="0.6s" /> ':' '):'')+x},'');
   hush();var id=++speaking,c=chatEl(),a=voEl(),done=false;voCtl=window.AbortController?new AbortController():null;
   /* his real voice only: if it is slow or fails, he stays quiet rather than switching to the phone's own voice */
   var quiet=function(){if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
-  var to=setTimeout(function(){if(done)return;done=true;try{voCtl&&voCtl.abort()}catch(e){}quiet()},20000);
+  var to=setTimeout(function(){if(done)return;done=true;vlog('voice service timed out (20 s)');try{voCtl&&voCtl.abort()}catch(e){}quiet()},20000);
   fetch(TTS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(text),lang:lang}),signal:voCtl?voCtl.signal:undefined})
-    .then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){if(done||id!==speaking)return;done=true;clearTimeout(to);
+    .then(function(r){vlog('voice service answered '+r.status);if(!r.ok)throw 0;return r.blob()}).then(function(b){if(done||id!==speaking){vlog('dropped: newer line or stopped');return;}done=true;clearTimeout(to);vlog('audio '+Math.round((b&&b.size||0)/1024)+' KB '+(b&&b.type||'')+', routed='+(!!a.__g)+', engine='+(ctx?ctx.state:'none'));
       var u=URL.createObjectURL(b);a.src=u;a.volume=a.__g?1:Math.min(1,VOV*UV);duck(true);if(c)c.classList.add('speaking');
-      a.onended=a.onerror=function(){URL.revokeObjectURL(u);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
-      var pr=a.play();if(pr&&pr.catch)pr.catch(function(){quiet()})})
-    .catch(function(){if(done)return;done=true;clearTimeout(to);quiet()})};
+      a.onended=a.onerror=function(ev){if(ev&&ev.type==='error')vlog('player error '+((a.error&&a.error.code)||''));else vlog('finished speaking');URL.revokeObjectURL(u);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
+      var pr=a.play();if(pr&&pr.then)pr.then(function(){vlog('playing')},function(err){vlog('phone blocked playing: '+((err&&(err.name+' '+err.message))||err).slice(0,60));quiet()})})
+    .catch(function(err){if(done)return;done=true;clearTimeout(to);vlog('voice service failed: '+(err===0?'bad answer':((err&&(err.name+' '+err.message))||err)).toString().slice(0,60));quiet()})};
 window.AGC_hush=hush;
 /* how far ALFRED is through what he is saying (0..1), or -1 when he is not speaking */
 window.AGC_voiceProgress=function(){try{if(vo&&!vo.paused&&vo.duration&&isFinite(vo.duration)&&speaking)return Math.min(1,vo.currentTime/vo.duration)}catch(e){}return -1};
@@ -13432,7 +13436,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.233</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.234</span>
  </div>
 
  <div class="hero">
@@ -39633,8 +39637,19 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      link in it makes the website's click, switching a tab makes its pop, and the mouse leaves its
      sparkle trail (one per ~120px of travel, at most ~8 a second: the website's own numbers). */
   function navSound(k, a){ try { if (window.AGC_soundOn && AGC_soundOn() && window.AGC_sound && AGC_sound[k]) AGC_sound[k](a); } catch (e) {} }
+  /* 6.234: voice log viewer */
+  var vlT = 0, vlN = 0;
+  window.AGC_voiceLogShow = function(){
+    var p = document.getElementById('agc-vlog');
+    if (!p) { p = document.createElement('div'); p.id = 'agc-vlog';
+      p.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;max-height:70vh;overflow:auto;background:#0b0b0b;color:#d7ffd0;border:1px solid #92C64B;border-radius:12px;padding:10px 12px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.7)';
+      p.addEventListener('click', function(){ p.remove(); }); document.body.appendChild(p); }
+    var st = 'sound on=' + (window.AGC_soundOn ? AGC_soundOn() : '?') + '  voice muted=' + (window.AGC_voiceMuted ? AGC_voiceMuted() : '?') + '  version=' + (window.AGC_VERSION_LABEL || '');
+    p.textContent = 'ALFRED VOICE LOG (tap to close)\n' + st + '\n\n' + ((window.__agcVoiceLog || []).join('\n') || 'nothing yet: he has not tried to speak');
+  };
   function navSoundWatch(win){
     var d = win.document;
+    d.addEventListener('click', function(e){ try { if (e.target && e.target.closest && e.target.closest('#portal-version')) { var n = Date.now(); vlN = (n - vlT < 1500) ? vlN + 1 : 1; vlT = n; if (vlN >= 3) { vlN = 0; window.AGC_voiceLogShow(); } } } catch (x) {} }, true);
     /* 6.232: a tap inside a page counts as the first tap for ALFRED's welcome (see AGC_gesture) */
     ['touchend', 'click', 'keydown'].forEach(function(ev){ d.addEventListener(ev, function(){ try { if (window.AGC_gesture) window.AGC_gesture(); } catch (e) {} }, true); });
     d.addEventListener('click', function(e){
@@ -40149,7 +40164,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6233; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6234; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
