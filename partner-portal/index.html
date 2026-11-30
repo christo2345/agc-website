@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.245</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.246</span>
  </div>
 
  <div class="hero">
@@ -33157,7 +33157,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
           if (typeof window._agcWireStep1 === 'function') window._agcWireStep1();
         }, 50);
       } else {
-        window.location.reload();
+        /* 6.246: never reloads the page; back to the step cards instead */
+        try { if (typeof window.agcShowWelcome === 'function') window.agcShowWelcome(); } catch (e) {}
         return;
       }
       // Open on the first part that still needs something (part 1 if
@@ -40419,7 +40420,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6245; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6246; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -40444,12 +40445,10 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (!/(^|\.)github\.io$/i.test(location.hostname || '') || !window.fetch) return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
       var v = d && Number(d.v);
-      if (!v || v <= AGC_BUILD || gate.open) return;
-      var key = 'agc-portal-reload-' + v;
-      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
-      var q = location.search.replace(/([?&])v=\d+&?/, '$1').replace(/[?&]$/, '');
-      try { window.AGC_bye && AGC_bye('ver'); } catch (e) {}
-      location.replace(location.pathname + (q ? q + '&' : '?') + 'v=' + v + location.hash);
+      /* 6.246 (Chris: "it should never reload unless the person reloads the page manually themselves"): a newer version is only noted;
+         the page is never reloaded for it. The partner gets it the next time they open or reload the portal themselves. */
+      if (!v || v <= AGC_BUILD) return;
+      try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); L.push('newer version ' + v + ' is out (not reloaded)'); sessionStorage.setItem('agc_loadlog', JSON.stringify(L.slice(-10))); } catch (e) {}
     }).catch(function(){});
   })();
 
