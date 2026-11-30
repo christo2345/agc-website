@@ -254,6 +254,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.232** ALFRED's spoken welcome waits for the first tap anywhere in the portal (pages included) and plays 0.6 s after it. Phones lock sound until a tap, and with the personal link there is no tap before entering, so the welcome used to play into silence and be used up.
 - **6.233** iPhone: the tap that switches sound on now also unlocks ALFRED's voice player (after the sound engine is built, since his voice is routed through it). Before, only later taps unlocked it, so the welcome right after the first tap was blocked.
 - **6.234** ALFRED voice log: every attempt to speak is logged (skipped and why, voice service answer, audio size, routed through the sound engine or not, played / blocked by the phone / player error). Tap the version number on Home 3 times to show it; tap the panel to close.
+- **6.235** ALFRED voice mute (the speaker button in his chat) now lasts for one visit only; an old mute saved in the phone is cleared, so every visit starts with him talking. Mute and unmute taps are written to the voice log.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from

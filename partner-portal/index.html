@@ -6231,9 +6231,10 @@ function duck(d){}
 function chatEl(){return document.querySelector('.alfc')}
 function hush(){clearTimeout(window.__sayT);try{if(voCtl)voCtl.abort()}catch(e){}if(vo&&!vo.paused){try{vo.pause()}catch(e){}}if(!SS){speaking=0;duck(false);return}speaking=0;try{SS.cancel()}catch(e){}duck(false);var c=chatEl();if(c)c.classList.remove('speaking')}
 /* ALFRED's voice can be muted on its own (the speaker button in the chat): music and sounds carry on. Remembered in this browser */
-var voOff=false;try{voOff=localStorage.getItem('agc_alf_voice')==='off'}catch(e){}
+/* 6.235 (Chris: "still no alfred voice its not muted", the log showed voice muted=true): a mute stuck in the phone forever. Now it lasts for this visit only, and every new visit starts with ALFRED talking */
+var voOff=false;try{localStorage.removeItem('agc_alf_voice')}catch(e){}try{voOff=sessionStorage.getItem('agc_alf_voice')==='off'}catch(e){}
 window.AGC_voiceMuted=function(){return voOff};
-window.AGC_voiceMute=function(m){voOff=!!m;try{localStorage.setItem('agc_alf_voice',voOff?'off':'on')}catch(e){}if(voOff)hush();return voOff};
+window.AGC_voiceMute=function(m){voOff=!!m;try{sessionStorage.setItem('agc_alf_voice',voOff?'off':'on')}catch(e){}if(window.AGC_vlog)AGC_vlog(voOff?'voice muted (speaker button)':'voice unmuted (speaker button)');if(voOff)hush();return voOff};
 var openedAt=0;function sayBrowser(text,lang){var cc=chatEl();if(!on||voOff||!SS||!text||(cc&&!cc.classList.contains('open')))return;
   /* just opened: let the chimes ring first, then he speaks */
   var wait=1300-(performance.now()-openedAt);if(wait>0){clearTimeout(window.__sayT);window.__sayT=setTimeout(function(){window.AGC_say(text,lang)},wait);return}hush();lang=(lang||'en').slice(0,2);
@@ -13436,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.234</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.235</span>
  </div>
 
  <div class="hero">
@@ -40164,7 +40165,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6234; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6235; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
