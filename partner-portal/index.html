@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.246</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.247</span>
  </div>
 
  <div class="hero">
@@ -39515,6 +39515,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function gateFromHost(m){
     var t = m && m.type;
     if (!t || String(t).indexOf('agc_partner_') !== 0) return false;
+    try { window.AGC_wixFirst && AGC_wixFirst(t); } catch (e) {}
     switch (t) {
       case 'agc_partner_login_required':
         if (gate.resumed && gate.open) return true;     /* 6.178: signed in again from this tab's session after a reload; the Wix page just doesn't know yet */
@@ -39900,6 +39901,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     L.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' page loaded ('+(nt==='reload'?'RELOADED':nt)+', last view '+(sessionStorage.getItem('agc_portal_view')||'none')+')');
     if (L.length > 10) L = L.slice(-10); sessionStorage.setItem('agc_loadlog', JSON.stringify(L));
   } catch (e) {} })();
+  /* 6.247: on each load, what the Wix page says first tells who reloaded: the map key or a sign-in request = the whole page started over
+     (the phone reloaded it, or a person did); the sign-in handed straight back with no key = Wix reloaded only the portal's box */
+  var wixSeen = false;
+  window.AGC_wixFirst = function(kind){ if (wixSeen) return; if (kind !== 'keys' && kind !== 'agc_partner_init' && kind !== 'agc_partner_login_required') return; wixSeen = true;
+    var what = kind === 'agc_partner_init' ? 'only the portal box reloaded (the Wix page stayed)' : 'the whole Wix page started over';
+    try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); if (L.length) L[L.length-1] += ': ' + what; sessionStorage.setItem('agc_loadlog', JSON.stringify(L)); } catch (e) {} };
   window.AGC_pageLog = function(){ var a=[], b=[]; try { a = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); } catch (e) {} try { b = JSON.parse(sessionStorage.getItem('agc_projlog') || '[]'); } catch (e) {}
     return 'PAGE LOADS IN THIS TAB\n' + (a.join('\n') || 'none') + '\n\nMY PROJECTS REDRAWS\n' + (b.join('\n') || 'none'); };
   function navSoundWatch(win){
@@ -40246,7 +40253,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function fromHost(raw){
     var m = raw;
     if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) {} }
-    if (m && typeof m === 'object' && m.type === 'agc_keys') { setKeys(m.keys || m); return; }     /* keys stop here: never forwarded as-is, never sent up */
+    if (m && typeof m === 'object' && m.type === 'agc_keys') { try { window.AGC_wixFirst && AGC_wixFirst('keys'); } catch (e) {} setKeys(m.keys || m); return; }     /* keys stop here: never forwarded as-is, never sent up */
     if (m && typeof m === 'object' && m.type === 'agc_partner_viewport') { heard.n++; setCap(m.height); return; }   /* the window's height, for the fit */
     if (m && typeof m === 'object' && gateFromHost(m)) { heard.n++; return; }                                     /* sign-in answers stop here */
     heard.n++;
@@ -40420,7 +40427,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6246; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6247; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
