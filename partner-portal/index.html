@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.258</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.259</span>
  </div>
 
  <div class="hero">
@@ -29026,10 +29026,28 @@ function mdToHtml(s){
   var I_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 
   /* the original file, saved to the phone (or opened in a new tab if the phone will not save it from here) */
+  /* 6.259 (Chris: "FILES NEED TO DOWNLOAD TO PHOTOS ON MOBILE BY DEFAULT"): Download opens the iPhone's save sheet with the original
+     file, where "Save Image" puts a picture in Photos (a PDF offers "Save to Files"). If the phone wants a fresh tap first, a "Save to
+     Photos" button pops up at the bottom; one tap and the sheet opens. */
+  var ready={url:'',file:null,t:0};
+  function guess(name){ var n=(name||'').toLowerCase(); return /\.pdf$/.test(n)?'application/pdf':/\.png$/.test(n)?'image/png':/\.(jpe?g)$/.test(n)?'image/jpeg':/\.heic$/.test(n)?'image/heic':/\.gif$/.test(n)?'image/gif':/\.webp$/.test(n)?'image/webp':''; }
+  function plain(blob,name){ var u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name||'file'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000); }
+  function sheet(file){ try{ if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))) return navigator.share({files:[file]}); }catch(e){} return Promise.reject({name:'NoShare'}); }
+  function toast(file){
+    var old=document.getElementById('m259-save'); if(old) old.remove();
+    var pic=/^image\//.test(file.type||'');
+    var b=document.createElement('button'); b.id='m259-save'; b.type='button'; b.textContent=pic?'Save to Photos':'Save file';
+    b.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483600;padding:13px 22px;border-radius:999px;border:0;background:#fff;color:#131519;font:800 13px/1 \'Wix Madefor Display\',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.6);';
+    b.onclick=function(){ b.remove(); sheet(file).catch(function(e){ if(e&&e.name==='AbortError') return; plain(file,file.name); }); };
+    document.body.appendChild(b); setTimeout(function(){ if(b.isConnected) b.remove(); },12000);
+  }
+  function give(file){ sheet(file).catch(function(e){ if(e&&e.name==='AbortError') return; if(e&&e.name==='NotAllowedError'){ toast(file); return; } plain(file,file.name); }); }
   function download(url,name){
+    if(ready.url===url&&ready.file&&Date.now()-ready.t<120000){ give(ready.file); return; }
     fetch(url,{mode:'cors'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
-      var u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download=name||'file'; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(u); },4000);
+      var f; try{ f=new File([b],name||'file',{type:b.type||guess(name)}); }catch(e){ f=b; f.name=name; }
+      ready={url:url,file:f,t:Date.now()}; setTimeout(function(){ if(ready.file===f) ready={url:'',file:null,t:0}; },120000);
+      give(f);
     }).catch(function(){ window.open(url,'_blank'); });
   }
   function cur(){ var m=document.getElementById('main-layout-img'); if(!m) return null; return { url:m.dataset.fullUrl||m.dataset.pdfUrl||m.getAttribute('src')||'', name:m.dataset.filename||'' }; }
@@ -29154,6 +29172,112 @@ function mdToHtml(s){
   document.addEventListener('click',function(e){ if(Date.now()-swiped<450&&inBox(e.target)){ e.stopPropagation(); e.preventDefault(); } },true);
   setInterval(fix,1000);
   document.addEventListener('click',function(){ setTimeout(fix,120); },true);
+})();
+<\/script>
+<style id="m259css">
+/* PORTAL 6.259, phones only.
+   Files (Chris: "REMOVE THE FILE NAME FROM VIEW IN FILES VIEW"): the name bar under the picture is gone.
+   Scope (Chris: "SCOPE VIEW NEEDS MAJOR WORK WE ARE LOSING WAY TOO MUCH SPACE DUE TO DESIGN FLAWS. ALSO AUTO COLLAPSE ALL FIELDS"):
+   thin gutters, tighter headers, the reading text at a phone size, and every section starts closed (the script below).
+   Every view: the status pill row under the tabs is slimmer.
+   Map (Chris: "MAP VIEW SHOULD BE ZOOMED INTO THE LOCATION(S) AND THE INSTALLER ON SCREEN. COLLAPSE THE POPUP DEFAULT. ALSO TOUCH
+   CONTROLS ON MAP ARE WAY OFF, FIX"): see the script. */
+@media (max-width:700px){
+ html body #detail-layouts-content div:has(> #main-layout-label){display:none !important;}
+ html body #detail-content-panel > div:first-child{padding:5px 10px !important;min-height:0 !important;}
+ html body #detail-content-panel > div:first-child > div{padding:5px 11px !important;font-size:10.5px !important;gap:6px !important;}
+ html body #detail-content-panel[data-sec="scope"] > div:nth-child(2) > div:first-child{padding:6px !important;gap:6px !important;}
+ html body #detail-content-panel[data-sec="scope"] #agc-scope-col{padding:6px !important;gap:6px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc{border-radius:10px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc-h{padding:8px 10px !important;min-height:0 !important;font-size:11.5px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc.eq .agc-acc-h{padding:8px 10px !important;font-size:13px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc-h i svg{width:16px !important;height:16px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc-b{padding:0 10px 9px !important;font-size:13.5px !important;line-height:1.42 !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc-b .chip{font-size:12px !important;padding:5px 11px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-acc-group{padding:4px 2px 0 !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-fold{gap:5px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-fold-h{padding:8px 10px !important;margin:0 !important;border-radius:10px;background:rgba(0,0,0,.22);font-size:11.5px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-fold-h i svg{width:16px !important;height:16px !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-fold.shut > :not(.agc-fold-h){display:none !important;}
+ html body #detail-content-panel[data-sec="scope"] .agc-fold.shut{flex:0 0 auto !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes{padding:10px 12px !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes-text{font-size:14px !important;line-height:1.45 !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes-text div[style*="font-size:19px"]{font-size:15px !important;margin:4px 0 2px !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes-text ul{margin:2px 0 !important;padding-left:18px !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes-text li{margin:2px 0 !important;}
+ html body #detail-content-panel[data-sec="scope"] .d-notes-text div[style*="height:10px"]{height:2px !important;}
+ /* map: the popup is a small "locations" button at the top until it is opened */
+ html body .map-overlay{top:8px !important;right:8px !important;left:8px !important;max-height:calc(100% - 16px) !important;align-items:flex-end !important;}
+ html body .map-overlay .map-card{width:100% !important;max-width:none !important;box-sizing:border-box;max-height:62vh;overflow:auto;pointer-events:auto;}
+ html body .map-overlay.m259-mini .map-card{display:none !important;}
+ html body .m259-maptog{pointer-events:auto;display:flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,20,.88);color:#fff;
+   font:800 11px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent;}
+ html body .m259-maptog svg{width:14px;height:14px;transition:transform .25s;}
+ html body .map-overlay:not(.m259-mini) .m259-maptog svg{transform:rotate(180deg);}
+ html body #map, html body #map .mapboxgl-canvas-container, html body #map canvas{touch-action:none !important;}
+}
+</style>
+<script id="m259js">
+/* PORTAL 6.259, phones only: Scope starts with every section closed; the map fits the job's locations and the installer on the phone
+   screen, its popup starts closed, and touch is plain (one finger moves, two fingers zoom; no tilting, turning or self-spinning). */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+
+  /* ── Scope: every section starts closed, each time a job's Scope is drawn ── */
+  function scope(){
+    if(!phone()) return;
+    var p=document.getElementById('detail-content-panel'); if(!p||p.getAttribute('data-sec')!=='scope') return;
+    var col=document.getElementById('agc-scope-col');
+    [].forEach.call(p.querySelectorAll('.agc-acc:not(.flat), .agc-fold'),function(s){
+      if(s.__m259) return; s.__m259=1; s.classList.add('shut');
+      var h=s.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded','false'); });
+  }
+
+  /* ── Map ── */
+  function PAD(){ return {top:58,bottom:34,left:34,right:34}; }
+  function patchMap(){
+    var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; }
+    if(!M||M.__m259||!phone()) return;
+    M.__m259=1;
+    var fb=M.fitBounds.bind(M), et=M.easeTo.bind(M), sp=M.setPadding.bind(M);
+    M.fitBounds=function(b,o){ if(phone()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; } return fb(b,o); };
+    M.easeTo=function(o,e){ if(phone()&&o){ o=Object.assign({},o); if(o.padding) o.padding=PAD(); if(o.pitch) o.pitch=0; if(o.bearing) o.bearing=0; } return et(o,e); };
+    M.setPadding=function(p){ return sp(phone()?{top:0,bottom:0,left:0,right:0}:p); };
+    try{ sp({top:0,bottom:0,left:0,right:0}); }catch(e){}
+    try{ M.dragRotate.disable(); }catch(e){}
+    try{ M.touchZoomRotate.disableRotation(); }catch(e){}
+    try{ M.touchPitch&&M.touchPitch.disable(); }catch(e){}
+    try{ M.keyboard&&M.keyboard.disableRotation&&M.keyboard.disableRotation(); }catch(e){}
+    function flat(){ try{ if(M.getTerrain&&M.getTerrain()) M.setTerrain(null); }catch(e){} }
+    try{ if(M.loaded()) flat(); }catch(e){} M.on('load',flat); M.on('style.load',flat); M.once('idle',flat);
+    /* a view that was already fitted with the desktop margins is fitted again for the phone */
+    try{ if(window._savedMapBounds) setTimeout(function(){ try{ M.resize(); M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} },60); }catch(e){}
+  }
+  /* the self-spinning, tilting fly-around fights a finger on a phone: off on phones */
+  if(typeof window.startHelicopter==='function'){ var sh=window.startHelicopter; window.startHelicopter=function(){ if(phone()) return; return sh.apply(this,arguments); }; }
+  /* the popup: a small "locations" button until it is opened */
+  var lastJob=null;
+  function mapOpen(){ try{ var id=(typeof _selected!=='undefined'&&_selected)?_selected.id:null; if(id!==lastJob){ lastJob=id; window.__m259MapOpen=false; } }catch(e){} return !!window.__m259MapOpen; }
+  function dressPopup(){
+    if(!phone()) return;
+    var o=document.getElementById('map-overlay'); if(!o||o.style.display==='none'||!o.querySelector('.map-card')) return;
+    var n=0; try{ n=(window._mapLegendArgs&&window._mapLegendArgs.locs)?window._mapLegendArgs.locs.length:0; }catch(e){}
+    var b=o.querySelector(':scope>.m259-maptog');
+    if(!b){ b=document.createElement('button'); b.type='button'; b.className='m259-maptog';
+      b.addEventListener('click',function(e){ e.stopPropagation(); window.__m259MapOpen=!window.__m259MapOpen; o.classList.toggle('m259-mini',!window.__m259MapOpen); });
+      o.insertBefore(b,o.firstChild); }
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6a7.7 7.7 0 0 0-7.7 7.7c0 5.7 7.7 13.1 7.7 13.1s7.7-7.4 7.7-13.1A7.7 7.7 0 0 0 12 1.6zm0 4.8a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8z"/></svg>'+(n?n+' location'+(n===1?'':'s'):'Locations')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+    o.classList.toggle('m259-mini',!mapOpen());
+  }
+  if(typeof window.updateMapLegend==='function'){ var ul=window.updateMapLegend; window.updateMapLegend=function(){ var r=ul.apply(this,arguments); try{ dressPopup(); }catch(e){} return r; }; }
+  if(typeof window.closeMapCard==='function'){ var cm=window.closeMapCard; window.closeMapCard=function(){
+    if(!phone()) return cm.apply(this,arguments);
+    var r=cm.apply(this,arguments); var o=document.getElementById('map-overlay'); if(o&&o.querySelector('.map-card')){ o.style.display=''; window.__m259MapOpen=false; dressPopup(); } return r; }; }
+
+  function tick(){ if(!phone()) return; scope(); patchMap(); }
+  setInterval(tick,300);
+  document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
 })();
 <\/script>
 <script id="m255js">
@@ -41082,7 +41206,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6258; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6259; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
