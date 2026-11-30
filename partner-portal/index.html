@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.248</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.249</span>
  </div>
 
  <div class="hero">
@@ -39900,9 +39900,26 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        goodbye = the page was killed (the phone dropping it for memory); a goodbye = it was closed or navigated away (a person, Wix or a script). */
     var hb = +sessionStorage.getItem('agc_hb') || 0, bye = sessionStorage.getItem('agc_bye') || '', end = '';
     var hms = function(t){ var x = new Date(t); return ('0'+x.getHours()).slice(-2)+':'+('0'+x.getMinutes()).slice(-2)+':'+('0'+x.getSeconds()).slice(-2); };
-    if (hb) end = bye ? ('  [last page ended: ' + bye + ']') : ('  [last page was KILLED with no goodbye, last alive ' + hms(hb) + ', view ' + (sessionStorage.getItem('agc_portal_view')||'?') + ']');
+    var memWas = sessionStorage.getItem('agc_mem') || '';
+    if (hb) end = bye ? ('  [last page ended: ' + bye + ']') : ('  [last page was KILLED with no goodbye, last alive ' + hms(hb) + ', view ' + (sessionStorage.getItem('agc_portal_view')||'?') + (memWas ? '. It was holding: ' + memWas : '') + ']');
     try { sessionStorage.removeItem('agc_bye'); } catch (e) {}
-    setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} }, 5000);
+    /* 6.249: with the heartbeat, a sample of what each loaded view holds (images and their megapixels, drawing canvases, animation frames
+       per second, page size, the open project tab), so a killed page shows what it was carrying just before */
+    var rafN = {}, hooked = {};
+    function hook(n, w){ try { if (!w || hooked[n] === w) return; hooked[n] = w; rafN[n] = 0; var o = w.requestAnimationFrame; if (!o || o.__agc) return;
+      var f = function(cb){ rafN[n]++; return o.call(w, cb); }; f.__agc = 1; w.requestAnimationFrame = f; } catch (e) {} }
+    function sample(){ var out = [], big = '';
+      ['home','projects','profile'].forEach(function(n){ try {
+        var fr = document.getElementById('agc-view-' + n); var w = fr && fr.contentWindow, d = w && w.document; if (!d || !d.body) return;
+        hook(n, w);
+        var imgs = d.images, px = 0, mx = 0, cv = d.getElementsByTagName('canvas'), cpx = 0;
+        for (var i = 0; i < imgs.length; i++) { var p = (imgs[i].naturalWidth || 0) * (imgs[i].naturalHeight || 0); px += p; if (p > mx) mx = p; }
+        for (var j = 0; j < cv.length; j++) cpx += (cv[j].width || 0) * (cv[j].height || 0);
+        var tab = ''; try { tab = w._currentTab || ''; } catch (e) {}
+        out.push(n + ': ' + d.getElementsByTagName('*').length + ' nodes, ' + imgs.length + ' img ' + (px/1e6).toFixed(1) + 'MP (biggest ' + (mx/1e6).toFixed(1) + 'MP), ' + cv.length + ' canvas ' + (cpx/1e6).toFixed(1) + 'MP, ' + Math.round((rafN[n]||0)/5) + ' anim/s' + (tab ? ', tab ' + tab : '') + (w._map ? ', map on' : ''));
+        rafN[n] = 0; } catch (e) {} });
+      try { sessionStorage.setItem('agc_mem', hms(Date.now()) + ' ' + out.join(' | ')); } catch (e) {} }
+    setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} sample(); }, 5000);
     try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {}
     var sayBye = function(ev){ return function(e){ try { if (!sessionStorage.getItem('agc_bye')) sessionStorage.setItem('agc_bye', ev + ' at ' + hms(Date.now()) + (e && e.persisted ? ' (kept)' : '')); } catch (x) {} }; };
     window.addEventListener('pagehide', sayBye('closed/navigated away (pagehide)'));
@@ -39919,7 +39936,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var what = kind === 'agc_partner_init' ? 'only the portal box reloaded (the Wix page stayed)' : 'the whole Wix page started over';
     try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); if (L.length) L[L.length-1] += ': ' + what; sessionStorage.setItem('agc_loadlog', JSON.stringify(L)); } catch (e) {} };
   window.AGC_pageLog = function(){ var a=[], b=[]; try { a = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); } catch (e) {} try { b = JSON.parse(sessionStorage.getItem('agc_projlog') || '[]'); } catch (e) {}
-    return 'PAGE LOADS IN THIS TAB\n' + (a.join('\n') || 'none') + '\n\nMY PROJECTS REDRAWS\n' + (b.join('\n') || 'none'); };
+    return 'PAGE LOADS IN THIS TAB\n' + (a.join('\n') || 'none') + '\n\nNOW HOLDING\n' + (sessionStorage.getItem('agc_mem') || '-') + '\n\nMY PROJECTS REDRAWS\n' + (b.join('\n') || 'none'); };
   function navSoundWatch(win){
     var d = win.document;
     d.addEventListener('click', function(e){ try { if (e.target && e.target.closest && e.target.closest('#portal-version')) { var n = Date.now(); vlN = (n - vlT < 1500) ? vlN + 1 : 1; vlT = n; if (vlN >= 3) { vlN = 0; window.AGC_voiceLogShow(); } } } catch (x) {} }, true);
@@ -40438,7 +40455,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6248; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6249; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
