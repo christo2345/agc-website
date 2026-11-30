@@ -6375,6 +6375,8 @@ function digitsAGC(t){return t.replace(/\bAGC\s+(\d{3,7})\b/g,function(x,n){retu
    · CAD, USD and MXN are said as Canadian dollars, US dollars and Mexican pesos; ".00" cents are dropped
    · no symbols are read out: emoji, the dots and bars between facts, slashes, hashes, stars, arrows, brackets, links */
 function forVoice(text,lang){var t=String(text||''),k=lang==='fr'?1:lang==='es'?2:0;
+  /* 6.228 (Chris: "ACH is pronounced incorrectly ... Its literally 3 letters A C H"): short codes are spelled letter by letter, not read as words */
+  t=t.replace(/\bACH\b/g,'A C H').replace(/\bEFT\b/g,'E F T').replace(/\bCOI\b/g,'C O I').replace(/\bCOIs\b/g,'C O Is');
   /* "...is listed below.": what is listed (addresses) is read on screen, not aloud */
   t=t.replace(/((?:is|are) listed below\.)[\s\S]*$/i,'$1');
   var CUR={CAD:['Canadian dollars','dollars canadiens','dólares canadienses'],USD:['US dollars','dollars américains','dólares estadounidenses'],MXN:['Mexican pesos','pesos mexicains','pesos mexicanos']},
@@ -13430,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.227</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.228</span>
  </div>
 
  <div class="hero">
@@ -30349,6 +30351,13 @@ html body.m-open #main-content#main-content > #m224-next.on{display:inline-flex 
   font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 html body.m-open #main-content#main-content > #m-steps-back{order:2;}
 </style>
+<style id="agc-m6228-b">
+/* 6.228 (Chris: "policy expiry date in insurance the text is sitting too high in textarea"): the date box gets the same height as the
+   coverage box and its text is centred on that height (iPhone draws a plain date box with the text at the top). */
+html body.m-open #main-content#main-content #ins-expiry{height:var(--m228-h,46px) !important;line-height:var(--m228-lh,20px) !important;padding-top:0 !important;padding-bottom:0 !important;display:flex !important;align-items:center !important;}
+html body.m-open #main-content#main-content #ins-expiry::-webkit-date-and-time-value{line-height:var(--m228-lh,20px) !important;margin:0 !important;padding:0 !important;min-height:0 !important;text-align:left !important;}
+html body.m-open #main-content#main-content #ins-expiry::-webkit-datetime-edit{padding:0 !important;line-height:var(--m228-lh,20px) !important;}
+</style>
 </head>
 <body>
 
@@ -32525,7 +32534,7 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
   }
   window.agcShowWelcome = agcShowWelcome;
 
-  function proceedFromWelcome() {
+  function proceedFromWelcome(stayOnStep1) {   /* 6.228: true when the partner tapped step 1 itself */
     welcomeClosed = true;
 
     // Determine where to land. If the user has any completed steps, the
@@ -32537,7 +32546,9 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     const _firstIncomplete = (typeof findFirstIncomplete === 'function')
       ? findFirstIncomplete()
       : null;
-    const _targetStep = (_firstIncomplete && _firstIncomplete >= 2 && _firstIncomplete <= 5)
+    /* 6.228 (Chris: "the wrong steps load frequently"): tapping the Contact Info step came through here and was sent on to the first
+       unfinished step. Only the green CONTINUE / FINISH UP button does that now; a tap on step 1 opens step 1. */
+    const _targetStep = (stayOnStep1 !== true && _firstIncomplete && _firstIncomplete >= 2 && _firstIncomplete <= 5)
       ? _firstIncomplete
       : 1;
 
@@ -32911,7 +32922,7 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     if (targetStep === 1 && !welcomeClosed) {
       const welcomeView = document.getElementById('welcome-view');
       if (welcomeView && welcomeView.style.display !== 'none') {
-        proceedFromWelcome();
+        proceedFromWelcome(true);
         return;
       }
     }
@@ -34461,7 +34472,7 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     const img = document.createElement('img');
     img.src = src;
     img.draggable = false;
-    img.style.cssText = "max-width:92vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 48px rgba(0,0,0,0.8);cursor:zoom-in;transition:transform 0.2s ease-out;transform-origin:center center;will-change:transform;-webkit-user-drag:none;";
+    img.style.cssText = "max-width:92vw;max-height:calc(100vh - 150px);object-fit:contain;border-radius:8px;box-shadow:0 8px 48px rgba(0,0,0,0.8);cursor:zoom-in;transition:transform 0.2s ease-out;transform-origin:center center;will-change:transform;-webkit-user-drag:none;";
 
     // Zoom & pan state. Three discrete levels keep click-cycling simple while
     // wheel/pinch can land anywhere between.
@@ -34607,7 +34618,7 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     const closeBtn = document.createElement('button');
     closeBtn.innerHTML = '&times;';
     closeBtn.title = 'Close (Esc)';
-    closeBtn.style.cssText = "position:fixed;top:20px;right:28px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);border-radius:50%;width:44px;height:44px;font-size:26px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Wix Madefor Display',Arial,sans-serif;line-height:1;z-index:1000000;transition:background 0.15s;";
+    closeBtn.style.cssText = "position:fixed;top:8px;right:12px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);border-radius:50%;width:44px;height:44px;font-size:26px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Wix Madefor Display',Arial,sans-serif;line-height:1;z-index:1000000;transition:background 0.15s;";
     closeBtn.onmouseenter = () => closeBtn.style.background = 'rgba(255,255,255,0.25)';
     closeBtn.onmouseleave = () => closeBtn.style.background = 'rgba(255,255,255,0.12)';
 
@@ -38189,13 +38200,14 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
       P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},1100)}
-    window.navigateToStep=function(n){var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
-    window.agcGoToPart=function(n){var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
+    window.navigateToStep=function(n){if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
+    window.agcGoToPart=function(n){if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
     if(typeof wel==='function')window.agcShowWelcome=function(){var r=wel.apply(this,arguments);save(0,1);return r};
     /* back after a reload */
     var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
     if(!pos||!pos.s||Date.now()-at>30000)return;
-    setTimeout(function(){try{window.navigateToStep(pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){try{window.agcGoToPart(pos.p)}catch(e){}},400)}catch(e){}},700)})();   /* 6.217: through the wrappers, so ALFRED's line plays after a reload too */
+    /* 6.228: skipped when the partner already opened a step or part themselves since the reload */
+    setTimeout(function(){if(window.__agcNavSinceLoad)return;window.__agcRestoring=1;try{window.navigateToStep(pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){if(window.__agcNavSinceLoad){window.__agcRestoring=0;return}try{window.agcGoToPart(pos.p)}catch(e){}window.__agcRestoring=0},400);else window.__agcRestoring=0}catch(e){window.__agcRestoring=0}},700)})();   /* 6.217: through the wrappers, so ALFRED's line plays after a reload too */
 })();
 /* PORTAL 6.190 (Chris, Nov 29: "all views in profile. they either need a description of the view or a way to see the description like a
    popup"): on phones an "i" button sits at the end of the progress row while a step is open; it opens the view's name and description
@@ -38650,6 +38662,12 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
   }
   window.AGC_stepVoice=function(key){ if(key==='step4')return insurance(); return null; };
 })();
+<\/script>
+<script>
+/* 6.228: the expiry date box takes the coverage box's height; its line height is that height minus its borders, so the date sits in the middle */
+(function(){ setInterval(function(){ var d=document.getElementById('ins-expiry'), c=document.getElementById('ins-coverage'); if(!d||!c||!c.offsetHeight) return;
+  var cs=getComputedStyle(d), b=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0), h=c.offsetHeight;
+  if(d.__h!==h){ d.__h=h; d.style.setProperty('--m228-h',h+'px'); d.style.setProperty('--m228-lh',Math.max(16,h-b)+'px'); } },500); })();
 <\/script>
 </body>
 </html>
@@ -39991,7 +40009,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6227; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6228; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
