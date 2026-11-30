@@ -6464,7 +6464,7 @@ function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
   if(TTS)try{var v=voEl();v.src=SIL;var q=v.play();if(q&&q.then)q.then(function(){v.pause()},function(){})}catch(e){}
   try{if(!sil){sil=new Audio(SIL);sil.loop=true;sil.setAttribute('playsinline','');sil.preload='auto';sil.volume=.01}var pr=sil.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 function stopIOS(){try{if(sil)sil.pause()}catch(e){}}
-function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
+function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();/* 6.233 (Chris: "i still dont hear alfred on mobile"): his voice player is unlocked in this same tap, after the sound engine exists (it is routed through it), so the welcome a moment later is allowed to play */try{if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
 function turnOff(){hush();on=false;save(false);paint();stopIOS();stopLoop();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
   setTimeout(function(){if(!on&&ctx){loopSrc=null;loopEl=null;loopBuf=null;loopBusy=false;ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
@@ -13432,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.232</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.233</span>
  </div>
 
  <div class="hero">
@@ -40149,7 +40149,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6232; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6233; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
