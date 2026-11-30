@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.250</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.251</span>
  </div>
 
  <div class="hero">
@@ -28715,6 +28715,34 @@ function mdToHtml(s){
 })();
 
 <\/script>
+<script>
+/* PORTAL 6.251 (the report: the iPhone killed the page holding 123 pictures, 44.8 MP, then 66 MP with one 21 MP photo, about 250 MB
+   decoded): on phones and tablets a picture or a document frame that is not on screen at all (a tab that is not open, a closed viewer,
+   a project that is not shown) is let go of, and put back the moment it is on screen again (from the phone's cache, same full quality).
+   What is on screen is never touched, so nothing looks or works differently. */
+(function(){
+  if(!(window.matchMedia&&matchMedia('(max-width:1199px)').matches))return;
+  var BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  function shown(el){ return el.isConnected&&el.getClientRects().length>0; }
+  function tick(){
+    try{
+      var imgs=document.images;
+      for(var i=0;i<imgs.length;i++){ var im=imgs[i], parked=im.getAttribute('data-agc-src');
+        if(parked){ if(shown(im)){ im.removeAttribute('data-agc-src'); im.src=parked; } continue; }
+        if(!im.complete||!im.naturalWidth||im.src===BLANK||/^data:/.test(im.src)) continue;
+        if(im.naturalWidth*im.naturalHeight<60000) continue;            /* small icons and logos stay */
+        if(!shown(im)){ im.setAttribute('data-agc-src',im.src); im.src=BLANK; } }
+      var fr=document.getElementsByTagName('iframe');
+      for(var j=0;j<fr.length;j++){ var f=fr[j], fp=f.getAttribute('data-agc-src');
+        if(fp){ if(shown(f)){ f.removeAttribute('data-agc-src'); f.src=fp; } continue; }
+        if(!f.src||f.src==='about:blank') continue;
+        if(!shown(f)){ f.setAttribute('data-agc-src',f.src); f.src='about:blank'; } }
+    }catch(e){}
+  }
+  setInterval(tick,1500);
+  document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -40468,7 +40496,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6250; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6251; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
