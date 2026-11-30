@@ -1010,6 +1010,8 @@
      Service Area, Site Monkey, Sign out (Sign out is hidden while signed out). Under them, as on the website,
      the Call us and Email us row. */
   .agc-locked .links.apps .agc-ap-out{display:none!important}
+   /* 6.256 (Chris: "REMOVE SITE MONKEY FROM MENU AND ALSO SIGN OUT"): phones only; the menu keeps its other tiles */
+   @media (max-width:700px){ .links.apps a.ap[href$="/sitesurvey"], .links.apps .agc-ap-out{display:none!important} }
 
 </style>
 
@@ -13440,7 +13442,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.255</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.256</span>
  </div>
 
  <div class="hero">
@@ -22038,10 +22040,15 @@ function showTab(t){
 // ─── DETAILS ──────────────────────────────────────────────────────────────
 // ── PDF.js thumbnail renderer ──────────────────────────────────────────
 async function renderPdfThumb(url, canvasEl){
+ /* 6.256 (the report: killed after 28 minutes on My Projects with only 5.3 MP of pictures): every preview used to load the whole PDF
+    and never close it, so each project opened kept another copy (the 9.3 MB site survey is on every project). On phones the PDF is
+    now closed as soon as its preview is drawn; the drawn preview stays exactly the same. */
+ const _agcPh=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+ let pdf=null;
  try{
    if(typeof pdfjsLib==='undefined'){console.warn('PDF.js not loaded');return;}
    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const pdf=await pdfjsLib.getDocument({url,cMapUrl:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',cMapPacked:true}).promise;
+   pdf=await pdfjsLib.getDocument({url,cMapUrl:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',cMapPacked:true}).promise;
    const page=await pdf.getPage(1);
    const vp=page.getViewport({scale:1});
    const isThumb=canvasEl.dataset.isThumb==='1';
@@ -22081,6 +22088,10 @@ async function renderPdfThumb(url, canvasEl){
    }
    canvasEl.dataset.rendered='1';
  }catch(e){console.warn('PDF thumb error:',url,e);}
+ finally{
+   if(pdf){ window.__agcPdfOpen=(window.__agcPdfOpen||0)+1; window.__agcPdfLoads=(window.__agcPdfLoads||0)+1;
+     if(_agcPh){ try{ await pdf.destroy(); window.__agcPdfOpen--; }catch(e){} } }
+ }
 }
 
 function renderAllPdfThumbs(){
@@ -40321,7 +40332,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         for (var i = 0; i < imgs.length; i++) { var p = (imgs[i].naturalWidth || 0) * (imgs[i].naturalHeight || 0); px += p; if (p > mx) mx = p; }
         for (var j = 0; j < cv.length; j++) cpx += (cv[j].width || 0) * (cv[j].height || 0);
         var tab = ''; try { tab = w._currentTab || ''; } catch (e) {}
-        out.push(n + ': ' + d.getElementsByTagName('*').length + ' nodes, ' + imgs.length + ' img ' + (px/1e6).toFixed(1) + 'MP (biggest ' + (mx/1e6).toFixed(1) + 'MP), ' + cv.length + ' canvas ' + (cpx/1e6).toFixed(1) + 'MP, ' + Math.round((rafN[n]||0)/5) + ' anim/s' + (tab ? ', tab ' + tab : '') + (w._map ? ', map on' : ''));
+        out.push(n + ': ' + d.getElementsByTagName('*').length + ' nodes, ' + imgs.length + ' img ' + (px/1e6).toFixed(1) + 'MP (biggest ' + (mx/1e6).toFixed(1) + 'MP), ' + cv.length + ' canvas ' + (cpx/1e6).toFixed(1) + 'MP, ' + Math.round((rafN[n]||0)/5) + ' anim/s' + (tab ? ', tab ' + tab : '') + (w._map ? ', map on' : '') + (w.__agcPdfLoads ? ', pdf ' + (w.__agcPdfOpen||0) + ' open of ' + w.__agcPdfLoads + ' read' : '') + ', ' + d.getElementsByTagName('iframe').length + ' frames');
         rafN[n] = 0; } catch (e) {} });
       try { sessionStorage.setItem('agc_mem', hms(Date.now()) + ' ' + out.join(' | ')); } catch (e) {} }
     setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} sample(); }, 5000);
@@ -40860,7 +40871,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6255; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6256; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
