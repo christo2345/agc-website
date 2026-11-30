@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.261</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.262</span>
  </div>
 
  <div class="hero">
@@ -29358,6 +29358,31 @@ function mdToHtml(s){
   document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
 })();
 <\/script>
+<script id="m262js">
+/* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
+   Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
+   Measured from the real buttons each time the viewer opens, so it lines up on every phone size. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function align(){
+    var bar=document.querySelector('#lightbox>div:first-child'), grp=bar&&bar.lastElementChild;
+    if(!grp) return;
+    var btns=[].filter.call(grp.children,function(b){ return b.offsetParent!==null||getComputedStyle(b).display!=='none'; });
+    if(!(MQ&&MQ.matches)){ bar.style.position=''; bar.style.minHeight=''; btns.forEach(function(b){ b.style.position=''; b.style.left=''; b.style.top=''; b.style.transform=''; }); return; }
+    try{
+      var fe=window.frameElement, pd=parent.document; if(!fe||!pd) return;
+      var snd=pd.getElementById('sndBtn'), hb=pd.getElementById('agc-nav-hamb'); if(!snd||!hb) return;
+      var f=fe.getBoundingClientRect(), a=snd.getBoundingClientRect(), c=hb.getBoundingClientRect(); if(!a.width||!c.width) return;
+      var sc=a.left+a.width/2-f.left, hc=c.left+c.width/2-f.left, step=hc-sc;
+      var centres=btns.length===3?[sc-step,sc,hc]:btns.map(function(b,i){ return hc-step*(btns.length-1-i); });
+      bar.style.position='relative'; bar.style.minHeight='56px';
+      btns.forEach(function(b,i){ var w=b.offsetWidth||40; b.style.position='absolute'; b.style.left=Math.round(centres[i]-w/2)+'px'; b.style.top='50%'; b.style.transform='translateY(-50%)'; });
+    }catch(e){}
+  }
+  if(typeof window.openLightbox==='function'){ var ol=window.openLightbox; window.openLightbox=function(){ var r=ol.apply(this,arguments); try{ align(); requestAnimationFrame(align); }catch(e){} return r; }; }
+  window.addEventListener('resize',function(){ var lb=document.getElementById('lightbox'); if(lb&&lb.style.display!=='none') align(); });
+})();
+<\/script>
 <script id="m255js">
 /* PORTAL 6.255, phones only (the report: still killed after 4 minutes, My Projects holding one 21.3 MP photo, about 85 MB, shown in
    a box about 300 px wide; Chris: "CAN WE NOT CHANGE THE SIZE OF THE ATTACHMENTS ON THE MOBILE DEVICE TO SMALLER ONES?"):
@@ -41285,7 +41310,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6261; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6262; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
