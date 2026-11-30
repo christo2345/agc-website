@@ -13432,7 +13432,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.230</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.231</span>
  </div>
 
  <div class="hero">
@@ -30408,6 +30408,15 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 #m230-pop .m230-note{margin:2px 0 12px;font-size:12px;line-height:1.4;color:#b3b3b3;}
 #m230-pop .m230-ok{width:100%;min-height:42px;border-radius:12px;border:1px solid #fff;background:#fff;color:#0a0a0a;font:800 13px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
 </style>
+<style id="agc-m6231">
+/* 6.231 (Chris: "we have a link to a youtube video on the agc website old onboarding page ... can we include a quick link here as well"):
+   the tax help video (the same one as the old onboarding's Need Help? buttons) sits beside Got it in the Which form? guide */
+#m230-pop .m231-row{display:flex;gap:8px;}
+#m230-pop .m231-row > *{flex:1 1 0;min-width:0;}
+#m230-pop .m231-vid{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:12px;border:1px solid #ef4444;background:rgba(239,68,68,.12);
+  color:#fff;font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;text-decoration:none;}
+#m230-pop .m231-vid svg{color:#ef4444;}
+</style>
 </head>
 <body>
 
@@ -38748,7 +38757,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
         +'<div class="m230-f"><b>Form W-8BEN</b><p>Outside the US, working under your own name with no company (like a Canadian sole proprietor). Uses your SIN.</p></div>'
         +'<div class="m230-f"><b>Form W-8BEN-E</b><p>A company set up outside the US (like a Canadian Inc. or Ltd.). Uses your business number.</p></div>'
         +'<p class="m230-note">Tap COMPLETE FORM on yours, sign it, upload it here. Not sure? Reply to any AGC email.</p>'
-        +'<button type="button" class="m230-ok">Got it</button></div>';
+        +'<div class="m231-row"><a class="m231-vid" href="https://www.youtube.com/watch?v=sbCYaDFjQFk&t=1s" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>How-to video</a><button type="button" class="m230-ok">Got it</button></div></div>';
       document.body.appendChild(pop);
       pop.addEventListener('click',function(e){ if(e.target===pop) closePop(); });
       pop.querySelector('.m230-ok').addEventListener('click',closePop); }
@@ -40131,7 +40140,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6230; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6231; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
