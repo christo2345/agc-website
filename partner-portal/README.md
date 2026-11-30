@@ -269,6 +269,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.247** Hidden panel: each page load also says who reloaded it (the whole Wix page started over, or only the portal's box was reloaded by Wix), from what the Wix page sends first.
 - **6.248** Hidden panel: each page load also says how the page before it ended: killed with no goodbye (the phone dropping it, with the last second it was alive) or closed / navigated away (a person, Wix or a script). Heartbeat every 5 s.
 - **6.249** Hidden panel: every 5 s a sample of what each view holds (images and megapixels, canvases, animation frames per second, page size, map on); a killed page's line shows what it was holding just before (finding why the iPhone drops My Projects after ~3 min).
+- **6.250** Hidden report panel: COPY button (top right) copies the whole report; the panel stays open.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
