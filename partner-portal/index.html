@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.252</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.253</span>
  </div>
 
  <div class="hero">
@@ -19468,6 +19468,11 @@ function showInvoiceSuccess(){
  <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
  <input class="search-input" id="search-input" type="text" placeholder="Search projects..." oninput="onSearch(this.value)"/>
  </div>
+ <\!-- 6.253 CARD VIEW (phones): switches every project card between full and compact, like the Mimuro partner portals -->
+ <button type="button" class="pj-view-toggle" id="pj-view-toggle" aria-pressed="false" aria-label="Switch between full and compact project cards" title="Full / compact cards">
+   <svg class="vt-tight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.6"/><path d="M12 7h9"/><rect x="3" y="14" width="6" height="6" rx="1.6"/><path d="M12 17h9"/></svg>
+   <svg class="vt-wide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="11" rx="2.2"/><path d="M4 19h16"/></svg>
+ </button>
  </div>
  <div class="sb-count" id="sb-count"></div>
  <\!-- List view -->
@@ -21488,7 +21493,8 @@ function renderItem(p){
  const selStyle=isSel&&st
    ? ` style="border-color:${st.border};box-shadow:0 6px 22px rgba(0,0,0,0.6),0 0 20px ${_alphaShift(st.bg,0.35)},0 0 40px ${_alphaShift(st.bg,0.18)};"`
    : '';
- return `<div class="p-item${sel}"${selStyle} onclick="selectProject('${p.id}')">
+ return `<div class="p-item${sel}${(window._agcOpenCards&&window._agcOpenCards.has(p.id))?' is-open':''}" data-id="${esc(p.id)}"${selStyle} onclick="selectProject('${p.id}')">
+ <button type="button" class="p-caret" aria-label="Expand or collapse this card" onclick="event.stopPropagation();_agcToggleCard('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
  <div style="display:flex;width:100%;">
  <div class="p-thumb">${thumb}</div>
  <div class="p-content">
@@ -22107,6 +22113,10 @@ function renderDetails(opts){
      if(!f||!f.url)return false;
      if(_seenUrls.has(f.url))return false;
      _seenUrls.add(f.url);
+     /* 6.253: the same file attached twice (same name and size) counts once, so one attachment never gets arrows */
+     const _fk='f|'+(f.filename||'')+'|'+(f.size||'');
+     if(f.filename&&f.size&&_seenUrls.has(_fk))return false;
+     _seenUrls.add(_fk);
      return true;
    });
  const layoutsHtml=(()=>{
@@ -28767,7 +28777,7 @@ function mdToHtml(s){
    background:#131519 !important;border:1px solid #2f343b !important;border-radius:16px !important;box-shadow:0 12px 26px -12px rgba(0,0,0,.85) !important;overflow:hidden !important;}
  html body #detail-nav.pt-plate>.d-nav-btn{position:relative !important;z-index:1 !important;flex:1 1 0 !important;width:auto !important;min-width:26px !important;height:32px !important;min-height:32px !important;margin:0 !important;padding:0 !important;
    display:flex !important;align-items:center !important;justify-content:center !important;gap:0 !important;border:0 !important;border-radius:12px !important;background:transparent !important;box-shadow:none !important;
-   color:#92c64b !important;cursor:pointer;transition:color .45s ease,scale .5s cubic-bezier(.2,.7,.2,1) !important;overflow:visible !important;outline:none !important;-webkit-tap-highlight-color:transparent;}
+   color:#fff !important;cursor:pointer;transition:color .45s ease,scale .5s cubic-bezier(.2,.7,.2,1) !important;overflow:visible !important;outline:none !important;-webkit-tap-highlight-color:transparent;}
  html body #detail-nav.pt-plate>.d-nav-btn.active{flex:0 0 auto !important;padding:0 16px !important;color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,.5);}
  html body #detail-nav.pt-plate>.d-nav-btn:active{scale:1.045;}
  html body #detail-nav.pt-plate>.d-nav-btn::before,html body #detail-nav.pt-plate>.d-nav-btn::after{display:none !important;content:none !important;}
@@ -28792,6 +28802,135 @@ function mdToHtml(s){
  #m252-load .m252-say{font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
 }
 </style>
+<style id="m253css">
+/* PORTAL 6.253 (Chris: "MY PROJECT VIEW OF ALL THE PROJECT CARDS. WE NEED TO INCLUDE A COLLAPSE AND EXPAND OPTION IN THE CARD VIEW.
+   PLEASE REFER TO THE MIMURO PARTNER PORTALS, I WANT THE SAME"): the Mimuro partner portals' card view switch, phones only.
+   The button beside the search makes every card a compact one-line card (or back); in compact view each card has a caret that opens
+   just that card. Desktop and tablets never show the switch, so they are unchanged. */
+.pj-view-toggle,.p-caret{display:none;}
+@media (max-width:700px){
+ html body .sb-toolbar{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;column-gap:8px !important;}
+ html body .sb-toolbar>*:not(.search-wrap):not(.pj-view-toggle){flex:0 0 100%;max-width:100%;}
+ html body .sb-toolbar .search-wrap{flex:1 1 auto;min-width:0;}
+ html body .pj-view-toggle{display:flex;flex:0 0 auto;width:42px;height:42px;border-radius:10px;background:#1c1c1f;border:1px solid #3a3a40;color:#c0c0c0;
+   align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .16s,color .16s;-webkit-tap-highlight-color:transparent;}
+ html body .pj-view-toggle svg{width:22px;height:22px;display:block;}
+ html body .pj-view-toggle[aria-pressed="true"]{color:#92C64B;border-color:rgba(146,198,75,.55);}
+ html body .pj-view-toggle .vt-wide{display:none;}
+ html body.pt-tight .pj-view-toggle .vt-tight{display:none;}
+ html body.pt-tight .pj-view-toggle .vt-wide{display:block;}
+ html body .p-item{position:relative;}
+ html body .p-caret{position:absolute;top:50%;right:10px;margin-top:-14px;width:28px;height:28px;border-radius:8px;z-index:4;padding:0;
+   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;align-items:center;justify-content:center;cursor:pointer;
+   transition:color .16s,background .16s,border-color .16s;-webkit-tap-highlight-color:transparent;}
+ html body .p-caret svg{width:16px;height:16px;display:block;transition:transform .3s cubic-bezier(.22,.61,.36,1);}
+ html body.pt-tight .p-caret{display:flex;}
+ html body.pt-tight .p-item.is-open .p-caret{top:8px;margin-top:0;color:#92C64B;border-color:rgba(146,198,75,.6);background:rgba(146,198,75,.12);}
+ html body.pt-tight .p-item.is-open .p-caret svg{transform:rotate(180deg);}
+ html body.pt-tight .p-item.is-open .p-content{padding-right:48px !important;}
+ /* compact card: a slim status stripe, a small picture, the title on one line and the date */
+ html body.pt-tight .p-item:not(.is-open){flex-direction:row !important;align-items:stretch !important;margin-bottom:6px !important;border-radius:10px !important;}
+ html body.pt-tight .p-item:not(.is-open) > div:nth-child(2){flex:1 1 auto;min-width:0;width:auto !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-thumb,html body.pt-tight .p-item:not(.is-open) .p-thumb img,html body.pt-tight .p-item:not(.is-open) .p-thumb-ph{width:48px !important;min-width:48px !important;height:48px !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-content{padding:7px 46px 7px 12px !important;justify-content:center !important;min-width:0;}
+ html body.pt-tight .p-item:not(.is-open) .p-title{display:block !important;margin-bottom:2px !important;font-size:12.5px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;-webkit-line-clamp:unset !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-date{font-size:11.5px !important;font-weight:600 !important;color:#9a9a9a !important;margin:0 !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-right,html body.pt-tight .p-item:not(.is-open) .p-warn-strip{display:none !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-status-bar{order:-1;width:6px !important;min-width:6px !important;padding:0 !important;gap:0 !important;font-size:0 !important;border-radius:0 !important;border-top:0 !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-status-bar > *{display:none !important;}
+ /* a warning on a compact card shows as a red dot before its title */
+ html body.pt-tight .p-item:not(.is-open):has(.p-warn-strip:not(:empty)) .p-title::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:middle;box-shadow:0 0 6px rgba(239,68,68,.7);}
+}
+</style>
+<script id="m253js">
+/* PORTAL 6.253: the card view switch (phones only, see the 6.253 styles). Same behaviour as the Mimuro partner portals:
+   • the button beside the search switches EVERY card between the full card and a compact one-line card;
+   • in compact view each card has a caret that opens just that card;
+   • each card morphs from its old box to its new one (View Transitions); without it, or with "reduce motion", it switches at once;
+   • the choice is remembered on this phone. */
+(function(){
+  var vt=document.getElementById('pj-view-toggle');
+  window._agcOpenCards=new Set();
+  window._agcToggleCard=function(){};
+  if(!vt) return;
+  var KEY='agc_partner_cards_compact', B=document.body;
+  try{ if(localStorage.getItem(KEY)==='1') B.classList.add('pt-tight'); }catch(e){}
+  vt.setAttribute('aria-pressed',String(B.classList.contains('pt-tight')));
+  var smooth=!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function cards(){ return document.querySelectorAll('#project-list .p-item[data-id]'); }
+  function morph(apply){
+    var list=cards();
+    if(!smooth||!document.startViewTransition||!list.length){ apply(); return; }
+    list.forEach(function(c){ c.style.viewTransitionName='pcard-'+c.getAttribute('data-id').replace(/[^\w-]/g,''); });
+    var run; try{ run=document.startViewTransition(apply); }catch(e){ apply(); return; }
+    function clear(){ cards().forEach(function(c){ c.style.viewTransitionName=''; }); }
+    run.finished.then(clear,clear);
+  }
+  vt.addEventListener('click',function(){
+    morph(function(){
+      var tight=B.classList.toggle('pt-tight');
+      window._agcOpenCards.clear();
+      cards().forEach(function(c){ c.classList.remove('is-open'); });
+      vt.setAttribute('aria-pressed',String(tight));
+      try{ localStorage.setItem(KEY,tight?'1':'0'); }catch(e){}
+    });
+  });
+  window._agcToggleCard=function(id){
+    morph(function(){
+      var open=!window._agcOpenCards.has(id);
+      if(open) window._agcOpenCards.add(id); else window._agcOpenCards.delete(id);
+      cards().forEach(function(c){ if(c.getAttribute('data-id')===id) c.classList.toggle('is-open',open); });
+    });
+  };
+})();
+<\/script>
+<style id="m253css2">
+/* PORTAL 6.253, phones only, more from Chris:
+   "THE PROJECTS RETURN BUTTON ON TOP TAKES UP TOO MUCH ROOM. SIMPLY MAKE IT AN ICON";
+   "THE ARROW ICONS ON THE IMAGE IN FILES ... IF THEY ARE VISIBLE MAKE THE SELECTED ARROW WHITE INSTEAD OF GREEN";
+   "REMOVE THE TITLE OF THE VIEW BELOW IT, ITS DOUBLE DATA" (the tab plate already names the view). */
+@media (max-width:700px){
+ html body #m-back-btn{width:36px !important;min-width:36px !important;height:36px !important;padding:0 !important;gap:0 !important;justify-content:center !important;border-radius:50% !important;font-size:0 !important;letter-spacing:0 !important;flex:0 0 auto !important;}
+ html body #m-back-btn svg{width:19px;height:19px;margin:0 2px 0 0;}
+ html body #detail-layouts-content button[onclick^="navCarousel"]{background:rgba(0,0,0,.55) !important;border-color:rgba(255,255,255,.25) !important;color:#fff !important;transition:background .15s,color .15s,border-color .15s !important;-webkit-tap-highlight-color:transparent;}
+ html body #detail-layouts-content button[onclick^="navCarousel"]:active,
+ html body #detail-layouts-content button[onclick^="navCarousel"][style*="146, 198, 75"],
+ html body #detail-layouts-content button[onclick^="navCarousel"][style*="146,198,75"]{background:#fff !important;border-color:#fff !important;color:#131519 !important;}
+ html body .m253-dup{display:none !important;}
+}
+</style>
+<script id="m253js2">
+/* PORTAL 6.253, phones only: the arrows on the Files picture only when there is more than one file to step through, and the
+   view's own title under the tab plate is taken away (the plate already shows it), on every tab. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  function tidy(){
+    if(!phone()) return;
+    try{
+      var st=document.getElementById('layout-carousel'), n=0;
+      if(st){ try{ n=_carouselState(st).realCount; }catch(e){ n=[].filter.call(st.children,function(c){ return !(c.dataset&&c.dataset.ph); }).length; } }
+      [].forEach.call(document.querySelectorAll('#detail-layouts-content button[onclick^="navCarousel"]'),function(b){ b.style.setProperty('display',n>1?'flex':'none','important'); });
+      var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
+      var word=(on.textContent||'').replace(/[^A-Za-z ]/g,'').trim().toLowerCase(); if(!word) return;
+      var nav=document.getElementById('detail-nav'), top=nav.getBoundingClientRect().bottom;
+      [].forEach.call(document.querySelectorAll('.m253-dup'),function(e){ e.classList.remove('m253-dup'); });
+      var all=document.querySelectorAll('#detail-panel span, #detail-panel div, #wx-fullscreen span, #wx-fullscreen div');
+      for(var i=0;i<all.length;i++){ var e=all[i];
+        if(e.children.length||nav.contains(e)||e.closest('#m-back')) continue;
+        if((e.textContent||'').trim().toLowerCase()!==word) continue;
+        var r=e.getBoundingClientRect(); if(!r.height||r.top<top-2||r.top>top+70) continue;
+        var cs=getComputedStyle(e); if(cs.textTransform!=='uppercase'||parseInt(cs.fontWeight,10)<700) continue;
+        e.classList.add('m253-dup'); }
+    }catch(e){}
+  }
+  var t=0; function soon(){ clearTimeout(t); t=setTimeout(tidy,60); }
+  try{ new MutationObserver(function(m){ for(var i=0;i<m.length;i++){ var x=m[i].target; if(x&&x.classList&&(x.classList.contains('pt-ind')||x.classList.contains('m253-dup'))) continue; soon(); return; } })
+    .observe(document.documentElement,{subtree:true,childList:true}); }catch(e){}
+  document.addEventListener('click',function(){ setTimeout(tidy,80); setTimeout(tidy,600); },true);
+  window.addEventListener('load',soon);
+})();
+<\/script>
 <script id="m252js">
 /* PORTAL 6.252, phones only: the project tab plate and the first-load wheel (see the 6.252 styles above) */
 (function(){
@@ -40622,7 +40761,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6252; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6253; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
