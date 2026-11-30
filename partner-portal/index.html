@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.253</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.254</span>
  </div>
 
  <div class="hero">
@@ -28809,9 +28809,12 @@ function mdToHtml(s){
    just that card. Desktop and tablets never show the switch, so they are unchanged. */
 .pj-view-toggle,.p-caret{display:none;}
 @media (max-width:700px){
- html body .sb-toolbar{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;column-gap:8px !important;}
- html body .sb-toolbar>*:not(.search-wrap):not(.pj-view-toggle){flex:0 0 100%;max-width:100%;}
- html body .sb-toolbar .search-wrap{flex:1 1 auto;min-width:0;}
+ html body .sb-toolbar{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;column-gap:8px !important;row-gap:8px !important;}
+ /* 6.254 (Chris: "PUT THAT TOOL ON THE SAME ROW AS MY PROJECTS TITLE OVER TO THE RIGHT SIDE"): title and switch on one row,
+    the search under them across the full width */
+ html body .sb-toolbar>*:not(.search-wrap):not(.pj-view-toggle){flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;order:0;}
+ html body .sb-toolbar .pj-view-toggle{order:1;margin-left:auto;}
+ html body .sb-toolbar .search-wrap{order:2;flex:0 0 100%;min-width:0;}
  html body .pj-view-toggle{display:flex;flex:0 0 auto;width:42px;height:42px;border-radius:10px;background:#1c1c1f;border:1px solid #3a3a40;color:#c0c0c0;
    align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .16s,color .16s;-webkit-tap-highlight-color:transparent;}
  html body .pj-view-toggle svg{width:22px;height:22px;display:block;}
@@ -28929,6 +28932,33 @@ function mdToHtml(s){
     .observe(document.documentElement,{subtree:true,childList:true}); }catch(e){}
   document.addEventListener('click',function(){ setTimeout(tidy,80); setTimeout(tidy,600); },true);
   window.addEventListener('load',soon);
+})();
+<\/script>
+<script id="m254js">
+/* PORTAL 6.254, phones only (Chris: "I CAN NOT SEE MORE THAN ONE ATTACHMENT ON MOBILE IN MY PROJECTS. THE ARROWS ARE NOT WORKING.
+   ALSO MAKE THE IMAGES REPEAT, SO IF THE USER KEEPS TAPPING AN ARROW IT CYCLES THROUGH EACH ATTACHMENT AGAIN IN ORDER"): on phones the
+   thumbnail wheel is hidden, and the arrows only turned that hidden wheel, so the big picture never changed. Now each tap shows the
+   next (or previous) file straight away, in order, and after the last one it starts again at the first. Desktop keeps its wheel. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  var orig=window.navCarousel;
+  if(typeof orig!=='function') return;
+  window.navCarousel=function(dir){
+    if(!(MQ&&MQ.matches)) return orig.apply(this,arguments);
+    var st=document.getElementById('layout-carousel'); if(!st) return;
+    var seen={}, list=[];
+    [].forEach.call(st.querySelectorAll('.layout-thumb[data-url]'),function(t){ if(t.dataset.ph) return; var k=(t.dataset.idx!=null&&t.dataset.idx!=='')?t.dataset.idx:t.dataset.url; if(seen[k]) return; seen[k]=1; list.push(t); });
+    list.sort(function(a,b){ return (+a.dataset.idx||0)-(+b.dataset.idx||0); });
+    if(list.length<2) return;
+    var cur=st.getAttribute('data-agc-cur'), i=-1;
+    if(cur!==null) for(var a=0;a<list.length;a++) if(list[a].dataset.idx===cur){ i=a; break; }
+    if(i<0){ var u=st.getAttribute('data-last-focused-url'); for(var b=0;b<list.length;b++) if(list[b].dataset.url===u){ i=b; break; } }
+    if(i<0) i=0;
+    var n=list.length, t=list[((i+(dir<0?-1:1))%n+n)%n];
+    st.setAttribute('data-agc-cur',t.dataset.idx);
+    st.setAttribute('data-last-focused-url',t.dataset.url);
+    try{ setMainLayout(t.dataset.url,t.dataset.thumb,t.dataset.filename); }catch(e){}
+  };
 })();
 <\/script>
 <script id="m252js">
@@ -40761,7 +40791,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6253; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6254; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
