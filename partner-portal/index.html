@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.225</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.226</span>
  </div>
 
  <div class="hero">
@@ -38181,6 +38181,9 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
     /* 6.191: ALFRED says what this step or part is about, the first time it opens in a visit (see AGC_narrate in the portal) */
     function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
       var line=((h&&h.textContent)||'').replace(/^\s*Part \d+\s*[\u2013\u2014-]\s*/,'').trim(),d=((e&&e.textContent)||'').trim();
+      /* 6.226: a step whose status is known says the status instead of the explainer (AGC_stepVoice) */
+      var st=null;try{st=window.AGC_stepVoice&&window.AGC_stepVoice(key)}catch(x){}
+      if(st){P.AGC_narrate(key+'-status',st);return}
       /* 6.217: a step already on file says so (its usual line asks them to sign or enter details) */
       var ov=document.querySelector('#main-content .contract-legacy-overlay,#main-content .banking-legacy-overlay');
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
@@ -38600,6 +38603,36 @@ html body.m-open #main-content#main-content > #m-steps-back{order:2;}
       N.style.setProperty('--m225-left',Math.max(0,Math.round(left))+'px'); }catch(e){} }
   }
   setInterval(tick,350); document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,500); },true);
+})();
+<\/script>
+<script>
+/* PORTAL 6.226 (Chris: "insurance voice needs updating, example im in anderson signs and it should say that its expiring soon and to
+   upload a new one"): when the Insurance step opens, ALFRED says where the partner's insurance stands (from the policy expiry date and
+   status on file) instead of the general explainer. No certificate and no date yet = the usual explainer. */
+(function(){
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function day(iso){var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;return new Date(+m[1],+m[2]-1,+m[3]);}
+  function said(d){var now=new Date();return MON[d.getMonth()]+' '+d.getDate()+(d.getFullYear()!==now.getFullYear()?', '+d.getFullYear():'');}
+  var AI='with American Graphic Contractors LLC named as additional insured';
+  function insurance(){
+    if(typeof _s4==='undefined'||!_s4)return null;
+    var exp=day(_s4.expiry), st=String(_s4.status||'').toUpperCase(), has=!!_s4.coiUploaded, fix=String(_s4.agentMessage||'').trim();
+    if(!exp&&!has)return null;
+    var today=new Date();today.setHours(0,0,0,0);
+    var left=exp?Math.round((exp-today)/86400000):null;
+    if(exp&&left<0||/EXPIRED/.test(st))
+      return 'Your insurance expired'+(exp?' on '+said(exp):'')+'. Please upload your renewed certificate of insurance, '+AI+'.';
+    if(exp&&left<=30||/EXPIRING/.test(st)){
+      var when=left===0?'today':left===1?'tomorrow':'on '+said(exp)+', in '+left+' days';
+      return 'Your insurance expires '+when+'. Please upload your renewed certificate of insurance before then, '+AI+'.';
+    }
+    if(/NOT APPROVED|INCOMPLETE/.test(st)&&has)
+      return 'Your certificate of insurance needs one change before we can approve it. '+(fix&&fix!=='APPROVED'?fix.replace(/\s*[–—]\s*/g,', '):'Please upload a certificate '+AI+'.');
+    if(has&&exp)return 'Your insurance is on file and active until '+said(exp)+'. Nothing to do here for now.';
+    if(!has)return 'Please upload your certificate of insurance, '+AI+'.';
+    return null;
+  }
+  window.AGC_stepVoice=function(key){ if(key==='step4')return insurance(); return null; };
 })();
 <\/script>
 </body>
@@ -39942,7 +39975,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6225; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6226; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
