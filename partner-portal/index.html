@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.236</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.237</span>
  </div>
 
  <div class="hero">
@@ -33183,7 +33183,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       onTaxPage=true;
       document.getElementById('part-heading').textContent='Step 5 of 5 — US Tax Forms';
       const pg5=document.getElementById('part-sub-green'); if(pg5)pg5.textContent='W-9 / W-8 BEN / W-8BEN-E';
-      document.getElementById('part-subheading').textContent='Select and complete the appropriate US tax form for your situation — this is required in order to be paid.';
+      document.getElementById('part-subheading').textContent='Select and complete the US tax form that fits your situation. We need it on file to pay you.';
       const bb5=document.getElementById('btn-back');if(bb5){bb5.classList.remove('invisible'); bb5.style.display='inline-flex';}
       updateSidebarSteps(5);
       buildTaxPage();
@@ -34123,7 +34123,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     onInsurancePage=false; onTaxPage=true;
     document.getElementById('part-heading').textContent='Step 5 of 5 — US Tax Forms';
     const pg=document.getElementById('part-sub-green'); if(pg)pg.textContent='W-9 / W-8 BEN / W-8BEN-E';
-    document.getElementById('part-subheading').textContent='Select and complete the appropriate US tax form for your situation — this is required in order to be paid.';
+    document.getElementById('part-subheading').textContent='Select and complete the US tax form that fits your situation. We need it on file to pay you.';
     updateSidebarSteps(5);
     buildTaxPage();
   }
@@ -38269,7 +38269,9 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var st=null;try{st=window.AGC_stepVoice&&window.AGC_stepVoice(key)}catch(x){}
       if(st){P.AGC_narrate(key+'-status',st);return}
       /* 6.217: a step already on file says so (its usual line asks them to sign or enter details) */
-      var ov=document.querySelector('#main-content .contract-legacy-overlay,#main-content .banking-legacy-overlay');
+      /* 6.237 (sweep of all partners): the Banking overlay stays in the page for about a second after moving on, so Insurance could read it out. Each step reads only its own overlay */
+      var ovSel=key==='step2'?'#main-content .contract-legacy-overlay':key==='step3'?'#main-content .banking-legacy-overlay':'';
+      var ov=ovSel?document.querySelector(ovSel):null;
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
       P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},1100)}
@@ -38729,7 +38731,9 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if(!has)return 'Please upload your certificate of insurance, '+AI+'.';
     return null;
   }
-  window.AGC_stepVoice=function(key){ if(key==='step4')return insurance(); return null; };
+  /* 6.237: a tax form already on file says so (the explainer told them it was still required) */
+  function tax(){ try{ if(typeof _taxUploaded!=='undefined'&&_taxUploaded) return 'Your US tax form is on file. Nothing to do here for now.'; }catch(e){} return null; }
+  window.AGC_stepVoice=function(key){ if(key==='step4')return insurance(); if(key==='step5')return tax(); return null; };
 })();
 <\/script>
 <script>
@@ -40174,7 +40178,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6236; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6237; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
