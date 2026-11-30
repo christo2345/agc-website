@@ -26,7 +26,7 @@ Four changes in Wix, then Publish:
 
 Notes
 - Updates still only need a push to GitHub: the box fetches the newest `partner-portal/index.html` each time it opens.
-- GitHub's data service allows 60 requests an hour per network address; past that the box uses jsDelivr, whose copy can lag some hours.
+- Sources, in order (Nov 30 2026): GitHub's raw file address (no hourly limit, copy up to 5 minutes old), GitHub's data service (60 requests an hour per network address: a phone that reloads a lot ran out on Nov 30 and the portal stopped loading), then jsDelivr (copy can lag some hours).
 - Unlike the main page's box, this one holds no built-in copy of the portal (an old portal signing people in is worse than a "try again" button).
 - ALFRED's mic is off inside the mobile box (the Wix dictation helper only answers the github.io address).
 - When this is live, update the repo copies of `vendor-portal.page.js` and `http-functions.js` and this file's first line.

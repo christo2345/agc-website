@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AGC Partner Portal</title>
-<!-- AGC Partner Portal: mobile box (Nov 28 2026). Same idea as the main page's mobileHtml1.
+<!-- AGC Partner Portal: mobile box (Nov 28 2026; raw.githubusercontent.com first, Nov 30 2026). Same idea as the main page's mobileHtml1.
      Wix: Vendor Portal page, mobile editor, HTML box set to "Code", this whole file pasted in.
      Some phones and networks cannot open github.io addresses, so on phones the portal is not loaded by address.
      This gets the newest portal file through GitHub's data service (second source: jsDelivr) and writes it into this box.
@@ -22,7 +22,11 @@
 <div id="agc-box-wait"><div id="agc-box-spin"></div><div id="agc-box-msg">Loading your Partner Portal</div><button id="agc-box-retry" type="button">Try again</button></div>
 <script>
 (function () {
+  /* Nov 30 2026: GitHub's raw file address first. GitHub's data service allows only 60 downloads an hour per connection, and a phone
+     that reloads a lot (Chris, Nov 30) ran out, so the portal stopped loading. The raw address has no such limit (its copy can be up to
+     5 minutes old after an update). The data service and jsDelivr stay as backups. */
   var SOURCES = [
+    { url: 'https://raw.githubusercontent.com/christo2345/agc-website/main/partner-portal/index.html', opt: { cache: 'no-store' } },
     { url: 'https://api.github.com/repos/christo2345/agc-website/contents/partner-portal/index.html?ref=main', opt: { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' } },
     { url: 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/index.html', opt: {} }
   ];
