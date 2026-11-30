@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.251</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.252</span>
  </div>
 
  <div class="hero">
@@ -28723,15 +28723,29 @@ function mdToHtml(s){
 (function(){
   if(!(window.matchMedia&&matchMedia('(max-width:1199px)').matches))return;
   var BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-  function shown(el){ return el.isConnected&&el.getClientRects().length>0; }
+  /* 6.252 (the report again: 6.251 still killed holding 125 pictures, 44.8 MP, all of them drawn): on phones a picture counts as on
+     screen only when it is within about one screen of what is visible. The project cards scrolled far off, the panes slid aside and
+     the photos further along a strip are let go of and come back as they get close, before they are seen. */
+  var PH=window.matchMedia&&matchMedia('(max-width:700px)');
+  function shown(el){
+    if(!el.isConnected||!el.getClientRects().length) return false;
+    if(!(PH&&PH.matches)) return true;
+    var r=el.getBoundingClientRect(), W=window.innerWidth||360, H=window.innerHeight||600;
+    if(r.bottom<-H||r.top>2*H||r.right<-W/2||r.left>W*1.5) return false;
+    try{ if(getComputedStyle(el).visibility==='hidden') return false; }catch(x){}
+    return true;
+  }
+  /* the picture keeps its exact size while it is let go of, so nothing on the page moves */
+  function hold(im){ var w=im.offsetWidth,h=im.offsetHeight; if(!w||!h) return; im.setAttribute('data-agc-wh',im.style.width+'|'+im.style.height); im.style.width=w+'px'; im.style.height=h+'px'; }
+  function unhold(im){ var wh=im.getAttribute('data-agc-wh'); if(wh===null) return; var p=wh.split('|'); im.style.width=p[0]; im.style.height=p[1]; im.removeAttribute('data-agc-wh'); }
   function tick(){
     try{
       var imgs=document.images;
       for(var i=0;i<imgs.length;i++){ var im=imgs[i], parked=im.getAttribute('data-agc-src');
-        if(parked){ if(shown(im)){ im.removeAttribute('data-agc-src'); im.src=parked; } continue; }
+        if(parked){ if(shown(im)){ im.removeAttribute('data-agc-src'); im.src=parked; if(im.complete) unhold(im); else im.addEventListener('load',function(){ unhold(this); },{once:true}); } continue; }
         if(!im.complete||!im.naturalWidth||im.src===BLANK||/^data:/.test(im.src)) continue;
         if(im.naturalWidth*im.naturalHeight<60000) continue;            /* small icons and logos stay */
-        if(!shown(im)){ im.setAttribute('data-agc-src',im.src); im.src=BLANK; } }
+        if(!shown(im)){ hold(im); im.setAttribute('data-agc-src',im.src); im.src=BLANK; } }
       var fr=document.getElementsByTagName('iframe');
       for(var j=0;j<fr.length;j++){ var f=fr[j], fp=f.getAttribute('data-agc-src');
         if(fp){ if(shown(f)){ f.removeAttribute('data-agc-src'); f.src=fp; } continue; }
@@ -28741,6 +28755,118 @@ function mdToHtml(s){
   }
   setInterval(tick,1500);
   document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
+  var sc=0; document.addEventListener('scroll',function(){ if(sc) return; sc=setTimeout(function(){ sc=0; tick(); },120); },{capture:true,passive:true});
+})();
+<\/script>
+<style id="m252css">
+/* PORTAL 6.252, phones only (Chris: "MY PROJECTS VIEW. I NEED THE MENU ABOVE THE VISIBLE TO BE THE SAME AS THE MENU IN MY PROFILE STEPS.
+   WORD AND ICONS WITH ANIMATED BUBBLE"): the project tab row is the My Profile plate. Green icons, the open tab shows its word on the
+   brushed grey bubble, and the bubble slides across like a drop of water. Desktop and tablets are unchanged. */
+@media (max-width:700px){
+ html body #detail-nav.pt-plate{position:relative !important;display:flex !important;flex-direction:row !important;align-items:stretch !important;gap:4px !important;padding:4px !important;margin:6px 8px !important;width:auto !important;max-width:none !important;box-sizing:border-box !important;
+   background:#131519 !important;border:1px solid #2f343b !important;border-radius:16px !important;box-shadow:0 12px 26px -12px rgba(0,0,0,.85) !important;overflow:hidden !important;}
+ html body #detail-nav.pt-plate>.d-nav-btn{position:relative !important;z-index:1 !important;flex:1 1 0 !important;width:auto !important;min-width:26px !important;height:32px !important;min-height:32px !important;margin:0 !important;padding:0 !important;
+   display:flex !important;align-items:center !important;justify-content:center !important;gap:0 !important;border:0 !important;border-radius:12px !important;background:transparent !important;box-shadow:none !important;
+   color:#92c64b !important;cursor:pointer;transition:color .45s ease,scale .5s cubic-bezier(.2,.7,.2,1) !important;overflow:visible !important;outline:none !important;-webkit-tap-highlight-color:transparent;}
+ html body #detail-nav.pt-plate>.d-nav-btn.active{flex:0 0 auto !important;padding:0 16px !important;color:#fff !important;text-shadow:0 1px 1px rgba(0,0,0,.5);}
+ html body #detail-nav.pt-plate>.d-nav-btn:active{scale:1.045;}
+ html body #detail-nav.pt-plate>.d-nav-btn::before,html body #detail-nav.pt-plate>.d-nav-btn::after{display:none !important;content:none !important;}
+ html body #detail-nav.pt-plate>.d-nav-btn>.d-nav-icon{display:none !important;}
+ html body #detail-nav.pt-plate .pt-ico{display:flex !important;align-items:center;justify-content:center;width:100%;height:100%;}
+ html body #detail-nav.pt-plate .pt-ico svg{width:19px;height:19px;display:block;}
+ html body #detail-nav.pt-plate .pt-txt{display:none !important;white-space:nowrap;font:800 10.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
+ html body #detail-nav.pt-plate>.d-nav-btn.active .pt-ico{display:none !important;}
+ html body #detail-nav.pt-plate>.d-nav-btn.active .pt-txt{display:block !important;animation:ptTxt .45s ease both;}
+ /* the warning and closeout marks stay, as small marks in the corner of their tab */
+ html body #detail-nav.pt-plate>.d-nav-btn>.d-nav-warn,html body #detail-nav.pt-plate>.d-nav-btn>.closeout-nav-badge{position:absolute !important;top:1px !important;right:1px !important;left:auto !important;bottom:auto !important;margin:0 !important;transform:scale(.72) !important;transform-origin:top right !important;z-index:2 !important;}
+ html body #detail-nav.pt-plate .pt-ind{position:absolute;z-index:0;left:0;top:0;box-sizing:border-box;border-radius:12px;pointer-events:none;
+   background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,transparent 46%),radial-gradient(ellipse 120% 80% at 28% -10%,rgba(255,255,255,.12) 0%,transparent 55%),linear-gradient(0deg,rgba(0,0,0,.34) 0%,transparent 26%),
+     repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%,transparent 70%,rgba(0,0,0,.18)),linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%);
+   border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);box-shadow:0 14px 26px -8px rgba(0,0,0,.75),inset 0 1.5px 0 rgba(255,255,255,.35);will-change:transform,width,height;}
+ @keyframes ptTxt{from{opacity:0}to{opacity:1}}
+ /* (Chris: "WHEN FIRST ENTERING MY PROJECTS. MAKE THE GREEN SPINNING WHEEL LARGER AND CENTERED ON SCREEN. KEEP IT THERE UNTIL THE FIRST
+    FEW PROJECTS HAVE POPULATED.") */
+ #m252-load{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#2a2a2e;transition:opacity .4s ease;}
+ #m252-load.go{opacity:0;pointer-events:none;}
+ #m252-load .m252-wheel{width:112px;height:112px;border:8px solid rgba(146,198,75,0.15);border-top-color:#92C64B;border-radius:50%;animation:spin .8s linear infinite;box-sizing:border-box;}
+ #m252-load .m252-say{font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
+}
+</style>
+<script id="m252js">
+/* PORTAL 6.252, phones only: the project tab plate and the first-load wheel (see the 6.252 styles above) */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'),RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function phone(){return !!(MQ&&MQ.matches)}
+
+  /* ── the big wheel, until the first few projects are on the list ── */
+  if(phone()){
+    var ld=document.createElement('div'); ld.id='m252-load'; ld.setAttribute('aria-label','Loading your projects');
+    ld.innerHTML='<div class="m252-wheel"></div><div class="m252-say">Loading your projects</div>';
+    (document.body||document.documentElement).appendChild(ld);
+    var t0=Date.now();
+    function cards(){ var l=document.getElementById('project-list'); if(!l) return 0; var n=0;
+      for(var i=0;i<l.children.length;i++){ var c=l.children[i]; if(c.id==='sidebar-loading-more'||c.classList.contains('center-state')) continue; if(c.offsetHeight>0) n++; } return n; }
+    function busy(){ var b=!!window._sidebarStillFetching; try{ if(typeof _loading!=='undefined'&&_loading) b=true; }catch(e){} return b; }
+    var saw=false;
+    var iv=setInterval(function(){
+      var n=cards(), b=busy(); if(b) saw=true;
+      /* gone once three projects are on the list, or the list is complete (fewer than three, or none), or after 30 s at most */
+      if(n>=3||(n>0&&!b)||(saw&&!b)||Date.now()-t0>30000){
+        clearInterval(iv); ld.classList.add('go'); setTimeout(function(){ if(ld.parentNode) ld.parentNode.removeChild(ld); },450); }
+    },150);
+  }
+
+  /* ── the tab plate ── */
+  var S='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">';
+  var ICO={
+    'nav-layouts':'<path d="M2 6.3A2.3 2.3 0 0 1 4.3 4h5l2.3 2.5h8.1A2.3 2.3 0 0 1 22 8.8v9a2.3 2.3 0 0 1-2.3 2.2H4.3A2.3 2.3 0 0 1 2 17.8z"/>',
+    'nav-scope':'<rect x="4" y="3.4" width="16" height="18.6" rx="2.4"/><path fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.2 11h7.6M8.2 14.8h7.6M8.2 18.6h4.6"/><rect x="8" y="1.6" width="8" height="4.4" rx="1.4" stroke="#131519" stroke-width="1.6"/>',
+    'nav-schedule':'<rect x="2.4" y="4" width="19.2" height="17.8" rx="2.6"/><path fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2.4 9.4h19.2M7.2 13.6h.01M12 13.6h.01M16.8 13.6h.01M7.2 17.4h.01M12 17.4h.01"/><rect x="6.2" y="1.6" width="2.6" height="5" rx="1.2"/><rect x="15.2" y="1.6" width="2.6" height="5" rx="1.2"/>',
+    'nav-map':'<path d="M12 1.6a7.7 7.7 0 0 0-7.7 7.7c0 5.7 7.7 13.1 7.7 13.1s7.7-7.4 7.7-13.1A7.7 7.7 0 0 0 12 1.6z"/><circle cx="12" cy="9.3" r="2.9" fill="#131519"/>',
+    'nav-shipping':'<path d="M1.4 5.6A1.6 1.6 0 0 1 3 4h10.6a1.6 1.6 0 0 1 1.6 1.6V8h3.5a1.6 1.6 0 0 1 1.3.7l2.4 3.4c.2.3.3.6.3.9v3.5a1.6 1.6 0 0 1-1.6 1.6H3a1.6 1.6 0 0 1-1.6-1.6z"/><circle cx="6.6" cy="18.2" r="2.7" stroke="#131519" stroke-width="1.6"/><circle cx="17.4" cy="18.2" r="2.7" stroke="#131519" stroke-width="1.6"/>',
+    'nav-weather':'<circle cx="8.4" cy="8.4" r="4.4"/><path d="M7.2 21.6h11.2a4.6 4.6 0 0 0 .5-9.2 6.1 6.1 0 0 0-11.6 1.7 3.8 3.8 0 0 0-.1 7.5z" stroke="#131519" stroke-width="1.7"/>',
+    'nav-closeout':'<path d="M3.8 6.4h3.4l1.7-2.5h6.2l1.7 2.5h3.4A2.2 2.2 0 0 1 22.4 8.6v10.2a2.2 2.2 0 0 1-2.2 2.2H3.8a2.2 2.2 0 0 1-2.2-2.2V8.6a2.2 2.2 0 0 1 2.2-2.2z"/><circle cx="12" cy="13.6" r="4.2" fill="#131519"/><circle cx="12" cy="13.6" r="2.3"/>'
+  };
+  function tf(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
+  function rect(el){return {x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}}
+  /* the same slide as the My Profile plate: it stretches along the way, squeezes, overshoots a little and settles */
+  function slide(box,ind,to,instant){var t=rect(to),f=box.__cur;
+    if(!instant&&box.__to===to&&f&&Math.abs(f.x-t.x)<1&&Math.abs(f.w-t.w)<1&&Math.abs(f.y-t.y)<1&&Math.abs(f.h-t.h)<1)return;box.__to=to;
+    if(box.__anim&&box.__anim.__ind===ind){try{var r=ind.getBoundingClientRect(),q=box.getBoundingClientRect();f={x:r.left-q.left-box.clientLeft,y:r.top-q.top-box.clientTop,w:r.width,h:r.height}}catch(e){}}
+    if(box.__anim){try{box.__anim.cancel()}catch(e){}box.__anim=null}
+    ind.style.width=t.w+'px';ind.style.height=t.h+'px';ind.style.transform=tf(t.x,t.y);box.__cur=t;
+    if(instant||RM||!f||!ind.animate||(Math.abs(f.x-t.x)<1&&Math.abs(f.w-t.w)<1))return;
+    var fp=f.x,dl=t.x-fp,fwd=dl>0,sz=t.w,ks=t.h,kc=t.y;
+    function span(back,front){var a=fwd?fp+dl*back:fp+dl*front,b=(fwd?fp+dl*front:fp+dl*back)+sz;return [a,b-a]}
+    function fr(p,s,k,off){return {offset:off,transform:tf(p,kc+(ks-k)/2),width:s+'px',height:k+'px'}}
+    var a=span(.12,.8),b=span(.88,1.03),sq=sz*.94,land=t.x+(sz-sq)/2+(fwd?sz*.02:-sz*.02);
+    var an=ind.animate([{offset:0,transform:tf(f.x,f.y),width:f.w+'px',height:f.h+'px'},fr(a[0],a[1],ks*.84,.42),fr(b[0],b[1],ks*.92,.7),fr(land,sq,ks*1.1,.84),fr(t.x,sz,ks,1)],{duration:900,easing:'cubic-bezier(.4,0,.2,1)'});
+    an.__ind=ind;box.__anim=an;an.onfinish=function(){if(box.__anim===an)box.__anim=null}}
+  function paint(){
+    var nav=document.getElementById('detail-nav'); if(!nav) return;
+    if(!phone()){ if(nav.classList.contains('pt-plate')){ nav.classList.remove('pt-plate'); var oi=nav.querySelector(':scope>.pt-ind'); if(oi) oi.remove(); } return; }
+    var btns=[].slice.call(nav.querySelectorAll(':scope>.d-nav-btn')); if(!btns.length) return;
+    if(!nav.classList.contains('pt-plate')) nav.classList.add('pt-plate');
+    var ind=nav.querySelector(':scope>.pt-ind');
+    if(!ind){ ind=document.createElement('span'); ind.className='pt-ind'; ind.setAttribute('aria-hidden','true'); nav.insertBefore(ind,nav.firstChild);
+      if(nav.__cur){ ind.style.width=nav.__cur.w+'px'; ind.style.height=nav.__cur.h+'px'; ind.style.transform=tf(nav.__cur.x,nav.__cur.y); } nav.__to=null; }
+    btns.forEach(function(b){ if(b.__pt) return; b.__pt=1;
+      var label=''; [].slice.call(b.childNodes).forEach(function(nd){ if(nd.nodeType===3&&nd.nodeValue.trim()){ label+=nd.nodeValue.trim(); var w=document.createElement('span'); w.className='pt-txt'; b.insertBefore(w,nd); w.appendChild(nd); } });
+      var ic=document.createElement('span'); ic.className='pt-ico'; ic.innerHTML=ICO[b.id]?S+ICO[b.id]+'</svg>':'';
+      var ref=b.querySelector('.pt-txt'); b.insertBefore(ic,ref||null);
+      if(label&&!b.getAttribute('aria-label')) b.setAttribute('aria-label',label); });
+    var on=null; btns.forEach(function(b){ if(b.classList.contains('active')) on=b; });
+    if(on&&nav.offsetWidth) slide(nav,ind,on,!nav.__cur);
+  }
+  var t=0; function soon(){ clearTimeout(t); t=setTimeout(paint,20); }
+  var watched=null;
+  function watch(){ var nav=document.getElementById('detail-nav'); if(!nav||nav===watched) return; watched=nav;
+    try{ new MutationObserver(function(m){ for(var i=0;i<m.length;i++){ var x=m[i].target; if(x&&x.classList&&x.classList.contains('pt-ind')) continue; soon(); return; } })
+      .observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['class']}); }catch(e){} soon(); }
+  watch(); document.addEventListener('DOMContentLoaded',watch); window.addEventListener('load',watch);
+  window.addEventListener('resize',function(){ var nav=document.getElementById('detail-nav'); if(nav) nav.__cur=null; soon(); });
+  /* the plate can be measured only once the project is open on screen */
+  document.addEventListener('click',function(){ setTimeout(soon,60); setTimeout(soon,500); },true);
 })();
 <\/script>
 </body>
@@ -40496,7 +40622,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6251; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6252; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
