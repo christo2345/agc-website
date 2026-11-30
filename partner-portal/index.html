@@ -13440,7 +13440,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.247</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.248</span>
  </div>
 
  <div class="hero">
@@ -39896,9 +39896,20 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   /* 6.245 (Chris: "my projects view reset again after a minute"): a log of every load of this tab (a phone that reloads the page on its own
      shows here) and of every time My Projects redraws itself, in the hidden panel (tap the version number 3 times) */
   (function(){ try {
+    /* 6.248: how did the last page end? A heartbeat every 5 s, and a goodbye written when the page is closed or moved away. Heartbeat but no
+       goodbye = the page was killed (the phone dropping it for memory); a goodbye = it was closed or navigated away (a person, Wix or a script). */
+    var hb = +sessionStorage.getItem('agc_hb') || 0, bye = sessionStorage.getItem('agc_bye') || '', end = '';
+    var hms = function(t){ var x = new Date(t); return ('0'+x.getHours()).slice(-2)+':'+('0'+x.getMinutes()).slice(-2)+':'+('0'+x.getSeconds()).slice(-2); };
+    if (hb) end = bye ? ('  [last page ended: ' + bye + ']') : ('  [last page was KILLED with no goodbye, last alive ' + hms(hb) + ', view ' + (sessionStorage.getItem('agc_portal_view')||'?') + ']');
+    try { sessionStorage.removeItem('agc_bye'); } catch (e) {}
+    setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} }, 5000);
+    try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {}
+    var sayBye = function(ev){ return function(e){ try { if (!sessionStorage.getItem('agc_bye')) sessionStorage.setItem('agc_bye', ev + ' at ' + hms(Date.now()) + (e && e.persisted ? ' (kept)' : '')); } catch (x) {} }; };
+    window.addEventListener('pagehide', sayBye('closed/navigated away (pagehide)'));
+    window.addEventListener('beforeunload', sayBye('navigated away (beforeunload)'));
     var nt = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type || '?';
     var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); var d = new Date();
-    L.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' page loaded ('+(nt==='reload'?'RELOADED':nt)+', last view '+(sessionStorage.getItem('agc_portal_view')||'none')+')');
+    L.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' page loaded ('+(nt==='reload'?'RELOADED':nt)+', last view '+(sessionStorage.getItem('agc_portal_view')||'none')+')'+end);
     if (L.length > 10) L = L.slice(-10); sessionStorage.setItem('agc_loadlog', JSON.stringify(L));
   } catch (e) {} })();
   /* 6.247: on each load, what the Wix page says first tells who reloaded: the map key or a sign-in request = the whole page started over
@@ -40427,7 +40438,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6247; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6248; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
