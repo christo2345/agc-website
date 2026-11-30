@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.241</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.242</span>
  </div>
 
  <div class="hero">
@@ -30387,7 +30387,8 @@ html body.m-open #main-content#main-content{padding-bottom:var(--m230-pb,12px) !
 /* 6.230 (Chris: "steps views all need the title of the step under the menu at the top"): same look as MY PROFILE */
 #m230-title{display:none;}
 html body.m-open #main-content#main-content{padding-top:4px !important;}
-html body.m-open #main-content#main-content > #m230-title{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:10px 0 4px;padding:0 4px;font:800 16px/1.1 'Wix Madefor Display',Arial,sans-serif;
+html body.m-open #main-content#main-content > #m230-title{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:10px 0 14px;padding:0 4px;   /* 6.242: 14 px below, the same as above it */
+  font:800 16px/1.1 'Wix Madefor Display',Arial,sans-serif;
   letter-spacing:2.6px;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;}
 /* 6.230 (Chris: "tax forms... make the attachment field at the bottom larger, also we need way more helper information"): */
 html body.m-open .tax-form-card{grid-template-columns:minmax(0,1fr) auto !important;}
@@ -30397,6 +30398,7 @@ html body.m-open .tax-form-card .m230-fw{display:block;font-size:10px;letter-spa
 html body.m-open .tax-form-card > .tax-form-icon,html body.m-open .tax-form-card > .tax-form-title,html body.m-open .tax-form-card > .tax-complete-btn{grid-row:1;}
 html body.m-open .tax-form-card .m230-who{display:block;grid-row:2;grid-column:1 / -1;margin:2px 0 0;font:600 10.5px/1.3 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.2px;text-transform:none;color:#c9c9c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 html body.m-open #m230-title .m230-t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#m230-title.m242-tight{margin:4px 0 8px !important;}
 #m230-title.m241-tax{letter-spacing:.5px !important;font-size:14.5px !important;gap:6px !important;}
 #m230-title .agc-vt-ic{flex:0 0 auto;width:19px;height:19px;color:#92C64B;filter:drop-shadow(0 0 6px rgba(146,198,75,.45));}
 html body.m-open #m230-title:has(#m230-which){letter-spacing:.6px;font-size:15px;gap:6px;}   /* 6.241: room for the icon and Which form? */
@@ -38309,8 +38311,11 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     window.agcGoToPart=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
     if(typeof wel==='function')window.agcShowWelcome=function(){hushP();var r=wel.apply(this,arguments);save(0,1);return r};
     /* back after a reload */
-    var at=0,pos=null;try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null')}catch(e){}
-    if(!pos||!pos.s||Date.now()-at>30000)return;
+    var at=0,pos=null,rv='';try{at=+sessionStorage.getItem('agc_restore')||0;pos=JSON.parse(sessionStorage.getItem('agc_prof_pos')||'null');rv=sessionStorage.getItem('agc_restore_view')||''}catch(e){}
+    /* 6.242 (Chris: "i clicked on my profile in anderson signs and it took me to insurance"): the iPhone reloaded the tab onto Home, and for
+       30 s any opening of My Profile went back to the last step used (Insurance). Now only when the reload itself came back onto My Profile, once */
+    if(!pos||!pos.s||Date.now()-at>30000||rv!=='profile')return;
+    try{sessionStorage.removeItem('agc_restore');sessionStorage.removeItem('agc_restore_view')}catch(e){}
     /* 6.228: skipped when the partner already opened a step or part themselves since the reload */
     setTimeout(function(){if(window.__agcNavSinceLoad)return;window.__agcRestoring=1;try{window.navigateToStep(pos.s);if(pos.s==1&&pos.p>1)setTimeout(function(){if(window.__agcNavSinceLoad){window.__agcRestoring=0;return}try{window.agcGoToPart(pos.p)}catch(e){}window.__agcRestoring=0},400);else window.__agcRestoring=0}catch(e){window.__agcRestoring=0}},700)})();   /* 6.217: through the wrappers, so ALFRED's line plays after a reload too */
 })();
@@ -38784,6 +38789,9 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     var act=document.querySelector('.step-btn.active'), lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:'Insurance',5:'US Tax Forms'}[act.dataset.step]||''):'';
     var sp=t.querySelector('.m230-t'); if(!sp){ t.textContent=''; sp=document.createElement('span'); sp.className='m230-t'; t.appendChild(sp); }
     t.classList.toggle('m241-tax',!!(act&&act.dataset.step==='5'));
+    /* 6.242: a step or part that would not fit with 14 px around the title gets 8 px on both sides instead (kept until the step or part changes) */
+    try{ var st=document.getElementById('part-stage'), key=(act?act.dataset.step:'')+'.'+(st?st.getAttribute('data-part'):''); if(t.__k!==key){ t.__k=key; t.__kAt=Date.now(); t.classList.remove('m242-tight'); }
+      else if(Date.now()-t.__kAt>1200&&mc.scrollHeight>mc.clientHeight+1) t.classList.add('m242-tight'); }catch(e){}   /* checked once the step has settled (not mid-animation) */
     if(sp.textContent!==lab){ sp.textContent=lab;
       /* 6.241: the step's icon in front of its title */
       var ic=t.querySelector('.agc-vt-ic'); if(ic) ic.remove();
@@ -40227,6 +40235,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        the same step and part, with no welcome animation. */
     try { sessionStorage.setItem('agc_restore', String(Date.now())); } catch (e) {}
     var lastView = ''; try { lastView = sessionStorage.getItem('agc_portal_view') || ''; } catch (e) {}
+    try { sessionStorage.setItem('agc_restore_view', lastView); } catch (e) {}   /* 6.242: My Profile only goes back to its last step when the reload came back onto My Profile */
     if (lastView && lastView !== 'home' && NAMES.indexOf(lastView) >= 0) setTimeout(function(){ try { showInstant(lastView); } catch (e) {} }, 250);
   } catch (e) {} })();
   /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
@@ -40260,7 +40269,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6241; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6242; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
