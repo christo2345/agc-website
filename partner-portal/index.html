@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.219</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.220</span>
  </div>
 
  <div class="hero">
@@ -30268,12 +30268,43 @@ function mdToHtml(s){
  html body.m-open #main-content#main-content .m219-wrap{position:relative !important;display:block !important;width:100% !important;}
  html body.m-open #main-content#main-content .m219-cur{display:flex;align-items:center;position:absolute;left:12px;top:0;bottom:0;pointer-events:none;color:#111;font:800 16px/1 'Wix Madefor Display',Arial,sans-serif;z-index:2;}
  html body.m-open #main-content#main-content .m219-wrap>#ins-coverage{padding-left:28px !important;}
- html body.m-open #main-content#main-content #coi-zone{height:220px !important;min-height:220px !important;max-height:none !important;}
  html body.m-open #main-content#main-content .m-upsec:has(#coi-zone){height:auto !important;max-height:none !important;}
  html body.m-open #main-content#main-content #coi-placeholder{gap:8px !important;padding:12px !important;}
  html body.m-open #main-content#main-content #coi-placeholder #coi-upload-label{font-size:15px !important;}
  html body.m-open #main-content#main-content #coi-preview{padding:48px 6px 6px !important;}   /* room for Remove above the certificate */
  html body.m-open #main-content#main-content #coi-remove{top:8px !important;right:8px !important;height:32px !important;padding:0 12px !important;font-size:11px !important;border-radius:8px !important;z-index:3 !important;}
+}
+</style>
+<style id="agc-m6220">
+/* PORTAL 6.220 (Chris: "all the textareas need to be the same width, they are not, text is getting cropped, date should be left justified
+   like the rest, also now theres scrolling which should never happen"): phones, My Profile.
+   No step scrolls on a phone: the Steps button sits in the strip kept free at the bottom (beside ALFRED), Basic Info's spacing is trimmed, and the
+   Certificate of Insurance box takes whatever height is left (tap the certificate to see it full size). Every box in Insurance has the
+   same width and left edge. Dates read from the left in every step (iPhones center them). */
+@media (max-width:700px){
+ /* every step: the Steps button sits in the strip kept free at the bottom (beside ALFRED), instead of above it */
+ html body.m-open #main-content#main-content{padding-bottom:12px !important;}
+ /* Basic Info: the room added in 6.215 and 6.216, trimmed so Services, Rates and Notes fit without scrolling */
+ html body.m-open #part-2 label.agree-row.union{margin:8px 8px 8px !important;}
+ html body.m-open #main-content#main-content #part-3 .portal-panel{gap:8px !important;padding:10px 10px 10px !important;}
+ html body.m-open #main-content#main-content #part-3 .field-row{gap:8px !important;}
+ html body.m-open #main-content#main-content :has(#coi-zone){flex:1 1 auto !important;min-height:0 !important;height:auto !important;max-height:none !important;}
+ html body.m-open #main-content#main-content :has(#coi-zone)>:not(:has(#coi-zone)):not(#coi-zone){flex:0 0 auto !important;}
+ html body.m-open #main-content#main-content #coi-zone{flex:1 1 auto !important;height:auto !important;min-height:60px !important;max-height:none !important;}
+ /* one width: everything 6 px in from the card, like the date and amount boxes */
+ html body.m-open #main-content#main-content div:has(> label + div > #ins-status){padding:10px 6px 3px !important;}
+ html body.m-open #main-content#main-content div:has(> label + div > #ins-status)>div,html body.m-open #main-content#main-content #ins-status{width:100% !important;box-sizing:border-box !important;}
+ html body.m-open #main-content#main-content #ins-status{padding-right:30px !important;letter-spacing:0 !important;font-size:15px !important;}
+ html body.m-open #main-content#main-content .m-pair:has(#ins-coverage)>*{padding-top:3px !important;padding-bottom:3px !important;}
+ html body.m-open #main-content#main-content .m-upsec:has(#coi-zone){padding:4px 6px 0 !important;}
+ html body.m-open #main-content#main-content .m184-open:has(+ * #coi-zone),html body.m-open #main-content#main-content div:has(> .m184-open):has(#ins-coverage)>.m184-open{width:calc(100% - 12px) !important;margin-left:6px !important;margin-right:6px !important;}
+ /* the certificate uses the whole box; Remove is a small round x in the corner */
+ html body.m-open #main-content#main-content #coi-preview{padding:6px 40px !important;}
+ html body.m-open #main-content#main-content #coi-remove{width:30px !important;height:30px !important;min-width:0 !important;padding:0 !important;border-radius:50% !important;font-size:0 !important;top:6px !important;right:6px !important;}
+ html body.m-open #main-content#main-content #coi-remove::after{content:"✕";font-size:13px;font-weight:900;line-height:28px;}
+ /* dates from the left */
+ html body.m-open #main-content input[type=date]{text-align:left !important;}
+ html body.m-open #main-content input[type=date]::-webkit-date-and-time-value{text-align:left !important;}
 }
 </style>
 </head>
@@ -39669,7 +39700,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6219; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6220; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
