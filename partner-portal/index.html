@@ -13430,7 +13430,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.218</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">Version 6.219</span>
  </div>
 
  <div class="hero">
@@ -30256,6 +30256,26 @@ function mdToHtml(s){
    sit on solid black, and the portal's top bar, ALFRED's bubble and the stars behind them go dark too while one is open. */
 #m190-info,#m-about-pop{background:#000 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
 </style>
+<style id="agc-m6219">
+/* PORTAL 6.219 (Chris: "insurance, stack fields, coverage amount is in dollars add the currency symbol, also any way to make the attachment
+   larger, its very tiny"): phones, My Profile step 4. Expiry date and coverage amount one under the other, the coverage box shows a $ in
+   front (the script), and the Certificate of Insurance box is tall enough to show the certificate itself (tap it to see it full size). */
+.m219-cur{display:none;}
+@media (max-width:700px){
+ html body.m-open #main-content#main-content .m-pair:has(#ins-coverage){flex-direction:column !important;gap:4px !important;}
+ html body.m-open #main-content#main-content .m-pair:has(#ins-coverage)>*{width:100% !important;flex:0 0 auto !important;margin-left:0 !important;margin-right:0 !important;border-left:0 !important;border-right:0 !important;padding-left:6px !important;padding-right:6px !important;box-sizing:border-box !important;}
+ html body.m-open #main-content#main-content #ins-expiry,html body.m-open #main-content#main-content #ins-coverage{width:100% !important;}
+ html body.m-open #main-content#main-content .m219-wrap{position:relative !important;display:block !important;width:100% !important;}
+ html body.m-open #main-content#main-content .m219-cur{display:flex;align-items:center;position:absolute;left:12px;top:0;bottom:0;pointer-events:none;color:#111;font:800 16px/1 'Wix Madefor Display',Arial,sans-serif;z-index:2;}
+ html body.m-open #main-content#main-content .m219-wrap>#ins-coverage{padding-left:28px !important;}
+ html body.m-open #main-content#main-content #coi-zone{height:220px !important;min-height:220px !important;max-height:none !important;}
+ html body.m-open #main-content#main-content .m-upsec:has(#coi-zone){height:auto !important;max-height:none !important;}
+ html body.m-open #main-content#main-content #coi-placeholder{gap:8px !important;padding:12px !important;}
+ html body.m-open #main-content#main-content #coi-placeholder #coi-upload-label{font-size:15px !important;}
+ html body.m-open #main-content#main-content #coi-preview{padding:48px 6px 6px !important;}   /* room for Remove above the certificate */
+ html body.m-open #main-content#main-content #coi-remove{top:8px !important;right:8px !important;height:32px !important;padding:0 12px !important;font-size:11px !important;border-radius:8px !important;z-index:3 !important;}
+}
+</style>
 </head>
 <body>
 
@@ -30789,7 +30809,7 @@ function mdToHtml(s){
         const firstField = getFirstRequiredFieldInStep2();
         if (firstField) {
         }
-        showLockedWarning('Contract has already been signed — you are done here.');
+        showLockedWarning();
         return false;
       }, true);
     });
@@ -30803,7 +30823,7 @@ function mdToHtml(s){
         const firstField = getFirstRequiredFieldInStep2();
         if (firstField) {
         }
-        showLockedWarning('Contract has already been signed — you are done here.');
+        showLockedWarning();
         return false;
       };
     });
@@ -30835,7 +30855,7 @@ function mdToHtml(s){
           else if (stepNum === 5) firstField = getFirstRequiredFieldInStep5();
           if (firstField) {
           }
-          showLockedWarning(stepNum === 2 ? 'Contract has already been signed — you are done here.' : undefined);
+          showLockedWarning();
           return false;
         };
         field._agcLockClickHandler = handler;
@@ -30878,7 +30898,7 @@ function mdToHtml(s){
           e.stopImmediatePropagation();
           e.stopPropagation();
           if (typeof showLockedWarning === 'function') {
-            showLockedWarning(stepNum === 2 ? 'Contract has already been signed — you are done here.' : undefined);
+            showLockedWarning();
           }
           return false;
         };
@@ -30911,7 +30931,7 @@ function mdToHtml(s){
           else if (stepNum === 5) firstField = getFirstRequiredFieldInStep5();
           if (firstField) {
           }
-          showLockedWarning(stepNum === 2 ? 'Contract has already been signed — you are done here.' : undefined);
+          showLockedWarning();
           return false;
         };
       }
@@ -31168,80 +31188,10 @@ function mdToHtml(s){
     });
   }
 
-  function showLockedWarning(msg) {
-    // Wobble the visible edit button so the user knows how to unlock.
-    wobbleStepEditButton();
-    const text = msg || 'CLICK EDIT TO MAKE CHANGES';
-
-    // Preferred render path: the message lives INSIDE the step-complete-banner
-    // (the colored bar at the top of a completed step), anchored immediately
-    // to the left of the white "Edit" button. The banner background colors
-    // each step (red/orange/yellow/lime/green) — that's the "color bar" the
-    // pill sits in. Used by lockAllStep1Fields() / lockStep() click listeners.
-    const banner = document.getElementById('step-complete-banner');
-    if (banner && banner.classList.contains('visible')) {
-      // Make sure absolute children anchor to the banner.
-      if (getComputedStyle(banner).position === 'static') banner.style.position = 'relative';
-      // Replace any existing pill so repeat clicks restart the animation.
-      const old = banner.querySelector('.banner-warn-pill');
-      if (old) { clearTimeout(old._t); old.remove(); }
-      const pill = document.createElement('div');
-      pill.className = 'banner-warn-pill';
-      pill.textContent = text;
-      pill.style.cssText = `position:absolute;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-family:'Wix Madefor Display',Arial,sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:6px 14px;border-radius:6px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.35);z-index:5;`;
-      banner.appendChild(pill);
-      // Position the pill's right edge 8px to the left of the Edit button's
-      // left edge — robust regardless of button width or banner padding.
-      const editBtn = banner.querySelector('button');
-      const bRect = banner.getBoundingClientRect();
-      if (editBtn) {
-        const eRect = editBtn.getBoundingClientRect();
-        const rightOffset = Math.max(8, bRect.right - eRect.left + 8);
-        pill.style.right = rightOffset + 'px';
-      } else {
-        // No edit button (e.g. step 2 banner has none) — sit at the far right.
-        pill.style.right = '20px';
-      }
-      // Pure appear/disappear: no entrance animation, no exit animation —
-      // the pill just shows for 3s and then is removed.
-      pill._t = setTimeout(() => pill.remove(), 3000);
-      return;
-    }
-
-    // Fallback path: no banner visible (e.g. step 1 mid-edit). Try the
-    // per-section round edit button on a locked sub-part — same inline-pill
-    // treatment showLockedTipFor() uses.
-    const lockBtns = document.querySelectorAll('button[id$="-lock"]');
-    for (const b of lockBtns) {
-      const r = b.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        // Find the part-card / section that owns this button and delegate.
-        const owner = b.closest('.part-card, #b-section-holder, #b-section-bank, #b-section-upload');
-        if (owner && typeof showLockedTipFor === 'function') { showLockedTipFor(owner); return; }
-        break;
-      }
-    }
-
-    // Last resort: bottom-right floating toast (very rare — both banner AND
-    // section edit button absent).
-    const existing = document.getElementById('locked-warning');
-    if (existing) existing.remove();
-    const warning = document.createElement('div');
-    warning.id = 'locked-warning';
-    warning.textContent = text;
-    warning.style.cssText = `position:fixed;bottom:30px;right:30px;background:#ef4444;color:#fff;padding:14px 22px;border-radius:10px;font-weight:700;font-size:13px;z-index:99999;box-shadow:0 4px 12px rgba(0,0,0,0.3);animation:slideIn 0.3s ease-out;font-family:'Wix Madefor Display',Arial,sans-serif;letter-spacing:0.3px;pointer-events:none;`;
-    if (!document.getElementById('lockWarningStyle')) {
-      const style = document.createElement('style');
-      style.id = 'lockWarningStyle';
-      style.textContent = `@keyframes slideIn { 0% { transform: translateX(400px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }`;
-      document.head.appendChild(style);
-    }
-    document.body.appendChild(warning);
-    setTimeout(() => {
-      warning.style.animation = 'slideIn 0.3s ease-in reverse forwards';
-      setTimeout(() => warning.remove(), 300);
-    }, 3000);
-  }
+  /* PORTAL 6.219 (Chris: "i hate the red popup saying this part is already done, remove it from the file"): the red notices for a
+     finished or locked part ("Contract has already been signed, you are done here.", "Click edit to make changes") are removed.
+     The callers stay as they are; showing nothing is the whole of what these do now. */
+  function showLockedWarning(msg) {}
 
   // Single source of truth for "you clicked something locked" feedback.
   // Mounts a red pill labeled "CLICK EDIT TO MAKE CHANGES" inside the given
@@ -31249,28 +31199,7 @@ function mdToHtml(s){
   // button (see .locked-tip-inline CSS). Also wobbles the edit button —
   // wobble is reserved for the edit button only; fields never wobble.
   // Auto-dismisses after 2.5s. Repeat clicks restart both animations.
-  function showLockedTipFor(part) {
-    if (!part) return;
-    const lockBtn = part.querySelector('button[id$="-lock"]');
-    if (!lockBtn) return;
-    // Restart the wobble animation (remove → reflow → add).
-    lockBtn.classList.remove('edit-btn-wobble');
-    void lockBtn.offsetWidth;
-    lockBtn.classList.add('edit-btn-wobble');
-    setTimeout(() => lockBtn.classList.remove('edit-btn-wobble'), 750);
-    // Replace any existing inline tip on this part so repeat clicks
-    // re-trigger the entrance animation cleanly.
-    const existing = part.querySelector(':scope > .locked-tip-inline');
-    if (existing) { clearTimeout(existing._t); existing.remove(); }
-    const tip = document.createElement('div');
-    tip.className = 'locked-tip-inline';
-    tip.textContent = 'CLICK EDIT TO MAKE CHANGES';
-    part.appendChild(tip);
-    tip._t = setTimeout(() => {
-      tip.classList.add('fading');
-      setTimeout(() => tip.remove(), 280);
-    }, 2500);
-  }
+  function showLockedTipFor(part) {}
 
   function unlockStep1() {
     ['part-1','part-2','part-3','part-4'].forEach(partId => {
@@ -38379,6 +38308,29 @@ function mdToHtml(s){
   setInterval(sync,500);sync();
 })();
 <\/script>
+<script>
+/* PORTAL 6.219: the coverage amount on phones: a $ in front of the box, a number keyboard, and the amount shown with commas
+   (2000000 becomes 2,000,000; a $ typed in is dropped, the box already shows one). The saved value is the same number as before. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function fmt(el){var raw=String(el.value||'');if(!raw.trim())return;var t=raw.replace(/[^0-9.]/g,'');if(!t)return;
+    var p=t.split('.');p[0]=p[0].replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');var nv=p[0]+(p.length>1?'.'+p.slice(1).join('').slice(0,2):'');if(nv!==raw)el.value=nv;}
+  function sync(){
+    if(!(MQ&&MQ.matches))return;
+    var el=document.getElementById('ins-coverage');if(!el)return;
+    if(!(el.parentElement&&el.parentElement.classList.contains('m219-wrap'))){
+      var w=document.createElement('span');w.className='m219-wrap';el.parentNode.insertBefore(w,el);w.appendChild(el);
+      var c=document.createElement('span');c.className='m219-cur';c.textContent='$';c.setAttribute('aria-hidden','true');w.insertBefore(c,el);
+    }
+    if(el.getAttribute('inputmode')!=='decimal')el.setAttribute('inputmode','decimal');
+    if(el.placeholder!=='2,000,000')el.placeholder='2,000,000';
+    if(document.activeElement!==el)fmt(el);
+  }
+  document.addEventListener('blur',function(e){if(e.target&&e.target.id==='ins-coverage'&&MQ&&MQ.matches)fmt(e.target);},true);
+  try{new MutationObserver(function(){sync();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(sync,1000);sync();
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -39717,7 +39669,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6218; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6219; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
