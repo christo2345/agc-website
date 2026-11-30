@@ -257,6 +257,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.235** ALFRED voice mute (the speaker button in his chat) now lasts for one visit only; an old mute saved in the phone is cleared, so every visit starts with him talking. Mute and unmute taps are written to the voice log.
 - **6.236** Contract on file overlay shows again (tile tap and coming back from another step): its card finder now also matches the style text the browser rewrites with spaces after the phone restyle. The Next button is phone only (700 px wide or less); desktop never shows it.
 - **6.237** From a sweep of all 255 partners with onboarding data: Insurance no longer reads out the Banking on-file message (each step reads only its own overlay); a tax form on file is said as on file; the Tax Forms line has no dash and is friendlier.
+- **6.238** The portal never writes INSURANCE STATUS to Airtable (AGC, the INSURANCE READER and the daily INSURANCE WATCH own it); the status box only shows it. Expiring soon is 30 days everywhere (was 14 in the box), and the box never shows ACTIVE over INCOMPLETE / NOT APPROVED / N/A.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from

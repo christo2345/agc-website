@@ -13437,7 +13437,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.237</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.238</span>
  </div>
 
  <div class="hero">
@@ -31722,8 +31722,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     const _days = Math.round((_exp - _today) / 86400000);
     let _correct;
     if (_days <= 0) _correct = 'EXPIRED';
-    else if (_days <= 14) _correct = 'EXPIRING SOON';
-    else if (_liveCoverage && _s4.coiUploaded) _correct = 'ACTIVE';
+    else if (_days <= 30) _correct = 'EXPIRING SOON';   /* 6.238: 30 days, same as INSURANCE WATCH, the ! icon and ALFRED */
+    else if (_liveCoverage && _s4.coiUploaded && /^(EXPIRED|EXPIRING SOON)$/.test(String(_s4.status||''))) _correct = 'ACTIVE';   /* never shows ACTIVE over INCOMPLETE / NOT APPROVED / N/A */
     else return; // future-dated but missing coverage/COI — leave alone
     if (_correct === _s4.status) return;
     console.log('AGC: insurance status drift corrected:', _s4.status, '→', _correct);
@@ -34320,8 +34320,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if (daysUntilExpiry <= 0) {
       // Today or earlier → EXPIRED.
       nextValue = 'EXPIRED';
-    } else if (daysUntilExpiry <= 14) {
-      // Within the next 2 weeks → EXPIRING SOON.
+    } else if (daysUntilExpiry <= 30) {
+      // 6.238: within 30 days → EXPIRING SOON (same rule as INSURANCE WATCH).
       nextValue = 'EXPIRING SOON';
     } else if (coverageFilled && coiFilled) {
       // Comfortably future-dated AND fully documented → ACTIVE.
@@ -35592,7 +35592,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       // INSURANCE AGENT column, not in INSURANCE STATUS. Belt-and-braces
       // against the unlikely case that _s4.status ever holds the overlay
       // value (syncStateFromDOM already guards against this).
-      if(_s4.status && _s4.status !== 'NOT APPROVED') raw[FM.ins_status]=_s4.status;
+      /* 6.238 (Chris: "whatever is best"): the portal never writes INSURANCE STATUS. AGC, the INSURANCE READER and the daily
+         INSURANCE WATCH own it; opening the portal used to rewrite it (Patrick's flipped to INCOMPLETE). The status box only shows it. */
       if(_s4.expiry)raw[FM.ins_expiry]=_s4.expiry;
       if(_s4.coverage)raw[FM.ins_coverage]=_s4.coverage;
     }
@@ -40178,7 +40179,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6237; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6238; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
