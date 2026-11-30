@@ -13476,7 +13476,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.262</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.263</span>
  </div>
 
  <div class="hero">
@@ -18884,6 +18884,19 @@ function showInvoiceSuccess(){
   new MutationObserver(function(){ fs.classList.toggle('off-open',p.classList.contains('show')); }).observe(p,{attributes:true,attributeFilter:['class']});
 }catch(e){} })();
 
+<\/script>
+<script id="m263js3">
+/* PORTAL 6.263, phones only (Chris: "Alfred needs to speak here with the calendar pop ups"): the project pop-up from the calendar and
+   the time-off panel each get a line from ALFRED. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function say(k,t){ try{ if(!(MQ&&MQ.matches)) return; var P=window.parent; if(P&&P.AGC_narrate) P.AGC_narrate(k+'-'+Date.now(),t); }catch(e){} }
+  function job(t){ return String(t||'').replace(/[⭐★*_#]/g,' ').replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', ').replace(/\s+/g,' ').trim(); }
+  if(typeof window.showProjectPopup==='function'){ var sp=window.showProjectPopup; window.showProjectPopup=function(name){ var r=sp.apply(this,arguments);
+    say('calpop',(name?job(name)+'. ':'')+'Want the full rundown? Tap Yes, show me, and I will open it in My Projects.'); return r; }; }
+  if(typeof window.calTimeOffOpen==='function'){ var co=window.calTimeOffOpen; window.calTimeOffOpen=function(){ var r=co.apply(this,arguments);
+    say('caloff','Booking time off. Pick On holiday or Not available, set the dates, then save. AGC will not book you on those days.'); return r; }; }
+})();
 <\/script>
 </body>
 </html>
@@ -29381,6 +29394,125 @@ function mdToHtml(s){
   }
   if(typeof window.openLightbox==='function'){ var ol=window.openLightbox; window.openLightbox=function(){ var r=ol.apply(this,arguments); try{ align(); requestAnimationFrame(align); }catch(e){} return r; }; }
   window.addEventListener('resize',function(){ var lb=document.getElementById('lightbox'); if(lb&&lb.style.display!=='none') align(); });
+})();
+<\/script>
+<script id="m263js">
+/* PORTAL 6.263, phones only (the report: killed on Closeout with the map still running behind it and two animations drawing about
+   114 times a second): the map lives only while it is on screen. Leave the Map tab, go back to the list or to another view, and
+   the map, its markers, the route pulse and the weather drawing over it are shut down and let go of. Open Map again and it is
+   built fresh, fitted to the job as before. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  function M(){ try{ return (typeof _map!=='undefined')?_map:null; }catch(e){ return null; } }
+  function onScreen(){ var el=document.getElementById('map'); if(!el||!el.getClientRects().length) return false;
+    try{ if(typeof _currentTab!=='undefined'&&_currentTab!=='map') return false; }catch(e){}
+    try{ var fe=window.frameElement; if(fe&&!fe.getClientRects().length) return false; }catch(e){}
+    return true; }
+  function shut(){
+    var m=M(); if(!m) return;
+    try{ resetMap(); }catch(e){}
+    try{ stopWeatherAnimation(); }catch(e){}
+    try{ stopRoutePulse(); }catch(e){}
+    try{ (window._mbMarkers||[]).forEach(function(k){ try{ k.remove(); }catch(x){} }); window._mbMarkers=[]; }catch(e){}
+    try{ (_parkingMarkers||[]).forEach(function(k){ try{ k.remove(); }catch(x){} }); _parkingMarkers=[]; }catch(e){}
+    try{ m.remove(); }catch(e){}
+    try{ _map=null; }catch(e){}
+    try{ _mapRunning=false; _mapGen++; }catch(e){}
+    window._mapSourcesReady=false;
+    /* its zoom buttons are made again with the next map */
+    try{ [].forEach.call(document.querySelectorAll('#map-container > div'),function(d){ if(d.style&&d.style.bottom==='16px'&&d.style.left==='16px'&&d.querySelector('button')) d.remove(); }); }catch(e){}
+    try{ var o=document.getElementById('map-overlay'); if(o){ o.style.display='none'; o.innerHTML=''; } }catch(e){}
+  }
+  setInterval(function(){
+    if(!phone()) return;
+    var vis=onScreen();
+    if(M()&&!vis) shut();
+    else if(!M()&&vis){ try{ if(!_mapRunning&&_selected) initMap(); }catch(e){} }
+  },800);
+})();
+<\/script>
+<script id="m263js2">
+/* PORTAL 6.263, phones only (Chris: "Alfred needs to narrate the full experience once selecting a project and any view"): opening a job,
+   ALFRED gives its name, status and due date, then tells what the open view shows for that job (files, scope, dates, map,
+   shipping, weather, closeout) and how to use it. Each view is spoken once per job per visit, and only while My Projects is on screen. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  function P(){ try{ return window.parent; }catch(e){ return null; } }
+  function arr(v){ return Array.isArray(v)?v:(v?[v]:[]); }
+  function clean(t){ return String(t||'').replace(/[^\w\s.,'&\/:()-]/g,' ').replace(/[_]/g,' ').replace(/\s+/g,' ').trim(); }
+  function job(t){ return clean(t).replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', '); }
+  function cap(t){ t=clean(t).toLowerCase(); return t.charAt(0).toUpperCase()+t.slice(1); }
+  function day(d){ if(!d) return ''; try{ var x=new Date(String(d).length<=10?d+'T12:00:00':d); if(isNaN(x)) return ''; return x.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){ return ''; } }
+  function past(d){ try{ var x=new Date(d+'T23:59:59'); return x<new Date(); }catch(e){ return false; } }
+  function list(a){ a=a.filter(Boolean); if(a.length<2) return a.join(''); return a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+  function sky(c){ c=+c; return c===0?'clear':c<=2?'partly cloudy':c===3?'overcast':c<=48?'foggy':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'showers':c<=86?'snow showers':'thunderstorms'; }
+  function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,p.surveys].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
+  function stores(p){ return arr(p.allAddresses).filter(Boolean).length||(p.address?1:0); }
+  function intro(p){
+    var bits=[job(p.title)+'.'];
+    var st=cap(p.statusRaw); if(st) bits.push('Status: '+st.toLowerCase()+'.');
+    if(p.dueDate) bits.push((past(p.dueDate)?'It was due ':'It is due ')+day(p.dueDate)+'.');
+    var n=stores(p); if(n>1) bits.push(n+' stores on this one.');
+    return bits.join(' ');
+  }
+  function line(tab,p){
+    var n;
+    switch(tab){
+      case 'nav-layouts': n=files(p);
+        return n?('Files. '+n+' file'+(n===1?'':'s')+' for this job.'+(n>1?' Swipe the picture to flip through them.':'')+' The corner buttons open it full screen or save it to your phone.'):'Files. Nothing is attached to this job yet. AGC will add the layouts here.';
+      case 'nav-scope': var b=['Scope.'];
+        if(p.graphLoc) b.push('Graphics go '+cap(p.graphLoc).toLowerCase()+'.');
+        if(p.crew) b.push('Crew: '+p.crew+' installer'+(+p.crew===1?'':'s')+'.');
+        if(p.reach) b.push('Reach: '+cap(p.reach).toLowerCase()+'.');
+        if(p.ppe) b.push('Bring '+list(clean(p.ppe).toLowerCase().split(/\s*,\s*/))+'.');
+        if(clean(p.notes)) b.push('There is an important note from AGC, worth a read.');
+        b.push('Tap any section to open it.'); return b.join(' ');
+      case 'nav-schedule':
+        if(!p.dueDate&&!p.date) return 'Schedule. No date is set for this job yet. AGC will put it here as soon as it is booked.';
+        var t='Schedule. '+(p.date?'Install day is '+day(p.date)+'. ':'')+(p.dueDate?(past(p.dueDate)?'It was due ':'Due ')+day(p.dueDate)+'.':'');
+        if(clean(p.delayReason)) t+=' Note: '+clean(p.delayReason)+'.';
+        return t;
+      case 'nav-map': n=stores(p);
+        return 'Map. '+(n>1?n+' locations':'The location')+' and your address are on it. One finger moves the map, two fingers zoom. Tap the locations button up top for the list and directions.';
+      case 'nav-shipping':
+        if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
+        var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
+        return 'Shipping. Not shipped yet.'+(to||ad?' It is going to '+(to&&ad?to+': '+ad:to||ad)+'.':'')+' Tracking shows up here once it leaves.';
+      case 'nav-weather':
+        try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily){ var d=W.daily, i, bad=[];
+          var t2='Weather. Today: '+sky(d.weathercode[0])+', a high of '+Math.round(d.temperature_2m_max[0])+' and a low of '+Math.round(d.temperature_2m_min[0])+'.';
+          for(i=1;i<Math.min(7,d.time.length);i++){ var c=+d.weathercode[i]; if(c>=61) bad.push(new Date(d.time[i]+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})+' '+sky(c)); }
+          return t2+(bad.length?' Watch for '+list(bad)+'.':' The week looks clear.'); } }catch(e){}
+        return 'Weather. The forecast for the job is on screen, day by day and hour by hour.';
+      case 'nav-closeout':
+        var dn=''; try{ var el=[].filter.call(document.querySelectorAll('#pane-photos *'),function(e){ return !e.children.length&&/^\s*\d+\s*\/\s*\d+\s*done\s*$/i.test(e.textContent); })[0]; if(el) dn=el.textContent.replace(/\s+/g,' ').trim(); }catch(e){}
+        var m=dn.match(/(\d+)\s*\/\s*(\d+)/); if(m&&stores(p)&&+m[2]!==stores(p)) m=null;   /* still the last job's count */
+        return 'Closeout. '+(m?m[1]+' of '+m[2]+' store'+(+m[2]===1?'':'s')+' done. ':'')+'Tap a store to add its before and after photos. Check Photo requirements first so nothing gets sent back.';
+    }
+    return '';
+  }
+  var lastJob=null, lastKey='', t=0;
+  function check(){
+    if(!phone()) return;
+    var par=P(); if(!par||!par.AGC_narrate) return;
+    try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects') return; }catch(e){}
+    if(!document.body.classList.contains('m-open')) return;
+    var p; try{ p=(typeof _selected!=='undefined')?_selected:null; }catch(e){ p=null; } if(!p) return;
+    var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
+    var key=p.id+'|'+on.id; if(key===lastKey) return; lastKey=key;
+    clearTimeout(t);
+    t=setTimeout(function(){
+      try{ if(lastKey!==key) return;
+        var txt=line(on.id,p); if(!txt) return;
+        if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
+        par.AGC_narrate('pj-'+key,txt);
+      }catch(e){}
+    },1300);
+  }
+  setInterval(check,500);
+  document.addEventListener('click',function(){ setTimeout(check,80); },true);
 })();
 <\/script>
 <script id="m255js">
@@ -41310,7 +41442,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6262; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6263; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
