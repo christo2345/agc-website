@@ -31,7 +31,7 @@ import { ok, created, badRequest, notFound, serverError, response } from 'wix-ht
 import { AccessToken } from 'livekit-server-sdk';
 import { OFFICE_HTML } from 'backend/officeHtml';
 import { sessionInstaller, installerProjectIds } from 'backend/partnerSession';
-import { rulesForPortal, writeLog, aiEnabledFor } from 'backend/fieldOpsAlfred';   // FIELD OPS ALFRED steps 2 + 3 (Nov 23 2026)
+import { rulesForPortal, writeLog, writeQA, aiEnabledFor } from 'backend/fieldOpsAlfred';   // FIELD OPS ALFRED steps 2 + 3 (Nov 23 2026)
 import { storeUpload } from 'backend/portalUploads';   // portal uploads into Airtable, not ImgBB (Nov 30 2026)
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
@@ -599,9 +599,27 @@ export async function get_getInstallerSchema(request) {
 // ═════════════════════════════════════════════════════════════════════
 // FIELD OPS ALFRED (Installer Portal chat) · steps 2 + 3 (Chris, Nov 23 2026)
 //   GET  /_functions/alfredRules   the ACTIVE rows of 🎛️ FIELD OPS ALFRED RULES + the built-in never-share list (backend/fieldOpsAlfred.js)
-//   POST /_functions/alfredLog     one row in 💬 FIELD OPS ALFRED LOG: the installer comes from the session, the project is linked
+//   POST /_functions/alfredLog     one row in ALFRED Q&A (Which Alfred = Field Ops ALFRED, Dec 1 2026; was 💬 FIELD OPS ALFRED LOG): the installer comes from the session, the project is linked
 //                                  only when it is one of theirs (hands-off projects never), every text is cut to a safe length
 // ═════════════════════════════════════════════════════════════════════
+// POST /_functions/alfredAsk   (Dec 1 2026, Chris: every question typed into any Alfred goes in ALFRED Q&A)
+//   For the Alfreds with no sign-in (Webchat ALFRED on the website; ALFRED for Clients once his chat is on the client portal).
+//   body: { which: 'webchat' | 'client', q, a, scope, page, lang }. Nothing else is stored: no name, email, account or IP.
+//   Question cut to 600 characters, answer to 2000; anything with a link-heavy or empty question is ignored.
+export function options_alfredAsk(request) { return preflight(request); }
+export async function post_alfredAsk(request) {
+  try {
+    const body = await request.body.json().catch(() => ({}));
+    const which = ({ webchat: 'Webchat ALFRED', client: 'ALFRED for Clients' })[String((body && body.which) || '')];
+    const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!which || !q || (q.match(/https?:\/\//g) || []).length > 2) return badRequestJson('not logged', request);
+    const r = await writeQA(which, { q, a: String((body && body.a) || '').slice(0, 2000),
+      details: ['asked ' + new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
+        body.scope ? 'scope ' + String(body.scope).slice(0, 30) : '', body.page ? 'page ' + String(body.page).slice(0, 60) : '',
+        body.lang ? 'lang ' + String(body.lang).slice(0, 5) : ''] });
+    return r.ok ? createdJson({ ok: true }, request) : serverErrorJson('log failed', request);
+  } catch (e) { console.error('alfredAsk', e); return serverErrorJson(null, request); }
+}
 export function options_alfredRules(request) { return preflight(request); }
 export function options_alfredLog(request) { return preflight(request); }
 export async function get_alfredRules(request) {
