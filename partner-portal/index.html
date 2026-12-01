@@ -6,7 +6,7 @@
 <script>/* 6.299 PHONE ONLY (Chris: the phone view must look exactly like the old Wix vendor portal). Wix's phone page was always
    320 px wide, scaled up to fill the phone, and the portal's phone layout was made for that. Opened on its own (portal.americangraphiccontractors.com)
    a phone now gets the same 320 px page, scaled the same way. Desktop and the portal inside the Wix page are not touched; nothing else changes. */
-(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');document.documentElement.classList.add('agc-solo-phone');if(/[?&]lite=1(&|$)/.test(location.search)){window.AGC_LITE=true;document.documentElement.classList.add('agc-lite');}var bq=location.search,bk='agc_bare';try{if(/[?&]bare=1(&|$)/.test(bq))sessionStorage.setItem(bk,'1');if(/[?&]bare=0(&|$)/.test(bq))sessionStorage.removeItem(bk);if(sessionStorage.getItem(bk)==='1')window.AGC_BARE=true;}catch(x){if(/[?&]bare=1(&|$)/.test(bq))window.AGC_BARE=true;}}}catch(e){}})();</script>
+(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');document.documentElement.classList.add('agc-solo-phone');if(/[?&]lite=1(&|$)/.test(location.search)){window.AGC_LITE=true;document.documentElement.classList.add('agc-lite');}var bq=location.search,bk='agc_bare';try{if(/[?&]bare=1(&|$)/.test(bq))sessionStorage.setItem(bk,'1');if(/[?&]bare=0(&|$)/.test(bq))sessionStorage.removeItem(bk);if(sessionStorage.getItem(bk)==='1')window.AGC_BARE=true;}catch(x){if(/[?&]bare=1(&|$)/.test(bq))window.AGC_BARE=true;}try{if(/[?&]quiet=1(&|$)/.test(bq))sessionStorage.setItem('agc_quiet','1');if(/[?&]quiet=0(&|$)/.test(bq))sessionStorage.removeItem('agc_quiet');if(sessionStorage.getItem('agc_quiet')==='1')window.AGC_QUIET=true;}catch(x){if(/[?&]quiet=1(&|$)/.test(bq))window.AGC_QUIET=true;}}}catch(e){}})();</script>
 <script>/* 6.303 TEST ONLY (Chris: "the brushed grey elements in another file created problems... anything to do with our repeat offender?"):
    phones that open the portal on its own with lite=1 on the link get the brushed grey without its thin 1 px lines, everywhere. The normal
    link is unchanged. Used to find out whether the lines are what makes the phone drop the page. */
@@ -6129,7 +6129,7 @@ function playLoopEl(){window.AGC_loopMode='file';try{
   var q=loopEl.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}
 function stopLoop(){clearTimeout(loopT);loopNodes.splice(0).forEach(function(s){try{s.stop()}catch(e){}});loopNext=0;try{if(loopEl)loopEl.pause()}catch(e){}}
 function T(s){try{return window.AGC_T?AGC_T(s):s}catch(e){return s}}
-function pref(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+function pref(){if(window.AGC_QUIET)return false;try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function save(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}}
 function paint(){var vis=on||(typeof isPortal!=='undefined'&&isPortal&&waiting&&!userOff);   /* 6.181: the portal shows sound ON from the start */
   btn.classList.toggle('on',vis);btn.setAttribute('aria-pressed',String(vis));var l=vis?'Turn sound off':'Turn sound on';btn.setAttribute('aria-label',T(l));btn.title=T(l);try{document.dispatchEvent(new CustomEvent('agc:sound',{detail:{on:on}}))}catch(e){}}
@@ -6564,7 +6564,7 @@ function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
   if(TTS)try{var v=voEl();v.src=SIL;var q=v.play();if(q&&q.then)q.then(function(){v.pause()},function(){})}catch(e){}
   try{if(!sil){sil=new Audio(SIL);sil.loop=true;sil.setAttribute('playsinline','');sil.preload='auto';sil.volume=.01}var pr=sil.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 function stopIOS(){try{if(sil)sil.pause()}catch(e){}}
-function turnOn(){on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();/* 6.233 (Chris: "i still dont hear alfred on mobile"): his voice player is unlocked in this same tap, after the sound engine exists (it is routed through it), so the welcome a moment later is allowed to play */try{if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
+function turnOn(){if(window.AGC_QUIET)return;on=true;save(true);paint();unlockIOS();prime();if(!ctx)build();/* 6.233 (Chris: "i still dont hear alfred on mobile"): his voice player is unlocked in this same tap, after the sound engine exists (it is routed through it), so the welcome a moment later is allowed to play */try{if(window.AGC_voicePrime)AGC_voicePrime()}catch(e){}var go=function(){startMusic();fadeTo(.5,4);setTimeout(function(){chime([74,81,86],.05,110)},120)};
   if(ctx.state==='suspended')ctx.resume().then(go,go);else go()}
 function turnOff(){hush();on=false;save(false);paint();stopIOS();stopLoop();if(!ctx)return;fadeTo(0,1.2);timers.forEach(clearTimeout);timers=[];
   setTimeout(function(){if(!on&&ctx){loopSrc=null;loopEl=null;loopBuf=null;loopBusy=false;ctx.suspend();pads.forEach(function(p){p.o.forEach(function(o){try{o.stop()}catch(e){}})});pads=[];started=false;ctx.close();ctx=null}},1400)}
@@ -41134,7 +41134,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function soloSend(msg){
     var t = msg && msg.type; if (!t) return;
     if (t === 'agc_partner_viewport_request') { setTimeout(function(){ try { fromHost({ type: 'agc_partner_viewport', height: window.innerHeight }); } catch (e) {} }, 0); return; }
-    if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '')); } catch (e) {} }
+    if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '') + (window.AGC_QUIET ? '&quiet=1' : '')); } catch (e) {} }
     if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
     if (t === 'agc_partner_logout') { soloTok = ''; }
     if (t === 'agc_partner_ready') { if (soloBusy) return; soloBusy = true; }
@@ -41958,6 +41958,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        loads, the report notes what it loaded; anything that is not the portal's own page (an address, a title, or a page that says 404)
        is written out in full, so the next report shows where the white 404 came from. Phones only, nothing on screen changes. */
     try { if (window.AGC_LITE) crumb('LITE test link: thin lines off'); } catch (e) {}
+    try { if (window.AGC_QUIET) crumb('QUIET test on: no music, no ALFRED voice, sound engine never built (quiet=0 turns it off)'); } catch (e) {}
     try { if (window.AGC_BARE) crumb('BARE test on: map, weather animation and PDF previews off (bare=0 turns it off)'); } catch (e) {}
     ['home','projects','profile'].forEach(function(n){ try {
       var fr = document.getElementById('agc-view-' + n); if (!fr) return;
@@ -42532,7 +42533,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6312; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6313; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
