@@ -18,7 +18,7 @@ const LOG_TABLE = 'tblXpzU2U1Iiqa1iX';     // 💬 FIELD OPS ALFRED LOG (retired
 // The details (when, who, AGC #, result, how it was asked) go on one line in FIX NOTES. STATUS stays empty, so a logged question
 // is never taken for one of the website's written (Live) answers.
 const QA_TABLE = 'tbl705n9JIGjkTJuS';      // ALFRED Q&A
-const QA = { q: 'fldaUA2iijrLnT7yD', topic: 'fldsvD4DqE54Vgp02', a: 'fldJdkHspe8J1lCGi', fix: 'fldWXSfCuri9Qcn1d', which: 'fldsQSrAffC0WdFUU' };
+const QA = { q: 'fldaUA2iijrLnT7yD', topic: 'fldsvD4DqE54Vgp02', a: 'fldJdkHspe8J1lCGi', fix: 'fldWXSfCuri9Qcn1d', which: 'fldsQSrAffC0WdFUU', rating: 'fld7iCY66nFfDHvyW' };
 const WHICH = ['ALFRED Prime', 'Project ALFRED', 'Webchat ALFRED', 'ALFRED for Clients', 'Field Ops ALFRED'];
 const RULES_TABLE = 'tblNaqcMbcCTMVO4M';   // 🎛️ FIELD OPS ALFRED RULES
 const R = { rule: 'fldpYduZJ2lsG3Wc6', type: 'fldbNTOHpwIywAtEo', active: 'fldbcxrYn637hNS53', words: 'fldZwBOaS75HXPRRm', reply: 'fld84tLW773RbsZc1', max: 'fldHvBkpQK1Je4PHd' };
@@ -130,6 +130,7 @@ export async function writeQA(which, row) {
     [QA.a]: cut(r.a, 4000),
     [QA.topic]: cut(r.topic, 120),
     [QA.which]: which,
+    ...(/^(👍 HELPFUL|👎 NOT HELPFUL)$/.test(S(r.rating)) ? { [QA.rating]: S(r.rating) } : {}),
     [QA.fix]: cut((S(r.tag) || '💬 ASKED') + ' · ' + (r.details || []).map(S).filter(Boolean).join(' · '), 1500)
   };
   try {
