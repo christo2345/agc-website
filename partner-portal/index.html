@@ -13515,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.283</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.284</span>
  </div>
 
  <div class="hero">
@@ -29277,7 +29277,12 @@ function mdToHtml(s){
   function closeView(){ if(!view) return; var v=view; view=null; try{ v.io&&v.io.disconnect(); }catch(e){} try{ v.pdf&&v.pdf.destroy(); }catch(e){}
     try{ var b=document.getElementById('lb-body'); b&&b.classList.remove('m258-on'); }catch(e){} }
   function draw(v,pg){
-    var n=+pg.dataset.n; if(!v.pdf||pg.__z===v.zoom||pg.__busy) return; pg.__busy=1;
+    var n=+pg.dataset.n; if(!v.pdf||pg.__z===v.zoom||pg.__busy) return;
+    if(n===1&&v.thumb){ var im=pg.querySelector('img.m284'); if(!im){ im=new Image(); im.className='m284'; im.alt=''; im.decoding='async';
+        im.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;display:block;';
+        im.onerror=function(){ try{ im.remove(); }catch(e){} v.thumb=''; pg.__z=null; draw(v,pg); }; im.src=v.thumb; pg.insertBefore(im,pg.firstChild); }
+      pg.__z=v.zoom; return; }
+    pg.__busy=1;
     v.pdf.getPage(n).then(function(page){
       if(view!==v){ pg.__busy=0; return; }
       var base=page.getViewport({scale:1}), w=pg.clientWidth||300, dpr=Math.min(window.devicePixelRatio||1,2);
@@ -29289,7 +29294,7 @@ function mdToHtml(s){
       return page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){ pg.__z=z; pg.__busy=0; try{ page.cleanup(); }catch(e){} });
     }).catch(function(){ pg.__busy=0; });
   }
-  function drop(pg){ var c=pg.querySelector('canvas'); if(c){ c.width=0; c.height=0; c.remove(); } pg.__z=null; }
+  function drop(pg){ var c=pg.querySelector('canvas'); if(c){ c.width=0; c.height=0; c.remove(); } var im=pg.querySelector('img.m284'); if(im){ im.removeAttribute('src'); im.remove(); } pg.__z=null; }
   function layout(v){ var W=v.wrap.clientWidth-20, w=Math.round(W*v.zoom);
     [].forEach.call(v.wrap.querySelectorAll('.m258-pg'),function(pg){ pg.style.width=w+'px'; pg.style.height=Math.round(w*v.ratio)+'px'; pg.__z=null; });
     [].forEach.call(v.wrap.querySelectorAll('.m258-pg.m258-near'),function(pg){ draw(v,pg); }); }
@@ -29297,6 +29302,10 @@ function mdToHtml(s){
     var body=document.getElementById('lb-body'), L=lib(); if(!body) return;
     closeView(); body.classList.add('m258-on'); body.innerHTML='';
     var v={ url:url, zoom:1, ratio:1.294, pdf:null, io:null }; view=v;
+    /* 6.284 (the report: killed a second after opening a PDF full screen for the second time): the PDF reader decodes every picture inside a
+       PDF at its print size to draw a page, which can be hundreds of MB on a phone. Page 1, the one on screen when it opens, is shown from
+       Airtable's own high resolution picture of it; the reader draws a later page only when it is scrolled onto the screen. */
+    try{ var th=window._agcThumbFor&&window._agcThumbFor(url); v.thumb=th&&th.url?th.url:''; }catch(e){ v.thumb=''; }
     var wrap=document.createElement('div'); wrap.className='m258-pages'; body.appendChild(wrap); v.wrap=wrap;
     var msg=document.createElement('div'); msg.className='m258-msg'; msg.textContent='Opening the PDF…'; body.appendChild(msg);
     var zm=document.createElement('div'); zm.className='m258-zoom';
@@ -29315,7 +29324,7 @@ function mdToHtml(s){
         layout(v);
         v.io=new IntersectionObserver(function(es){ es.forEach(function(en){ var pg=en.target;
           if(en.isIntersecting){ pg.classList.add('m258-near'); draw(v,pg); } else { pg.classList.remove('m258-near'); drop(pg); } }); },
-          { root:wrap, rootMargin:'100% 0px 100% 0px' });
+          { root:wrap, rootMargin:'0px' });
         [].forEach.call(wrap.querySelectorAll('.m258-pg'),function(pg){ v.io.observe(pg); });
       });
     }).catch(function(){ if(view===v) msg.textContent='This PDF can not be shown here. Use Download to open it.'; });
@@ -42127,7 +42136,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6283; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6284; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
