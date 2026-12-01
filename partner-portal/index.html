@@ -28995,6 +28995,8 @@ function mdToHtml(s){
   const _sel=window.selectProject;
   window.selectProject=function(id){
     st({id:id,tab:null});
+    /* 6.307 (Chris: "when leaving a project and going back to my projects card list view and choosing another project, always start the view at files by default") */
+    if(mq.matches){ try{ _currentTab='details'; _currentSection='layouts'; }catch(e){} }
     const r=_sel.apply(this,arguments);
     try{const t=document.getElementById('m-back-title'); if(t)t.textContent=(_selected&&(_selected.title||_selected.name))||'';}catch(e){}
     Promise.resolve().then(function(){ if(one.matches&&_selected&&!window._autoSelectedFirst){document.body.classList.add('m-open');place();} if(window._agcTellNav)window._agcTellNav(); });
@@ -30026,6 +30028,14 @@ function mdToHtml(s){
     try{ _mapRunning=false; _mapGen++; }catch(e){}
     try{ var o=document.getElementById('map-overlay'); if(o){ o.style.display='none'; o.innerHTML=''; } }catch(e){}
     parked=true;
+    /* 6.307 (a freshly restarted iPhone still dropped the page 2 minutes in, the map running in every report): keeping the map for next
+       time (6.279) still kept all its graphics memory. Now, leaving the map also hands its graphics back to the phone outright (the
+       WebGL "lose context" call), and Map builds it fresh next time, fitted to the job as before. */
+    try{ var gl=null; try{ gl=m.painter&&m.painter.context&&m.painter.context.gl; }catch(x){}
+      try{ m.remove(); }catch(x){}
+      try{ var ext=gl&&gl.getExtension&&gl.getExtension('WEBGL_lose_context'); if(ext) ext.loseContext(); }catch(x){}
+      _map=null; window._mapSourcesReady=false; parked=false;
+      try{ if(parent&&parent.AGC_crumb) parent.AGC_crumb('map: released, graphics given back'); }catch(x){} }catch(e){}
   }
   var parked=false;
   setInterval(function(){
@@ -42499,7 +42509,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6306; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6307; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
