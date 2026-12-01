@@ -306,6 +306,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.286**: phones only. The open map popup scrolls as one piece (with a store picked, its details squeezed the list of the other stores into a 16 px strip and the rest was lost below).
 - **6.287**: phones only. ALFRED's suggestion chips no longer run their drift 60 times a second while the chat is closed (it checks every 0.4 s and drifts as before once the chat opens).
 - **6.288**: phones only (Chris chose): no falling snow or rain effect over the map or on Weather, and no moving dot along the map's route line (the line itself stays). Desktop keeps both. The map with a location picked went from 600 animation frames every 5 s to none, Weather from 300 to none.
+- **6.289**: phones only, nothing on screen changes. The map is resized only when it is on screen and really wider, narrower or taller than before (an iPhone keeps memory for good each time a map's drawing area changes size; it happened on every change of view and every time Chrome's address bar slid). Test: 7 resizes over 6 view changes before, none after.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from

@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.288</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.289</span>
  </div>
 
  <div class="hero">
@@ -18978,8 +18978,25 @@ function showInvoiceSuccess(){
   try{ mapboxgl.maxParallelImageRequests=6; }catch(e){}
   var O=mapboxgl.Map;
   var M=function(opts){
-    var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0});
+    var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0,trackResize:false});
     var m=new O(o);
+    /* 6.289 (the report: killed the moment Map was left for Shipping): on an iPhone every time a map's drawing area changes size it keeps a
+       little memory for good, and that happened on every change of view (the map hides and comes back) and every time Chrome's address
+       bar slid in or out. On phones the map is resized only when it is on screen and is really wider, narrower or taller than before; a
+       hidden map, or a screen that only got shorter (the bottom is then just out of sight), is left as it is. */
+    try{
+      var rz=m.resize.bind(m), aw=0, ah=0;
+      m.resize=function(){ try{ var c=m.getContainer(), w=c.clientWidth, h=c.clientHeight;
+          if(!w||!h||!c.getClientRects().length) return m;
+          if(aw&&w===aw&&h<=ah) return m;
+          if(w!==aw){ aw=w; ah=h; } else ah=Math.max(ah,h); }catch(e){}
+        cr('resized');
+        return rz.apply(m,arguments); };
+      var rt=0, onR=function(){ clearTimeout(rt); rt=setTimeout(function(){ try{ m.resize(); }catch(e){} },250); };
+      window.addEventListener('resize',onR); window.addEventListener('orientationchange',onR);
+      m.on('remove',function(){ window.removeEventListener('resize',onR); window.removeEventListener('orientationchange',onR); });
+      setTimeout(function(){ try{ var c=m.getContainer(); aw=c.clientWidth; ah=c.clientHeight; }catch(e){} },0);
+    }catch(e){}
     try{
       cr('made');
       m.on('load',function(){ try{ var c=m.getCanvas(); cr('loaded, drawing '+c.width+'x'+c.height); }catch(e){ cr('loaded'); } });
@@ -42194,7 +42211,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6288; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6289; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
