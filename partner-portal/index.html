@@ -6476,7 +6476,15 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
   var segs=String(text).split(/\s*\u00b6\s*/).map(function(x){return forVoice(x,lang)}).filter(function(x){return x&&/[A-Za-z0-9]/.test(x)});if(!segs.length)return;
   if(!TTS){vlog('no voice service set, phone voice');return sayBrowser(segs.join(' '),lang);}
   vlog('say'+(force?' (auto)':'')+': "'+segs.join(' ').slice(0,34)+'" engine='+(ctx?ctx.state:'none'));
-  text=segs.reduce(function(a,x,i){return a+(i?(i<=8?' <break time="0.6s" /> ':' '):'')+x},'');
+   /* 6.264 (Chris: "alfred sure has a hard time reading agc numbers. 19194 should be pronounced like: nineteen one ninety four"):
+      job numbers 17000 to 19999 are spoken in two parts, 19194 "nineteen one ninety four", 19046 "nineteen oh forty six",
+      19105 "nineteen one oh five", 19200 "nineteen two hundred". Only what he says changes; the words on screen keep the digits. */
+   var agcNum=function(t){var O=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],
+       T=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'],two=function(n){return n<20?O[n]:T[Math.floor(n/10)]+(n%10?' '+O[n%10]:'')};
+     return String(t).replace(/(^|[^\d$.,])(1[7-9]\d{3})(?![\d]|[.,]\d)/g,function(m,pre,d){var h=+d.charAt(2),r=+d.slice(3),w=two(+d.slice(0,2))+' ';
+       if(d.slice(2)==='000')w+='thousand';else if(h===0)w+=(r<10?'oh oh '+O[r]:'oh '+two(r));else if(r===0)w+=O[h]+' hundred';else if(r<10)w+=O[h]+' oh '+O[r];else w+=O[h]+' '+two(r);
+       return pre+w})};
+  text=segs.reduce(function(a,x,i){return a+(i?(i<=8?' <break time="0.6s" /> ':' '):'')+agcNum(x)},'');
   hush();var id=++speaking,c=chatEl(),a=voEl(),done=false;voCtl=window.AbortController?new AbortController():null;
   /* his real voice only: if it is slow or fails, he stays quiet rather than switching to the phone's own voice */
   var quiet=function(){if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
@@ -13476,7 +13484,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.263</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.264</span>
  </div>
 
  <div class="hero">
@@ -22203,7 +22211,7 @@ function renderDetails(opts){
  const mainViewer=`<div style="flex:1;min-height:0;border-radius:7px;overflow:hidden;border:1px solid #333;display:flex;flex-direction:column;background:#1c1c1c;position:relative;">
  ${firstIsPdf
    ? `<canvas class="pdf-thumb-canvas" id="main-layout-img" data-full-url="${esc(first.url)}" data-pdf-url="${esc(first.url)}" data-filename="${esc(first.filename||'')}" onclick="openLightbox(this.dataset.fullUrl,this.dataset.filename)" style="width:100%;height:100%;display:block;cursor:pointer;background:#1c1c1c;"></canvas>`
-   : `<img id="main-layout-img" src="${esc(first.url)}" data-full-url="${esc(first.url)}" data-filename="${esc(first.filename||'')}"
+   : `<img id="main-layout-img" src="${esc(((window.matchMedia&&matchMedia('(max-width:700px)').matches&&first.thumbnails&&first.thumbnails.large&&first.thumbnails.large.url)||first.url))}" data-full-url="${esc(first.url)}" data-filename="${esc(first.filename||'')}"
        onclick="openLightbox(this.dataset.fullUrl,this.dataset.filename)"
        style="width:100%;flex:1;min-height:0;display:block;object-fit:contain;cursor:pointer;background:#1c1c1c;"
        onerror="_agcImgFail(this)"/>`
@@ -28880,6 +28888,12 @@ function mdToHtml(s){
     the search under them across the full width */
  html body .sb-toolbar>*:not(.search-wrap):not(.pj-view-toggle){flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;order:0;}
  html body .sb-toolbar .pj-view-toggle{order:1;margin-left:auto;}
+ /* 6.264 (Chris: "the collapse icon next to my projects is too large, make same size as text title"): a plain icon the size of the
+    title's own icon, on the title's line; the tap area stays 34 px */
+ html body .sb-toolbar .pj-view-toggle{width:34px !important;height:34px !important;background:transparent !important;border:0 !important;border-radius:8px !important;align-self:flex-start !important;margin-top:12px !important;color:#fff !important;}
+ html body .sb-toolbar .pj-view-toggle svg{width:22px !important;height:22px !important;}
+ html body .sb-toolbar .pj-view-toggle[aria-pressed="true"]{color:#92C64B !important;}
+ html body .sb-toolbar .pj-view-toggle:active{background:rgba(255,255,255,.12) !important;}
  html body .sb-toolbar .search-wrap{order:2;flex:0 0 100%;min-width:0;}
  html body .pj-view-toggle{display:flex;flex:0 0 auto;width:42px;height:42px;border-radius:10px;background:#1c1c1f;border:1px solid #3a3a40;color:#c0c0c0;
    align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .16s,color .16s;-webkit-tap-highlight-color:transparent;}
@@ -29448,6 +29462,10 @@ function mdToHtml(s){
   function past(d){ try{ var x=new Date(d+'T23:59:59'); return x<new Date(); }catch(e){ return false; } }
   function list(a){ a=a.filter(Boolean); if(a.length<2) return a.join(''); return a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
   function sky(c){ c=+c; return c===0?'clear':c<=2?'partly cloudy':c===3?'overcast':c<=48?'foggy':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'showers':c<=86?'snow showers':'thunderstorms'; }
+  /* notes written with headings, bold and bullets, turned into plain sentences to read out */
+  function speak(md){ return String(md||'').split(/\n+/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[\s>#*\-\u2022\d.)]+/,'').replace(/[*_`#~]+/g,'').replace(/\s+/g,' ').trim(); })
+      .filter(Boolean).map(function(l){ return /[.!?:]$/.test(l)?l:l+'.'; }).join(' '); }
+  function wxNow(){ try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily) return ' Weather there today: '+sky(W.daily.weathercode[0])+', a high of '+Math.round(W.daily.temperature_2m_max[0])+'.'; }catch(e){} return ''; }
   function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,p.surveys].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
   function stores(p){ return arr(p.allAddresses).filter(Boolean).length||(p.address?1:0); }
   function intro(p){
@@ -29467,7 +29485,10 @@ function mdToHtml(s){
         if(p.crew) b.push('Crew: '+p.crew+' installer'+(+p.crew===1?'':'s')+'.');
         if(p.reach) b.push('Reach: '+cap(p.reach).toLowerCase()+'.');
         if(p.ppe) b.push('Bring '+list(clean(p.ppe).toLowerCase().split(/\s*,\s*/))+'.');
-        if(clean(p.notes)) b.push('There is an important note from AGC, worth a read.');
+        /* 6.264 (Chris: "important notes should be read aloud by alfred in the scope section, same with scope") */
+        var nt=speak(p.notes), sw=speak(p.scope);
+        if(nt) b.push('Important notes from AGC. '+nt);
+        if(sw) b.push('Scope of work. '+sw);
         b.push('Tap any section to open it.'); return b.join(' ');
       case 'nav-schedule':
         if(!p.dueDate&&!p.date) return 'Schedule. No date is set for this job yet. AGC will put it here as soon as it is booked.';
@@ -29475,7 +29496,11 @@ function mdToHtml(s){
         if(clean(p.delayReason)) t+=' Note: '+clean(p.delayReason)+'.';
         return t;
       case 'nav-map': n=stores(p);
-        return 'Map. '+(n>1?n+' locations':'The location')+' and your address are on it. One finger moves the map, two fingers zoom. Tap the locations button up top for the list and directions.';
+        /* 6.264 (Chris: "map... voice... add weather and drive time. also parking nearby and tap for directions") */
+        var A=window._mapLegendArgs||{}, tl='';
+        try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
+        return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+tl+wxNow()+
+          ' Tap a location for its drive time, parking nearby and directions. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
@@ -29506,6 +29531,9 @@ function mdToHtml(s){
     t=setTimeout(function(){
       try{ if(lastKey!==key) return;
         var txt=line(on.id,p); if(!txt) return;
+        if(on.id==='nav-map'&&!(window.__m264mapWait>0)){ var A0=window._mapLegendArgs; window.__m264mapWait=1; var tries=0;
+          (function wait(){ if(lastKey!==key){ window.__m264mapWait=0; return; } var A=window._mapLegendArgs; if((A&&A!==A0&&A.durStr)||++tries>16){ window.__m264mapWait=0;
+            var t2=line(on.id,p); if(lastJob!==p.id){ lastJob=p.id; t2=intro(p)+' '+t2; } par.AGC_narrate('pj-'+key,t2); return; } setTimeout(wait,500); })(); return; }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
         par.AGC_narrate('pj-'+key,txt);
       }catch(e){}
@@ -29513,6 +29541,41 @@ function mdToHtml(s){
   }
   setInterval(check,500);
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
+  /* a location tapped on the map: once its drive time and parking are in, ALFRED says them and how to get directions */
+  if(typeof window.fetchAndShowParking==='function'){ var fp=window.fetchAndShowParking; window.fetchAndShowParking=function(){ var r=fp.apply(this,arguments);
+    Promise.resolve(r).then(function(){ window.__m264pk={at:Date.now(),n:(typeof _parkingMarkers!=='undefined'&&_parkingMarkers)?_parkingMarkers.length:0}; },function(){ window.__m264pk={at:Date.now(),n:0}; }); return r; }; }
+  if(typeof window.focusMarker==='function'){ var fm=window.focusMarker; window.focusMarker=function(idx,silent){ var t0=Date.now(), r=fm.apply(this,arguments);
+    if(phone()&&!silent){ var par=P(), p=(typeof _selected!=='undefined')?_selected:null, A0=window._mapLegendArgs, tries=0;
+      (function wait(){ var pk=window.__m264pk, A=window._mapLegendArgs||{};
+        if(!(pk&&pk.at>=t0)&&++tries<14){ setTimeout(wait,500); return; }
+        try{ if(!par||!par.AGC_narrate||!p) return; if(typeof _selectedMarkerIdx!=='undefined'&&_selectedMarkerIdx!==idx) return;
+          var L=(A.locs||[]).filter(function(l){ return l.markerIdx===idx; })[0]||{}, nm=job(L.name&&!/^rec[A-Za-z0-9]{10,}$/.test(L.name)?L.name:'')||'This location';
+          var t=nm+'.'+(A.durStr&&A!==A0?' A '+clean(A.durStr).replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive from you'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'');
+          var n=pk&&pk.at>=t0?pk.n:0;
+          t+=n?' '+n+' parking spot'+(n===1?'':'s')+' within two blocks. Tap a blue P for its hours, drive time and directions.':' No parking spots turned up within two blocks.';
+          t+=' Tap Get Directions to start navigating.';
+          par.AGC_narrate('pjloc-'+p.id+'-'+idx,t);
+        }catch(e){} })();
+    }
+    return r; }; }
+})();
+<\/script>
+<script id="m264js">
+/* PORTAL 6.264, phones only (the report: killed again on Shipping with almost nothing held: no map, no pictures, no PDFs): each refresh
+   downloads and compares the whole project list. On a phone it now runs every 2 minutes instead of every 30 seconds, and not while
+   My Projects is hidden behind another view. Opening a job, coming back to the tab and the first load still refresh straight away. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), last=0;
+  if(typeof window.refreshProjectsInBackground!=='function') return;
+  var rf=window.refreshProjectsInBackground;
+  window.refreshProjectsInBackground=function(){
+    if(MQ&&MQ.matches){
+      var now=Date.now(), hidden=false; try{ var fe=window.frameElement; hidden=!!(fe&&!fe.getClientRects().length); }catch(e){}
+      if(last&&(hidden||now-last<120000)) return Promise.resolve();
+      last=now;
+    }
+    return rf.apply(this,arguments);
+  };
 })();
 <\/script>
 <script id="m255js">
@@ -29540,7 +29603,8 @@ function mdToHtml(s){
     if(busy[url]){ busy[url].push(cb); return; }
     busy[url]=[cb];
     function finish(small){ var l=busy[url]||[]; delete busy[url]; if(small) keep(url,small); l.forEach(function(f){ try{ f(small); }catch(e){} }); }
-    fetch(url,{mode:'cors',credentials:'omit'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(blob){
+    /* 6.264: one at a time */
+    window.__agcShrinkQ=(window.__agcShrinkQ||Promise.resolve()).then(function(){ return fetch(url,{mode:'cors',credentials:'omit'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(blob){
       if(window.createImageBitmap){
         return createImageBitmap(blob).then(function(bm){
           if(bm.width*bm.height<=BIG){ if(bm.close) bm.close(); finish(null); return; }
@@ -29550,7 +29614,7 @@ function mdToHtml(s){
         im.onload=function(){ var w=im.naturalWidth,h=im.naturalHeight; if(w*h<=BIG){ URL.revokeObjectURL(ou); finish(null); res(); return; }
           draw(im,w,h,function(u){ im.src=''; URL.revokeObjectURL(ou); finish(u); res(); }); };
         im.onerror=function(){ URL.revokeObjectURL(ou); finish(null); res(); }; im.src=ou; });
-    }).catch(function(){ finish(null); });
+    }).catch(function(){ finish(null); }); });
   }
   function isPic(u,name){ return /^https?:/i.test(u||'')&&!/\.pdf(\?|$)/i.test(name||u||''); }
   /* the big Files picture: the phone-size copy goes in as soon as it is ready */
@@ -41442,7 +41506,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6263; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6264; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
