@@ -13515,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.285</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.286</span>
  </div>
 
  <div class="hero">
@@ -29694,6 +29694,11 @@ function mdToHtml(s){
  /* 6.277 (Chris: "map popup needs to be centered on the screen between 1 location and chat bubble"): the card sits in the middle of the
     space between the locations button at the top and ALFRED's bubble at the bottom */
  html body .map-overlay:not(.m259-mini){padding-bottom:86px !important;gap:10px !important;}
+ /* 6.286 (Chris: "map popup is losing elements at bottom in some cases"): with a store picked, its details squeezed the list of the other
+    stores into a strip 16 px high. The whole popup now scrolls as one piece, so every store and button can be reached. */
+ html body .map-overlay:not(.m259-mini) .map-card{overflow-y:auto !important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+ html body .map-overlay:not(.m259-mini) .map-card > *{flex:0 0 auto !important;}
+ html body .map-overlay:not(.m259-mini) .map-card > div[style*="overflow-y:auto"]{overflow:visible !important;min-height:auto !important;padding-bottom:4px !important;}
 }
 </style>
 <script id="m275pop">
@@ -42180,7 +42185,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6285; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6286; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
