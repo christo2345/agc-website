@@ -6,7 +6,17 @@
 <script>/* 6.299 PHONE ONLY (Chris: the phone view must look exactly like the old Wix vendor portal). Wix's phone page was always
    320 px wide, scaled up to fill the phone, and the portal's phone layout was made for that. Opened on its own (portal.americangraphiccontractors.com)
    a phone now gets the same 320 px page, scaled the same way. Desktop and the portal inside the Wix page are not touched; nothing else changes. */
-(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');}}catch(e){}})();</script>
+(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');document.documentElement.classList.add('agc-solo-phone');}}catch(e){}})();</script>
+<style>/* 6.300 PHONE ONLY, portal opened on its own (Chris: "the version number and the chat bubble are sitting too high").
+   Inside the Wix box, "100vh - the window's height" is the part of the box below the screen, so ALFRED's button, the version tag and the
+   sign-in card were lifted by it. On its own page the phone already pins them to the bottom of what is on screen, while 100vh counts the
+   browser's toolbars too, so that same lift put them too high. On its own page the lift is 0, which puts them where the Wix page had them. */
+html.agc-solo-phone .agc-lock{padding-bottom:clamp(12px,3vh,32px)}
+@media (max-width:520px){html.agc-solo-phone .agc-lock{padding-bottom:10px}}
+html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
+@media(max-width:560px){html.agc-solo-phone{--alfc-b:max(14px,env(safe-area-inset-bottom))}}
+@media(max-height:500px) and (orientation:landscape){html.agc-solo-phone .alfc{bottom:12px!important}}
+</style>
 <title>AGC Partner Portal</title>
 <meta name="robots" content="noindex, nofollow"/>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
@@ -42450,7 +42460,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6299; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6300; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
