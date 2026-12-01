@@ -41081,7 +41081,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      Vendor Portal page code makes), and its answers come back exactly as the Wix page's would. Inside Wix (desktop, and phones until
      the Vendor Portal page sends them here) nothing changes. */
   var SOLO = false, soloLink = '', soloTok = '', soloBusy = false;
-  try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io") */
+  try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)) || /^portal\.americangraphiccontractors\.com$|^agc-portal-etm\.pages\.dev$|\.agc-portal-etm\.pages\.dev$/.test(location.hostname));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io"). 6.298: Wix blocks inline code on /_functions pages, so phones get the portal at portal.americangraphiccontractors.com (Cloudflare Pages agc-portal) */
     soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0]; } catch (e) {}
   function soloSend(msg){
     var t = msg && msg.type; if (!t) return;
@@ -42446,7 +42446,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6297; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6298; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
