@@ -6480,8 +6480,10 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
       job numbers 17000 to 19999 are spoken in two parts, 19194 "nineteen one ninety four", 19046 "nineteen oh forty six",
       19105 "nineteen one oh five", 19200 "nineteen two hundred". Only what he says changes; the words on screen keep the digits. */
    var agcNum=function(t){var O=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],
-       T=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'],two=function(n){return n<20?O[n]:T[Math.floor(n/10)]+(n%10?' '+O[n%10]:'')};
-     return String(t).replace(/(^|[^\d$.,])(1[7-9]\d{3})(?![\d]|[.,]\d)/g,function(m,pre,d){var h=+d.charAt(2),r=+d.slice(3),w=two(+d.slice(0,2))+' ';
+       T=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'],two=function(n){return n<20?O[n]:T[Math.floor(n/10)]+(n%10?'-'+O[n%10]:'')},nP=0;
+     return String(t).replace(/(^|[^\d$.,])(1[7-9]\d{3})(?![\d]|[.,]\d)/g,function(m,pre,d){/* 6.265 (Chris: "the numbers are still said weird, add pauses in between the nineteen (short pause) one..."): a short pause after
+       "nineteen" (a comma once there are more than three numbers in one line, so the pauses stay few) */
+       var h=+d.charAt(2),r=+d.slice(3),w=two(+d.slice(0,2))+(++nP<=3?' <break time="0.3s" /> ':', ');
        if(d.slice(2)==='000')w+='thousand';else if(h===0)w+=(r<10?'oh oh '+O[r]:'oh '+two(r));else if(r===0)w+=O[h]+' hundred';else if(r<10)w+=O[h]+' oh '+O[r];else w+=O[h]+' '+two(r);
        return pre+w})};
   text=segs.reduce(function(a,x,i){return a+(i?(i<=8?' <break time="0.6s" /> ':' '):'')+agcNum(x)},'');
@@ -13484,7 +13486,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.264</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.265</span>
  </div>
 
  <div class="hero">
@@ -18902,6 +18904,10 @@ function showInvoiceSuccess(){
   function job(t){ return String(t||'').replace(/[⭐★*_#]/g,' ').replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', ').replace(/\s+/g,' ').trim(); }
   if(typeof window.showProjectPopup==='function'){ var sp=window.showProjectPopup; window.showProjectPopup=function(name){ var r=sp.apply(this,arguments);
     say('calpop',(name?job(name)+'. ':'')+'Want the full rundown? Tap Yes, show me, and I will open it in My Projects.'); return r; }; }
+  /* 6.265: closing a calendar pop-up, the time-off panel or the calendar stops him at once */
+  function hush(){ try{ if(!(MQ&&MQ.matches)) return; var P=window.parent; if(P&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){} }
+  ['dismissProjectPopup','calTimeOffClose','closeCalendarFullscreen'].forEach(function(n){ var f=window[n]; if(typeof f!=='function') return;
+    window[n]=function(ev){ if(n==='dismissProjectPopup'&&ev&&ev.target&&ev.target.id&&ev.target.id!=='proj-popup') return f.apply(this,arguments); hush(); return f.apply(this,arguments); }; });
   if(typeof window.calTimeOffOpen==='function'){ var co=window.calTimeOffOpen; window.calTimeOffOpen=function(){ var r=co.apply(this,arguments);
     say('caloff','Booking time off. Pick On holiday or Not available, set the dates, then save. AGC will not book you on those days.'); return r; }; }
 })();
@@ -29518,24 +29524,28 @@ function mdToHtml(s){
     }
     return '';
   }
-  var lastJob=null, lastKey='', t=0;
+  /* 6.265 (Chris: "voice needs to stop when leaving a view, and start with the new view voice"): changing tab, opening another job or
+     going back to the list stops ALFRED at once, and the new view's line follows; each visit to a view is spoken again */
+  var lastJob=null, lastKey='', t=0, seq=0;
+  function stop(par){ clearTimeout(t); try{ par&&par.AGC_stopTalk&&par.AGC_stopTalk(); }catch(e){} }
   function check(){
     if(!phone()) return;
     var par=P(); if(!par||!par.AGC_narrate) return;
-    try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects') return; }catch(e){}
-    if(!document.body.classList.contains('m-open')) return;
+    try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects'){ lastKey=''; lastJob=null; clearTimeout(t); return; } }catch(e){}
+    if(!document.body.classList.contains('m-open')){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } return; }
     var p; try{ p=(typeof _selected!=='undefined')?_selected:null; }catch(e){ p=null; } if(!p) return;
     var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
-    var key=p.id+'|'+on.id; if(key===lastKey) return; lastKey=key;
-    clearTimeout(t);
+    var key=p.id+'|'+on.id; if(key===lastKey) return;
+    if(lastKey) stop(par);
+    lastKey=key; var nk='pj-'+key+'#'+(++seq);
     t=setTimeout(function(){
       try{ if(lastKey!==key) return;
         var txt=line(on.id,p); if(!txt) return;
         if(on.id==='nav-map'&&!(window.__m264mapWait>0)){ var A0=window._mapLegendArgs; window.__m264mapWait=1; var tries=0;
           (function wait(){ if(lastKey!==key){ window.__m264mapWait=0; return; } var A=window._mapLegendArgs; if((A&&A!==A0&&A.durStr)||++tries>16){ window.__m264mapWait=0;
-            var t2=line(on.id,p); if(lastJob!==p.id){ lastJob=p.id; t2=intro(p)+' '+t2; } par.AGC_narrate('pj-'+key,t2); return; } setTimeout(wait,500); })(); return; }
+            var t2=line(on.id,p); if(lastJob!==p.id){ lastJob=p.id; t2=intro(p)+' '+t2; } par.AGC_narrate(nk,t2); return; } setTimeout(wait,500); })(); return; }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
-        par.AGC_narrate('pj-'+key,txt);
+        par.AGC_narrate(nk,txt);
       }catch(e){}
     },1300);
   }
@@ -29554,7 +29564,7 @@ function mdToHtml(s){
           var n=pk&&pk.at>=t0?pk.n:0;
           t+=n?' '+n+' parking spot'+(n===1?'':'s')+' within two blocks. Tap a blue P for its hours, drive time and directions.':' No parking spots turned up within two blocks.';
           t+=' Tap Get Directions to start navigating.';
-          par.AGC_narrate('pjloc-'+p.id+'-'+idx,t);
+          par.AGC_narrate('pjloc-'+p.id+'-'+idx+'#'+Date.now(),t);
         }catch(e){} })();
     }
     return r; }; }
@@ -41506,7 +41516,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6264; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6265; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
