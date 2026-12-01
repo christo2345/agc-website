@@ -19119,7 +19119,7 @@ function showInvoiceSuccess(){
  /* Thumbnails desaturate to black-and-white unless the card is selected OR
     currently hovered. Hovering a non-selected card briefly restores its
     color so users can preview the image before clicking. */
- .p-item:not(.sel) .p-thumb img{filter:grayscale(100%);}
+ .p-item:not(.sel) .p-thumb img{filter:none;}   /* 6.310 (Chris: "I WANTED FULL COLOR ANYWAYS"): thumbnails in full colour, and one picture effect less per card */
  .p-item:not(.sel):hover .p-thumb img{filter:saturate(1.2) brightness(1.05);}
  .p-item.sel .p-thumb img{filter:saturate(1.4) brightness(1.1) contrast(1.05);}
  .p-thumb-ph{width:100px;height:100px;display:flex;align-items:center;justify-content:center;}
@@ -42525,7 +42525,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6309; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6310; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
