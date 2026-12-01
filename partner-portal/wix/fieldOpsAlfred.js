@@ -4,7 +4,7 @@
 //  rulesForPortal()  the ACTIVE rows of 🎛️ FIELD OPS ALFRED RULES (blocked topics + their trigger words, the out of bounds
 //                    wording, the answer length), merged with the built-in never-share list below, which always stays on
 //                    even when a row in Airtable is switched off or deleted. NOTES are never sent to the browser.
-//  writeLog(inst, body, projectId)   one row in 💬 FIELD OPS ALFRED LOG. The installer comes from the portal session
+//  writeLog(inst, body, projectId)   one row in ALFRED Q&A (Which Alfred = Field Ops ALFRED; was 💬 FIELD OPS ALFRED LOG until Dec 1 2026). The installer comes from the portal session
 //                    (http-functions.js signedIn), never from the browser; the project is linked only when it is one of
 //                    the installer's own projects (http-functions.js ownsProject). Every text is cut to a safe length.
 //  Uses the same AIRTABLE_TOKEN secret as the rest of the portal backend.
@@ -13,7 +13,13 @@ import { getSecret } from 'wix-secrets-backend';
 import { fetch } from 'wix-fetch';
 
 const BASE = 'app7LeveIY3JoIqBp';
-const LOG_TABLE = 'tblXpzU2U1Iiqa1iX';     // 💬 FIELD OPS ALFRED LOG
+const LOG_TABLE = 'tblXpzU2U1Iiqa1iX';     // 💬 FIELD OPS ALFRED LOG (retired Dec 1 2026: no longer written, kept read-only until Chris retires it)
+// Dec 1 2026 (Chris): ALFRED Q&A is the ONE table for every question typed into any Alfred, with 'Which Alfred' saying which one.
+// The details (when, who, AGC #, result, how it was asked) go on one line in FIX NOTES. STATUS stays empty, so a logged question
+// is never taken for one of the website's written (Live) answers.
+const QA_TABLE = 'tbl705n9JIGjkTJuS';      // ALFRED Q&A
+const QA = { q: 'fldaUA2iijrLnT7yD', topic: 'fldsvD4DqE54Vgp02', a: 'fldJdkHspe8J1lCGi', fix: 'fldWXSfCuri9Qcn1d', which: 'fldsQSrAffC0WdFUU' };
+const WHICH = ['ALFRED Prime', 'Project ALFRED', 'Webchat ALFRED', 'ALFRED for Clients', 'Field Ops ALFRED'];
 const RULES_TABLE = 'tblNaqcMbcCTMVO4M';   // 🎛️ FIELD OPS ALFRED RULES
 const R = { rule: 'fldpYduZJ2lsG3Wc6', type: 'fldbNTOHpwIywAtEo', active: 'fldbcxrYn637hNS53', words: 'fldZwBOaS75HXPRRm', reply: 'fld84tLW773RbsZc1', max: 'fldHvBkpQK1Je4PHd' };
 const L = { entry: 'fld4E7NAoJv3QKgGj', at: 'fldSEfupQYClkjJKa', installer: 'fld2snp6GubsQ2BLu', agc: 'fldIehDBQ1kyZy2Zj', project: 'fldIGIi0WnwLPYvoy', q: 'fldULj7sSfFj7tUhI',
@@ -98,26 +104,37 @@ export async function writeLog(inst, body, projectId) {
   if (!q) return { ok: false, status: 400 };
   const f0 = (inst && inst.fields) || {};
   const name = S(f0['fldy6FqMqAnbn3aAY'] || f0['FIRST NAME']) || 'installer';   // FIRST NAME (the session record is read by field id)
-  const now = new Date();
-  const fields = {
-    [L.entry]: cut(now.toISOString().slice(0, 10) + ' · ' + name + ' · ' + q.replace(/\s+/g, ' '), 120),
-    [L.at]: now.toISOString(),
-    [L.installer]: [inst.id],
-    [L.q]: q,
-    [L.a]: a,
-    [L.result]: RESULTS[S(b.result)] || RESULTS.answered,
-    [L.topic]: cut(b.topic, 120),
-    [L.via]: VIAS[S(b.via)] || VIAS.typed,
-    [L.ver]: cut(b.ver, 20),
-    [L.by]: BY[S(b.by)] || BY.script,
-    [L.page]: cut((inst && inst.__staff ? 'STAFF VIEW · ' : '') + S(b.page), 40)   // AGC staff opening an installer's portal are marked
-  };
   const agc = S(b.agc).replace(/\D/g, '').slice(0, 6);
-  if (projectId) { fields[L.project] = [projectId]; if (agc) fields[L.agc] = agc; }
-  if (PMS.has(S(b.pm))) fields[L.pm] = S(b.pm);
+  const details = [
+    'asked ' + new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
+    'by ' + name + (inst && inst.id ? ' (' + inst.id + ')' : ''),
+    projectId && agc ? 'AGC ' + agc : '',
+    RESULTS[S(b.result)] || RESULTS.answered,
+    VIAS[S(b.via)] || VIAS.typed,
+    'answered by ' + (BY[S(b.by)] || BY.script),
+    PMS.has(S(b.pm)) ? 'PM named ' + S(b.pm) : '',
+    (inst && inst.__staff ? 'STAFF VIEW · ' : '') + (S(b.page) ? 'page ' + cut(b.page, 40) : ''),
+    S(b.ver) ? 'portal ' + cut(b.ver, 20) : ''
+  ];
+  return writeQA('Field Ops ALFRED', { q, a, topic: b.topic, details });
+}
+
+// One row in ALFRED Q&A for a question typed into any Alfred. which must be one of WHICH. details: short strings, joined on one line.
+// tag: the start of the FIX NOTES line ('💬 ASKED' for a question, '⭐ RATING' for a thumbs up / down on an answer).
+export async function writeQA(which, row) {
+  const r = row && typeof row === 'object' ? row : {};
+  const q = cut(S(r.q).replace(/\s+/g, ' '), 1000);
+  if (!q || !WHICH.includes(which)) return { ok: false, status: 400 };
+  const fields = {
+    [QA.q]: q,
+    [QA.a]: cut(r.a, 4000),
+    [QA.topic]: cut(r.topic, 120),
+    [QA.which]: which,
+    [QA.fix]: cut((S(r.tag) || '💬 ASKED') + ' · ' + (r.details || []).map(S).filter(Boolean).join(' · '), 1500)
+  };
   try {
-    const res = await fetch('https://api.airtable.com/v0/' + BASE + '/' + LOG_TABLE, { method: 'POST', headers: await headers(), body: JSON.stringify({ fields, typecast: false }) });
-    if (!res.ok) { console.warn('alfredLog write failed', res.status, (await res.text()).slice(0, 200)); return { ok: false, status: 502 }; }
+    const res = await fetch('https://api.airtable.com/v0/' + BASE + '/' + QA_TABLE, { method: 'POST', headers: await headers(), body: JSON.stringify({ fields, typecast: false }) });
+    if (!res.ok) { console.warn('ALFRED Q&A write failed', res.status, (await res.text()).slice(0, 200)); return { ok: false, status: 502 }; }
     return { ok: true };
-  } catch (e) { console.warn('alfredLog', e && e.message); return { ok: false, status: 502 }; }
+  } catch (e) { console.warn('ALFRED Q&A', e && e.message); return { ok: false, status: 502 }; }
 }
