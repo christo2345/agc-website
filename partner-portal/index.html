@@ -6491,10 +6491,24 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
   /* his real voice only: if it is slow or fails, he stays quiet rather than switching to the phone's own voice */
   var quiet=function(){if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
   var to=setTimeout(function(){if(done)return;done=true;vlog('voice service timed out (20 s)');try{voCtl&&voCtl.abort()}catch(e){}quiet()},20000);
-  fetch(TTS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(text),lang:lang}),signal:voCtl?voCtl.signal:undefined})
-    .then(function(r){vlog('voice service answered '+r.status);if(!r.ok)throw 0;return r.blob()}).then(function(b){if(done||id!==speaking){vlog('dropped: newer line or stopped');return;}done=true;clearTimeout(to);vlog('audio '+Math.round((b&&b.size||0)/1024)+' KB '+(b&&b.type||'')+', routed='+(!!a.__g)+', engine='+(ctx?ctx.state:'none'));
+  /* 6.267 (Chris: "this delay happens everywhere"): the voice service makes the whole line before he says a word, so a long line
+     (Scope read aloud) kept him quiet for seconds. A line over about 180 letters is asked for in two parts at once: the first sentence or
+     two (which is ready quickly) plays, and the rest follows straight after it. */
+  var parts=[String(text)];
+  if(String(text).length>180){ var ss=String(text).replace(/([.!?])\s+/g,'$1\u0001').split('\u0001'), head='';
+    while(ss.length&&(head.length<60||head.length+ss[0].length<=200)&&ss.length>1){ head+=(head?' ':'')+ss.shift(); }
+    if(head&&ss.length) parts=[head,ss.join(' ').replace(/^\s*<break[^>]*>\s*/,'')]; }
+  var ask=function(t){return fetch(TTS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,lang:lang}),signal:voCtl?voCtl.signal:undefined})
+    .then(function(r){vlog('voice service answered '+r.status);if(!r.ok)throw 0;return r.blob()})};
+  var rest=parts.length>1?ask(parts[1]):null; if(rest) rest.catch(function(){});
+  ask(parts[0]).then(function(b){if(done||id!==speaking){vlog('dropped: newer line or stopped');return;}done=true;clearTimeout(to);vlog('audio '+Math.round((b&&b.size||0)/1024)+' KB '+(b&&b.type||'')+', routed='+(!!a.__g)+', engine='+(ctx?ctx.state:'none'));
       var u=URL.createObjectURL(b);a.src=u;a.volume=a.__g?1:Math.min(1,VOV*UV);duck(true);if(c)c.classList.add('speaking');
-      a.onended=a.onerror=function(ev){if(ev&&ev.type==='error')vlog('player error '+((a.error&&a.error.code)||''));else vlog('finished speaking');URL.revokeObjectURL(u);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
+      a.onended=a.onerror=function(ev){if(ev&&ev.type==='error')vlog('player error '+((a.error&&a.error.code)||''));else vlog(rest?'first part done':'finished speaking');URL.revokeObjectURL(u);
+        /* the second part, straight after the first, unless he was stopped or a newer line started */
+        if(rest&&id===speaking&&!(ev&&ev.type==='error')){var r2=rest;rest=null;r2.then(function(b2){if(id!==speaking)return;var u2=URL.createObjectURL(b2);a.src=u2;
+            a.onended=a.onerror=function(e2){vlog(e2&&e2.type==='error'?'player error':'finished speaking');URL.revokeObjectURL(u2);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
+            var p2=a.play();if(p2&&p2.catch)p2.catch(function(err){vlog('phone blocked part 2: '+((err&&err.name)||err));quiet()})},function(){quiet()});return}
+        if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
       var pr=a.play();if(pr&&pr.then)pr.then(function(){vlog('playing')},function(err){vlog('phone blocked playing: '+((err&&(err.name+' '+err.message))||err).slice(0,60));quiet()})})
     .catch(function(err){if(done)return;done=true;clearTimeout(to);vlog('voice service failed: '+(err===0?'bad answer':((err&&(err.name+' '+err.message))||err)).toString().slice(0,60));quiet()})};
 window.AGC_hush=hush;
@@ -13486,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.266</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.267</span>
  </div>
 
  <div class="hero">
@@ -29478,6 +29492,23 @@ function mdToHtml(s){
   /* notes written with headings, bold and bullets, turned into plain sentences to read out */
   function speak(md){ return String(md||'').split(/\n+/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[\s>#*\-\u2022\d.)]+/,'').replace(/[*_`#~]+/g,'').replace(/\s+/g,' ').trim(); })
       .filter(Boolean).map(function(l){ return /[.!?:]$/.test(l)?l:l+'.'; }).join(' '); }
+  /* 6.267 (Chris: "add some humor to the weather view especially when it's cold, snowing, raining etc"): one dry joke that fits
+     today's forecast, rotated so the same one does not come twice in a row */
+  var WXJ={
+    bitter:['Cold enough that the vinyl will crack before you do. Dress like you mean it.','Frostbite is not on the equipment list. Layer up.','Your coffee will be iced by the time you park. Plan accordingly.'],
+    cold:['Bring gloves. Adhesive hates the cold almost as much as you do.','Thermos recommended. I would bring one myself, if I had hands.','Cold enough to make a squeegee feel like a popsicle.'],
+    snow:['Snow in the forecast. Shovel first, install second.','Snow day for the kids, work day for you. Sorry about that.','Fresh snow makes great footprints. Try not to leave them on the graphics.'],
+    rain:['Rain on the way. Exterior graphics and wet walls do not get along.','Pack a rain jacket. Squeegees work better on vinyl than on you.','Wet out there. A good day to be the installer working inside.'],
+    storm:['Thunderstorms. If you are up on a lift, that is your cue to come down.','Lightning around. The ladder is not a lightning rod, but let us not test it.'],
+    hot:['Hot one. Drink water, and keep the vinyl out of the sun.','Warm enough that the adhesive will be in a hurry. So should you, a little.'],
+    wind:['Windy. Hold onto that banner, or it becomes the neighbour\'s banner.','Breezy enough to turn a sign panel into a kite. Two hands, please.'],
+    nice:['Looks like a nice one. Enjoy it before the weather remembers what month it is.','Good install weather. No excuses today, I am afraid.']
+  }, wxAt={};
+  function wxJoke(W){ try{ var d=W.daily, c=+d.weathercode[0], hi=+d.temperature_2m_max[0], wind=W.current?+W.current.wind_speed_10m:0, k;
+      k=c>=95?'storm':(c>=71&&c<=77)||(c>=85&&c<=86)?'snow':(c>=51&&c<=67)||(c>=80&&c<=82)?'rain':hi<=-15?'bitter':hi<=0?'cold':hi>=30?'hot':wind>=40?'wind':'nice';
+      if(k!=='bitter'&&k!=='cold'&&hi<=-15) k=k==='nice'?'bitter':k;
+      var pool=WXJ[k], i=(wxAt[k]=((wxAt[k]===undefined?Math.floor(Math.random()*pool.length):wxAt[k]+1))%pool.length);
+      return ' '+pool[i]; }catch(e){ return ''; } }
   function wxNow(){ try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily) return ' Weather there today: '+sky(W.daily.weathercode[0])+', a high of '+Math.round(W.daily.temperature_2m_max[0])+'.'; }catch(e){} return ''; }
   function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,(typeof _agcSurveyJob!=='function'||_agcSurveyJob(p))?p.surveys:null].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
   function stores(p){ return arr(p.allAddresses).filter(Boolean).length||(p.address?1:0); }
@@ -29511,7 +29542,7 @@ function mdToHtml(s){
         /* 6.264 (Chris: "map... voice... add weather and drive time. also parking nearby and tap for directions") */
         var A=window._mapLegendArgs||{}, tl='';
         try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
-        return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+tl+wxNow()+
+        return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr&&window.__m267withDrive?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+(window.__m267withDrive?tl:'')+wxNow()+
           ' Tap a location for its drive time, parking nearby and directions. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
@@ -29521,7 +29552,7 @@ function mdToHtml(s){
         try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily){ var d=W.daily, i, bad=[];
           var t2='Weather. Today: '+sky(d.weathercode[0])+', a high of '+Math.round(d.temperature_2m_max[0])+' and a low of '+Math.round(d.temperature_2m_min[0])+'.';
           for(i=1;i<Math.min(7,d.time.length);i++){ var c=+d.weathercode[i]; if(c>=61) bad.push(new Date(d.time[i]+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})+' '+sky(c)); }
-          return t2+(bad.length?' Watch for '+list(bad)+'.':' The week looks clear.'); } }catch(e){}
+          return t2+(bad.length?' Watch for '+list(bad)+'.':' The week looks clear.')+wxJoke(W); } }catch(e){}
         return 'Weather. The forecast for the job is on screen, day by day and hour by hour.';
       case 'nav-closeout':
         var dn=''; try{ var el=[].filter.call(document.querySelectorAll('#pane-photos *'),function(e){ return !e.children.length&&/^\s*\d+\s*\/\s*\d+\s*done\s*$/i.test(e.textContent); })[0]; if(el) dn=el.textContent.replace(/\s+/g,' ').trim(); }catch(e){}
@@ -29547,13 +29578,18 @@ function mdToHtml(s){
     t=setTimeout(function(){
       try{ if(lastKey!==key) return;
         var txt=line(on.id,p); if(!txt) return;
-        if(on.id==='nav-map'&&!(window.__m264mapWait>0)){ var A0=window._mapLegendArgs; window.__m264mapWait=1; var tries=0;
-          (function wait(){ if(lastKey!==key){ window.__m264mapWait=0; return; } var A=window._mapLegendArgs; if((A&&A!==A0&&A.durStr)||++tries>16){ window.__m264mapWait=0;
-            var t2=line(on.id,p); if(lastJob!==p.id){ lastJob=p.id; t2=intro(p)+' '+t2; } par.AGC_narrate(nk,t2); return; } setTimeout(wait,500); })(); return; }
+        /* 6.267 (Chris: "map view i don't hear alfred at all for a long period, voice should start as soon as a view is selected"):
+           the map line is said straight away; the drive time and traffic follow as their own line once the route is in and he has
+           finished talking (given up after 25 s, or when the view changes) */
+        if(on.id==='nav-map'){ var A0=window._mapLegendArgs, tries=0;
+          (function drive(){ if(lastKey!==key) return; var A=window._mapLegendArgs, busy=false; try{ busy=par.AGC_voiceProgress&&par.AGC_voiceProgress()>=0; }catch(e){}
+            if(A&&A!==A0&&A.durStr&&!busy){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
+              par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl); return; }
+            if(++tries<50) setTimeout(drive,500); })(); }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
         par.AGC_narrate(nk,txt);
       }catch(e){}
-    },1300);
+    },200);
   }
   setInterval(check,500);
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
@@ -39430,7 +39466,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var ov=ovSel?document.querySelector(ovSel):null;
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
-      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},1100)}
+      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},500)}
     function hushP(){try{var P=window.parent;if(P&&P!==window&&P.AGC_stopTalk)P.AGC_stopTalk()}catch(e){}}   /* 6.241: leaving a step stops ALFRED at once */
     window.navigateToStep=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
     window.agcGoToPart=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
@@ -39442,7 +39478,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var w=null;try{w=window.AGC_profileWarn&&window.AGC_profileWarn()}catch(e){}
       var line=done===5?'Back on your steps. All five are done, nice work.':'Back on your steps. '+done+' of 5 done. Next up: '+next+'.';
       if(w)line+=' '+w;
-      P.AGC_narrate('steps#'+(++backN),line)}catch(e){}},900)}
+      P.AGC_narrate('steps#'+(++backN),line)}catch(e){}},400)}
     /* 6.243: back on the step cards (Steps button) ALFRED says where the steps stand; showing them does not cut off his My Profile line */
     if(typeof wel==='function')window.agcShowWelcome=function(){var user=!!window.__agcStepsTap;window.__agcStepsTap=0;if(user)hushP();var r=wel.apply(this,arguments);save(0,1);if(user)stepsLine();return r};
     document.addEventListener('click',function(e){try{if(e.target.closest&&e.target.closest('#m-steps-back'))window.__agcStepsTap=1}catch(x){}},true);
@@ -40815,7 +40851,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
          ALFRED narrates gets a short dry quip that fits the screen, rotated so the same joke never plays twice in a row */
       try { var qk = quipKey(key, line); if (qk) { quipN++; if (quipN % 2 === 1) { var pool = QUIPS[qk], i = (quipAt[qk] || 0) % pool.length; quipAt[qk] = i + 1; line = line.replace(/\s*$/, '') + ' ' + pool[i]; } } } catch (e) {}
       clearTimeout(narrT);
-      narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);
+      narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 300);   /* 6.267 (Chris: "this delay happens everywhere"): 0.9 s to 0.3 s */
     } catch (e) {}
   }
   var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here."]}, quipN = 0, quipAt = {};
@@ -41525,7 +41561,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6266; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6267; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
