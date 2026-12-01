@@ -13515,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.281</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.282</span>
  </div>
 
  <div class="hero">
@@ -39892,7 +39892,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     if(typeof window.navigateToStep!=='function'||typeof window.agcGoToPart!=='function'){if(++tries<40)setTimeout(wrap,250);return}
     var nav=window.navigateToStep,part=window.agcGoToPart,wel=window.agcShowWelcome;
     /* 6.191: ALFRED says what this step or part is about, the first time it opens in a visit (see AGC_narrate in the portal) */
-    function say(key){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;
+    function say(key,tr){setTimeout(function(){try{var P=window.parent;if(!P||P===window||!P.AGC_narrate)return;
       /* 6.241: the partner has left this step (back to Steps, or another view) before the line was due: say nothing */
       if(P.AGC_viewNow&&P.AGC_viewNow()!=='My Profile')return;
       var wv=document.getElementById('welcome-view');if(wv&&wv.isConnected&&wv.style.display!=='none'&&wv.getClientRects().length)return;var e=document.getElementById('part-subheading'),h=document.getElementById('part-sub-green');
@@ -39904,6 +39904,11 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       /* 6.237 (sweep of all partners): the Banking overlay stays in the page for about a second after moving on, so Insurance could read it out. Each step reads only its own overlay */
       var ovSel=key==='step2'?'#main-content .contract-legacy-overlay':key==='step3'?'#main-content .banking-legacy-overlay':'';
       var ov=ovSel?document.querySelector(ovSel):null;
+      /* 6.282 (Chris: "alfred voice in profile / contract and / banking is not correct when the overlays show, he should say we have all
+         this info already or this part is done"): since 6.272 he asks 0.1 s after the step opens, before the "already on file" overlay
+         is in place, so he read the usual "sign / enter your details" line. When the step is already done he now waits for its overlay
+         (up to about 1.2 s) and reads that instead. */
+      if(ovSel&&!ov&&(tr||0)<12){var dn=false;try{dn=_isStepComplete(key==='step2'?2:3)}catch(x){}if(dn){say(key,(tr||0)+1);return}}
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
       P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},100)}
@@ -42057,7 +42062,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6281; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6282; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
