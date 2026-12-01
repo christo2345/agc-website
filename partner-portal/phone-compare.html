@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AGC phone compare (temporary test page)</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#222;color:#ddd;font:14px Arial;display:flex;gap:40px;padding:20px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.label{font-weight:bold}
+.phone{width:390px;height:844px;overflow:hidden;border:2px solid #555;border-radius:18px;background:#000;position:relative}
+.phone iframe{border:0;position:absolute;left:0;top:0}
+.wix iframe{width:320px;height:692.5px;transform:scale(1.21875);transform-origin:0 0}
+.now iframe{width:390px;height:844px}
+</style></head><body>
+<!-- Temporary side-by-side test page (Dec 1 2026). Same portal file, same Test Testerson data, only the page width differs. -->
+<div class="col"><div class="label">OLD WIX PHONE PAGE (320 px wide, scaled to the phone)</div><div class="phone wix"><iframe id="a"></iframe></div></div>
+<div class="col"><div class="label">portal.americangraphiccontractors.com NOW (390 px wide)</div><div class="phone now"><iframe id="b"></iframe></div></div>
+<script>
+const ID = (location.search.match(/rec[A-Za-z0-9]{14}/) || [''])[0];
+const FN = 'https://www.americangraphiccontractors.com/_functions/partnerGate';
+const frames = [document.getElementById('a'), document.getElementById('b')].map(el => ({ el, tok: '', busy: false }));
+window.addEventListener('message', e => {
+  const f = frames.find(x => x.el.contentWindow === e.source); if (!f) return;
+  const msg = e.data || {}; const t = msg.type; if (!t) return;
+  if (t === 'agc_partner_viewport_request') { f.el.contentWindow.postMessage({ type: 'agc_partner_viewport', height: f.el.clientHeight }, '*'); return; }
+  if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
+  if (t === 'agc_partner_ready') { if (f.busy) return; f.busy = true; }
+  const body = Object.assign({}, msg, { partner: ID, token: f.tok });
+  fetch(FN, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json()).then(d => { if (t === 'agc_partner_ready') f.busy = false;
+      (d && d.messages || []).forEach(m => { if (m && m.type === 'agc_partner_init' && m.token) f.tok = m.token; f.el.contentWindow.postMessage(m, '*'); }); },
+      () => { if (t === 'agc_partner_ready') f.busy = false; });
+});
+frames.forEach(f => { f.el.src = './?id=' + ID + '&cmp=' + Date.now(); });
+</script></body></html>
