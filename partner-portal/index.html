@@ -6483,7 +6483,7 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
        T=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'],two=function(n){return n<20?O[n]:T[Math.floor(n/10)]+(n%10?'-'+O[n%10]:'')},nP=0;
      return String(t).replace(/(^|[^\d$.,])(1[7-9]\d{3})(?![\d]|[.,]\d)/g,function(m,pre,d){/* 6.265 (Chris: "the numbers are still said weird, add pauses in between the nineteen (short pause) one..."): a short pause after
        "nineteen" (a comma once there are more than three numbers in one line, so the pauses stay few) */
-       var h=+d.charAt(2),r=+d.slice(3),w=two(+d.slice(0,2))+(++nP<=3?' <break time="0.3s" /> ':', ');
+       var h=+d.charAt(2),r=+d.slice(3),w=two(+d.slice(0,2))+', ';   /* 6.266 (Chris: "numbers spoken still sucks"): a plain comma, the most natural short pause for his voice */
        if(d.slice(2)==='000')w+='thousand';else if(h===0)w+=(r<10?'oh oh '+O[r]:'oh '+two(r));else if(r===0)w+=O[h]+' hundred';else if(r<10)w+=O[h]+' oh '+O[r];else w+=O[h]+' '+two(r);
        return pre+w})};
   text=segs.reduce(function(a,x,i){return a+(i?(i<=8?' <break time="0.6s" /> ':' '):'')+agcNum(x)},'');
@@ -13486,7 +13486,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.265</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.266</span>
  </div>
 
  <div class="hero">
@@ -22108,6 +22108,10 @@ function showTab(t){
 
 // ─── DETAILS ──────────────────────────────────────────────────────────────
 // ── PDF.js thumbnail renderer ──────────────────────────────────────────
+/* 6.266 (Chris: "why is site surveys pdf in an installation project (19194), remove it"): the same SITE-SURVEYS form is attached to
+   almost every job in Airtable; on a phone Files shows it only on a site survey job (the job's name, scope or service type says survey) */
+function _agcSurveyJob(p){ try{ if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return true;
+  return /survey/i.test([p.title,p.scope,p.raw&&p.raw['SERVICE TYPE']].filter(Boolean).join(' ')); }catch(e){ return true; } }
 async function renderPdfThumb(url, canvasEl){
  /* 6.256 (the report: killed after 28 minutes on My Projects with only 5.3 MP of pictures): every preview used to load the whole PDF
     and never close it, so each project opened kept another copy (the 9.3 MB site survey is on every project). On phones the PDF is
@@ -22188,7 +22192,7 @@ function renderDetails(opts){
  // file that appears in multiple lookup fields only shows up once.
  const _asArr=v=>Array.isArray(v)?v:(v?[v]:[]);
  const _seenUrls=new Set();
- const layouts=[..._asArr(p.layouts),..._asArr(p.dataSheet),..._asArr(p.dataSheets2),..._asArr(p.agcDirectives),..._asArr(p.surveys)]   /* 6.156: + linked data sheets, + the site survey */
+ const layouts=[..._asArr(p.layouts),..._asArr(p.dataSheet),..._asArr(p.dataSheets2),..._asArr(p.agcDirectives),...(_agcSurveyJob(p)?_asArr(p.surveys):[])]   /* 6.156: + linked data sheets, + the site survey */
    .filter(f=>{
      if(!f||!f.url)return false;
      if(_seenUrls.has(f.url))return false;
@@ -29232,6 +29236,9 @@ function mdToHtml(s){
  html body #detail-content-panel > div:first-child > div{padding:5px 11px !important;font-size:10.5px !important;gap:6px !important;}
  html body #detail-content-panel[data-sec="scope"] > div:nth-child(2) > div:first-child{padding:6px !important;gap:6px !important;}
  html body #detail-content-panel[data-sec="scope"] #agc-scope-col{padding:6px !important;gap:6px !important;}
+ /* 6.266 (Chris: "important notes should be first, scope second and the rest after") */
+ html body #detail-content-panel[data-sec="scope"] > div:nth-child(2) > div:first-child{order:1 !important;padding-bottom:0 !important;}
+ html body #detail-content-panel[data-sec="scope"] > div:nth-child(2) > #agc-scope-col{order:2 !important;}
  html body #detail-content-panel[data-sec="scope"] .agc-acc{border-radius:10px !important;}
  html body #detail-content-panel[data-sec="scope"] .agc-acc-h{padding:8px 10px !important;min-height:0 !important;font-size:11.5px !important;}
  html body #detail-content-panel[data-sec="scope"] .agc-acc.eq .agc-acc-h{padding:8px 10px !important;font-size:13px !important;}
@@ -29472,7 +29479,7 @@ function mdToHtml(s){
   function speak(md){ return String(md||'').split(/\n+/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[\s>#*\-\u2022\d.)]+/,'').replace(/[*_`#~]+/g,'').replace(/\s+/g,' ').trim(); })
       .filter(Boolean).map(function(l){ return /[.!?:]$/.test(l)?l:l+'.'; }).join(' '); }
   function wxNow(){ try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily) return ' Weather there today: '+sky(W.daily.weathercode[0])+', a high of '+Math.round(W.daily.temperature_2m_max[0])+'.'; }catch(e){} return ''; }
-  function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,p.surveys].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
+  function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,(typeof _agcSurveyJob!=='function'||_agcSurveyJob(p))?p.surveys:null].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
   function stores(p){ return arr(p.allAddresses).filter(Boolean).length||(p.address?1:0); }
   function intro(p){
     var bits=[job(p.title)+'.'];
@@ -29486,15 +29493,14 @@ function mdToHtml(s){
     switch(tab){
       case 'nav-layouts': n=files(p);
         return n?('Files. '+n+' file'+(n===1?'':'s')+' for this job.'+(n>1?' Swipe the picture to flip through them.':'')+' The corner buttons open it full screen or save it to your phone.'):'Files. Nothing is attached to this job yet. AGC will add the layouts here.';
-      case 'nav-scope': var b=['Scope.'];
+      case 'nav-scope': var b=['Scope.'], nt=speak(p.notes), sw=speak(p.scope);
+        if(nt) b.push('Important notes from AGC. '+nt);
+        if(sw) b.push('Scope of work. '+sw);
         if(p.graphLoc) b.push('Graphics go '+cap(p.graphLoc).toLowerCase()+'.');
         if(p.crew) b.push('Crew: '+p.crew+' installer'+(+p.crew===1?'':'s')+'.');
         if(p.reach) b.push('Reach: '+cap(p.reach).toLowerCase()+'.');
         if(p.ppe) b.push('Bring '+list(clean(p.ppe).toLowerCase().split(/\s*,\s*/))+'.');
         /* 6.264 (Chris: "important notes should be read aloud by alfred in the scope section, same with scope") */
-        var nt=speak(p.notes), sw=speak(p.scope);
-        if(nt) b.push('Important notes from AGC. '+nt);
-        if(sw) b.push('Scope of work. '+sw);
         b.push('Tap any section to open it.'); return b.join(' ');
       case 'nav-schedule':
         if(!p.dueDate&&!p.date) return 'Schedule. No date is set for this job yet. AGC will put it here as soon as it is booked.';
@@ -29551,6 +29557,9 @@ function mdToHtml(s){
   }
   setInterval(check,500);
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
+  /* 6.266 (Chris: "alfred still talks when switching views"): the tap itself stops him, not the next check */
+  document.addEventListener('pointerdown',function(e){ try{ if(!phone()) return; var t=e.target;
+    if(t&&t.closest&&t.closest('#detail-nav .d-nav-btn, #m-back-btn, #project-list .p-item')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
   /* a location tapped on the map: once its drive time and parking are in, ALFRED says them and how to get directions */
   if(typeof window.fetchAndShowParking==='function'){ var fp=window.fetchAndShowParking; window.fetchAndShowParking=function(){ var r=fp.apply(this,arguments);
     Promise.resolve(r).then(function(){ window.__m264pk={at:Date.now(),n:(typeof _parkingMarkers!=='undefined'&&_parkingMarkers)?_parkingMarkers.length:0}; },function(){ window.__m264pk={at:Date.now(),n:0}; }); return r; }; }
@@ -41516,7 +41525,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6265; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6266; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
