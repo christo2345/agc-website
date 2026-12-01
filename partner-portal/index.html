@@ -13507,7 +13507,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.275</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.276</span>
  </div>
 
  <div class="hero">
@@ -18955,11 +18955,25 @@ function showInvoiceSuccess(){
    screen. On phones the map is made without them. It looks the same. Desktop is unchanged. */
 (function(){
   if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)||!window.mapboxgl||!mapboxgl.Map||mapboxgl.Map.__m275) return;
+  /* 6.276 (Chris: "the portal reset again", the third time on the map): the map frame draws at 2x on a 3x screen (more than half the map's
+     drawing memory), and the map's own events go into the reset recorder: loaded, moving and to what zoom, tile errors, and whether the
+     phone took its graphics away; while a map is up, a sign of life every second, so the report shows to the second when the page died */
+  try{ if((window.devicePixelRatio||1)>2) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 2; }}); }catch(e){}
+  var cr=function(t){ try{ if(parent.AGC_crumb) parent.AGC_crumb('map: '+t); }catch(e){} };
   var O=mapboxgl.Map;
   var M=function(opts){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0});
     var m=new O(o);
     try{
+      cr('made');
+      m.on('load',function(){ try{ var c=m.getCanvas(); cr('loaded, drawing '+c.width+'x'+c.height); }catch(e){ cr('loaded'); } });
+      m.on('webglcontextlost',function(){ cr('GRAPHICS TAKEN AWAY BY THE PHONE'); });
+      m.on('webglcontextrestored',function(){ cr('graphics back'); });
+      m.on('error',function(e){ cr('error '+String((e&&e.error&&(e.error.message||e.error.status))||'').slice(0,50)); });
+      m.on('movestart',function(){ cr('moving'); });
+      m.on('moveend',function(){ try{ cr('stopped at zoom '+m.getZoom().toFixed(1)); }catch(e){} });
+      m.on('remove',function(){ cr('closed'); });
+      var hb=setInterval(function(){ try{ if(!m.getCanvas()||!document.contains(m.getCanvas())){ clearInterval(hb); return; } sessionStorage.setItem('agc_hb',String(Date.now())); }catch(e){ clearInterval(hb); } },1000);
       m.addSource=function(id,src){ if(src&&src.type==='raster-dem') return m; return O.prototype.addSource.apply(m,arguments); };
       m.addLayer=function(l){ if(l&&(l.type==='hillshade'||l.type==='fill-extrusion'||l.source==='mapbox-dem')) return m; return O.prototype.addLayer.apply(m,arguments); };
       m.setTerrain=function(t){ if(t) return m; return O.prototype.setTerrain.apply(m,arguments); };
@@ -29692,15 +29706,28 @@ function mdToHtml(s){
       flush(); out.push(first(/[.!?:]$/.test(t)?t:t+'.')); });
     flush();
     return out.join(' ').replace(/:$/,'.'); }
-  function said(h,b){ var H=natural(h).replace(/\s*\d+\s*$/,''), B=natural(b).replace(/[.;,]+$/,''), m;
+  /* 6.276 (Chris: "voice is better but not cohesive enough. add connector words and also the odd word whisker, anything else you can do
+     to make it sound like alfred isn't reading, but talking instead"): each section is said the way a person would say it, with words
+     that join it to the one before ("so", "also", "oh, and", "on top of that"), contractions, the odd "um" or "alright", and a different
+     choice of words each time so it does not sound canned */
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function low(t){ return /^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t; }
+  function said(h,b,j){ var H=natural(h).replace(/\s*\d+\s*$/,''), B=natural(b).replace(/[.;,]+$/,''), m, J=j||'';
     if(!B) return '';
-    if(/graphic\s*location/i.test(H)) return 'The graphics go '+B.toLowerCase().replace(/\b(inside|outside) of (the|a)\b/g,'$1 $2').replace(/\binside and outside the store\b/,'inside and outside the store')+'.';
-    if(/qty|installers|crew/i.test(H)){ m=B.match(/^(\d+)/); return m?'This job needs '+m[1]+' installer'+(+m[1]===1?'':'s')+'.':'Installers: '+B+'.'; }
-    if(/^every job$/i.test(H)) return 'On every job: '+B+'.';
-    if((m=H.match(/^reach\s*[,:\u00b7]?\s*(.+)$/i))) return 'For the '+m[1].toLowerCase()+' reach: '+B+'.';
-    if((m=H.match(/^location\s*[,:\u00b7]?\s*(.+)$/i))) return 'Since the job is '+m[1].toLowerCase().replace(/\b(inside|outside) of (the|a)\b/g,'$1 $2')+': '+B+'.';
-    if((m=H.match(/^service\s*[,:\u00b7]?\s*(.+)$/i))) return 'For the '+m[1].toLowerCase()+': '+B+'.';
-    return first(H)+': '+B+'.'; }
+    var where=function(x){ return x.toLowerCase().replace(/\b(inside|outside) of (the|a)\b/g,'$1 $2'); };
+    if(/graphic\s*location/i.test(H)) return pick(['So, the graphics go ','Where it goes: ','Alright, the graphics are going ','Okay, so these go '])+where(B)+'.';
+    if(/qty|installers|crew/i.test(H)){ m=B.match(/^(\d+)/); if(!m) return J+'installers: '+B+'.'; var n=+m[1];
+      return n===1?pick(['It\'s a one person job.','You\'ll only need one installer for this one.','One installer will do it.']):pick(['You\'ll want '+n+' installers on this one.','It\'s a '+n+' person job.','Bring a crew of '+n+'.']); }
+    if(/^every job$/i.test(H)) return pick(['Like every job, ','As always, ','Same as every job, '])+low(B)+'.';
+    if((m=H.match(/^reach\s*[,:·]?\s*(.+)$/i))){ var r=m[1].toLowerCase(); if(/ground/.test(r)) return J+'it\'s all at ground level, so '+low(B)+'.'; return J+'since it\'s a '+r+' reach, you\'ll want '+low(B)+'.'; }
+    if((m=H.match(/^location\s*[,:·]?\s*(.+)$/i))) return J+'because it\'s '+where(m[1])+', '+low(B)+'.';
+    if((m=H.match(/^service\s*[,:·]?\s*(.+)$/i))) return J+'for the '+m[1].toLowerCase()+' part, you\'ll want '+low(B)+'.';
+    if((m=H.match(/^ppe/i))) return J+'for safety gear, '+low(B)+'.';
+    return J+low(H)+': '+B+'.'; }
+  /* a list written as separate boxes (chips, list items) is read with commas between them, not run together */
+  function boxText(el){ if(!el) return ''; var kids=[].filter.call(el.children,function(c){ return (c.textContent||'').trim(); });
+    var direct=[].some.call(el.childNodes,function(n){ return n.nodeType===3&&n.textContent.trim(); });
+    if(kids.length>=2&&!direct) return kids.map(boxText).join(', '); return (el.textContent||'').replace(/\s+/g,' ').trim(); }
 
   /* 6.267 (Chris: "add some humor to the weather view especially when it's cold, snowing, raining etc"): one dry joke that fits
      today's forecast, rotated so the same one does not come twice in a row */
@@ -29805,31 +29832,44 @@ function mdToHtml(s){
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   function scopeSeq(par,key,nk,p){
     var panel=document.getElementById('detail-content-panel'); if(!panel||panel.getAttribute('data-sec')!=='scope') return false;
-    var items=[], pre='';
+    var items=[], bring=false, n=0, JOIN=['Also, ','And ','Oh, and ','Plus, ','On top of that, ','Then ','Next, '], ji=Math.floor(Math.random()*JOIN.length);
+    function join(){ return n++===0?'':JOIN[(ji++)%JOIN.length]; }
+    /* each section is found again by its name every time it is opened or closed: the view can be drawn again while he talks (when a
+       job's stores and equipment arrive), and the old copy is then no longer on screen */
     [].forEach.call(panel.querySelectorAll('.agc-fold'),function(f){ var k=f.getAttribute('data-fold')||'', t='';
-      if(/notes/i.test(k)) t=speak(p.notes)?'First, the important notes from AGC. '+speak(p.notes):'';
-      else if(/scope/i.test(k)) t=speak(p.scope)?(items.length?'Now the scope of work. ':'First, the scope of work. ')+speak(p.scope):'';
-      else { var h=f.querySelector('.agc-fold-h'), b=String((f.textContent||'')).replace((h&&h.textContent)||'','').trim(); t=said((h&&h.textContent)||'',b); }
-      if(t) items.push({el:f,t:t}); });
+      if(/notes/i.test(k)) t=speak(p.notes)?pick(['First up, a heads up from AGC. ','Before anything else, AGC wants you to know this. ','First, the important notes. '])+speak(p.notes):'';
+      else if(/scope/i.test(k)) t=speak(p.scope)?(items.length?pick(['Now, the work itself. ','Okay, now the actual scope. ','Right, so here\'s the job. ']):pick(['So here\'s the job. ','Okay, the work itself. ']))+speak(p.scope):'';
+      else { var h=f.querySelector('.agc-fold-h'), b=String((f.textContent||'')).replace((h&&h.textContent)||'','').trim(); t=said((h&&h.textContent)||'',b,join()); }
+      if(t) items.push({fold:k,t:t}); });
     var col=document.getElementById('agc-scope-col');
     if(col) [].forEach.call(col.children,function(c){
-      if(c.classList.contains('agc-acc-group')){ pre=/equip|bring/i.test(c.textContent||'')?'Here is what to bring. ':first(natural(c.textContent).replace(/\s*\d+\s*$/,''))+'. '; return; }
+      if(c.classList.contains('agc-acc-group')){ if(/equip|bring/i.test(c.textContent||'')) bring=true; return; }
       if(!c.classList.contains('agc-acc')) return;
-      var h=c.querySelector('.agc-acc-h'), b=c.querySelector('.agc-acc-b'), ht=(h&&h.textContent)||'', bt=(b&&b.textContent)||'';
-      var st=said(ht,bt); if(!st) return;
-      items.push({el:c.classList.contains('flat')?null:c,t:pre+st}); pre=''; });
+      var h=c.querySelector('.agc-acc-h'), b=c.querySelector('.agc-acc-b'), ht=(h&&h.textContent)||'', bt=boxText(b);
+      var st=said(ht,bt,join()); if(!st) return;
+      if(bring){ st=pick(['Um, as for what to bring. ','Alright, what to bring. ','Now, gear. ','Okay, what you\'ll need. '])+st.charAt(0).toUpperCase()+st.slice(1); bring=false; }
+      items.push({acc:ht.trim(),flat:c.classList.contains('flat'),t:st}); });
+    items.forEach(function(it){ it.t=it.t.charAt(0).toUpperCase()+it.t.slice(1); });
     if(!items.length) return false;
-    var open='Here is the scope.'; if(lastJob!==p.id){ lastJob=p.id; open=intro(p)+' \u00b6 Here is the scope.'; }
-    /* 6.275 (Chris: "way too many pauses in the audio scope sections... this should be one continuous message from start to finish"):
-       the whole of Scope is one line; each section opens when he reaches it (by how far through the line he is) and closes when he
-       moves on to the next one or stops */
+    var open=pick(['Alright, here\'s the scope.','Okay, let\'s go through the scope.','Right, the scope.']); if(lastJob!==p.id){ lastJob=p.id; open=intro(p)+' ¶ '+open; }
+    /* 6.275: the whole of Scope is one line; each section opens when he reaches it (by how far through the line he is) and closes when
+       he moves on to the next one or stops */
     var run={}, full='', at=[]; window.__m269run=run;
-    items.forEach(function(it,i){ var t=(i===0?open+' ':'')+it.t+(i===items.length-1?' That covers the scope.':''); at.push(full.length); full+=(full?' ':'')+t; });
+    var end=pick([' And that\'s the scope.',' That\'s everything for the scope.',' And that\'s it for the scope.']);
+    items.forEach(function(it,i){ var t=(i===0?open+' ':'')+it.t+(i===items.length-1?end:''); at.push(full.length); full+=(full?' ':'')+t; });
     var fr=at.map(function(x){ return x/Math.max(1,full.length); });
     function live(){ return lastKey===key&&window.__m269run===run; }
     function pos(){ try{ return par.AGC_voicePos?par.AGC_voicePos():-1; }catch(e){ return -1; } }
-    var cur=-1, t0=Date.now(), started=false, quietSince=0;
-    function show(k){ if(k===cur) return; if(cur>=0&&items[cur].el) setOpen(items[cur].el,false); cur=k; if(k>=0&&items[k].el) setOpen(items[k].el,true); }
+    function find(it){ var pn=document.getElementById('detail-content-panel'); if(!pn||it.flat) return null;
+      if(it.fold) return pn.querySelector('.agc-fold[data-fold="'+it.fold.replace(/"/g,'\\"')+'"]');
+      var hs=pn.querySelectorAll('#agc-scope-col .agc-acc .agc-acc-h'); for(var q=0;q<hs.length;q++) if(hs[q].textContent.trim()===it.acc) return hs[q].closest('.agc-acc');
+      return null; }
+    var cur=-1, curEl=null, t0=Date.now(), started=false, quietSince=0;
+    function show(k){
+      var el=k>=0?find(items[k]):null;
+      if(k!==cur){ if(curEl&&curEl!==el) setOpen(curEl,false); if(cur>=0){ var o=find(items[cur]); if(o&&o!==el) setOpen(o,false); } cur=k; curEl=el; if(el) setOpen(el,true); return; }
+      if(el&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
+    }
     par.AGC_narrate(nk+'-s',full);
     (function watch(){
       if(!live()){ show(-1); return; }
@@ -41957,7 +41997,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6275; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6276; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
