@@ -12957,7 +12957,10 @@ var JOKE=/\b(joke|jokes|funny|make me laugh|humou?r|blague|blagues|dr[oô]le|fai
 /* Dec 1 2026 (Chris): every question typed into any Alfred goes in ALFRED Q&A (Which Alfred = Webchat ALFRED). Question, page and
    language only: no name, email or account. Fire and forget, never slows the chat. */
 var ASK_URL=window.AGC_ALFRED_ASK||'https://www.americangraphiccontractors.com/_functions/alfredAsk';
-function logAsk(q){try{if(!ASK_URL)return;fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({which:'webchat',q:q,scope:SCOPE,page:location.hostname+location.pathname,lang:L()}),keepalive:true,credentials:'omit',mode:'no-cors'}).catch(function(){})}catch(e){}}
+/* spam limit (Chris, Dec 1 2026): at most 10 logged questions per hour from this browser; over that, the chat still answers,
+   the question just isn't logged. The server counts too (10 per hour per visitor). */
+function askOk(){try{var k='agc_alfred_asks',now=Date.now(),a=JSON.parse(localStorage.getItem(k)||'[]').filter(function(t){return now-t<36e5});if(a.length>=10)return false;a.push(now);localStorage.setItem(k,JSON.stringify(a));return true}catch(e){return true}}
+function logAsk(q){try{if(!ASK_URL||!askOk())return;fetch(ASK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({which:'webchat',q:q,scope:SCOPE,page:location.hostname+location.pathname,lang:L()}),keepalive:true,credentials:'omit',mode:'no-cors'}).catch(function(){})}catch(e){}}
 form.addEventListener('submit',function(ev){ev.preventDefault();var t=inp.value.trim();if(!t||busy)return;if(window.AGC_voicePrime)AGC_voicePrime();inp.value='';lastQ=t;logAsk(t);addUser(t);H.push({r:'u',t:t});save();if(JOKE.test(t)&&BY.joke){answer(nextJoke());return}if(isProject(t)&&BY.myproject){answer(BY.myproject);return}ask(t)});
 /* SITE v474 (from portal 6.149) · 🎤 DICTATION (Chris, Nov 23 2026: a microphone in the chat, speech to text into the box). The words go into the box only;
    Send stays a tap. Inside the Wix page the browser blocks the microphone in this frame (Wix gives it "fullscreen" only), so there the

@@ -606,6 +606,19 @@ export async function get_getInstallerSchema(request) {
 //   For the Alfreds with no sign-in (Webchat ALFRED on the website; ALFRED for Clients once his chat is on the client portal).
 //   body: { which: 'webchat' | 'client', q, a, scope, page, lang }. Nothing else is stored: no name, email, account or IP.
 //   Question cut to 600 characters, answer to 2000; anything with a link-heavy or empty question is ignored.
+//   Spam limit (Dec 1 2026, Chris): Webchat ALFRED only, at most 10 logged questions per hour per visitor (counted by the
+//   forwarded IP, which is used for counting only and never stored). Over the limit = the question is simply not logged.
+//   No limit for Field Ops ALFRED or ALFRED for Clients.
+const ASK_WINDOW_MS = 60 * 60 * 1000, ASK_MAX_WEBCHAT = 10;
+const askHits = new Map();
+function askLimited(request) {
+  const h = (request && request.headers) || {};
+  const ip = String(h['x-forwarded-for'] || h['X-Forwarded-For'] || 'anon').split(',')[0].trim();
+  const now = Date.now(), e = askHits.get(ip);
+  if (askHits.size > 5000) askHits.clear();
+  if (!e || now - e.at > ASK_WINDOW_MS) { askHits.set(ip, { n: 1, at: now }); return false; }
+  e.n += 1; return e.n > ASK_MAX_WEBCHAT;
+}
 export function options_alfredAsk(request) { return preflight(request); }
 export async function post_alfredAsk(request) {
   try {
@@ -613,6 +626,7 @@ export async function post_alfredAsk(request) {
     const which = ({ webchat: 'Webchat ALFRED', client: 'ALFRED for Clients' })[String((body && body.which) || '')];
     const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!which || !q || (q.match(/https?:\/\//g) || []).length > 2) return badRequestJson('not logged', request);
+    if (which === 'Webchat ALFRED' && askLimited(request)) return response({ status: 429, headers: corsFor(request), body: { error: 'Too many questions logged, try later.' } });
     const r = await writeQA(which, { q, a: String((body && body.a) || '').slice(0, 2000),
       details: ['asked ' + new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
         body.scope ? 'scope ' + String(body.scope).slice(0, 30) : '', body.page ? 'page ' + String(body.page).slice(0, 60) : '',
