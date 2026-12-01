@@ -13515,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.282</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.283</span>
  </div>
 
  <div class="hero">
@@ -29485,7 +29485,22 @@ function mdToHtml(s){
   }
 
   /* ── Map ── */
-  function PAD(){ return {top:58,bottom:34,left:34,right:34}; }
+  /* 6.283 (Chris: "location map icons should fit within the available space in between the floating elements (zoom, dropdown), right
+     now they sometimes get covered"): the map is fitted inside the space the floating pieces leave free, measured on screen each time:
+     below the locations button, right of the zoom buttons, above ALFRED's bubble, plus half a marker icon so the icons stay whole */
+  function PAD(){ var p={top:58,bottom:34,left:34,right:34}, IC=24;
+    try{ var mp=document.getElementById('map'); if(!mp) return p; var R=mp.getBoundingClientRect(); if(R.width<80||R.height<80) return p;
+      var tg=document.querySelector('#map-overlay .m259-maptog'); if(tg&&tg.getClientRects().length){ var t=tg.getBoundingClientRect(); if(t.bottom>R.top&&t.top<R.top+R.height/2) p.top=Math.max(p.top,Math.round(t.bottom-R.top+8+IC)); }
+      var cw=[].filter.call(document.querySelectorAll('#map-container > div'),function(d){ return d.style&&d.style.left==='16px'&&d.style.bottom==='16px'&&d.querySelector('button'); })[0];
+      if(cw&&cw.getClientRects().length){ var c=cw.getBoundingClientRect(); p.left=Math.max(p.left,Math.round(c.right-R.left+8+IC)); }
+      var fe=window.frameElement, fab=null; try{ fab=parent.document.querySelector('.alfc-fab'); }catch(e){}
+      if(fe&&fab&&fab.getClientRects().length){ var F=fe.getBoundingClientRect(), b=fab.getBoundingClientRect(), top=b.top-F.top-10;
+        if(top<R.bottom&&top>R.top+R.height/2) p.bottom=Math.max(p.bottom,Math.round(R.bottom-top+8+IC)); }
+      p.right=Math.max(p.right,8+IC);
+      if(p.top+p.bottom>R.height-40){ var k=(R.height-40)/(p.top+p.bottom); p.top=Math.floor(p.top*k); p.bottom=Math.floor(p.bottom*k); }
+      if(p.left+p.right>R.width-40){ var k2=(R.width-40)/(p.left+p.right); p.left=Math.floor(p.left*k2); p.right=Math.floor(p.right*k2); }
+    }catch(e){} return p; }
+  window.AGC_mapPad=PAD;
   function patchMap(){
     var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; }
     if(!M||M.__m259||!phone()) return;
@@ -29585,6 +29600,35 @@ function mdToHtml(s){
   setInterval(function(){ try{ dress(); }catch(e){} },800);
 })();
 <\/script>
+<style id="m283css">
+/* PORTAL 6.283, phones only (Chris: "schedule remove time off and see all jobs under calendar. this stops elements from fitting on screen.
+   you know the rules"): no Time off or See All Jobs buttons under the calendar (Time off stays in My Calendar on Home), and the date
+   card, the calendar and its key are tightened so the whole Schedule view fits the screen without scrolling. */
+@media (max-width:700px){
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-timeoff,
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-timeoff ~ button{display:none !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child{padding:8px !important;gap:8px !important;}
+ html body #detail-content-panel[data-sec="schedule"] .d-label{font-size:10px !important;}
+ html body #detail-content-panel[data-sec="schedule"] .d-box{padding:8px 10px !important;}
+ html body #detail-content-panel[data-sec="schedule"] .d-box .d-val{font-size:15px !important;line-height:1.25 !important;}
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-sub{margin-top:3px !important;font-size:11.5px !important;gap:1px 10px !important;}
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-sub > span:last-child:not(#agc-sched-hours){white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;display:block !important;max-width:100% !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2){flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child{flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:nth-child(2){flex:1 1 0 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;padding:6px 8px !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:nth-child(2) > div:first-child{margin-bottom:4px !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:nth-child(2) > div:nth-child(2){margin-bottom:3px !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:first-child,
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:nth-child(3){flex:0 0 auto !important;}
+ html body #detail-content-panel[data-sec="schedule"] > div:nth-child(2) > div:first-child > div:nth-child(3){padding:2px 50px 4px 0 !important;gap:6px 12px !important;}
+ html body #detail-content-panel[data-sec="schedule"] #cal-route-wrap{flex:1 1 0 !important;min-height:0 !important;}
+ html body #detail-content-panel[data-sec="schedule"] #cal-route-grid{gap:2px !important;height:100% !important;min-height:0 !important;}
+ html body #detail-content-panel[data-sec="schedule"] #cal-route-grid > div{min-height:0 !important;height:auto !important;aspect-ratio:auto !important;padding:0 !important;font-size:12px !important;border-radius:6px !important;}
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-trips{min-height:0 !important;}
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-trips span,
+ html body #detail-content-panel[data-sec="schedule"] #agc-sched-trips ~ * span{font-size:10px !important;}
+}
+</style>
 <style id="m275css">
 /* PORTAL 6.275, phones only (Chris: "map popup needs work, some elements are covering it. it should be top layer just under the alfred bubble.
    also black out the background"): the open locations popup sits above everything in the page (the map's buttons, markers, the job's
@@ -29802,6 +29846,27 @@ function mdToHtml(s){
         /* 6.264 (Chris: "important notes should be read aloud by alfred in the scope section, same with scope") */
         b.push('Tap any section to open it.'); return b.join(' ');
       case 'nav-schedule':
+        /* 6.283 (Chris: "time should be read aloud in schedule, it's not currently"): said from what the Schedule card shows (the date
+           with its time or "after store hours", the store's hours that day, tentative and why, each trip's date); the dates arrive as
+           text like "Sunday, November 29, 2026, 8:00 AM", which the date reader could not use, so the time was dropped */
+        try{ var pn=document.getElementById('detail-content-panel'), dv=pn&&pn.querySelector('.d-val'), dvt=dv?clean(dv.textContent):'';
+          if(dvt&&p.date){
+            var MO={Jan:'January',Feb:'February',Mar:'March',Apr:'April',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Sept:'September',Oct:'October',Nov:'November',Dec:'December'};
+            var parts=dvt.replace(/,?\s*(19|20)\d{2}\b/,'').split(/\s*,\s*/), when='', tm=parts.length>2?parts.slice(2).join(', '):'';
+            when=parts.slice(0,2).join(', ');
+            if(tm){ if(/^\d{1,2}(:\d{2})?\s*[AP]M$/i.test(tm)) when+=', at '+tm.replace(/:00(?=\s*[AP]M)/i,''); else when+=', '+natural(tm).toLowerCase(); }
+            var t3='Schedule. Install day is '+when+'.';
+            var sub=document.getElementById('agc-sched-sub');
+            if(sub) [].forEach.call(sub.children,function(c){ var x=String(c.textContent||'').replace(/\s+/g,' ').trim(); if(!x) return;
+              var hm=x.match(/^Store hours \w+:\s*(.+)$/i); if(hm){ t3+=' The store is open '+hm[1].replace(/\s*[-–—]\s*/,' to ').replace(/:00(?=\s*[AP]M)/gi,'')+' that day.'; return; }
+              if(/^tentative$/i.test(x)){ t3+=' It\'s still tentative.'; return; }
+              if(/^confirmed$/i.test(x)){ t3+=' It\'s confirmed.'; return; }
+              t3+=' '+natural(x).replace(/([^.!?])$/,'$1.'); });
+            var tr=document.getElementById('agc-sched-trips'), tt=tr?String(tr.textContent||'').replace(/\s+/g,' ').trim():'';
+            if(tt){ var ds=tt.split(/\s*·\s*|\s{2,}/).map(function(z){ return z.replace(/^Trip\s*\d+\s*:\s*/i,'').replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/,function(m){ return MO[m]||m; }); }).filter(Boolean);
+              if(ds.length>1) t3+=' There are '+ds.length+' trips: '+list(ds)+'.'; }
+            if(clean(p.delayReason)) t3+=' Note: '+natural(clean(p.delayReason))+'.';
+            return t3; } }catch(e){}
         if(!p.dueDate&&!p.date) return 'Schedule. No date is set for this job yet. AGC will put it here as soon as it is booked.';
         var t='Schedule. '+(p.date?'Install day is '+day(p.date)+'. ':'')+(p.dueDate?(past(p.dueDate)?'It was due ':'Due ')+day(p.dueDate)+'.':'');
         if(clean(p.delayReason)) t+=' Note: '+natural(clean(p.delayReason))+'.';
@@ -42062,7 +42127,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6282; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6283; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
