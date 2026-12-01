@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.289</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.290</span>
  </div>
 
  <div class="hero">
@@ -29569,7 +29569,10 @@ function mdToHtml(s){
      below the locations button, right of the zoom buttons, above ALFRED's bubble, plus half a marker icon so the icons stay whole */
   function PAD(){ var p={top:58,bottom:34,left:34,right:34}, IC=24;
     try{ var mp=document.getElementById('map'); if(!mp) return p; var R=mp.getBoundingClientRect(); if(R.width<80||R.height<80) return p;
+      /* 6.290 (Chris: "map icons are still being hidden under floating map elements, specifically the location dropdown top right"): the
+         first fit happens before the locations button is drawn, so it used the small default; it now keeps room for the button either way */
       var tg=document.querySelector('#map-overlay .m259-maptog'); if(tg&&tg.getClientRects().length){ var t=tg.getBoundingClientRect(); if(t.bottom>R.top&&t.top<R.top+R.height/2) p.top=Math.max(p.top,Math.round(t.bottom-R.top+8+IC)); }
+      else p.top=Math.max(p.top,8+38+8+IC);
       var cw=[].filter.call(document.querySelectorAll('#map-container > div'),function(d){ return d.style&&d.style.left==='16px'&&d.style.bottom==='16px'&&d.querySelector('button'); })[0];
       if(cw&&cw.getClientRects().length){ var c=cw.getBoundingClientRect(); p.left=Math.max(p.left,Math.round(c.right-R.left+8+IC)); }
       var fe=window.frameElement, fab=null; try{ fab=parent.document.querySelector('.alfc-fab'); }catch(e){}
@@ -42211,7 +42214,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6289; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6290; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
