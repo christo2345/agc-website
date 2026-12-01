@@ -19590,14 +19590,16 @@ function showInvoiceSuccess(){
  #store-closeouts-scroll.m-fit [id^="store-notes-wrap-"]{flex:1 1 auto !important;min-height:0 !important;}
  #store-closeouts-scroll.m-fit textarea{flex:1 1 auto !important;min-height:56px !important;height:auto !important;}
  #store-closeouts-scroll.m-fit .m-notes-help{display:none !important;}
- #store-closeouts-scroll.m-fit .m-photos-label{min-height:40px;display:flex;align-items:center;padding-right:100px;}
+ /* 6.308 (Chris: "close out video needs to match the risk check and signoffs for this trip should be in one line only"): the label stays on one line, the video is a third tile beside Risk check and Store sign-off */
+ #store-closeouts-scroll.m-fit .m-photos-label{min-height:40px;display:block;line-height:40px;padding-right:156px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
  #store-closeouts-scroll.m-fit .m-photos-zone{flex:0 0 auto !important;min-height:0 !important;height:52px;flex-direction:row !important;padding:0 12px !important;gap:8px !important;}
  #store-closeouts-scroll.m-fit .m-photos-zone>span:first-child{font-size:22px !important;}
  #store-closeouts-scroll.m-fit .m-photos-prev{grid-template-columns:repeat(8,1fr) !important;gap:4px !important;}
  #store-closeouts-scroll.m-fit .m-photos-help{display:none !important;}
  #store-closeouts-scroll.m-fit .m-photos-zone>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;}
  #store-closeouts-scroll.m-fit .m-photos-sub{display:block !important;font-size:11px;font-weight:700;letter-spacing:0;color:#909090;text-transform:none;margin-top:2px;}
- #store-closeouts-scroll.m-fit .m-photos-vid{display:inline-flex !important;align-items:center;margin-left:10px;padding:4px 9px;border-radius:999px;border:1px solid rgba(146,198,75,0.55);color:#92C64B;font-size:11px;font-weight:800;text-decoration:none;}
+ #store-closeouts-scroll.m-fit .m-photos-vid{display:inline-flex !important;align-items:center;justify-content:center;position:absolute;top:0;right:104px;z-index:2;width:44px;height:40px;margin:0;padding:0;box-sizing:border-box;border-radius:11px;background:rgba(146,198,75,0.12);border:1px solid rgba(146,198,75,0.45);color:#92C64B;font-size:0;text-decoration:none;}
+ #store-closeouts-scroll.m-fit .m-photos-vid::before{content:'\25B6';font-size:17px;line-height:1;color:#92C64B;margin-left:2px;}
  #store-closeouts-scroll.m-fit .fqa-bar{position:absolute;top:0;right:0;z-index:2;flex-wrap:nowrap !important;gap:8px !important;}
  #store-closeouts-scroll.m-fit .m-photos-zone:not(.field-pulse){height:44px;}
  #store-closeouts-scroll.m-fit .m-photos-zone:not(.field-pulse) .m-photos-sub{display:none !important;}
@@ -42509,7 +42511,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6307; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6308; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
