@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.267</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.268</span>
  </div>
 
  <div class="hero">
@@ -29564,12 +29564,38 @@ function mdToHtml(s){
   /* 6.265 (Chris: "voice needs to stop when leaving a view, and start with the new view voice"): changing tab, opening another job or
      going back to the list stops ALFRED at once, and the new view's line follows; each visit to a view is spoken again */
   var lastJob=null, lastKey='', t=0, seq=0;
+  /* 6.268 (Chris: "my projects all cards view. give a summary like: you have x upcoming projects, you also have 1 completed project
+     missing an invoice, and 7 more awaiting payment from agc"): the card list gets a summary of its groups, once when My Projects
+     opens and again on Back to the list (not if it was said in the last minute) */
+  var listAt=0, inView=false;
+  function plural(n,one,many){ return n+' '+(n===1?one:many); }
+  function summary(){
+    var A=(typeof _allProjects!=='undefined'&&_allProjects)?_allProjects:[], c={};
+    A.forEach(function(p){ var k=String(p.statusRaw||'').replace(/[^A-Za-z ]/g,' ').replace(/\s+/g,' ').trim().toUpperCase(); c[k]=(c[k]||0)+1; });
+    function n(){ var t=0; for(var i=0;i<arguments.length;i++) t+=c[arguments[i]]||0; return t; }
+    var up=n('UPCOMING PROJECT'), conf=n('VERBALLY CONFIRMED','CONFIRMED BY EMAIL'), wip=n('WORK IN PROGRESS'), quo=n('TBD','NEED QUOTE','QUOTES RECEIVED','NEED CONFIRMATION'),
+        pho=n('NEED COMPLETION PHOTOS','NEED NEW PHOTOS'), inv=n('NEED INVOICE','INVOICE NEVER RECEIVED'), rinv=n('NEED REVISED INVOICE'), iss=n('ISSUES'), pay=n('INVOICE RECEIVED','PROJECT COMPLETE');
+    var a=[]; if(up) a.push(plural(up,'upcoming project','upcoming projects')); if(conf) a.push(conf+' confirmed'); if(wip) a.push(wip+' in progress'); if(quo) a.push(plural(quo,'waiting on a quote or a yes','waiting on quotes or a yes'));
+    var b=[]; if(inv) b.push(plural(inv,'completed project missing an invoice','completed projects missing an invoice')); if(rinv) b.push(rinv+' that need'+(rinv===1?'s':'')+' a revised invoice');
+    if(pho) b.push(pho+' that need'+(pho===1?'s':'')+' closeout photos'); if(iss) b.push(plural(iss,'flagged with an issue','flagged with issues'));
+    var line=a.length?'You have '+list(a)+'.':'No upcoming work on your list right now.';
+    if(b.length||pay){ var tail=list(b); line+=(a.length?' You also have ':' You have ')+(tail?tail+(pay?', and '+pay+' more awaiting payment from AGC':''):plural(pay,'project','projects')+' awaiting payment from AGC')+'.'; }
+    if(inv||rinv) line+=' Upload Invoice in the menu takes care of those.';
+    return line+' Tap a card to open it.';
+  }
+  function listLine(par){
+    if(!inView){ inView=true; listAt=0; }
+    if(Date.now()-listAt<60000) return;
+    try{ if(typeof _loading!=='undefined'&&_loading) return; }catch(e){}
+    if(!(typeof _allProjects!=='undefined'&&_allProjects&&_allProjects.length)||document.getElementById('m252-load')) return;
+    listAt=Date.now(); par.AGC_narrate('pjsum#'+(++seq),summary());
+  }
   function stop(par){ clearTimeout(t); try{ par&&par.AGC_stopTalk&&par.AGC_stopTalk(); }catch(e){} }
   function check(){
     if(!phone()) return;
     var par=P(); if(!par||!par.AGC_narrate) return;
-    try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects'){ lastKey=''; lastJob=null; clearTimeout(t); return; } }catch(e){}
-    if(!document.body.classList.contains('m-open')){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } return; }
+    try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects'){ lastKey=''; lastJob=null; clearTimeout(t); inView=false; return; } }catch(e){}
+    if(!document.body.classList.contains('m-open')){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } listLine(par); return; }
     var p; try{ p=(typeof _selected!=='undefined')?_selected:null; }catch(e){ p=null; } if(!p) return;
     var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
     var key=p.id+'|'+on.id; if(key===lastKey) return;
@@ -29633,6 +29659,49 @@ function mdToHtml(s){
   };
 })();
 <\/script>
+<script id="m268js">
+/* PORTAL 6.268, phones only (the report: killed again, several times within a minute or two, while moving between jobs; pictures and
+   PDFs were let go of but kept being opened at full size first). Airtable already keeps ready-made smaller copies of every picture and
+   PDF page. On a phone the portal now shows those instead of opening the originals:
+   • a Files picture shows Airtable's large copy (up to 3000 px), so no 21 MP original is opened and shrunk on the phone;
+   • a PDF in the Files box shows Airtable's picture of its first page instead of reading the whole PDF;
+   • the thumbnail strip, which phones do not show, no longer reads every PDF of every job you open;
+   • full screen still opens the real PDF (page by page) and Download still gives the original file. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function phone(){ return !!(MQ&&MQ.matches); }
+  window.__agcThumbUrls=window.__agcThumbUrls||{};
+  window._agcThumbFor=function(url){ try{ var p=(typeof _selected!=='undefined')?_selected:null; if(!p||!url) return null;
+      var L=[p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,p.surveys,p.installerPhotos,p.invoiceFiles];
+      for(var i=0;i<L.length;i++){ var a=Array.isArray(L[i])?L[i]:(L[i]?[L[i]]:[]); for(var j=0;j<a.length;j++){ var f=a[j]; if(f&&f.url===url&&f.thumbnails){
+        var t=f.thumbnails, best=(t.full&&t.full.url)?t.full:(t.large&&t.large.url)?t.large:null; if(best) window.__agcThumbUrls[best.url]=1; return best; } } }
+    }catch(e){} return null; };
+  /* a PDF preview */
+  if(typeof window.renderPdfThumb==='function'){
+    var rp=window.renderPdfThumb;
+    window.renderPdfThumb=function(url,canvasEl){
+      if(!phone()||!canvasEl) return rp.apply(this,arguments);
+      if(canvasEl.dataset.isThumb==='1'||!canvasEl.getClientRects().length){ canvasEl.dataset.agcSkipped='1'; return Promise.resolve(); }   /* hidden strip */
+      var t=window._agcThumbFor(url); if(!t) return rp.apply(this,arguments);
+      return new Promise(function(done){ var im=new Image();
+        im.onload=function(){ try{ var dpr=Math.min(window.devicePixelRatio||1,2), cw=canvasEl.offsetWidth||300, ch=canvasEl.offsetHeight||300;
+            canvasEl.width=Math.round(cw*dpr); canvasEl.height=Math.round(ch*dpr); canvasEl.style.width='100%'; canvasEl.style.height='100%';
+            var g=canvasEl.getContext('2d'), k=Math.min(canvasEl.width/im.naturalWidth,canvasEl.height/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k;
+            g.fillStyle='#1c1c1c'; g.fillRect(0,0,canvasEl.width,canvasEl.height); g.imageSmoothingQuality='high';
+            g.drawImage(im,(canvasEl.width-w)/2,(canvasEl.height-h)/2,w,h); canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; done(); };
+        im.onerror=function(){ done(rp.call(window,url,canvasEl)); };
+        im.src=t.url; });
+    };
+  }
+  /* a picture in full screen: Airtable's large copy, not the original */
+  if(typeof window.openLightbox==='function'){
+    var ol=window.openLightbox;
+    window.openLightbox=function(url,filename){ var r=ol.apply(this,arguments);
+      try{ if(phone()&&!/\.pdf$/i.test(filename||'')){ var t=window._agcThumbFor(url), im=document.querySelector('#lb-body img'); if(t&&im&&im.src!==t.url) im.src=t.url; } }catch(e){}
+      return r; };
+  }
+})();
+<\/script>
 <script id="m255js">
 /* PORTAL 6.255, phones only (the report: still killed after 4 minutes, My Projects holding one 21.3 MP photo, about 85 MB, shown in
    a box about 300 px wide; Chris: "CAN WE NOT CHANGE THE SIZE OF THE ATTACHMENTS ON THE MOBILE DEVICE TO SMALLER ONES?"):
@@ -29679,6 +29748,8 @@ function mdToHtml(s){
     if(!full&&/^https?:/i.test(cur)) full=cur;
     if(!full||!isPic(full,im.dataset.filename)||im.dataset.agcSmallFor===full) return;
     im.dataset.agcSmallFor=full;
+    /* 6.268: Airtable's own large copy when it has one */
+    try{ var tf=window._agcThumbFor&&window._agcThumbFor(full); if(tf&&tf.url){ if(im.getAttribute('src')!==tf.url) im.src=tf.url; return; } }catch(e){}
     shrink(full,function(small){ if(small&&im.isConnected&&(im.dataset.fullUrl||full)===full) im.src=small; });
   }
   /* any other picture already showing at more than about 2.6 MP (a photo in the viewer, closeout photos) gets the same */
@@ -29687,7 +29758,7 @@ function mdToHtml(s){
     mainPic();
     var ims=document.images;
     for(var i=0;i<ims.length;i++){ var im=ims[i], u=im.currentSrc||im.src;
-      if(!im.complete||!im.naturalWidth||im.naturalWidth*im.naturalHeight<=BIG||!/^https?:/i.test(u)||im.dataset.agcSmallFor===u) continue;
+      if(!im.complete||!im.naturalWidth||im.naturalWidth*im.naturalHeight<=BIG||!/^https?:/i.test(u)||im.dataset.agcSmallFor===u||(window.__agcThumbUrls&&window.__agcThumbUrls[u])) continue;
       (function(im,u){ im.dataset.agcSmallFor=u; shrink(u,function(small){ if(small&&im.isConnected&&(im.currentSrc||im.src)===u) im.src=small; }); })(im,u); }
   }
   if(typeof window.setMainLayout==='function'){
@@ -29695,7 +29766,7 @@ function mdToHtml(s){
     window.setMainLayout=function(url,thumbUrl,filename){
       var r=orig.apply(this,arguments);
       if(phone()&&isPic(url,filename)){ var im=document.getElementById('main-layout-img');
-        if(im&&im.tagName==='IMG'){ if(made[url]) im.src=made[url]; else if(thumbUrl&&thumbUrl!==url) im.src=thumbUrl; im.dataset.agcSmallFor=''; mainPic(); } }
+        if(im&&im.tagName==='IMG'){ var tf=window._agcThumbFor&&window._agcThumbFor(url); if(tf&&tf.url) im.src=tf.url; else if(made[url]) im.src=made[url]; else if(thumbUrl&&thumbUrl!==url) im.src=thumbUrl; im.dataset.agcSmallFor=''; mainPic(); } }
       return r;
     };
   }
@@ -40773,7 +40844,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) { if (navViewEl.textContent) stopTalk(); navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar') narrate(t); }   /* 6.227: the calendar speaks for itself (below) */
+    if (navViewEl.textContent !== t) { if (navViewEl.textContent) stopTalk(); navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar' && !(t === 'My Projects' && window.matchMedia && matchMedia('(max-width:700px)').matches)) narrate(t); }   /* 6.268: on a phone My Projects speaks its own summary */   /* 6.227: the calendar speaks for itself (below) */
   }
   /* 6.240: My Profile with a warning on its step cards (the insurance !) says the warning instead of the general line. Waits a moment so the profile has loaded */
   var profT = 0;
@@ -41561,7 +41632,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6267; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6268; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
