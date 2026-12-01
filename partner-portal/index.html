@@ -29072,7 +29072,7 @@ function mdToHtml(s){
     FEW PROJECTS HAVE POPULATED.") */
  #m252-load{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#2a2a2e;transition:opacity .4s ease;}
  #m252-load.go{opacity:0;pointer-events:none;}
- #m252-load .m252-wheel{width:112px;height:112px;border:8px solid rgba(146,198,75,0.15);border-top-color:#92C64B;border-radius:50%;animation:spin .8s linear infinite;box-sizing:border-box;}
+ #m252-load .m252-wheel{width:112px;height:112px;border:12px solid rgba(255,255,255,0.2);border-top-color:#92C64B;border-radius:50%;animation:spin .8s linear infinite;box-sizing:border-box;}   /* 6.302 (Chris: "thicker... make it like the mimuro one but keep it green"): Mimuro's ring (a soft white track, a solid arc, 0.8 s a turn), thicker, in AGC green */
  #m252-load .m252-say{font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
 }
 </style>
@@ -42462,7 +42462,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6301; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6302; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
