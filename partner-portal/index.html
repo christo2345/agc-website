@@ -13507,7 +13507,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.277</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.278</span>
  </div>
 
  <div class="hero">
@@ -29971,6 +29971,36 @@ function mdToHtml(s){
   };
 })();
 <\/script>
+<script id="m278js">
+/* PORTAL 6.278, phones only (Chris: "it reset again... this issue is older than Adam now"). Every reset report lands 1 min 45 s to
+   2 min 50 s after the page loaded, on whatever view: the moment the 2 minute background refresh of the project list runs (before 6.264
+   it ran every 30 s and the resets came about a minute in). Each refresh downloads the whole list again, turns every job into text
+   several times to compare it, saves it all twice, and then downloads the layout of every table in the base and searches each one for
+   store names already known. On a phone:
+   • the list is no longer refreshed on a timer. It is fetched when the page opens and when you come back to Chrome, as before;
+   • the store name search runs only when a job has a store whose name is not known yet;
+   • the reset recorder notes each refresh starting and finishing, so a report shows if one was running when the page died. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var cr=function(t){ try{ if(parent.AGC_crumb) parent.AGC_crumb(t); }catch(e){} };
+  if(typeof window.startPolling==='function'){ var sp=window.startPolling; window.startPolling=function(){ if(phone()){ try{ window.stopPolling(); }catch(e){} return; } return sp.apply(this,arguments); }; }
+  if(phone()){ try{ window.stopPolling(); }catch(e){} }
+  if(typeof window.refreshProjectsInBackground==='function'){ var rf=window.refreshProjectsInBackground; window.refreshProjectsInBackground=function(){
+    if(!phone()) return rf.apply(this,arguments);
+    var t0=Date.now(); cr('projects refresh started');
+    var r=rf.apply(this,arguments);
+    Promise.resolve(r).then(function(){ var n=0; try{ n=_allProjects.length; }catch(e){} cr('projects refresh done, '+n+' jobs, '+((Date.now()-t0)/1000).toFixed(1)+' s'); },function(){ cr('projects refresh failed'); });
+    return r; }; }
+  if(typeof window.resolveStoreNamesBackground==='function'){ var rs=window.resolveStoreNamesBackground; window.resolveStoreNamesBackground=function(list,cacheKey){
+    if(!phone()) return rs.apply(this,arguments);
+    try{ var known=window._storeNames||{}, need=0;
+      (list||[]).forEach(function(p){ var raw=p._rawStoreField||[]; (Array.isArray(raw)?raw:[raw]).forEach(function(v){ if(typeof v==='string'&&/^rec[A-Za-z0-9]{10,}$/.test(v)&&!known[v]) need++; }); });
+      if(!need) return Promise.resolve();
+      cr('store names lookup, '+need+' unknown');
+    }catch(e){}
+    return rs.apply(this,arguments); }; }
+})();
+<\/script>
 <script id="m268js">
 /* PORTAL 6.268, phones only (the report: killed again, several times within a minute or two, while moving between jobs; pictures and
    PDFs were let go of but kept being opened at full size first). Airtable already keeps ready-made smaller copies of every picture and
@@ -42000,7 +42030,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6277; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6278; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
