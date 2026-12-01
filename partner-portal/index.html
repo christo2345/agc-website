@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.269</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.270</span>
  </div>
 
  <div class="hero">
@@ -24260,6 +24260,7 @@ async function initMap(){
  if(_mapRunning)return; _mapRunning=true;
  const myGen=++_mapGen;
  const checkStale=()=>{ if(myGen!==_mapGen){_mapRunning=false;return true;}return false;};
+ try{stopRoutePulse();}catch(_e){}   /* 6.270: the last job's route line never carries over to this one */
 
  if(!_mbReady){
    let waited=0;
@@ -24466,7 +24467,21 @@ async function initMap(){
    _map.fitBounds(bounds,{padding:{top:100,left:80,bottom:80,right:400},maxZoom:14,duration:1200});
  }
 
- // No auto-route on initial render — even for single-location projects.
+ /* PORTAL 6.270 (Chris: "map should show a green line from the partners house to the location (only if one location)"): a job with
+    exactly one location gets the road route from the partner's address drawn right away as a still green line (no moving dot, no
+    orbit, so phones stay light). Jobs with several locations stay as before: the line comes when a location is tapped. */
+ if(instCoords&&validProjCoords.length===1){
+   const[la1,lo1]=instCoords,[la2,lo2]=validProjCoords[0];
+   const draw=rd=>{ if(myGen!==_mapGen||!rd||!rd.routes||!rd.routes[0]||!rd.routes[0].geometry)return false;
+     const c=(rd.routes[0].geometry.coordinates||[]).map(x=>[x[1],x[0]]); if(c.length<2)return false;
+     if(!_pulseAnim){drawStaticRoute(c);bindRouteRedraw();} return true; };
+   const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+   get(`https://router.project-osrm.org/route/v1/driving/${lo1},${la1};${lo2},${la2}?overview=full&geometries=geojson`)
+     .then(rd=>{ if(draw(rd)||myGen!==_mapGen||!MBTOKEN)return;
+       return get(`https://api.mapbox.com/directions/v5/mapbox/driving/${lo1},${la1};${lo2},${la2}?overview=full&geometries=geojson&access_token=${MBTOKEN}`).then(draw); })
+     .catch(()=>{});
+ }
+ // Several locations: no auto-route on initial render.
  // The route line, distance, and drive time appear only after the user clicks
  // the marker on the map OR selects the location from the floater list (both
  // go through focusMarker, which runs OSRM and draws the pulse).
@@ -41672,7 +41687,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6269; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6270; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
