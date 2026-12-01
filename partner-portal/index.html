@@ -7803,6 +7803,9 @@ function tick(t){var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
   if(loopW&&box.classList.contains('open')){
     if(tween){var k=Math.min(1,(t-tween.t0)/tween.d),e=1-Math.pow(1-k,3);setPos(tween.from+tween.by*e);if(k>=1)tween=null}
     else if(!RM&&t>holdUntil&&!drag&&!(HOV&&chips.matches(':hover')))setPos(pos+SPEED*dt)}
+  /* 6.287 (Chris: "is there any elements we can turn off in the mobile code"): on phones the suggestion chips' drift stops running 60 times
+     a second while the chat is closed (it had nothing to move); it checks again every 0.4 s and drifts as before once the chat opens */
+  if(!box.classList.contains('open')&&window.matchMedia&&matchMedia('(max-width:700px)').matches){last=0;setTimeout(function(){requestAnimationFrame(tick)},400);return}
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function nudge(dir){hold(3200);var by=dir*Math.max(140,chips.clientWidth*.6);
@@ -13515,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.286</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.287</span>
  </div>
 
  <div class="hero">
@@ -42185,7 +42188,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6286; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6287; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
