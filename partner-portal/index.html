@@ -29086,6 +29086,20 @@ function mdToHtml(s){
  #m252-load .m252-say{font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
 }
 </style>
+<style id="m309css">
+/* PORTAL 6.309, phones only (the iPhone's own memory log: at 13:32 the page was shut down at 2.1 GB for going over the limit one page may
+   use, while the portal's code itself stays under 100 MB; several resets came seconds after "Back to my projects" and picking another job):
+   1. a card that is scrolled out of sight is not drawn at all until it comes back into view (it looks the same; there are up to 190 cards);
+   2. the cards that are not the open job are darkened with a dark layer instead of a picture effect on every part of every card (the
+      phone had to keep a separate darkened copy of each one). Same look. */
+@media (max-width:700px){
+ .p-item{content-visibility:auto;contain-intrinsic-size:auto 150px;}
+ .project-list.has-sel .p-item:not(.sel) > *:not(.p-warn-strip){filter:none !important;}
+ .project-list.has-sel .p-item:not(.sel){position:relative;}
+ .project-list.has-sel .p-item:not(.sel)::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,0.55);pointer-events:none;border-radius:inherit;z-index:1;}
+ .project-list.has-sel .p-item:not(.sel) .p-warn-strip{position:relative;z-index:2;}
+}
+</style>
 <style id="m253css">
 /* PORTAL 6.253 (Chris: "MY PROJECT VIEW OF ALL THE PROJECT CARDS. WE NEED TO INCLUDE A COLLAPSE AND EXPAND OPTION IN THE CARD VIEW.
    PLEASE REFER TO THE MIMURO PARTNER PORTALS, I WANT THE SAME"): the Mimuro partner portals' card view switch, phones only.
@@ -42511,7 +42525,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6308; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6309; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
