@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.290</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.291</span>
  </div>
 
  <div class="hero">
@@ -30270,7 +30270,13 @@ function mdToHtml(s){
     if(!full||!isPic(full,im.dataset.filename)||im.dataset.agcSmallFor===full) return;
     im.dataset.agcSmallFor=full;
     /* 6.268: Airtable's own large copy when it has one */
-    try{ var tf=window._agcThumbFor&&window._agcThumbFor(full); if(tf&&tf.url){ if(im.getAttribute('src')!==tf.url) im.src=tf.url; return; } }catch(e){}
+    /* 6.291 (the reports: 10.9 MP held on Files right after a reload): Airtable's large copy is up to 3000 px (about 9 MP, 36 MB in
+       memory) for a box about 300 px wide, and it was kept as it came; every job opened added one. Over about 2.6 MP it now gets the same
+       1600 px phone copy as any other picture; the small copy already in the box stays until it is ready. Full screen keeps the big
+       copy, so pinch zoom stays sharp. */
+    try{ var tf=window._agcThumbFor&&window._agcThumbFor(full); if(tf&&tf.url){ var tu=tf.url;
+        if(!(tf.width*tf.height>BIG)){ if(im.getAttribute('src')!==tu) im.src=tu; return; }
+        shrink(tu,function(small){ if(im.isConnected&&(im.dataset.fullUrl||full)===full) im.src=small||tu; }); return; } }catch(e){}
     shrink(full,function(small){ if(small&&im.isConnected&&(im.dataset.fullUrl||full)===full) im.src=small; });
   }
   /* any other picture already showing at more than about 2.6 MP (a photo in the viewer, closeout photos) gets the same */
@@ -30279,7 +30285,7 @@ function mdToHtml(s){
     mainPic();
     var ims=document.images;
     for(var i=0;i<ims.length;i++){ var im=ims[i], u=im.currentSrc||im.src;
-      if(!im.complete||!im.naturalWidth||im.naturalWidth*im.naturalHeight<=BIG||!/^https?:/i.test(u)||im.dataset.agcSmallFor===u||(window.__agcThumbUrls&&window.__agcThumbUrls[u])) continue;
+      if(!im.complete||!im.naturalWidth||im.naturalWidth*im.naturalHeight<=BIG||!/^https?:/i.test(u)||im.dataset.agcSmallFor===u||(im.closest&&im.closest('#lightbox'))) continue;   /* 6.291: Airtable's big copies too, except in full screen */
       (function(im,u){ im.dataset.agcSmallFor=u; shrink(u,function(small){ if(small&&im.isConnected&&(im.currentSrc||im.src)===u) im.src=small; }); })(im,u); }
   }
   if(typeof window.setMainLayout==='function'){
@@ -42214,7 +42220,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6290; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6291; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
