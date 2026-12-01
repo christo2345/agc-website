@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.268</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.269</span>
  </div>
 
  <div class="hero">
@@ -19462,6 +19462,41 @@ function showInvoiceSuccess(){
  #store-closeouts-scroll [style*="minmax(0,1fr) minmax(0,1fr)"]>div{min-height:0 !important;height:auto !important;}
  #store-closeouts-scroll [id^="store-notes-wrap-"]{flex:0 0 auto !important;min-height:0 !important;}
  #store-closeouts-scroll textarea{flex:0 0 auto !important;min-height:110px !important;font-size:16px !important;}
+ /* PORTAL 6.269, phones only (Chris: "close out... risk and store signout take up way too much room, minimize into icons. also move the photo
+    upload element up above the textarea notes section ... NO SCROLLING"): a store's first closeout fits the screen with nothing to scroll.
+    Risk check and Store sign-off are two small icons on the Photos line (amber = still to do, green tick = done; a tap opens them as before),
+    photos come first in a short row, and the notes box takes whatever height is left. The long notes reminder moves into the box itself. */
+ #store-closeouts-scroll.m-fit{overflow:hidden !important;}
+ #store-closeouts-scroll.m-fit>div{flex:1 1 auto !important;min-height:0 !important;height:auto !important;overflow:hidden !important;padding:8px 12px 56px !important;}
+ #store-closeouts-scroll.m-fit>div>div{position:relative;flex:1 1 auto !important;min-height:0 !important;height:auto !important;gap:6px !important;}
+ #store-closeouts-scroll.m-fit [style*="minmax(0,1fr) minmax(0,1fr)"]{display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;flex:1 1 auto !important;min-height:0 !important;gap:10px !important;}
+ #store-closeouts-scroll.m-fit .m-photos-col{order:-1;flex:0 0 auto !important;gap:6px !important;}
+ #store-closeouts-scroll.m-fit .m-notes-col{flex:1 1 auto !important;min-height:0 !important;height:auto !important;}
+ #store-closeouts-scroll.m-fit .m-notes-col>div:first-child{margin-bottom:6px !important;}
+ #store-closeouts-scroll.m-fit [id^="store-notes-wrap-"]>div:first-child{padding:2px 6px !important;}
+ #store-closeouts-scroll.m-fit [id^="store-notes-wrap-"]{flex:1 1 auto !important;min-height:0 !important;}
+ #store-closeouts-scroll.m-fit textarea{flex:1 1 auto !important;min-height:56px !important;height:auto !important;}
+ #store-closeouts-scroll.m-fit .m-notes-help{display:none !important;}
+ #store-closeouts-scroll.m-fit .m-photos-label{min-height:40px;display:flex;align-items:center;padding-right:100px;}
+ #store-closeouts-scroll.m-fit .m-photos-zone{flex:0 0 auto !important;min-height:0 !important;height:52px;flex-direction:row !important;padding:0 12px !important;gap:8px !important;}
+ #store-closeouts-scroll.m-fit .m-photos-zone>span:first-child{font-size:22px !important;}
+ #store-closeouts-scroll.m-fit .m-photos-prev{grid-template-columns:repeat(8,1fr) !important;gap:4px !important;}
+ #store-closeouts-scroll.m-fit .m-photos-help{display:none !important;}
+ #store-closeouts-scroll.m-fit .m-photos-zone>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;}
+ #store-closeouts-scroll.m-fit .m-photos-sub{display:block !important;font-size:11px;font-weight:700;letter-spacing:0;color:#909090;text-transform:none;margin-top:2px;}
+ #store-closeouts-scroll.m-fit .m-photos-vid{display:inline-flex !important;align-items:center;margin-left:10px;padding:4px 9px;border-radius:999px;border:1px solid rgba(146,198,75,0.55);color:#92C64B;font-size:11px;font-weight:800;text-decoration:none;}
+ #store-closeouts-scroll.m-fit .fqa-bar{position:absolute;top:0;right:0;z-index:2;flex-wrap:nowrap !important;gap:8px !important;}
+ #store-closeouts-scroll.m-fit .m-photos-zone:not(.field-pulse){height:44px;}
+ #store-closeouts-scroll.m-fit .m-photos-zone:not(.field-pulse) .m-photos-sub{display:none !important;}
+ /* the store header stays one line: the name is cut short with dots and Submit is a compact button beside it */
+ #store-closeouts-detail>div:first-child [style*="font-size:18px;font-weight:900"]{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
+ #store-closeouts-detail>div:first-child .closeout-submit-btn{padding:9px 12px !important;font-size:11px !important;letter-spacing:0.5px !important;}
+ /* the two icons, wherever the bar shows on a phone */
+ .fqa-bar .fqa-chip{flex:0 0 auto !important;width:44px;height:40px;padding:0 !important;justify-content:center;position:relative;border-radius:11px !important;}
+ .fqa-bar .fqa-chip-txt{display:none !important;}
+ .fqa-bar .fqa-chip-ic{font-size:20px !important;}
+ .fqa-bar .fqa-chip::after{content:'!';position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#f59e0b;color:#111;font-size:11px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 0 2px #1c1c1c;}
+ .fqa-bar .fqa-chip.is-done::after{content:'\2713';background:#92C64B;}
 
  /* the archived closeout (notes and the Drive link): one column that scrolls, the notes at their full height */
  #closeout-legacy-view{overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
@@ -26771,7 +26806,7 @@ function renderStoreCloseoutDetail(storeId,storeName,trips,logoUrl){
  // which we set inline on each pulsed element.
  const photosPulseClass=(_hasPickedPhotos||_hasExistingPhotos)?'':'field-pulse';
  const notesTextarea=
-   '<textarea id="store-notes-'+safeId+'" placeholder="Describe what was completed on this visit..." style="width:100%;flex:1;min-height:0;background:#fafafa;border:1px solid #ccc;border-top:none;border-radius:0 0 9px 9px;padding:11px 13px;color:#1c1c1c;font-family:var(--font);font-size:13px;line-height:1.55;resize:none;outline:none;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;box-shadow:inset 0 1px 3px rgba(0,0,0,0.08);" oninput="_closeoutDrafts[\''+esc(storeId)+'\']={notes:this.value};if(this.parentElement)this.parentElement.classList[this.value.trim()?\'remove\':\'add\'](\'field-pulse\');" onfocus="this.style.borderColor=\'#92C64B\'" onblur="this.style.borderColor=\'#ccc\'">'+esc(draftNotesVal)+'</textarea>';
+   '<textarea id="store-notes-'+safeId+'" placeholder="Describe what was completed. Any issues, downtime or damaged graphics?" style="width:100%;flex:1;min-height:0;background:#fafafa;border:1px solid #ccc;border-top:none;border-radius:0 0 9px 9px;padding:11px 13px;color:#1c1c1c;font-family:var(--font);font-size:13px;line-height:1.55;resize:none;outline:none;box-sizing:border-box;transition:border-color 0.15s,box-shadow 0.15s;box-shadow:inset 0 1px 3px rgba(0,0,0,0.08);" oninput="_closeoutDrafts[\''+esc(storeId)+'\']={notes:this.value};if(this.parentElement)this.parentElement.classList[this.value.trim()?\'remove\':\'add\'](\'field-pulse\');" onfocus="this.style.borderColor=\'#92C64B\'" onblur="this.style.borderColor=\'#ccc\'">'+esc(draftNotesVal)+'</textarea>';
 
  // Notes column (left): label + a single PULSE WRAPPER that contains
  // both the emoji toolbar and the textarea. Wrapping them together is
@@ -26783,7 +26818,7 @@ function renderStoreCloseoutDetail(storeId,storeName,trips,logoUrl){
  //   • flex:1 + flex-direction:column so the textarea inside still
  //     claims all leftover vertical space
  const notesColumn=
-   '<div style="display:flex;flex-direction:column;min-width:0;min-height:0;">'+
+   '<div class="m-notes-col" style="display:flex;flex-direction:column;min-width:0;min-height:0;">'+
      '<div style="font-size:13px;font-weight:800;color:#fff;letter-spacing:0.3px;margin-bottom:8px;flex-shrink:0;">Notes for this trip</div>'+
      '<div id="store-notes-wrap-'+safeId+'" class="'+notesPulseClass+'" style="display:flex;flex-direction:column;flex:1;min-height:0;border-radius:9px;--field-pulse-color:#92C64B;">'+
        notesToolbar+
@@ -26794,17 +26829,17 @@ function renderStoreCloseoutDetail(storeId,storeName,trips,logoUrl){
      // typing area. Mirrors the photos-instruction layout EXACTLY (same
      // text size, same min-height) so both columns have identical
      // footers and the fillable fields above them stay equal-height.
-     '<div style="font-size:13px;font-weight:500;color:#a0a0a0;line-height:1.55;margin-top:8px;flex-shrink:0;min-height:50px;">Please give a detailed closeout or any information regarding your installation, including issues, downtime, damaged graphics, etc.</div>'+
+     '<div class="m-notes-help" style="font-size:13px;font-weight:500;color:#a0a0a0;line-height:1.55;margin-top:8px;flex-shrink:0;min-height:50px;">Please give a detailed closeout or any information regarding your installation, including issues, downtime, damaged graphics, etc.</div>'+
    '</div>';
 
  // Photos column (right): label + drop zone + previews. Submit button
  // moved to the page header; this column no longer carries it.
  const photosColumn=
-   '<div style="display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px;">'+
-     '<div style="font-size:13px;font-weight:800;color:#fff;letter-spacing:0.3px;flex-shrink:0;">'+(isEditing?'Add more photos':'Photos for this trip')+'</div>'+
-     '<label id="store-photos-zone-'+safeId+'" for="store-photos-'+safeId+'" class="'+photosPulseClass+'" style="display:flex;flex:1;min-height:80px;align-items:center;justify-content:center;gap:10px;padding:14px;border:1.5px dashed rgba(255,255,255,0.22);border-radius:10px;cursor:pointer;color:#c0c0c0;font-size:13px;font-weight:800;letter-spacing:0.4px;transition:all 0.15s;flex-direction:column;--field-pulse-color:#92C64B;" onmouseover="this.style.borderColor=\'rgba(146,198,75,0.6)\';this.style.color=\'#fff\';this.style.background=\'rgba(146,198,75,0.06)\';" onmouseout="this.style.borderColor=\'rgba(255,255,255,0.22)\';this.style.color=\'#c0c0c0\';this.style.background=\'transparent\';"><span style="font-size:32px;">📷</span><span>Choose Photos</span></label>'+
+   '<div class="m-photos-col" style="display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px;">'+
+     '<div class="m-photos-label" style="font-size:13px;font-weight:800;color:#fff;letter-spacing:0.3px;flex-shrink:0;">'+(isEditing?'Add more photos':'Photos for this trip')+'<a class="m-photos-vid" href="https://youtu.be/U_FcOJU4j6U" target="_blank" rel="noopener" style="display:none;">▶ Video</a></div>'+
+     '<label id="store-photos-zone-'+safeId+'" for="store-photos-'+safeId+'" class="'+photosPulseClass+' m-photos-zone" style="display:flex;flex:1;min-height:80px;align-items:center;justify-content:center;gap:10px;padding:14px;border:1.5px dashed rgba(255,255,255,0.22);border-radius:10px;cursor:pointer;color:#c0c0c0;font-size:13px;font-weight:800;letter-spacing:0.4px;transition:all 0.15s;flex-direction:column;--field-pulse-color:#92C64B;" onmouseover="this.style.borderColor=\'rgba(146,198,75,0.6)\';this.style.color=\'#fff\';this.style.background=\'rgba(146,198,75,0.06)\';" onmouseout="this.style.borderColor=\'rgba(255,255,255,0.22)\';this.style.color=\'#c0c0c0\';this.style.background=\'transparent\';"><span style="font-size:32px;">📷</span><span>Choose Photos<span class="m-photos-sub" style="display:none;">2 per graphic: one close, one far</span></span></label>'+
      '<input type="file" id="store-photos-'+safeId+'" accept="image/*" multiple style="display:none;" onchange="storeCloseoutPreviewPhotos(this,\''+safeId+'\');var __pz=document.getElementById(\'store-photos-zone-'+safeId+'\');if(__pz&&this.files&&this.files.length)__pz.classList.remove(\'field-pulse\');">'+
-     '<div id="store-preview-'+safeId+'" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex-shrink:0;"></div>'+
+     '<div id="store-preview-'+safeId+'" class="m-photos-prev" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex-shrink:0;"></div>'+
      existingPhotosBlock+
      // Per-field instruction — sits BELOW the drop zone + previews so
      // it reads as a footer reminder. Watch Video is now an INLINE
@@ -26812,7 +26847,7 @@ function renderStoreCloseoutDetail(storeId,storeName,trips,logoUrl){
      // button on the right that was getting hidden behind the site's
      // chat widget). Inline keeps it embedded in the flow of text and
      // safe from any fixed-position chrome on the host page.
-     '<div style="font-size:13px;font-weight:500;color:#a0a0a0;line-height:1.55;flex-shrink:0;min-height:50px;">'+
+     '<div class="m-photos-help" style="font-size:13px;font-weight:500;color:#a0a0a0;line-height:1.55;flex-shrink:0;min-height:50px;">'+
        'We require 2 photos of each graphic installed or removed — one from up close and one from a distance. '+
        '<a href="https://youtu.be/U_FcOJU4j6U" target="_blank" rel="noopener" style="color:#92C64B;text-decoration:underline;font-weight:700;transition:color 0.15s;" onmouseover="this.style.color=\'#a9d962\';" onmouseout="this.style.color=\'#92C64B\';">Watch Video</a>'+
      '</div>'+
@@ -26853,7 +26888,7 @@ function renderStoreCloseoutDetail(storeId,storeName,trips,logoUrl){
  // form and gets overflow-y:auto. _toggleTripCard scrolls this inner div
  // (id="store-closeouts-scroll") rather than the outer container.
  return header+
-   '<div id="store-closeouts-scroll" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">'+
+   '<div id="store-closeouts-scroll"'+((!submittedTrips.length&&!isEditing)?' class="m-fit"':'')+' style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;">'+
      historyHtml+formOrButton+
    '</div>';
 }
@@ -28039,10 +28074,10 @@ function _fqaTime(iso){
 function _fqaBar(storeId,safeId){
  const s=_fqaGet(storeId),r=s.risk||null,g=s.sign||null;
  const chip=(kind,icon,title,done,line)=>
-  '<button type="button" onclick="_fqaOpen(\''+kind+'\',\''+esc(storeId)+'\',\''+safeId+'\')" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;font-family:var(--font);'+
+  '<button type="button" class="fqa-chip'+(done?' is-done':'')+'" aria-label="'+title+': '+esc(line)+'" title="'+title+'" onclick="_fqaOpen(\''+kind+'\',\''+esc(storeId)+'\',\''+safeId+'\')" style="flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;font-family:var(--font);'+
    (done?'background:rgba(146,198,75,0.12);border:1px solid rgba(146,198,75,0.45);':'background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.45);')+'">'+
-   '<span style="font-size:20px;line-height:1;">'+icon+'</span>'+
-   '<span style="display:flex;flex-direction:column;min-width:0;">'+
+   '<span class="fqa-chip-ic" style="font-size:20px;line-height:1;">'+icon+'</span>'+
+   '<span class="fqa-chip-txt" style="display:flex;flex-direction:column;min-width:0;">'+
     '<span style="font-size:12px;font-weight:900;color:#fff;letter-spacing:0.3px;">'+title+'</span>'+
     '<span style="font-size:11px;font-weight:700;color:'+(done?'#92C64B':'#f59e0b')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(line)+'</span>'+
    '</span></button>';
@@ -28050,7 +28085,7 @@ function _fqaBar(storeId,safeId){
   :g.mode==='later'?'✅ Job not finished, more trips to come'
   :g.mode==='away'?'✅ Manager not available'
   :'✅ Signed by '+(g.name||'the store');
- return '<div style="display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0;">'+
+ return '<div class="fqa-bar" style="display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0;">'+
   chip('risk','🦺','Risk check',!!(r&&r.at),r&&r.at?'✅ Done '+_fqaTime(r.at):'Not done yet · do it before you start')+
   chip('sign','✍️','Store sign-off',!!g,signLine)+
  '</div>';
@@ -29494,15 +29529,16 @@ function mdToHtml(s){
       .filter(Boolean).map(function(l){ return /[.!?:]$/.test(l)?l:l+'.'; }).join(' '); }
   /* 6.267 (Chris: "add some humor to the weather view especially when it's cold, snowing, raining etc"): one dry joke that fits
      today's forecast, rotated so the same one does not come twice in a row */
+  /* 6.269 (Chris: "weather jokes need to be way better and funnier"): sharper, drier lines, more of them per kind of day */
   var WXJ={
-    bitter:['Cold enough that the vinyl will crack before you do. Dress like you mean it.','Frostbite is not on the equipment list. Layer up.','Your coffee will be iced by the time you park. Plan accordingly.'],
-    cold:['Bring gloves. Adhesive hates the cold almost as much as you do.','Thermos recommended. I would bring one myself, if I had hands.','Cold enough to make a squeegee feel like a popsicle.'],
-    snow:['Snow in the forecast. Shovel first, install second.','Snow day for the kids, work day for you. Sorry about that.','Fresh snow makes great footprints. Try not to leave them on the graphics.'],
-    rain:['Rain on the way. Exterior graphics and wet walls do not get along.','Pack a rain jacket. Squeegees work better on vinyl than on you.','Wet out there. A good day to be the installer working inside.'],
-    storm:['Thunderstorms. If you are up on a lift, that is your cue to come down.','Lightning around. The ladder is not a lightning rod, but let us not test it.'],
-    hot:['Hot one. Drink water, and keep the vinyl out of the sun.','Warm enough that the adhesive will be in a hurry. So should you, a little.'],
-    wind:['Windy. Hold onto that banner, or it becomes the neighbour\'s banner.','Breezy enough to turn a sign panel into a kite. Two hands, please.'],
-    nice:['Looks like a nice one. Enjoy it before the weather remembers what month it is.','Good install weather. No excuses today, I am afraid.']
+    bitter:["It's so cold the vinyl is brittle and so is my patience. Layers, then more layers.", "Minus a lot today. The adhesive is on strike, and honestly, I support it.", "Cold enough that your squeegee might file for workers' comp.", "Even the polar bears are working from home today. You, sadly, are not.", "If the graphic won't stick today, it's not you. It's the planet. Heat gun and patience.", "Forecast: your nostrils freeze shut on the first breath. Bring the good gloves."],
+    cold:["Below zero. The vinyl wants a warm wall and a hot drink, same as you.", "Chilly. Perfect weather for finding out which glove has the hole in it.", "Cold enough that you'll spend more time warming the wall than wrapping it.", "Bring a thermos. I'd bring one too, but I'm software and it just rolls off.", "Brisk out there. Your fingers are playing on hard mode today.", "Toque weather. Bonus points if it matches the safety vest."],
+    snow:["Snow today. Somewhere a plow driver is waving at you with real joy.", "Snow on the way. Shovel the sidewalk first, so the only thing sliding is the release liner.", "It's snowing. Graphics go on the window, not in the snowbank. I believe in you.", "Snow in the forecast. Leave early, the other drivers forgot how winter works again.", "Snow day for the kids. Squeegee day for you. Life is unfair, I'm just the messenger.", "White stuff falling. Good news: nobody can tell your boots are dirty."],
+    rain:["Rain coming. Vinyl and wet walls get along like cats and bathtubs.", "Rain all day. Indoor installers, this is your moment. Outdoor installers, my condolences.", "Pack the rain jacket. The squeegee is for the vinyl, not your forehead.", "It's raining. Your truck's floor mats are about to have a very long day.", "Wet one today. On an exterior job it's dry wall or no wall.", "Drizzle in the forecast. The adhesive's mood: damp. Dry the surface first."],
+    storm:["Thunderstorms. If you're on a lift, that's the sky politely asking you to get down.", "Lightning around. You're tall, holding aluminum, on a ladder. Let's not.", "Storms today. Great day to organize the truck, terrible day to be the tallest thing in the parking lot.", "Thunder in the forecast. When it roars, come off the ladder. That's the only rule today."],
+    hot:["Hot one. The adhesive grabs fast today, so no second chances. Measure twice.", "Scorcher. Drink water like it's in the scope of work.", "So hot the vinyl is softer than butter. Keep the rolls out of the sun, and yourself too.", "If the wall is too hot to touch, it's too hot to wrap. Science.", "Sunscreen today. A farmer's tan is not part of the uniform."],
+    wind:["Windy. Hold onto that banner, or the neighbour gets a free one.", "Gusty enough to turn a sign panel into a hang glider. Two hands, and a buddy.", "Wind's up. Stand upwind of the release liner, unless you want to wear it.", "High winds. Exterior work turns into a kite festival. Check before you go up."],
+    nice:["Nice weather. Suspicious, honestly. Get it done before it notices.", "Perfect install weather. No excuses today, and believe me, I've heard them all.", "Clear and calm, the rare day the vinyl actually cooperates. Enjoy it.", "Lovely out. If anything goes wrong today, you can't blame the weather. Sorry.", "Good conditions. Even the adhesive is in a good mood."]
   }, wxAt={};
   function wxJoke(W){ try{ var d=W.daily, c=+d.weathercode[0], hi=+d.temperature_2m_max[0], wind=W.current?+W.current.wind_speed_10m:0, k;
       k=c>=95?'storm':(c>=71&&c<=77)||(c>=85&&c<=86)?'snow':(c>=51&&c<=67)||(c>=80&&c<=82)?'rain':hi<=-15?'bitter':hi<=0?'cold':hi>=30?'hot':wind>=40?'wind':'nice';
@@ -29621,7 +29657,11 @@ function mdToHtml(s){
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
   /* 6.266 (Chris: "alfred still talks when switching views"): the tap itself stops him, not the next check */
   document.addEventListener('pointerdown',function(e){ try{ if(!phone()) return; var t=e.target;
-    if(t&&t.closest&&t.closest('#detail-nav .d-nav-btn, #m-back-btn, #project-list .p-item')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
+    if(t&&t.closest&&t.closest('#detail-nav .d-nav-btn, #m-back-btn')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
+  /* 6.269 (Chris: "voice stops when i scroll project cards in my projects view. it should continue"): a project card stops him only when
+     it is really tapped (a click), never when a finger lands on it to scroll the list */
+  document.addEventListener('click',function(e){ try{ if(!phone()) return; var t=e.target;
+    if(t&&t.closest&&t.closest('#project-list .p-item')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
   /* a location tapped on the map: once its drive time and parking are in, ALFRED says them and how to get directions */
   if(typeof window.fetchAndShowParking==='function'){ var fp=window.fetchAndShowParking; window.fetchAndShowParking=function(){ var r=fp.apply(this,arguments);
     Promise.resolve(r).then(function(){ window.__m264pk={at:Date.now(),n:(typeof _parkingMarkers!=='undefined'&&_parkingMarkers)?_parkingMarkers.length:0}; },function(){ window.__m264pk={at:Date.now(),n:0}; }); return r; }; }
@@ -41632,7 +41672,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6268; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6269; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
