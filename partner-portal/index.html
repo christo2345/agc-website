@@ -6265,7 +6265,15 @@ if(SS&&SS.addEventListener)SS.addEventListener('voiceschanged',function(){vcache
 /* the music no longer dips while ALFRED speaks: it stays steady (his voice is already set below it) */
 function duck(d){}
 function chatEl(){return document.querySelector('.alfc')}
-function hush(){clearTimeout(window.__sayT);try{if(voCtl)voCtl.abort()}catch(e){}if(vo&&!vo.paused){try{vo.pause()}catch(e){}}if(!SS){speaking=0;duck(false);return}speaking=0;try{SS.cancel()}catch(e){}duck(false);var c=chatEl();if(c)c.classList.remove('speaking')}
+/* 6.280 (Chris: "fix the way voice is downloaded and played"), phones: everything ALFRED's voice holds is let go of as soon as it is not
+   needed. A line cut short (changing view stops him) kept its sound in the browser for good, and so did a second half still on its
+   way; the player kept the last line loaded after it ended. Now: the sound of a line is thrown away when he stops or finishes, the
+   player is emptied, and a second half that arrives after he was stopped is dropped. What he says and when does not change. */
+var vURLs=[],VPH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+function vKeep(u){vURLs.push(u);return u}
+window.AGC_voiceHeld=function(){return {held:vURLs.length,src:(vo&&vo.src||'').slice(0,10)}};
+function vRelease(){if(!VPH)return;var l=vURLs;vURLs=[];l.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});try{if(vo&&vo.src&&vo.src.indexOf('blob:')===0){vo.pause();vo.src=SIL;try{vo.load()}catch(e){}}}catch(e){}}
+function hush(){clearTimeout(window.__sayT);try{if(voCtl)voCtl.abort()}catch(e){}if(vo&&!vo.paused){try{vo.pause()}catch(e){}}vRelease();if(!SS){speaking=0;duck(false);return}speaking=0;try{SS.cancel()}catch(e){}duck(false);var c=chatEl();if(c)c.classList.remove('speaking')}
 /* ALFRED's voice can be muted on its own (the speaker button in the chat): music and sounds carry on. Remembered in this browser */
 /* 6.235 (Chris: "still no alfred voice its not muted", the log showed voice muted=true): a mute stuck in the phone forever. Now it lasts for this visit only, and every new visit starts with ALFRED talking */
 var voOff=false;try{localStorage.removeItem('agc_alf_voice')}catch(e){}try{voOff=sessionStorage.getItem('agc_alf_voice')==='off'}catch(e){}
@@ -6504,13 +6512,13 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
     .then(function(r){vlog('voice service answered '+r.status);if(!r.ok)throw 0;return r.blob()})};
   var rest=parts.length>1?ask(parts[1]):null; if(rest) rest.catch(function(){});
   ask(parts[0]).then(function(b){if(done||id!==speaking){vlog('dropped: newer line or stopped');return;}done=true;clearTimeout(to);vlog('audio '+Math.round((b&&b.size||0)/1024)+' KB '+(b&&b.type||'')+', routed='+(!!a.__g)+', engine='+(ctx?ctx.state:'none'));
-      var u=URL.createObjectURL(b);a.src=u;a.volume=a.__g?1:Math.min(1,VOV*UV);duck(true);if(c)c.classList.add('speaking');
+      var u=vKeep(URL.createObjectURL(b));a.src=u;a.volume=a.__g?1:Math.min(1,VOV*UV);duck(true);if(c)c.classList.add('speaking');
       a.onended=a.onerror=function(ev){if(ev&&ev.type==='error')vlog('player error '+((a.error&&a.error.code)||''));else vlog(rest?'first part done':'finished speaking');URL.revokeObjectURL(u);
         /* the second part, straight after the first, unless he was stopped or a newer line started */
-        if(rest&&id===speaking&&!(ev&&ev.type==='error')){var r2=rest;rest=null;r2.then(function(b2){if(id!==speaking)return;var u2=URL.createObjectURL(b2);a.src=u2;if(vp&&vp.id===id)vp.i=1;
-            a.onended=a.onerror=function(e2){vlog(e2&&e2.type==='error'?'player error':'finished speaking');URL.revokeObjectURL(u2);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
+        if(rest&&id===speaking&&!(ev&&ev.type==='error')){var r2=rest;rest=null;r2.then(function(b2){if(id!==speaking)return;var u2=vKeep(URL.createObjectURL(b2));a.src=u2;if(vp&&vp.id===id)vp.i=1;
+            a.onended=a.onerror=function(e2){vlog(e2&&e2.type==='error'?'player error':'finished speaking');URL.revokeObjectURL(u2);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking');vRelease()}};
             var p2=a.play();if(p2&&p2.catch)p2.catch(function(err){vlog('phone blocked part 2: '+((err&&err.name)||err));quiet()})},function(){quiet()});return}
-        if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
+        if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking');vRelease()}};
       var pr=a.play();if(pr&&pr.then)pr.then(function(){vlog('playing')},function(err){vlog('phone blocked playing: '+((err&&(err.name+' '+err.message))||err).slice(0,60));quiet()})})
     .catch(function(err){if(done)return;done=true;clearTimeout(to);vlog('voice service failed: '+(err===0?'bad answer':((err&&(err.name+' '+err.message))||err)).toString().slice(0,60));quiet()})};
 window.AGC_hush=hush;
@@ -13507,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.279</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.280</span>
  </div>
 
  <div class="hero">
@@ -20656,6 +20664,9 @@ async function resolveStoreNamesBackground(parsedProjects,cacheKey){
 }
 
 function saveProjCache(key,projects){
+ /* 6.280, phones: the full project list is not copied into the tab's storage (it was written two or three times per load, several MB each,
+    into the same part of the browser that holds ALFRED's voice; the 12:07 report showed that part died 9 s before the page did) */
+ if(window.matchMedia&&matchMedia('(max-width:700px)').matches){ try{ sessionStorage.removeItem(key); }catch(e){} return; }
  try{sessionStorage.setItem(key,JSON.stringify({projects,storeNames:window._storeNames||{},ts:Date.now()}));}catch(e){}
 }
 
@@ -42034,7 +42045,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6279; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6280; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
