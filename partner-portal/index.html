@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.291</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.292</span>
  </div>
 
  <div class="hero">
@@ -29795,7 +29795,13 @@ function mdToHtml(s){
     return true; }
   function shut(){
     var m=M(); if(!m) return;
+    /* 6.292 (the reports: three resets in a row the moment Map was left for Shipping, each with the map "moving" just then): leaving the
+       map told it to turn back to north and flat over 0.6 s while it was being hidden. Now it is stopped where it is and nothing is drawn
+       on it while it hides; the markers and route are cleared as before. */
+    try{ m.stop(); }catch(e){}
+    var ez=m.easeTo, fl=m.flyTo, jt=m.jumpTo; try{ m.easeTo=m.flyTo=m.jumpTo=function(){ return m; }; }catch(e){}
     try{ resetMap(); }catch(e){}
+    try{ m.easeTo=ez; m.flyTo=fl; m.jumpTo=jt; }catch(e){}
     try{ stopWeatherAnimation(); }catch(e){}
     try{ stopRoutePulse(); }catch(e){}
     try{ (window._mbMarkers||[]).forEach(function(k){ try{ k.remove(); }catch(x){} }); window._mbMarkers=[]; }catch(e){}
@@ -42220,7 +42226,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6291; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6292; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
