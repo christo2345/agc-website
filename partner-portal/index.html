@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.293</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.294</span>
  </div>
 
  <div class="hero">
@@ -18979,7 +18979,23 @@ function showInvoiceSuccess(){
   var O=mapboxgl.Map;
   var M=function(opts){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0,trackResize:false});
+    /* 6.294 (the reports: the resets keep coming on the map once it zooms to street level): on phones the same dark map comes as finished
+       pictures from Mapbox (its tiles service for that very style), which the phone only shows, instead of street, building and label data
+       it had to build into a picture itself with its own helper and graphics memory. It looks the same; markers, route, popup, directions
+       and zoom are unchanged. If the pictures do not load, it goes back to the usual map by itself. */
+    var orig=o.style, tok=''; try{ tok=mapboxgl.accessToken||''; }catch(e){}
+    if(tok&&!window.__m294off&&typeof orig==='string'&&/dark-v11/.test(orig)){
+      o.style={version:8,glyphs:'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+        sources:{'agc-base':{type:'raster',tiles:['https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/{z}/{x}/{y}@2x?access_token='+encodeURIComponent(tok)],tileSize:256,maxzoom:22,attribution:'\u00a9 Mapbox \u00a9 OpenStreetMap'}},
+        layers:[{id:'agc-bg',type:'background',paint:{'background-color':'#191a1a'}},{id:'agc-base',type:'raster',source:'agc-base'}]};
+    }
     var m=new O(o);
+    if(o.style!==orig){ try{ var bad=0, good=false;
+      m.on('sourcedata',function(e){ if(e&&e.sourceId==='agc-base'&&e.tile) good=true; });
+      m.on('error',function(e){ try{ if(good||window.__m294off) return; var src=(e&&(e.sourceId||(e.source&&e.source.id)))||''; var msg=String((e&&e.error&&(e.error.message||e.error.status))||'');
+        if(src==='agc-base'||/agc-base|tiles\/256|\b40[13]\b/.test(msg)){ if(++bad>=3){ window.__m294off=1; cr('pictures did not load, usual map back'); try{ m.setStyle(orig); }catch(x){} } } }catch(x){} });
+      cr('as pictures');
+    }catch(e){} }
     /* 6.289 (the report: killed the moment Map was left for Shipping): on an iPhone every time a map's drawing area changes size it keeps a
        little memory for good, and that happened on every change of view (the map hides and comes back) and every time Chrome's address
        bar slid in or out. On phones the map is resized only when it is on screen and is really wider, narrower or taller than before; a
@@ -19002,7 +19018,7 @@ function showInvoiceSuccess(){
       m.on('load',function(){ try{ var c=m.getCanvas(); cr('loaded, drawing '+c.width+'x'+c.height); }catch(e){ cr('loaded'); } });
       m.on('webglcontextlost',function(){ cr('GRAPHICS TAKEN AWAY BY THE PHONE'); });
       m.on('webglcontextrestored',function(){ cr('graphics back'); });
-      m.on('error',function(e){ cr('error '+String((e&&e.error&&(e.error.message||e.error.status))||'').slice(0,50)); });
+      m.on('error',function(e){ var em=String((e&&e.error&&(e.error.message||e.error.status))||''); if(/does not exist in the map|expected one of|source "composite" not found/i.test(em)) return; cr('error '+em.slice(0,50)); });
       m.on('movestart',function(){ cr('moving'); });
       m.on('moveend',function(){ try{ cr('stopped at zoom '+m.getZoom().toFixed(1)); }catch(e){} });
       m.on('remove',function(){ cr('closed'); });
@@ -42298,7 +42314,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6293; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6294; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
