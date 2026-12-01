@@ -58,7 +58,9 @@ const ALLOWED_ORIGINS = [
   'https://www.americangraphiccontractors.com',
   'https://americangraphiccontractors.com',
   'https://www-americangraphiccontractors-com.filesusr.com',
-  'https://americangraphiccontractors-com.filesusr.com'
+  'https://americangraphiccontractors-com.filesusr.com',
+  'https://portal.americangraphiccontractors.com',   // phone portal + virtual office (Cloudflare Pages agc-portal, Dec 1 2026)
+  'https://agc-portal-etm.pages.dev'
 ];
 function corsFor(request) {
   const h = (request && request.headers) || {};
