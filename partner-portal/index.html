@@ -13507,7 +13507,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.278</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.279</span>
  </div>
 
  <div class="hero">
@@ -18960,6 +18960,11 @@ function showInvoiceSuccess(){
      phone took its graphics away; while a map is up, a sign of life every second, so the report shows to the second when the page died */
   try{ if((window.devicePixelRatio||1)>2) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 2; }}); }catch(e){}
   var cr=function(t){ try{ if(parent.AGC_crumb) parent.AGC_crumb('map: '+t); }catch(e){} };
+  /* 6.279 (Chris: "the map needs to work the way it works... just fix the issue"): Mapbox on an iPhone does not give back memory it has
+     used, and the phone kills the page. It ran about 3 helpers in the background, each with its own copy of the map data: on phones it
+     now runs 1, and asks for at most 6 map pieces at a time. Nothing on screen changes. */
+  try{ mapboxgl.workerCount=1; }catch(e){}
+  try{ mapboxgl.maxParallelImageRequests=6; }catch(e){}
   var O=mapboxgl.Map;
   var M=function(opts){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0});
@@ -29643,19 +29648,18 @@ function mdToHtml(s){
     try{ stopRoutePulse(); }catch(e){}
     try{ (window._mbMarkers||[]).forEach(function(k){ try{ k.remove(); }catch(x){} }); window._mbMarkers=[]; }catch(e){}
     try{ (_parkingMarkers||[]).forEach(function(k){ try{ k.remove(); }catch(x){} }); _parkingMarkers=[]; }catch(e){}
-    try{ m.remove(); }catch(e){}
-    try{ _map=null; }catch(e){}
+    /* 6.279: the map itself is kept and used again next time (a map thrown away on an iPhone does not give its memory back); only
+       what was drawn on it for this job is cleared */
     try{ _mapRunning=false; _mapGen++; }catch(e){}
-    window._mapSourcesReady=false;
-    /* its zoom buttons are made again with the next map */
-    try{ [].forEach.call(document.querySelectorAll('#map-container > div'),function(d){ if(d.style&&d.style.bottom==='16px'&&d.style.left==='16px'&&d.querySelector('button')) d.remove(); }); }catch(e){}
     try{ var o=document.getElementById('map-overlay'); if(o){ o.style.display='none'; o.innerHTML=''; } }catch(e){}
+    parked=true;
   }
+  var parked=false;
   setInterval(function(){
     if(!phone()) return;
     var vis=onScreen();
-    if(M()&&!vis) shut();
-    else if(!M()&&vis){ try{ if(!_mapRunning&&_selected) initMap(); }catch(e){} }
+    if(M()&&!vis&&!parked) shut();
+    else if(vis&&(!M()||parked)){ try{ if(!_mapRunning&&_selected){ var m=M(); parked=false; if(m){ try{ m.resize(); }catch(e){} } initMap(); } }catch(e){} }
   },800);
 })();
 <\/script>
@@ -42030,7 +42034,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6278; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6279; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
