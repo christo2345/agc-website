@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.271</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.272</span>
  </div>
 
  <div class="hero">
@@ -29659,7 +29659,7 @@ function mdToHtml(s){
       if(!ht&&!bt) return;
       items.push({el:c.classList.contains('flat')?null:c,t:pre+cap(ht)+'.'+(bt?' '+bt.replace(/([^.!?])$/,'$1.'):'')}); pre=''; });
     if(!items.length) return false;
-    var first='Scope.'; if(lastJob!==p.id){ lastJob=p.id; first=intro(p)+' Scope.'; }
+    var first='Scope.'; if(lastJob!==p.id){ lastJob=p.id; first=intro(p)+' \u00b6 Scope.'; }
     var run={}; window.__m269run=run; var i=-1, cur=null;
     function live(){ return lastKey===key&&window.__m269run===run; }
     function prog(){ try{ return par.AGC_voiceProgress?par.AGC_voiceProgress():-1; }catch(e){ return -1; } }
@@ -29717,10 +29717,10 @@ function mdToHtml(s){
             if(A&&A!==A0&&A.durStr&&done){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
               par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
-        if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
+        if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
         par.AGC_narrate(nk,txt);
       }catch(e){}
-    },200);
+    },100);
   }
   setInterval(check,500);
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
@@ -39646,7 +39646,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var ov=ovSel?document.querySelector(ovSel):null;
       if(ov){var ot=ov.querySelector('[class$="-legacy-title"]'),om=ov.querySelector('[class$="-legacy-message"]');line=((ot&&ot.textContent)||'').trim();d=((om&&om.textContent)||'').trim();key+='-onfile';}
       if(!d)return;
-      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},500)}
+      P.AGC_narrate(key,(line?line+'. ':'')+d)}catch(x){}},100)}
     function hushP(){try{var P=window.parent;if(P&&P!==window&&P.AGC_stopTalk)P.AGC_stopTalk()}catch(e){}}   /* 6.241: leaving a step stops ALFRED at once */
     window.navigateToStep=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=nav.apply(this,arguments);save(+n,n==1?curPart():1);say('step'+n+(n==1?'-'+curPart():''));return r};
     window.agcGoToPart=function(n){hushP();if(!window.__agcRestoring)window.__agcNavSinceLoad=1;var r=part.apply(this,arguments);save(1,+n);say('step1-'+n);return r};
@@ -39658,7 +39658,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var w=null;try{w=window.AGC_profileWarn&&window.AGC_profileWarn()}catch(e){}
       var line=done===5?'Back on your steps. All five are done, nice work.':'Back on your steps. '+done+' of 5 done. Next up: '+next+'.';
       if(w)line+=' '+w;
-      P.AGC_narrate('steps#'+(++backN),line)}catch(e){}},400)}
+      P.AGC_narrate('steps#'+(++backN),line)}catch(e){}},100)}
     /* 6.243: back on the step cards (Steps button) ALFRED says where the steps stand; showing them does not cut off his My Profile line */
     if(typeof wel==='function')window.agcShowWelcome=function(){var user=!!window.__agcStepsTap;window.__agcStepsTap=0;if(user)hushP();var r=wel.apply(this,arguments);save(0,1);if(user)stepsLine();return r};
     document.addEventListener('click',function(e){try{if(e.target.closest&&e.target.closest('#m-steps-back'))window.__agcStepsTap=1}catch(x){}},true);
@@ -40959,11 +40959,14 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var profT = 0;
   function profileLine(){
     clearTimeout(profT);
-    profT = setTimeout(function(){
-      var w = null;
-      try { var pw = frames.profile && frames.profile.contentWindow; if (pw && pw.AGC_profileWarn) w = pw.AGC_profileWarn(); } catch (e) {}
+    /* 6.272: said as soon as the profile can tell its warning (about 1 s after opening), not after a fixed 1.5 s; at most 3 s */
+    var tries = 0;
+    profT = setTimeout(function go(){
+      var w = null, ready = false;
+      try { var pw = frames.profile && frames.profile.contentWindow; ready = !!(pw && pw.AGC_profileWarn); if (ready) w = pw.AGC_profileWarn(); } catch (e) {}
+      if (!ready && ++tries < 20) { profT = setTimeout(go, 150); return; }
       narrate('My Profile', w ? 'This is your profile. ' + w : null);
-    }, 1500);
+    }, 100);
   }
   setInterval(navViewPaint, 400);
   /* 6.203: each view's title at the top of the view itself, phones only: MY PORTAL above the greeting, MY PROJECTS above the search,
@@ -41031,7 +41034,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
          ALFRED narrates gets a short dry quip that fits the screen, rotated so the same joke never plays twice in a row */
       try { var qk = quipKey(key, line); if (qk) { quipN++; if (quipN % 2 === 1) { var pool = QUIPS[qk], i = (quipAt[qk] || 0) % pool.length; quipAt[qk] = i + 1; line = line.replace(/\s*$/, '') + ' ' + pool[i]; } } } catch (e) {}
       clearTimeout(narrT);
-      narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 300);   /* 6.267 (Chris: "this delay happens everywhere"): 0.9 s to 0.3 s */
+      narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);   /* 6.272 (Chris: "all views should be read aloud 1 second after opening") */   /* 6.267 (Chris: "this delay happens everywhere"): 0.9 s to 0.3 s */
     } catch (e) {}
   }
   var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here."]}, quipN = 0, quipAt = {};
@@ -41741,7 +41744,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6271; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6272; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
