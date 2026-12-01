@@ -18,7 +18,9 @@ const LOG_TABLE = 'tblXpzU2U1Iiqa1iX';     // 💬 FIELD OPS ALFRED LOG (retired
 // The details (when, who, AGC #, result, how it was asked) go on one line in FIX NOTES. STATUS stays empty, so a logged question
 // is never taken for one of the website's written (Live) answers.
 const QA_TABLE = 'tbl705n9JIGjkTJuS';      // ALFRED Q&A
-const QA = { q: 'fldaUA2iijrLnT7yD', topic: 'fldsvD4DqE54Vgp02', a: 'fldJdkHspe8J1lCGi', fix: 'fldWXSfCuri9Qcn1d', which: 'fldsQSrAffC0WdFUU', rating: 'fld7iCY66nFfDHvyW' };
+const QA = { q: 'fldaUA2iijrLnT7yD', topic: 'fldsvD4DqE54Vgp02', a: 'fldJdkHspe8J1lCGi', fix: 'fldWXSfCuri9Qcn1d', which: 'fldsQSrAffC0WdFUU', rating: 'fld7iCY66nFfDHvyW',
+  at: 'fld1p2eNNhPjAhAzK', result: 'fldXRvBFoITA5g1Ip', by: 'fld2hDTteQxO0ubHR', project: 'fldycHfjg2W6D8lWf', asker: 'fldbPcL8mLbZtyf22' };   // ASKED AT, RESULT, ANSWERED BY, PROJECT, ASKED BY (Chris, Dec 1)
+const REC = /^rec[A-Za-z0-9]{14}$/;
 const WHICH = ['ALFRED Prime', 'Project ALFRED', 'Webchat ALFRED', 'ALFRED for Clients', 'Field Ops ALFRED'];
 const RULES_TABLE = 'tblNaqcMbcCTMVO4M';   // 🎛️ FIELD OPS ALFRED RULES
 const R = { rule: 'fldpYduZJ2lsG3Wc6', type: 'fldbNTOHpwIywAtEo', active: 'fldbcxrYn637hNS53', words: 'fldZwBOaS75HXPRRm', reply: 'fld84tLW773RbsZc1', max: 'fldHvBkpQK1Je4PHd' };
@@ -116,7 +118,8 @@ export async function writeLog(inst, body, projectId) {
     (inst && inst.__staff ? 'STAFF VIEW · ' : '') + (S(b.page) ? 'page ' + cut(b.page, 40) : ''),
     S(b.ver) ? 'portal ' + cut(b.ver, 20) : ''
   ];
-  return writeQA('Field Ops ALFRED', { q, a, topic: b.topic, details });
+  return writeQA('Field Ops ALFRED', { q, a, topic: b.topic, details, result: RESULTS[S(b.result)] || RESULTS.answered, by: BY[S(b.by)] || BY.script,
+    projectId: projectId && agc ? projectId : '', installerId: inst && inst.id });
 }
 
 // One row in ALFRED Q&A for a question typed into any Alfred. which must be one of WHICH. details: short strings, joined on one line.
@@ -130,6 +133,11 @@ export async function writeQA(which, row) {
     [QA.a]: cut(r.a, 4000),
     [QA.topic]: cut(r.topic, 120),
     [QA.which]: which,
+    [QA.at]: new Date().toISOString(),
+    ...(Object.values(RESULTS).includes(S(r.result)) ? { [QA.result]: S(r.result) } : {}),
+    ...(Object.values(BY).includes(S(r.by)) ? { [QA.by]: S(r.by) } : {}),
+    ...(REC.test(S(r.projectId)) ? { [QA.project]: [S(r.projectId)] } : {}),
+    ...(REC.test(S(r.installerId)) ? { [QA.asker]: [S(r.installerId)] } : {}),
     ...(/^(👍 HELPFUL|👎 NOT HELPFUL)$/.test(S(r.rating)) ? { [QA.rating]: S(r.rating) } : {}),
     [QA.fix]: cut((S(r.tag) || '💬 ASKED') + ' · ' + (r.details || []).map(S).filter(Boolean).join(' · '), 1500)
   };
