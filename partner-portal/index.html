@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.292</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.293</span>
  </div>
 
  <div class="hero">
@@ -29753,6 +29753,74 @@ function mdToHtml(s){
   document.addEventListener('click',function(){ setTimeout(lift,0); setTimeout(lift,80); },true);
 })();
 <\/script>
+<style id="m293css">
+@media (max-width:700px){
+ html body .m293-sched{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.14);font:600 11px/1.4 'Wix Madefor Display',Arial,sans-serif;color:#c0c0c0;}
+ html body .m293-sched b{color:#fff;font-weight:800;}
+ html body .m293-sched .m293-h{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#92C64B;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+ html body .m293-sched .m293-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
+}
+</style>
+<script id="m293js">
+/* PORTAL 6.293, phones only (Chris: "map needs to include traffic report and estimated drive time at the scheduled time"). For a job whose
+   Schedule has a start time, the map works out when to leave and asks Mapbox for the drive at that time on install day (its usual
+   traffic for that day and hour), from the installer's address to the location: shown in the map popup under the location (drive time,
+   traffic, leave by) and said by ALFRED after the drive time. A job with no start time on the schedule ("after store hours") says so
+   instead of guessing one; a job whose date has passed shows nothing extra. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  function installAt(p){ var raw=String((p&&p.date)||'').replace(/\s+/g,' ').trim(); if(!raw) return null; var d=null, hasT=false, m;
+    if((m=raw.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})(?:,?\s*(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?)?/i))){
+      d=new Date(+m[3],MON.indexOf(m[1].toLowerCase()),+m[2],12,0,0,0); if(m[4]){ d.setHours((+m[4]%12)+(/p/i.test(m[6])?12:0),+(m[5]||0),0,0); hasT=true; } }
+    else if((m=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/))){ d=new Date(+m[1],+m[2]-1,+m[3],m[4]?+m[4]:12,m[5]?+m[5]:0,0,0); hasT=!!m[4]&&!(+m[4]===0&&+m[5]===0); }
+    if(!d||isNaN(d)) return null; return { d:d, hasT:hasT }; }
+  function two(n){ return ('0'+n).slice(-2); }
+  function iso(t){ return t.getFullYear()+'-'+two(t.getMonth()+1)+'-'+two(t.getDate())+'T'+two(t.getHours())+':'+two(t.getMinutes()); }
+  function hm(t){ return t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00',''); }
+  function wd(t){ return t.toLocaleDateString('en-US',{weekday:'long'}); }
+  function bucket(sec,free){ var ratio=free>0?sec/free:1, dm=Math.max(0,Math.round((sec-free)/60));
+    if(ratio<1.08||dm<2) return {label:'Light traffic',color:'#92C64B',delayMin:dm}; if(ratio<1.25) return {label:'Moderate traffic',color:'#f0c93a',delayMin:dm};
+    if(ratio<1.5) return {label:'Heavy traffic',color:'#f08a3a',delayMin:dm}; return {label:'Severe traffic',color:'#ef4444',delayMin:dm}; }
+  var cache={}, busy={};
+  function target(){ try{ var i=(typeof _selectedMarkerIdx!=='undefined'&&_selectedMarkerIdx>=0)?_selectedMarkerIdx:((typeof _projMarkers!=='undefined'&&_projMarkers.length===1)?0:-1);
+      if(i<0||!_projMarkers[i]||!_installerCoords) return null; return { i:i, a:_installerCoords, b:_projMarkers[i].coords }; }catch(e){ return null; } }
+  function keyOf(p,t){ return p.id+'|'+String(p.date||'')+'|'+t.i+'|'+t.a.join(',')+'|'+t.b.join(','); }
+  function get(u){ return fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(d){ return d&&d.routes&&d.routes[0]?d.routes[0]:null; },function(){ return null; }); }
+  function compute(p,t,k){
+    var ia=installAt(p); if(!ia){ cache[k]={none:true}; return Promise.resolve(cache[k]); }
+    if(ia.d<new Date()){ cache[k]={past:true}; return Promise.resolve(cache[k]); }
+    if(!ia.hasT){ cache[k]={noTime:true,day:wd(ia.d)}; return Promise.resolve(cache[k]); }
+    if(!(typeof MBTOKEN==='string'&&MBTOKEN)) return Promise.resolve(null);
+    var lane=t.a[1]+','+t.a[0]+';'+t.b[1]+','+t.b[0]+'?overview=false&access_token='+MBTOKEN;
+    return get('https://api.mapbox.com/directions/v5/mapbox/driving/'+lane).then(function(free){ if(!free) return null;
+      var dep=new Date(ia.d.getTime()-free.duration*1000); dep.setSeconds(0,0); dep.setMinutes(dep.getMinutes()-(dep.getMinutes()%5));
+      return get('https://api.mapbox.com/directions/v5/mapbox/driving-traffic/'+lane+'&depart_at='+encodeURIComponent(iso(dep))).then(function(tr){
+        var sec=tr?tr.duration:free.duration, b=bucket(sec,free.duration), leave=new Date(ia.d.getTime()-sec*1000-5*60000); leave.setSeconds(0,0); leave.setMinutes(leave.getMinutes()-(leave.getMinutes()%5));
+        var out={ min:Math.round(sec/60), label:tr?b.label:'', color:b.color, delayMin:tr?b.delayMin:0, start:hm(ia.d), leave:hm(leave), day:wd(ia.d) }; cache[k]=out; return out; }); }); }
+  function block(s){ if(!s||s.none||s.past) return '';
+    if(s.noTime) return '<div class="m293-sched"><div class="m293-h">Install day</div>No start time is set for '+s.day+' yet, so there is no drive estimate for it.</div>';
+    return '<div class="m293-sched"><div class="m293-h">'+(s.label?'<span class="m293-dot" style="background:'+s.color+'"></span>':'')+'At the scheduled time</div>'+
+      s.day+', '+s.start+' start: <b>'+s.min+' min</b> drive'+(s.label?', '+s.label.toLowerCase()+(s.delayMin>=2?' (+'+s.delayMin+' min)':''):'')+'. Leave by <b>'+s.leave+'</b>.</div>'; }
+  function paint(){ if(!phone()) return; var o=document.getElementById('map-overlay'); if(!o) return; var card=o.querySelector('.map-card'); if(!card) return;
+    var p=(typeof _selected!=='undefined')?_selected:null, t=target(); var old=card.querySelector('.m293-sched'); if(!p||!t){ if(old) old.remove(); return; }
+    var s=cache[keyOf(p,t)], html=block(s); if(!html){ if(old) old.remove(); return; }
+    if(old&&old.__h===html) return; if(old) old.remove();
+    var tmp=document.createElement('div'); tmp.innerHTML=html; var el=tmp.firstChild; el.__h=html;
+    var slot=card.querySelector('#map-traffic-slot');
+    if(slot&&slot.parentNode) slot.parentNode.insertBefore(el,slot.nextSibling);
+    else { var row=card.querySelector('[data-marker-idx="'+t.i+'"]'); if(row) row.appendChild(el); else card.appendChild(el); } }
+  /* what ALFRED adds after the drive time; ready=false while it is still being worked out */
+  window.AGC_schedWords=function(){ try{ var p=_selected, t=target(); if(!p||!t) return {ready:true,text:''}; var k=keyOf(p,t), s=cache[k];
+      if(!s) return {ready:!installAt(p),text:''}; if(s.none||s.past) return {ready:true,text:''};
+      if(s.noTime) return {ready:true,text:' There is no start time on the schedule yet, so I cannot time the drive for install day.'};
+      return {ready:true,text:' At the scheduled time, '+s.day+' for '+(/^(8|11|18)\b/.test(s.start)?'an ':'a ')+s.start+' start, it should take about '+s.min+' minutes'+(s.label?' with '+s.label.toLowerCase():'')+'. Leave by '+s.leave+'.'}; }catch(e){ return {ready:true,text:''}; } };
+  setInterval(function(){ try{ if(!phone()) return; var nb=document.querySelector('#detail-nav .d-nav-btn.active'); if(!nb||nb.id!=='nav-map') return;
+      var p=_selected, t=target(); if(!p||!t) return paint(); var k=keyOf(p,t);
+      if(!cache[k]&&!busy[k]){ busy[k]=1; compute(p,t,k).then(function(){ delete busy[k]; paint(); },function(){ delete busy[k]; }); }
+      paint(); }catch(e){} },700);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -30102,8 +30170,10 @@ function mdToHtml(s){
           (function drive(){ if(lastKey!==key) return; var A=window._mapLegendArgs, busy=false; try{ busy=par.AGC_voiceProgress&&par.AGC_voiceProgress()>=0; }catch(e){}
             if(busy){ heard=true; idleAt=0; } else if(heard&&!idleAt) idleAt=Date.now();
             var done=heard&&idleAt&&Date.now()-idleAt>700;
+            /* 6.293: and the drive at the scheduled time, once it has been worked out (waits up to about 6 s more for it) */
+            var sw=window.AGC_schedWords?window.AGC_schedWords():{ready:true,text:''}; if(!sw.ready&&tries<38){ if(++tries<50) setTimeout(drive,500); return; }
             if(A&&A!==A0&&A.durStr&&done){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
-              par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl); return; }
+              par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl+(sw.text||'')); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
         par.AGC_narrate(nk,txt);
@@ -30126,12 +30196,14 @@ function mdToHtml(s){
     if(phone()&&!silent){ var par=P(), p=(typeof _selected!=='undefined')?_selected:null, A0=window._mapLegendArgs, tries=0;
       (function wait(){ var pk=window.__m264pk, A=window._mapLegendArgs||{};
         if(!(pk&&pk.at>=t0)&&++tries<14){ setTimeout(wait,500); return; }
+        /* 6.293: and the drive at the scheduled time, once worked out (up to about 4 s more) */
+        var sw=window.AGC_schedWords?window.AGC_schedWords():{ready:true,text:''}; if(!sw.ready&&++tries<22){ setTimeout(wait,500); return; }
         try{ if(!par||!par.AGC_narrate||!p) return; if(typeof _selectedMarkerIdx!=='undefined'&&_selectedMarkerIdx!==idx) return;
           var L=(A.locs||[]).filter(function(l){ return l.markerIdx===idx; })[0]||{}, nm=job(L.name&&!/^rec[A-Za-z0-9]{10,}$/.test(L.name)?L.name:'')||'This location';
           var t=nm+'.'+(A.durStr&&A!==A0?' A '+clean(A.durStr).replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive from you'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'');
           var n=pk&&pk.at>=t0?pk.n:0;
           t+=n?' '+n+' parking spot'+(n===1?'':'s')+' within two blocks. Tap a blue P for its hours, drive time and directions.':' No parking spots turned up within two blocks.';
-          t+=' Tap Get Directions to start navigating.';
+          t+=(sw.text||'')+' Tap Get Directions to start navigating.';
           par.AGC_narrate('pjloc-'+p.id+'-'+idx+'#'+Date.now(),t);
         }catch(e){} })();
     }
@@ -42226,7 +42298,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6292; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6293; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
