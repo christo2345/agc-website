@@ -6,7 +6,7 @@
 <script>/* 6.299 PHONE ONLY (Chris: the phone view must look exactly like the old Wix vendor portal). Wix's phone page was always
    320 px wide, scaled up to fill the phone, and the portal's phone layout was made for that. Opened on its own (portal.americangraphiccontractors.com)
    a phone now gets the same 320 px page, scaled the same way. Desktop and the portal inside the Wix page are not touched; nothing else changes. */
-(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');document.documentElement.classList.add('agc-solo-phone');if(/[?&]lite=1(&|$)/.test(location.search)){window.AGC_LITE=true;document.documentElement.classList.add('agc-lite');}}}catch(e){}})();</script>
+(function(){try{var h=location.hostname;if(window.top===window.self&&window.matchMedia&&matchMedia('(max-width:700px)').matches&&(/^portal\.americangraphiccontractors\.com$|(^|\.)agc-portal-etm\.pages\.dev$|(^|\.)github\.io$/.test(h)||(/(^|\.)americangraphiccontractors\.com$/.test(h)&&/^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)))){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute('content','width=320');document.documentElement.classList.add('agc-solo-phone');if(/[?&]lite=1(&|$)/.test(location.search)){window.AGC_LITE=true;document.documentElement.classList.add('agc-lite');}if(/[?&]bare=1(&|$)/.test(location.search)){window.AGC_BARE=true;}}}catch(e){}})();</script>
 <script>/* 6.303 TEST ONLY (Chris: "the brushed grey elements in another file created problems... anything to do with our repeat offender?"):
    phones that open the portal on its own with lite=1 on the link get the brushed grey without its thin 1 px lines, everywhere. The normal
    link is unchanged. Used to find out whether the lines are what makes the phone drop the page. */
@@ -41190,6 +41190,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       if (k > -1) html = html.slice(0, k) + '<' + 'script data-agc-look>\n' + sp + '\n<' + '/script>\n' + html.slice(k);
     }
     if (window.AGC_LITE && window.AGC_LITE_RX) html = html.replace(window.AGC_LITE_RX, '');   /* 6.303 lite test: the look sheets too */
+    /* 6.311 TEST ONLY (the link with bare=1, phones on the portal page): My Projects without the map, the weather animation and the PDF
+       previews, to find out which of the three makes the phone shut the page down. The normal link is unchanged. */
+    if (window.AGC_BARE && name === 'projects') { var bz = html.lastIndexOf('</body>');
+      var bs = '<' + 'script>(function(){try{initMap=async function(){try{var l=document.getElementById("map-loading");if(l){l.style.display="flex";l.innerHTML="<span style=\\"color:#888;font:700 13px Arial\\">Map off for this test</span>";}}catch(e){}};'
+        + 'startWeatherAnimation=function(){};renderPdfThumb=async function(){};if(parent.AGC_crumb)parent.AGC_crumb("BARE test: map, weather animation and PDF previews off")}catch(e){}})()<' + '/script>';
+      if (bz > -1) html = html.slice(0, bz) + bs + html.slice(bz); }
     return html;
   }
   /* PORTAL 6.201 (Chris, Nov 29: the iPhone still shuts the page down after about a minute, in Safari too): on phones My Projects and
@@ -42525,7 +42531,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6310; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6311; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
