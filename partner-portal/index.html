@@ -13515,7 +13515,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.280</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.281</span>
  </div>
 
  <div class="hero">
@@ -25248,6 +25248,14 @@ function _animateWxCanvas(canvas, code){
   canvas.style.width='100%'; canvas.style.height='100%';
 
   const ctx=canvas.getContext('2d');
+  /* 6.281, phones (the report: killed on the map with the snow over it and the route dot both drawing 60 times a second): the rain and
+     snow were drawn on a 1600 x 900 canvas, over 3 times the phone's screen, and sent to the screen 60 times a second. On a phone it is
+     drawn at the size it is shown (2 dots per screen point), with the same picture scaled to fit, so it looks and moves exactly the same. */
+  try{ if(window.matchMedia&&matchMedia('(max-width:700px)').matches){
+    const r=canvas.getBoundingClientRect(), pr=(canvas.parentElement&&canvas.parentElement.getBoundingClientRect())||r;
+    const cw=Math.round((r.width||pr.width||0)*2), ch=Math.round((r.height||pr.height||0)*2);
+    if(cw>40&&ch>40&&cw*ch<VW*VH){ canvas.width=cw; canvas.height=ch; ctx.setTransform(cw/VW,0,0,ch/VH,0,0); }
+  } }catch(_e){}
   ctx.clearRect(0,0,VW,VH);
 
   const isSnow=[71,73,75,77,85,86].includes(code);
@@ -25322,11 +25330,11 @@ function _stopWxCanvas(canvas){
   if(canvas._wxRaf){cancelAnimationFrame(canvas._wxRaf);canvas._wxRaf=null;}
   canvas.style.background='transparent';
   const ctx=canvas.getContext('2d');
-  if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(ctx){ try{ ctx.setTransform(1,0,0,1,0,0); }catch(_e){} ctx.clearRect(0,0,canvas.width,canvas.height); }
 }
 
 // Public wrappers
-function startWeatherAnimation(code){_animateWxCanvas(document.getElementById('wx-canvas'),code);}
+function startWeatherAnimation(code){ if(window.matchMedia&&matchMedia('(max-width:700px)').matches){ const nb=document.querySelector('#detail-nav .d-nav-btn.active'); if((typeof _currentTab!=='undefined'&&_currentTab!=='map')||(nb&&nb.id!=='nav-map')) return; } _animateWxCanvas(document.getElementById('wx-canvas'),code);}
 function stopWeatherAnimation(){_stopWxCanvas(document.getElementById('wx-canvas'));}
 function startPopupWeatherAnim(code){_animateWxCanvas(document.getElementById('wx-popup-canvas'),code);}
 function stopPopupWeatherAnim(){_stopWxCanvas(document.getElementById('wx-popup-canvas'));}
@@ -29650,6 +29658,8 @@ function mdToHtml(s){
   function M(){ try{ return (typeof _map!=='undefined')?_map:null; }catch(e){ return null; } }
   function onScreen(){ var el=document.getElementById('map'); if(!el||!el.getClientRects().length) return false;
     try{ if(typeof _currentTab!=='undefined'&&_currentTab!=='map') return false; }catch(e){}
+    /* 6.281: on phones Weather opens over a live map (it counts as the map's tab); the map under it cannot be seen, so it rests */
+    try{ var nb=document.querySelector('#detail-nav .d-nav-btn.active'); if(nb&&nb.id!=='nav-map') return false; }catch(e){}
     try{ var fe=window.frameElement; if(fe&&!fe.getClientRects().length) return false; }catch(e){}
     return true; }
   function shut(){
@@ -29669,6 +29679,8 @@ function mdToHtml(s){
   setInterval(function(){
     if(!phone()) return;
     var vis=onScreen();
+    /* 6.281: the snow or rain over the map only moves while the map is on screen (on Weather it kept moving behind, unseen) */
+    if(!vis){ try{ var wc=document.getElementById('wx-canvas'); if(wc&&wc._wxRaf) stopWeatherAnimation(); }catch(e){} }
     if(M()&&!vis&&!parked) shut();
     else if(vis&&(!M()||parked)){ try{ if(!_mapRunning&&_selected){ var m=M(); parked=false; if(m){ try{ m.resize(); }catch(e){} } initMap(); } }catch(e){} }
   },800);
@@ -42045,7 +42057,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6280; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6281; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
