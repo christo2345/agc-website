@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.270</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.271</span>
  </div>
 
  <div class="hero">
@@ -29598,6 +29598,8 @@ function mdToHtml(s){
       case 'nav-shipping':
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
+        /* 6.271 (Chris: "shipping: lead installers address should be said: the address we have on file for you below") */
+        if(/lead\s*install/i.test(p.shippingTo||'')) return 'Shipping. Not shipped yet. It is going to the address we have on file for you, shown below. Tracking shows up here once it leaves.';
         return 'Shipping. Not shipped yet.'+(to||ad?' It is going to '+(to&&ad?to+': '+ad:to||ad)+'.':'')+' Tracking shows up here once it leaves.';
       case 'nav-weather':
         try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily){ var d=W.daily, i, bad=[];
@@ -29634,6 +29636,51 @@ function mdToHtml(s){
     if(inv||rinv) line+=' Upload Invoice in the menu takes care of those.';
     return line+' Tap a card to open it.';
   }
+  /* 6.271 (Chris: "when reading the scope items expand the part that's being vocalized, minimize when finished and expand the next one
+     read, do for all"): Scope is read one section at a time, in screen order (Important Notes, Scope of Work, then each section and each
+     piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
+     Changing tab or job stops it. With the voice off or blocked nothing opens. */
+  function txtOf(el){ return clean((el&&el.textContent)||''); }
+  function setOpen(el,on){ if(!el) return; el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+    if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
+  function scopeSeq(par,key,nk,p){
+    var panel=document.getElementById('detail-content-panel'); if(!panel||panel.getAttribute('data-sec')!=='scope') return false;
+    var items=[], pre='';
+    [].forEach.call(panel.querySelectorAll('.agc-fold'),function(f){ var k=f.getAttribute('data-fold')||'', t='';
+      if(/notes/i.test(k)) t=speak(p.notes)?'Important notes from AGC. '+speak(p.notes):'';
+      else if(/scope/i.test(k)) t=speak(p.scope)?'Scope of work. '+speak(p.scope):'';
+      else { var h=f.querySelector('.agc-fold-h'), b=txtOf(f).replace(txtOf(h),'').trim(); t=b?cap(txtOf(h))+'. '+b:''; }
+      if(t) items.push({el:f,t:t}); });
+    var col=document.getElementById('agc-scope-col');
+    if(col) [].forEach.call(col.children,function(c){
+      if(c.classList.contains('agc-acc-group')){ var g=txtOf(c).replace(/\s*\d+\s*$/,''), n=col.querySelectorAll('.agc-acc.eq').length; pre=cap(g)+(n?', '+n+' item'+(n===1?'':'s'):'')+'. '; return; }
+      if(!c.classList.contains('agc-acc')) return;
+      var h=c.querySelector('.agc-acc-h'), b=c.querySelector('.agc-acc-b'), ht=txtOf(h), bt=txtOf(b);
+      if(!ht&&!bt) return;
+      items.push({el:c.classList.contains('flat')?null:c,t:pre+cap(ht)+'.'+(bt?' '+bt.replace(/([^.!?])$/,'$1.'):'')}); pre=''; });
+    if(!items.length) return false;
+    var first='Scope.'; if(lastJob!==p.id){ lastJob=p.id; first=intro(p)+' Scope.'; }
+    var run={}; window.__m269run=run; var i=-1, cur=null;
+    function live(){ return lastKey===key&&window.__m269run===run; }
+    function prog(){ try{ return par.AGC_voiceProgress?par.AGC_voiceProgress():-1; }catch(e){ return -1; } }
+    function next(){
+      if(cur){ setOpen(cur,false); cur=null; }
+      if(!live()) return;
+      if(++i>=items.length) return;
+      var it=items[i]; cur=it.el; if(cur) setOpen(cur,true);
+      par.AGC_narrate(nk+'-s'+i,(i===0?first+' ':'')+it.t+(i===items.length-1?' That is the scope.':''));
+      var t0=Date.now(), started=false, quietSince=0;
+      (function watch(){
+        if(!live()){ if(cur){ setOpen(cur,false); cur=null; } return; }
+        var pr=prog();
+        if(!started){ if(pr>=0){ started=true; } else if(Date.now()-t0>15000){ if(cur){ setOpen(cur,false); cur=null; } return; } setTimeout(watch,200); return; }
+        if(pr>=0){ quietSince=0; } else { if(!quietSince) quietSince=Date.now(); if(Date.now()-quietSince>900){ next(); return; } }
+        setTimeout(watch,200);
+      })();
+    }
+    next();
+    return true;
+  }
   function listLine(par){
     if(!inView){ inView=true; listAt=0; }
     if(Date.now()-listAt<60000) return;
@@ -29654,13 +29701,20 @@ function mdToHtml(s){
     lastKey=key; var nk='pj-'+key+'#'+(++seq);
     t=setTimeout(function(){
       try{ if(lastKey!==key) return;
+        if(on.id==='nav-scope'&&scopeSeq(par,key,nk,p)) return;
         var txt=line(on.id,p); if(!txt) return;
         /* 6.267 (Chris: "map view i don't hear alfred at all for a long period, voice should start as soon as a view is selected"):
            the map line is said straight away; the drive time and traffic follow as their own line once the route is in and he has
            finished talking (given up after 25 s, or when the view changes) */
         if(on.id==='nav-map'){ var A0=window._mapLegendArgs, tries=0;
+          /* 6.271 (Chris: "map still takes way too long for the audio to kick in... in fact i don't hear it at all anymore"): the drive time
+             could be asked for before the map line had started, and the newer request replaced it; now it waits until the map line has
+             started and finished */
+          var heard=false, idleAt=0;
           (function drive(){ if(lastKey!==key) return; var A=window._mapLegendArgs, busy=false; try{ busy=par.AGC_voiceProgress&&par.AGC_voiceProgress()>=0; }catch(e){}
-            if(A&&A!==A0&&A.durStr&&!busy){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
+            if(busy){ heard=true; idleAt=0; } else if(heard&&!idleAt) idleAt=Date.now();
+            var done=heard&&idleAt&&Date.now()-idleAt>700;
+            if(A&&A!==A0&&A.durStr&&done){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
               par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' '+txt; }
@@ -41687,7 +41741,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6270; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6271; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
