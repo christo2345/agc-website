@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.273</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.274</span>
  </div>
 
  <div class="hero">
@@ -29462,6 +29462,61 @@ function mdToHtml(s){
   document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
 })();
 <\/script>
+<script id="m274js">
+/* PORTAL 6.274, phones only (Chris: "map add directions button to the popup and reopen in google maps on the user's phone"). Each location
+   in the map popup has a Directions button. On an iPhone it opens the Google Maps app with driving directions to that location (Chrome
+   asks once "Open in Google Maps?"); if the app does not open within 2 seconds, a button to open the directions in the browser appears
+   instead. On Android the Google Maps link opens the app by itself. The popup's own Get Directions links do the same. */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var UA=navigator.userAgent||'', IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+  var css=document.createElement('style');
+  css.textContent='@media (max-width:700px){html body .map-overlay [data-marker-idx]{flex-wrap:wrap;}html body .map-overlay [data-marker-idx]>div:not(.m274-x){flex:1 1 0;min-width:0;}html body .m274-dir{flex:1 0 100%;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 12px;box-sizing:border-box;border-radius:999px;border:0;background:#fff;color:#000;'+
+    'font:900 11px/1 "Wix Madefor Display",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;-webkit-tap-highlight-color:transparent;cursor:pointer;}'+
+    'html body .m274-dir svg{width:13px;height:13px;}html body .m274-dir:active{background:#92C64B;}'+
+    'html body .m274-web{display:flex;align-items:center;justify-content:center;margin:2px 0 8px;padding:10px;border-radius:8px;background:#92C64B;color:#000;font:900 11px/1 "Wix Madefor Display",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;}}';
+  document.head.appendChild(css);
+  var ICO='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>';
+  function webUrl(d){ return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(d); }
+  function fallback(d,near){
+    var o=document.getElementById('map-overlay'), card=o&&o.querySelector('.map-card'); if(!card) return;
+    var old=card.querySelector('.m274-web'); if(old) old.remove();
+    var a=document.createElement('a'); a.className='m274-web'; a.href=webUrl(d); a.target='_blank'; a.rel='noopener'; a.textContent='Open directions in the browser';
+    if(near&&card.contains(near)) near.parentNode.insertBefore(a,near.nextSibling); else card.insertBefore(a,card.children[1]||null);
+    setTimeout(function(){ try{ a.remove(); }catch(e){} },20000);
+  }
+  function openDir(d,near){
+    if(!d) return;
+    if(!IOS){ window.open(webUrl(d),'_blank','noopener'); return; }
+    var app='comgooglemaps://?daddr='+encodeURIComponent(d)+'&directionsmode=driving', left=false, mark=function(){ left=true; };
+    try{ window.top.document.addEventListener('visibilitychange',mark,{once:true}); }catch(e){}
+    try{ window.parent.document.addEventListener('visibilitychange',mark,{once:true}); }catch(e){}
+    document.addEventListener('visibilitychange',mark,{once:true}); window.addEventListener('blur',mark,{once:true});
+    var done=false;
+    try{ window.top.location.href=app; done=true; }catch(e){}
+    if(!done){ try{ var a=document.createElement('a'); a.href=app; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} }
+    setTimeout(function(){ if(!left&&!document.hidden) fallback(d,near); },2000);
+  }
+  window.AGC_openDirections=openDir;
+  function locFor(idx){ var A=window._mapLegendArgs||{}, L=(A.locs||[]).filter(function(l){ return l.markerIdx===idx; })[0]; var d=L&&String(L.addr||'').trim();
+    if(!d){ try{ var c=_projMarkers[idx].coords; d=c[0]+','+c[1]; }catch(e){} }
+    return d||''; }
+  function dress(){
+    if(!phone()) return;
+    var o=document.getElementById('map-overlay'); if(!o) return;
+    [].forEach.call(o.querySelectorAll('[data-marker-idx]'),function(row){
+      var idx=+row.getAttribute('data-marker-idx'); if(!(idx>=0)||row.querySelector('.m274-dir')) return;
+      var b=document.createElement('button'); b.type='button'; b.className='m274-dir'; b.setAttribute('aria-label','Directions in Google Maps'); b.innerHTML=ICO+'Directions';
+      b.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); window.AGC_openDirections(locFor(idx),row); });
+      row.appendChild(b); });
+  }
+  if(typeof window.updateMapLegend==='function'){ var ul=window.updateMapLegend; window.updateMapLegend=function(){ var r=ul.apply(this,arguments); try{ dress(); }catch(e){} return r; }; }
+  /* the popup's own Get Directions links */
+  document.addEventListener('click',function(e){ if(!phone()) return; var a=e.target&&e.target.closest&&e.target.closest('a[href^="https://www.google.com/maps/dir/"]'); if(!a||a.classList.contains('m274-web')) return;
+    var m=String(a.href).match(/[?&]destination=([^&]+)/); if(!m) return; e.preventDefault(); e.stopPropagation(); window.AGC_openDirections(decodeURIComponent(m[1].replace(/\+/g,' ')),a); },true);
+  setInterval(function(){ try{ dress(); }catch(e){} },800);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -29533,15 +29588,56 @@ function mdToHtml(s){
   function P(){ try{ return window.parent; }catch(e){ return null; } }
   function arr(v){ return Array.isArray(v)?v:(v?[v]:[]); }
   function clean(t){ return String(t||'').replace(/[^\w\s.,'&\/:()-]/g,' ').replace(/[_]/g,' ').replace(/\s+/g,' ').trim(); }
-  function job(t){ return clean(t).replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', '); }
+  function job(t){ return natural(clean(t).replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', ')); }
   function cap(t){ t=clean(t).toLowerCase(); return t.charAt(0).toUpperCase()+t.slice(1); }
   function day(d){ if(!d) return ''; try{ var x=new Date(String(d).length<=10?d+'T12:00:00':d); if(isNaN(x)) return ''; return x.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){ return ''; } }
   function past(d){ try{ var x=new Date(d+'T23:59:59'); return x<new Date(); }catch(e){ return false; } }
   function list(a){ a=a.filter(Boolean); if(a.length<2) return a.join(''); return a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
   function sky(c){ c=+c; return c===0?'clear':c<=2?'partly cloudy':c===3?'overcast':c<=48?'foggy':c<=57?'drizzle':c<=67?'rain':c<=77?'snow':c<=82?'showers':c<=86?'snow showers':'thunderstorms'; }
   /* notes written with headings, bold and bullets, turned into plain sentences to read out */
-  function speak(md){ return String(md||'').split(/\n+/).map(function(l){ return l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[\s>#*\-\u2022\d.)]+/,'').replace(/[*_`#~]+/g,'').replace(/\s+/g,' ').trim(); })
-      .filter(Boolean).map(function(l){ return /[.!?:]$/.test(l)?l:l+'.'; }).join(' '); }
+  /* 6.274 (Chris: "the scope in my projects is read like a bullet point list, it doesn't sound like normal speech. fix"): shouted
+     words are said in normal case (short codes like PPE, AGC and GC stay), symbols and emoji are dropped, slashes and dashes between
+     items become pauses, a bullet list after a heading is said as one sentence ("Bring A, B and C."), not one sentence per bullet */
+  var LOW4=/^(ANY|ALL|THE|AND|FOR|NEW|TOP|OLD|NOT|ONE|TWO|SIX|TEN|PER|ARE|YOU|OUR|BUT|HAS|CAN|USE|SET|OFF|OUT|NOW|DAY|WAY|ONLY|MALL|DOOR|WALL|TEXT|GOLD|SIZE|FULL|SIDE|LEFT|LONG|FROM|WITH|THIS|THAT|TIME|DATE|NOTE|FOUR|FIVE|NINE|WILL|MUST|BOTH|EACH|BACK|SAME|FACE|OVER|INTO|ONTO|SIGN|ROOF|POST|BASE|TAPE|VEST|WORK|SHIP|DONE|PLUS|ALSO|BEEN|HAVE|NEED|MAKE|SURE|WHEN|THEN|THEM|THEY|YOUR|INCH|FEET|PCS|DAYS|HOUR|TOTAL)$/;
+  var KEEP=/^(AGC|PPE|GC|CF|TJX|CIBC|SDM|PDF|LED|POS|TBD|TBC|ETA|HVAC|DHL|UPS|USPS|AM|PM|AB|BC|ON|QC|MB|SK|NS|NB|NL|PEI|SW|NW|NE|SE|USA|US|ID|QR|N\/C|3D|2D|ALFRED|ASAP|COI|ACH|EFT|PO)$/;
+  function natural(t){ t=String(t||'')
+      .replace(/[\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u203C\u2049\u2022\u00b7]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g,' ')
+      /* a run of two or more shouted words is said in normal case, except short codes; a single shouted word when it is a real word */
+      .replace(/\b[A-Z][A-Z'&\/]*(?:\s+[A-Z0-9][A-Z0-9'&\/]*)+\b/g,function(run){ var w=run.split(/\s+/), caps=w.filter(function(x){ return /^[A-Z][A-Z']+$/.test(x); }).length; if(caps<2) return run;
+        return w.map(function(x){ return KEEP.test(x)?x:x.toLowerCase(); }).join(' '); })
+      .replace(/\b[A-Z][A-Z']{2,}\b/g,function(w){ return KEEP.test(w)?w:(w.length>=5||LOW4.test(w))?w.toLowerCase():w; })
+      .replace(/\s*&\s*/g,' and ').replace(/\s@\s/g,' at ').replace(/\b([A-Za-z]{3,})\/([A-Za-z]{3,})\b/g,function(m,x,y){ return /^(sq|ft)$/i.test(x)||/^(sq|ft)$/i.test(y)?m:x+' or '+y; })
+      .replace(/\s+x(\d+)\b(?!\s*pcs)/gi,', times $1')
+      .replace(/(\d\s*[AP]M)\s*[-\u2013\u2014]\s*(?=\d)/gi,'$1 to ')
+      .replace(/\s+[\/|]\s+|\s+[-\u2013\u2014]\s+/g,', ').replace(/\bx\s*(\d+)\s*pcs\b\.?/gi,'$1 pieces').replace(/(\d)\s*pcs\b\.?/gi,'$1 pieces')
+      .replace(/\s*\+\s*/g,' and ').replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').replace(/([,;:])\s*([.!?])/g,'$2').replace(/([.!?])[.,;]+/g,'$1').trim();
+    return t; }
+  function first(t){ return t.charAt(0).toUpperCase()+t.slice(1); }
+  function speak(md){
+    var out=[], bul=[];
+    function flush(){ if(!bul.length) return;
+      var shortOnes=bul.every(function(x){ return x.split(/\s+/).length<=7&&!/[:;]/.test(x); });
+      if(!shortOnes||bul.length===1&&!(out.length&&/:$/.test(out[out.length-1]))){ bul.forEach(function(x){ out.push(first(x)+(/[.!?]$/.test(x)?'':'.')); }); bul=[]; return; }
+      var x=list(bul.map(function(y,i){ return i&&/^[A-Z][a-z]/.test(y)?y.charAt(0).toLowerCase()+y.slice(1):y; }));
+      if(out.length&&/:$/.test(out[out.length-1])) out[out.length-1]=out[out.length-1].replace(/:$/,'')+': '+x+'.'; else out.push(first(x)+'.'); bul=[]; }
+    String(md||'').split(/\n+/).forEach(function(l){
+      var isB=/^\s*(?:[-*\u2022]|\d+[.)])\s+/.test(l);
+      var t=natural(l.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[\s>#*\-\u2022\d.)]+(?=\S)/,function(m){ return /\d/.test(m)&&!/[.)]\s*$/.test(m)?m:''; }).replace(/[*_`#~]+/g,''));
+      if(!t||!/[A-Za-z0-9]/.test(t)) return;
+      if(isB){ bul.push(t.replace(/[.;,:]+$/,'')); return; }
+      flush(); out.push(first(/[.!?:]$/.test(t)?t:t+'.')); });
+    flush();
+    return out.join(' ').replace(/:$/,'.'); }
+  function said(h,b){ var H=natural(h).replace(/\s*\d+\s*$/,''), B=natural(b).replace(/[.;,]+$/,''), m;
+    if(!B) return '';
+    if(/graphic\s*location/i.test(H)) return 'The graphics go '+B.toLowerCase().replace(/\b(inside|outside) of (the|a)\b/g,'$1 $2').replace(/\binside and outside the store\b/,'inside and outside the store')+'.';
+    if(/qty|installers|crew/i.test(H)){ m=B.match(/^(\d+)/); return m?'This job needs '+m[1]+' installer'+(+m[1]===1?'':'s')+'.':'Installers: '+B+'.'; }
+    if(/^every job$/i.test(H)) return 'On every job: '+B+'.';
+    if((m=H.match(/^reach\s*[,:\u00b7]?\s*(.+)$/i))) return 'For the '+m[1].toLowerCase()+' reach: '+B+'.';
+    if((m=H.match(/^location\s*[,:\u00b7]?\s*(.+)$/i))) return 'Since the job is '+m[1].toLowerCase().replace(/\b(inside|outside) of (the|a)\b/g,'$1 $2')+': '+B+'.';
+    if((m=H.match(/^service\s*[,:\u00b7]?\s*(.+)$/i))) return 'For the '+m[1].toLowerCase()+': '+B+'.';
+    return first(H)+': '+B+'.'; }
+
   /* 6.267 (Chris: "add some humor to the weather view especially when it's cold, snowing, raining etc"): one dry joke that fits
      today's forecast, rotated so the same one does not come twice in a row */
   /* 6.269 (Chris: "weather jokes need to be way better and funnier"): sharper, drier lines, more of them per kind of day */
@@ -29587,14 +29683,14 @@ function mdToHtml(s){
       case 'nav-schedule':
         if(!p.dueDate&&!p.date) return 'Schedule. No date is set for this job yet. AGC will put it here as soon as it is booked.';
         var t='Schedule. '+(p.date?'Install day is '+day(p.date)+'. ':'')+(p.dueDate?(past(p.dueDate)?'It was due ':'Due ')+day(p.dueDate)+'.':'');
-        if(clean(p.delayReason)) t+=' Note: '+clean(p.delayReason)+'.';
+        if(clean(p.delayReason)) t+=' Note: '+natural(clean(p.delayReason))+'.';
         return t;
       case 'nav-map': n=stores(p);
         /* 6.264 (Chris: "map... voice... add weather and drive time. also parking nearby and tap for directions") */
         var A=window._mapLegendArgs||{}, tl='';
         try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
         return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr&&window.__m267withDrive?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+(window.__m267withDrive?tl:'')+wxNow()+
-          ' Tap a location for its drive time, parking nearby and directions. One finger moves the map, two fingers zoom.';
+          ' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
@@ -29647,19 +29743,19 @@ function mdToHtml(s){
     var panel=document.getElementById('detail-content-panel'); if(!panel||panel.getAttribute('data-sec')!=='scope') return false;
     var items=[], pre='';
     [].forEach.call(panel.querySelectorAll('.agc-fold'),function(f){ var k=f.getAttribute('data-fold')||'', t='';
-      if(/notes/i.test(k)) t=speak(p.notes)?'Important notes from AGC. '+speak(p.notes):'';
-      else if(/scope/i.test(k)) t=speak(p.scope)?'Scope of work. '+speak(p.scope):'';
-      else { var h=f.querySelector('.agc-fold-h'), b=txtOf(f).replace(txtOf(h),'').trim(); t=b?cap(txtOf(h))+'. '+b:''; }
+      if(/notes/i.test(k)) t=speak(p.notes)?'First, the important notes from AGC. '+speak(p.notes):'';
+      else if(/scope/i.test(k)) t=speak(p.scope)?(items.length?'Now the scope of work. ':'First, the scope of work. ')+speak(p.scope):'';
+      else { var h=f.querySelector('.agc-fold-h'), b=String((f.textContent||'')).replace((h&&h.textContent)||'','').trim(); t=said((h&&h.textContent)||'',b); }
       if(t) items.push({el:f,t:t}); });
     var col=document.getElementById('agc-scope-col');
     if(col) [].forEach.call(col.children,function(c){
-      if(c.classList.contains('agc-acc-group')){ var g=txtOf(c).replace(/\s*\d+\s*$/,''), n=col.querySelectorAll('.agc-acc.eq').length; pre=cap(g)+(n?', '+n+' item'+(n===1?'':'s'):'')+'. '; return; }
+      if(c.classList.contains('agc-acc-group')){ pre=/equip|bring/i.test(c.textContent||'')?'Here is what to bring. ':first(natural(c.textContent).replace(/\s*\d+\s*$/,''))+'. '; return; }
       if(!c.classList.contains('agc-acc')) return;
-      var h=c.querySelector('.agc-acc-h'), b=c.querySelector('.agc-acc-b'), ht=txtOf(h), bt=txtOf(b);
-      if(!ht&&!bt) return;
-      items.push({el:c.classList.contains('flat')?null:c,t:pre+cap(ht)+'.'+(bt?' '+bt.replace(/([^.!?])$/,'$1.'):'')}); pre=''; });
+      var h=c.querySelector('.agc-acc-h'), b=c.querySelector('.agc-acc-b'), ht=(h&&h.textContent)||'', bt=(b&&b.textContent)||'';
+      var st=said(ht,bt); if(!st) return;
+      items.push({el:c.classList.contains('flat')?null:c,t:pre+st}); pre=''; });
     if(!items.length) return false;
-    var first='Scope.'; if(lastJob!==p.id){ lastJob=p.id; first=intro(p)+' \u00b6 Scope.'; }
+    var open='Here is the scope.'; if(lastJob!==p.id){ lastJob=p.id; open=intro(p)+' \u00b6 Here is the scope.'; }
     var run={}; window.__m269run=run; var i=-1, cur=null;
     function live(){ return lastKey===key&&window.__m269run===run; }
     function prog(){ try{ return par.AGC_voiceProgress?par.AGC_voiceProgress():-1; }catch(e){ return -1; } }
@@ -29668,7 +29764,7 @@ function mdToHtml(s){
       if(!live()) return;
       if(++i>=items.length) return;
       var it=items[i]; cur=it.el; if(cur) setOpen(cur,true);
-      par.AGC_narrate(nk+'-s'+i,(i===0?first+' ':'')+it.t+(i===items.length-1?' That is the scope.':''));
+      par.AGC_narrate(nk+'-s'+i,(i===0?open+' ':'')+it.t+(i===items.length-1?' That covers the scope.':''));
       var t0=Date.now(), started=false, quietSince=0;
       (function watch(){
         if(!live()){ if(cur){ setOpen(cur,false); cur=null; } return; }
@@ -41797,7 +41893,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6273; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6274; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
