@@ -33,6 +33,7 @@ import { OFFICE_HTML } from 'backend/officeHtml';
 import { sessionInstaller, installerProjectIds } from 'backend/partnerSession';
 import { rulesForPortal, writeLog, writeQA, aiEnabledFor } from 'backend/fieldOpsAlfred';   // FIELD OPS ALFRED steps 2 + 3 (Nov 23 2026)
 import { storeUpload } from 'backend/portalUploads';   // portal uploads into Airtable, not ImgBB (Nov 30 2026)
+import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen } from 'backend/partnerPortal.web';   // phone portal sign-in (Dec 1 2026, portal 6.296)
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const BASE = 'app7LeveIY3JoIqBp';
@@ -869,6 +870,102 @@ export async function post_uploadFile(request) {
     if (r.error) return r.status === 400 ? badRequestJson(r.error, request) : serverErrorJson(r.error, request);
     return okJson(r, request);
   } catch (e) { console.error('uploadFile', e); return serverErrorJson(null, request); }
+}
+
+// ─── PHONE PORTAL SIGN-IN (Dec 1 2026, portal 6.296) ───────────────────
+// On phones the Partner Portal opens as its own page (GitHub Pages), outside the Wix page, so the Wix
+// site engine is not in the phone's memory with it. Signing in then cannot go through the Vendor Portal
+// page code, so it comes here: POST /_functions/partnerGate { type, partner, token, email, password, temp,
+// recordId }. It does exactly what vendor-portal.page.js does for the same message, with the same
+// backend/partnerPortal.web.js checks (the password is checked there, on the server), and answers with
+// the messages the page code would have sent: { messages: [ ... ] }. Desktop keeps the Wix page and its
+// page code, unchanged. Nothing here reads or returns anything the page code does not.
+// Wix Secrets: MAPBOX_PUBLIC_KEY (the same public pk. map key the Vendor Portal page code holds).
+function gateFriendly(e) {
+  const msg = String((e && e.message) || e || '');
+  if (/unable to handle the request/i.test(msg)) return 'The portal backend failed to start. Please try again in a minute.';
+  return msg || 'Something went wrong. Please try again.';
+}
+export function options_partnerGate(request) { return preflight(request); }
+export async function post_partnerGate(request) {
+  const out = [];
+  const send = (m) => out.push(m);
+  let body = {};
+  try { body = (await request.body.json()) || {}; } catch (e) { body = {}; }
+  let LINK = (String(body.partner || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
+  let token = String(body.token || '').slice(0, 400);
+  async function askToSignIn(message) {
+    let who = {};
+    if (LINK) { try { const o = await partnerOpen({ partner: LINK }); if (o && o.token) { signedIn(o); return; } } catch (e) { /* the sign-in window, as before */ } }
+    if (LINK) { try { who = await partnerLookup({ partner: LINK }); } catch (e) { who = {}; } }
+    const found = !!(LINK && who.firstName !== undefined);
+    send({ type: 'agc_partner_login_required', linked: found, firstName: who.firstName || '', emailHint: who.emailHint || '',
+           needsSetup: found && who.hasPassword === false, needsTemp: found && who.needsTemp === true,
+           message: (LINK && !found) ? (who.error || "We couldn't find your portal link. Use the latest link from AGC, or sign in with your email.") : (message || who.error || '') });
+  }
+  function signedIn(r) {
+    if (r.token) token = r.token;
+    send({ type: 'agc_partner_init', recordId: r.recordId, firstName: r.firstName || '', notice: r.notice || '', token });
+  }
+  try {
+    switch (String(body.type || '')) {
+      case 'agc_partner_ready': {
+        let mb = ''; try { mb = await getSecret('MAPBOX_PUBLIC_KEY'); } catch (e) { mb = ''; }
+        if (mb) send({ type: 'agc_keys', keys: { mapbox: mb } });
+        if (!token) { await askToSignIn(); break; }
+        const me = await partnerInit({ token });
+        if (me.error || (LINK && me.recordId && me.recordId !== LINK)) {
+          if (me.auth || !me.error) { token = ''; await askToSignIn(me.auth ? me.error : ''); }
+          else send({ type: 'agc_partner_error', error: me.error });
+          break;
+        }
+        signedIn(me);
+        break;
+      }
+      case 'agc_partner_login': {
+        const r = await partnerLogin({ partner: LINK, email: body.email || '', password: body.password || '' });
+        if (r.token) signedIn(r);
+        else if (r.needsSetup && LINK) await askToSignIn();
+        else send({ type: 'agc_partner_login_failed', error: r.error || 'Sign-in failed. Please try again.' });
+        break;
+      }
+      case 'agc_partner_check_temp': {
+        const r = await partnerCheckTemp({ partner: LINK, temp: body.temp || '' });
+        if (r.ok) send({ type: 'agc_partner_temp_ok' });
+        else send({ type: 'agc_partner_login_failed', error: r.error || "That temporary password isn't right." });
+        break;
+      }
+      case 'agc_partner_send_temp': {
+        const r = LINK ? await partnerSendTemp({ partner: LINK }) : { error: 'Open the personal portal link AGC sent you.' };
+        send({ type: 'agc_partner_temp_sent', message: r.message || '', error: r.error || '' });
+        break;
+      }
+      case 'agc_partner_create_password': {
+        const r = await partnerCreatePassword({ partner: LINK, password: body.password || '', temp: body.temp || '' });
+        if (r.token) signedIn(r);
+        else send({ type: 'agc_partner_login_failed', error: r.error || 'Could not save your password. Please try again.' });
+        break;
+      }
+      case 'agc_partner_forgot_password': {
+        const r = await partnerForgotPassword({ partner: LINK, email: body.email || '' });
+        send({ type: 'agc_partner_forgot_sent', error: r.error || '' });
+        break;
+      }
+      case 'agc_recordId': {
+        const rid = String(body.recordId || '');
+        if (/^rec[A-Za-z0-9]{14}$/.test(rid) && rid !== LINK) { LINK = rid; if (!token) await askToSignIn('Your profile is started. Create a password to protect it.'); }
+        break;
+      }
+      default: break;   // agc_partner_logout and anything else: nothing to do on the server
+    }
+  } catch (e) {
+    const t = String(body.type || '');
+    if (t === 'agc_partner_login' || t === 'agc_partner_check_temp' || t === 'agc_partner_create_password') send({ type: 'agc_partner_login_failed', error: gateFriendly(e) });
+    else if (t === 'agc_partner_send_temp') send({ type: 'agc_partner_temp_sent', error: gateFriendly(e) });
+    else if (t === 'agc_partner_forgot_password') send({ type: 'agc_partner_forgot_sent', error: gateFriendly(e) });
+    else send({ type: 'agc_partner_error', error: gateFriendly(e) });
+  }
+  return okJson({ messages: out }, request);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

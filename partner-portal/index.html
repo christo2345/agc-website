@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.295</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.296</span>
  </div>
 
  <div class="hero">
@@ -41075,6 +41075,29 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var MORPH_MS = 1400;
   var morphing = false;
   var host = (window.parent && window.parent !== window) ? window.parent : null;
+  /* PORTAL 6.296, phones only (Chris: "we can't change the desktop experience"): on a phone the portal can open as its own page instead of
+     inside the Wix page (the Wix page's whole site engine then stays out of the phone's memory). Opened on its own like that, everything
+     the portal would say to the Wix page about signing in goes to AGC's backend instead (/_functions/partnerGate, the same checks the
+     Vendor Portal page code makes), and its answers come back exactly as the Wix page's would. Inside Wix (desktop, and phones until
+     the Vendor Portal page sends them here) nothing changes. */
+  var SOLO = false, soloLink = '', soloTok = '', soloBusy = false;
+  try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px)').matches) && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+    soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0]; } catch (e) {}
+  function soloSend(msg){
+    var t = msg && msg.type; if (!t) return;
+    if (t === 'agc_partner_viewport_request') { setTimeout(function(){ try { fromHost({ type: 'agc_partner_viewport', height: window.innerHeight }); } catch (e) {} }, 0); return; }
+    if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId); } catch (e) {} }
+    if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
+    if (t === 'agc_partner_logout') { soloTok = ''; }
+    if (t === 'agc_partner_ready') { if (soloBusy) return; soloBusy = true; }
+    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink; body.token = soloTok || (gate && gate.token) || '';
+    var dev = false; try { dev = /[?&]agcdev=1(&|$)/.test(location.search); } catch (e) {}
+    fetch('https://www.americangraphiccontractors.com/_functions' + (dev ? '-dev' : '') + '/partnerGate', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (t === 'agc_partner_ready') soloBusy = false; (d && d.messages || []).forEach(function(m){ if (m && m.type === 'agc_partner_init' && m.token) soloTok = m.token; try { fromHost(m); } catch (e) {} }); },
+            function(){ if (t === 'agc_partner_ready') soloBusy = false; });
+  }
+  if (SOLO) host = { postMessage: function(msg){ soloSend(msg); } };
   NAMES.forEach(function(n){ frames[n] = document.getElementById('agc-view-' + n); });
 
   function text(id){ var el = document.getElementById(id); return el ? el.textContent : ''; }
@@ -42423,7 +42446,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6295; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6296; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

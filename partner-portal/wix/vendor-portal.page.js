@@ -44,7 +44,13 @@ function findPortal() {
   return null;
 }
 
+// Dec 1 2026 (portal 6.296, phones only; desktop unchanged): a phone opens the Partner Portal as its own page, so the Wix site engine is
+// not in the phone's memory with it (the phone kept shutting the page down). The personal link's id goes along; signing in then goes to
+// backend/http-functions.js post_partnerGate, which makes the same checks as the code below.
+const PHONE_PORTAL = 'https://christo2345.github.io/agc-website/partner-portal/';
 $w.onReady(() => {
+  let phone = false; try { phone = wixWindowFrontend.formFactor === 'Mobile'; } catch (e) { /* desktop */ }
+  if (phone) { try { wixLocation.to(PHONE_PORTAL + (LINK ? '?id=' + LINK : '')); return; } catch (e) { /* stays on the Wix page, as before */ } }
   const html = findPortal();
   if (!html) { console.error('AGC Partner Portal: no HTML embed found (set the HTML box ID to "html3").'); return; }
   const send = (msg) => html.postMessage(msg);
