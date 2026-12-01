@@ -47,7 +47,7 @@ function findPortal() {
 // Dec 1 2026 (portal 6.296, phones only; desktop unchanged): a phone opens the Partner Portal as its own page, so the Wix site engine is
 // not in the phone's memory with it (the phone kept shutting the page down). The personal link's id goes along; signing in then goes to
 // backend/http-functions.js post_partnerGate, which makes the same checks as the code below.
-const PHONE_PORTAL = 'https://christo2345.github.io/agc-website/partner-portal/';
+const PHONE_PORTAL = 'https://www.americangraphiccontractors.com/_functions/partnerPortal';   // served by backend/http-functions.js get_partnerPortal (AGC's own address)
 $w.onReady(() => {
   let phone = false; try { phone = wixWindowFrontend.formFactor === 'Mobile'; } catch (e) { /* desktop */ }
   if (phone) { try { wixLocation.to(PHONE_PORTAL + (LINK ? '?id=' + LINK : '')); return; } catch (e) { /* stays on the Wix page, as before */ } }

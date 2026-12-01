@@ -968,6 +968,37 @@ export async function post_partnerGate(request) {
   return okJson({ messages: out }, request);
 }
 
+// ─── PHONE PORTAL PAGE ON AGC'S OWN ADDRESS (Dec 1 2026, portal 6.297) ──────
+// Chris: "i hate that i can see christo2345.github.io". The phone portal page is served from AGC's website:
+//   https://www.americangraphiccontractors.com/_functions/partnerPortal?id=recXXXXXXXXXXXXXX
+// The server gets the newest portal file from GitHub (checking version.json, so a new version shows at once and the
+// phone never meets GitHub's download limits or an old cached copy) and sends it as the page. Kept 10 minutes in this
+// server's memory between checks. Still no Wix site engine in the phone's memory. Desktop is unchanged.
+const PORTAL_RAW = 'https://raw.githubusercontent.com/christo2345/agc-website/main/partner-portal/';
+let portalCache = { v: 0, html: '', at: 0 };
+async function portalHtml() {
+  const now = Date.now();
+  let v = 0;
+  try { const r = await fetch(PORTAL_RAW + 'version.json?t=' + now, { method: 'GET' }); if (r.ok) { const j = await r.json(); v = Number(j && j.v) || 0; } } catch (e) { v = 0; }
+  if (portalCache.html && (v ? v === portalCache.v : now - portalCache.at < 10 * 60 * 1000)) return portalCache.html;
+  const r = await fetch(PORTAL_RAW + 'index.html?v=' + (v || now), { method: 'GET' });
+  if (!r.ok) { if (portalCache.html) return portalCache.html; throw new Error('portal file ' + r.status); }
+  const html = await r.text();
+  if (html.length < 500000 || html.indexOf('AGC_BUILD') < 0) { if (portalCache.html) return portalCache.html; throw new Error('not the portal'); }
+  portalCache = { v: v, html: html, at: now };
+  return html;
+}
+export async function get_partnerPortal(request) {
+  try {
+    const html = await portalHtml();
+    return response({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, body: html });
+  } catch (e) {
+    return response({ status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#000;color:#ddd;font:16px Arial;padding:32px;text-align:center">' +
+            'The Partner Portal could not be loaded just now. Please try again in a moment.</body>' });
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // AGC-PORTAL-PART-END: in Wix, the LiveKit token endpoint (post_lkToken) and
 // the virtual office page (get_office) follow here, unchanged.
