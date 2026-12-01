@@ -6168,7 +6168,7 @@ function wind(){var n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=
   var s=ctx.createBufferSource();s.buffer=b;s.loop=true;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=.7;
   var lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.03;lg.gain.value=240;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
   var g=ctx.createGain();g.gain.value=.05;s.connect(f);f.connect(g);g.connect(music);s.start()}
-function startMusic(){if(started)return;started=true;if(PH){playLoop();return}wind();nextChord();timers.push(setTimeout(star,3000))}
+function startMusic(){if(started){/* 6.306 (Chris: "the music stops playing after i mute and then unmute"): sound turned back on within a second or so of turning it off finds the engine still running but the music already stopped, so phones start the music again */if(PH&&!loopNodes.length&&!(loopEl&&!loopEl.paused))playLoop();return}started=true;if(PH){playLoop();return}wind();nextChord();timers.push(setTimeout(star,3000))}
 function fadeTo(v,sec){var t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(v,t+sec)}
 
 /* ── interface sounds ── */
@@ -42499,7 +42499,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6305; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6306; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
