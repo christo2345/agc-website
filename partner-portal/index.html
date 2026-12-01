@@ -13518,7 +13518,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.294</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.295</span>
  </div>
 
  <div class="hero">
@@ -29837,6 +29837,115 @@ function mdToHtml(s){
       paint(); }catch(e){} },700);
 })();
 <\/script>
+<style id="m295css">
+/* PORTAL 6.295, phones only (Chris: "map popup still has scroll, use collapse expand instead, i hate scrolling"): the open popup never
+   scrolls. It is three sections that open and close (your address, the location picked, the locations), one open at a time; the
+   picked location opens by itself; the list shows as many compact rows as fit, with arrows for the next ones. */
+@media (max-width:700px){
+ html body .map-overlay:not(.m259-mini) .map-card.m295{overflow:hidden !important;padding:6px 10px 8px !important;display:flex !important;flex-direction:column !important;}
+ html body .map-card.m295 > div:first-child:not(.m295-h):not(.m295-b){display:none !important;}
+ html body .map-card.m295 .m295-h{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 2px;border-top:1px solid rgba(255,255,255,.12);cursor:pointer;
+   font:800 12px/1.2 'Wix Madefor Display',Arial,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;flex:0 0 auto;}
+ html body .map-card.m295 .m295-h:first-child{border-top:0;}
+ html body .map-card.m295 .m295-h .m295-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ html body .map-card.m295 .m295-h .m295-k{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#92C64B;flex:0 0 auto;}
+ html body .map-card.m295 .m295-h svg.m295-c{width:14px;height:14px;flex:0 0 auto;transition:transform .2s;}
+ html body .map-card.m295 .m295-h.open svg.m295-c{transform:rotate(180deg);}
+ html body .map-card.m295 .m295-x{flex:0 0 auto;width:30px;height:30px;margin-right:-4px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#9a9a9a;font-size:18px;}
+ html body .map-card.m295 .m295-b{flex:0 0 auto;overflow:hidden;}
+ html body .map-card.m295 .m295-b.shut{display:none !important;}
+ html body .map-card.m295 .m295-b > div{margin:0 0 6px !important;}
+ /* the picked location: its name is in the header */
+ html body .map-card.m295 .m295-sel > div{padding:8px !important;gap:6px !important;}
+ html body .map-card.m295 .m295-sel > div > div:first-child img{display:none !important;}
+ html body .map-card.m295 .m295-sel > div > div:first-child > div > div:first-child{display:none !important;}
+ html body .map-card.m295 .m295-sel > div > div:first-child > button{display:none !important;}
+ html body .map-card.m295 .m295-sel [style*="font-size:24px"]{font-size:18px !important;}
+ html body .map-card.m295 .m295-sel [style*="padding-top:10px"]{padding-top:6px !important;gap:6px !important;}
+ html body .map-card.m295 .m295-sel a[href]{padding:9px !important;}
+ html body .map-card.m295 .m295-sel .m293-sched{margin-top:4px !important;padding:6px 8px !important;}
+ /* list rows: one line each with a Directions button on the right */
+ html body .map-card.m295 .m295-list{padding:0 !important;overflow:hidden !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx]{flex-wrap:nowrap !important;align-items:center !important;margin:0 0 4px !important;padding:5px 4px !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx] img{width:26px !important;height:26px !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx] > div:not(.m293-sched) > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ html body .map-card.m295 .m295-list [data-marker-idx] > div:not(.m293-sched) > div:first-child{font-size:12px !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx] > div:not(.m293-sched) > div:last-child{font-size:10px !important;margin-top:1px !important;}
+ html body .map-card.m295 .m295-list .m274-dir{flex:0 0 auto !important;width:38px !important;height:32px !important;margin:0 0 0 6px !important;padding:0 !important;font-size:0 !important;gap:0 !important;justify-content:center !important;}
+ html body .map-card.m295 .m295-list .m274-dir svg{width:16px !important;height:16px !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx] .m293-sched{display:none !important;}
+ html body .map-card.m295 .m295-list [data-marker-idx].m295-off{display:none !important;}
+ html body .map-card.m295 .m295-pg{display:flex;align-items:center;justify-content:center;gap:14px;height:28px;font:700 11px/1 'Wix Madefor Display',Arial,sans-serif;color:#c0c0c0;}
+ html body .map-card.m295 .m295-pg button{width:34px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font-size:15px;line-height:1;}
+ html body .map-card.m295 .m295-pg button:disabled{opacity:.3;}
+}
+</style>
+<script id="m295js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var CH='<svg class="m295-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+  var st={ open:'', sel:-2, job:'', page:0 };
+  function txt(el,sel){ var e=el&&el.querySelector(sel); return e?e.textContent.replace(/\s+/g,' ').trim():''; }
+  function head(key,kind,title,first){ var h=document.createElement('div'); h.className='m295-h'; h.setAttribute('data-k',key); h.setAttribute('role','button');
+    h.innerHTML='<span class="m295-k">'+kind+'</span><span class="m295-t"></span>'+CH; h.querySelector('.m295-t').textContent=title||'';
+    if(first){ var x=document.createElement('button'); x.type='button'; x.className='m295-x'; x.setAttribute('aria-label','Close'); x.innerHTML='&#10005;';
+      x.addEventListener('click',function(e){ e.stopPropagation(); try{ closeMapCard(); }catch(z){} }); h.appendChild(x); }
+    return h; }
+  function room(card){ var o=document.getElementById('map-overlay'); if(!o) return 300; var O=o.getBoundingClientRect(), cs=getComputedStyle(o), tg=o.querySelector('.m259-maptog');
+    var top=tg?tg.getBoundingClientRect().bottom+10:O.top+12; return Math.max(160,Math.floor(O.bottom-parseFloat(cs.paddingBottom||0)-top)); }
+  function layout(card){
+    var hs=card.querySelectorAll('.m295-h'), bs=card.querySelectorAll('.m295-b');
+    [].forEach.call(hs,function(h){ var k=h.getAttribute('data-k'), on=k===st.open; h.classList.toggle('open',on); var b=card.querySelector('.m295-b[data-k="'+k+'"]'); if(b) b.classList.toggle('shut',!on); });
+    var list=card.querySelector('.m295-b[data-k="list"]'); if(!list||st.open!=='list') return;
+    var rows=[].slice.call(list.querySelectorAll('[data-marker-idx]')), pg=list.querySelector('.m295-pg');
+    rows.forEach(function(r){ r.classList.remove('m295-off'); }); if(pg) pg.style.display='none';
+    var avail=room(card)-14; [].forEach.call(hs,function(h){ avail-=h.offsetHeight; });
+    var hts=rows.map(function(r){ var cs=getComputedStyle(r); return r.offsetHeight+parseFloat(cs.marginBottom||0); });
+    var total=hts.reduce(function(a,b){ return a+b; },0); if(total<=avail){ return; }
+    var per=0, acc=0, cap=avail-32; for(var i=0;i<hts.length;i++){ if(acc+hts[i]>cap&&per>0) break; acc+=hts[i]; per++; } per=Math.max(1,per);
+    function show(){ var pages=Math.ceil(rows.length/per); if(st.page>=pages) st.page=pages-1; if(st.page<0) st.page=0;
+      rows.forEach(function(r,i){ r.classList.toggle('m295-off',Math.floor(i/per)!==st.page); }); return pages; }
+    var pages=show();
+    if(!pg){ pg=document.createElement('div'); pg.className='m295-pg'; pg.innerHTML='<button type="button" aria-label="Previous locations">&#8249;</button><span></span><button type="button" aria-label="Next locations">&#8250;</button>';
+      pg.children[0].addEventListener('click',function(e){ e.stopPropagation(); st.page--; layout(card); });
+      pg.children[2].addEventListener('click',function(e){ e.stopPropagation(); st.page++; layout(card); }); list.appendChild(pg); }
+    pg.style.display='';
+    /* measured: if anything still sticks out at the bottom, one row fewer per page */
+    var guard=0; while(card.scrollHeight>card.clientHeight+1&&per>1&&guard++<12){ var first=st.page*per; per--; st.page=Math.floor(first/per); pages=show(); }
+    var a=st.page*per+1, b=Math.min(rows.length,(st.page+1)*per);
+    pg.children[1].textContent=a+'–'+b+' of '+rows.length; pg.children[0].disabled=st.page<=0; pg.children[2].disabled=st.page>=pages-1;
+  }
+  function fold(){
+    if(!phone()) return; var o=document.getElementById('map-overlay'); if(!o||o.classList.contains('m259-mini')) return; var card=o.querySelector('.map-card'); if(!card) return;
+    if(card.classList.contains('m295')){ layout(card); return; }
+    var kids=[].slice.call(card.children); if(kids.length<2) return;
+    var job=''; try{ job=_selected?_selected.id:''; }catch(e){}
+    var sel=-1; try{ sel=(typeof _selectedMarkerIdx!=='undefined')?_selectedMarkerIdx:-1; }catch(e){}
+    var home=null, det=null, list=null;
+    kids.forEach(function(k){ if(k.getAttribute('onclick')==='centerOnHome()') home=k; else if(k.querySelector('[data-marker-idx]')||/overflow-y:auto/.test(k.getAttribute('style')||'')) list=k; else if(k.querySelector('a[href*="maps/dir"]')||k.querySelector('#map-traffic-slot')||(k!==kids[0]&&/border-radius:10px/.test(k.getAttribute('style')||''))) det=k; });
+    if(job!==st.job||sel!==st.sel){ st.job=job; st.sel=sel; st.page=0; st.open=det?'sel':'list'; }
+    card.classList.add('m295');
+    var first=true;
+    function wrap(el,key,kind,title,cls){ if(!el) return; var h=head(key,kind,title,first); first=false; var b=document.createElement('div'); b.className='m295-b'+(cls?' '+cls:''); b.setAttribute('data-k',key);
+      card.insertBefore(h,el); card.insertBefore(b,el); b.appendChild(el);
+      h.addEventListener('click',function(){ st.open=(st.open===key?'':key); layout(card); }); }
+    var nm=''; try{ nm=_installerName||''; }catch(e){}
+    wrap(home,'home','Your address',nm||txt(home,'div > div'));
+    var selName=''; if(det){ var t=det.querySelector('div[style*="font-size:14px"]'); selName=t?t.textContent.trim():''; }
+    wrap(det,'sel','Picked',selName,'m295-sel');
+    var n=list?list.querySelectorAll('[data-marker-idx]').length:0;
+    if(list&&!n){ list.style.display='none'; list=null; }
+    wrap(list,'list',(det?'Other':'Locations'),n?(n+' location'+(n===1?'':'s')):'','m295-list');
+    if(!home&&!det&&!list) return;
+    if(!card.querySelector('.m295-x')){ var h0=card.querySelector('.m295-h'); if(h0){ var x=document.createElement('button'); x.type='button'; x.className='m295-x'; x.innerHTML='&#10005;'; x.addEventListener('click',function(e){ e.stopPropagation(); try{ closeMapCard(); }catch(z){} }); h0.appendChild(x); } }
+    layout(card);
+  }
+  window.AGC_mapFold=fold;
+  if(typeof window.updateMapLegend==='function'){ var ul=window.updateMapLegend; window.updateMapLegend=function(){ var r=ul.apply(this,arguments); try{ setTimeout(fold,0); }catch(e){} return r; }; }
+  setInterval(function(){ try{ fold(); }catch(e){} },400);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{ fold(); }catch(e){} },60); },true);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -42314,7 +42423,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6294; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6295; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
