@@ -120,6 +120,7 @@ export async function writeLog(inst, body, projectId) {
 }
 
 // One row in ALFRED Q&A for a question typed into any Alfred. which must be one of WHICH. details: short strings, joined on one line.
+// tag: the start of the FIX NOTES line ('💬 ASKED' for a question, '⭐ RATING' for a thumbs up / down on an answer).
 export async function writeQA(which, row) {
   const r = row && typeof row === 'object' ? row : {};
   const q = cut(S(r.q).replace(/\s+/g, ' '), 1000);
@@ -129,7 +130,7 @@ export async function writeQA(which, row) {
     [QA.a]: cut(r.a, 4000),
     [QA.topic]: cut(r.topic, 120),
     [QA.which]: which,
-    [QA.fix]: cut('💬 ASKED · ' + (r.details || []).map(S).filter(Boolean).join(' · '), 1500)
+    [QA.fix]: cut((S(r.tag) || '💬 ASKED') + ' · ' + (r.details || []).map(S).filter(Boolean).join(' · '), 1500)
   };
   try {
     const res = await fetch('https://api.airtable.com/v0/' + BASE + '/' + QA_TABLE, { method: 'POST', headers: await headers(), body: JSON.stringify({ fields, typecast: false }) });
