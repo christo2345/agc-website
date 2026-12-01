@@ -41132,7 +41132,13 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        its own page fine. The white is that page before its colours arrive: its map and PDF tools load first, and until then the page is
        plain white. On phones each view now starts in its own dark grey from the very first moment. */
     if (PHONE_LAZY) { var hb0 = /<head[^>]*>/i.exec(html); var dark = '<style data-agc-dark>html,body{background:' + (name === 'projects' ? '#2a2a2e' : '#000') + '}</style>';
-      html = hb0 ? html.slice(0, hb0.index + hb0[0].length) + dark + html.slice(hb0.index + hb0[0].length) : dark + html; }
+      html = hb0 ? html.slice(0, hb0.index + hb0[0].length) + dark + html.slice(hb0.index + hb0[0].length) : dark + html;
+      /* 6.305 (Chris's screen recording: a huge light card with list icons for a moment before "Loading your projects"): the page draws its
+         content while it is still arriving, and its phone layout sits at the end of the page, so for a moment the phone sees the desktop
+         layout at giant size. On phones the page now stays dark until all of it has arrived, then shows exactly as before. */
+      var hold = '<style data-agc-hold>body{visibility:hidden!important}</style><' + 'script>(function(){function go(){var h=document.querySelector("style[data-agc-hold]");if(h)h.remove()}'
+        + 'if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);setTimeout(go,8000)})()<' + '/script>';
+      var hb1 = /<head[^>]*>/i.exec(html); html = hb1 ? html.slice(0, hb1.index + hb1[0].length) + hold + html.slice(hb1.index + hb1[0].length) : hold + html; }
     if (window.AGC_LITE && window.AGC_LITE_RX) html = html.replace(window.AGC_LITE_RX, '');   /* 6.303 lite test: no thin lines in the views either */
     /* the secure bridge goes in before any of the page's own scripts */
     var br = text('agc-bridge-src');
@@ -42493,7 +42499,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6304; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6305; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
