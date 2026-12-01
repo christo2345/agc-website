@@ -6467,6 +6467,7 @@ try{window.AGC_cityOf=cityOf}catch(e){}
 /* 6.234 (Chris: "still no alfred voice its not muted"): a short log of each time ALFRED tries to speak (tap the version number 3 times to see it) */
 var VLOG=window.__agcVoiceLog=window.__agcVoiceLog||[];function vlog(m){try{var d=new Date();VLOG.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' '+m);if(VLOG.length>14)VLOG.shift()}catch(e){}}
 window.AGC_vlog=vlog;
+var vp=null;
 window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(!force&&cc&&!cc.classList.contains('open'))){vlog('skipped: '+(!on?'sound off':voOff?'voice muted':!text?'no text':'chat closed')+' "'+String(text||'').slice(0,28)+'"');return;}   /* 6.178: force = the portal's spoken welcome, chat closed */
   /* 6.144: wait first (with the raw text), then clean it, so it is never cleaned twice */
   var wait=force?0:1300-(performance.now()-openedAt);if(wait>0){clearTimeout(window.__sayT);window.__sayT=setTimeout(function(){window.AGC_say(text,lang)},wait);return}
@@ -6498,6 +6499,7 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
   if(String(text).length>180){ var ss=String(text).replace(/([.!?])\s+/g,'$1\u0001').split('\u0001'), head='';
     while(ss.length&&(head.length<60||head.length+ss[0].length<=200)&&ss.length>1){ head+=(head?' ':'')+ss.shift(); }
     if(head&&ss.length) parts=[head,ss.join(' ').replace(/^\s*<break[^>]*>\s*/,'')]; }
+  vp={id:id,i:0,L:parts.map(function(x){return Math.max(1,String(x).replace(/<[^>]+>/g,'').length)})};   /* 6.275: for AGC_voicePos */
   var ask=function(t){return fetch(TTS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,lang:lang}),signal:voCtl?voCtl.signal:undefined})
     .then(function(r){vlog('voice service answered '+r.status);if(!r.ok)throw 0;return r.blob()})};
   var rest=parts.length>1?ask(parts[1]):null; if(rest) rest.catch(function(){});
@@ -6505,7 +6507,7 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
       var u=URL.createObjectURL(b);a.src=u;a.volume=a.__g?1:Math.min(1,VOV*UV);duck(true);if(c)c.classList.add('speaking');
       a.onended=a.onerror=function(ev){if(ev&&ev.type==='error')vlog('player error '+((a.error&&a.error.code)||''));else vlog(rest?'first part done':'finished speaking');URL.revokeObjectURL(u);
         /* the second part, straight after the first, unless he was stopped or a newer line started */
-        if(rest&&id===speaking&&!(ev&&ev.type==='error')){var r2=rest;rest=null;r2.then(function(b2){if(id!==speaking)return;var u2=URL.createObjectURL(b2);a.src=u2;
+        if(rest&&id===speaking&&!(ev&&ev.type==='error')){var r2=rest;rest=null;r2.then(function(b2){if(id!==speaking)return;var u2=URL.createObjectURL(b2);a.src=u2;if(vp&&vp.id===id)vp.i=1;
             a.onended=a.onerror=function(e2){vlog(e2&&e2.type==='error'?'player error':'finished speaking');URL.revokeObjectURL(u2);if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
             var p2=a.play();if(p2&&p2.catch)p2.catch(function(err){vlog('phone blocked part 2: '+((err&&err.name)||err));quiet()})},function(){quiet()});return}
         if(id===speaking){speaking=0;duck(false);if(c)c.classList.remove('speaking')}};
@@ -6513,6 +6515,11 @@ window.AGC_say=function(text,lang,force){var cc=chatEl();if(!on||voOff||!text||(
     .catch(function(err){if(done)return;done=true;clearTimeout(to);vlog('voice service failed: '+(err===0?'bad answer':((err&&(err.name+' '+err.message))||err)).toString().slice(0,60));quiet()})};
 window.AGC_hush=hush;
 /* how far ALFRED is through what he is saying (0..1), or -1 when he is not speaking */
+/* 6.275 (Chris: "the expand collapse on those sections in scope are not firing while the audio is running"): how far he is through the
+   whole line (0..1) across both of its parts, weighted by their length; -1 when he is not speaking. When the phone does not know how long
+   the audio is, it is worked out from the time played at about 15 letters a second. */
+window.AGC_voicePos=function(){try{if(!vp||!speaking||vp.id!==speaking||!vo||vo.paused)return -1;var L=vp.L,tot=0,off=0,k;for(k=0;k<L.length;k++){tot+=L[k];if(k<vp.i)off+=L[k]}
+  var d=vo.duration,f=(d&&isFinite(d)&&d>0)?vo.currentTime/d:Math.min(0.98,vo.currentTime*15/L[vp.i]);return Math.min(1,(off+f*L[vp.i])/tot)}catch(e){return -1}};
 window.AGC_voiceProgress=function(){try{if(vo&&!vo.paused&&vo.duration&&isFinite(vo.duration)&&speaking)return Math.min(1,vo.currentTime/vo.duration)}catch(e){}return -1};
 /* for the chat's voice button: is site sound on, and turn it on from there */
 window.AGC_soundOn=function(){return !!on};
@@ -13500,7 +13507,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.274</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.275</span>
  </div>
 
  <div class="hero">
@@ -18941,6 +18948,29 @@ function showInvoiceSuccess(){
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet"/>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"><\/script>
+<script id="m275map">
+/* PORTAL 6.275, phones only (Chris: "it reset again": twice in a row the page was killed 10 to 30 seconds after opening the map and its
+   locations list, with nothing else touched). The phone map is flat (no tilt), so the 3D terrain data, the hillshade drawn from it and
+   the 3D building shapes are never seen there, but they still filled the phone's graphics memory, along with 4x edge smoothing on a 3x
+   screen. On phones the map is made without them. It looks the same. Desktop is unchanged. */
+(function(){
+  if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)||!window.mapboxgl||!mapboxgl.Map||mapboxgl.Map.__m275) return;
+  var O=mapboxgl.Map;
+  var M=function(opts){
+    var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0});
+    var m=new O(o);
+    try{
+      m.addSource=function(id,src){ if(src&&src.type==='raster-dem') return m; return O.prototype.addSource.apply(m,arguments); };
+      m.addLayer=function(l){ if(l&&(l.type==='hillshade'||l.type==='fill-extrusion'||l.source==='mapbox-dem')) return m; return O.prototype.addLayer.apply(m,arguments); };
+      m.setTerrain=function(t){ if(t) return m; return O.prototype.setTerrain.apply(m,arguments); };
+    }catch(e){}
+    return m;
+  };
+  M.prototype=O.prototype; try{ Object.setPrototypeOf(M,O); }catch(e){} M.__m275=1;
+  try{ mapboxgl.Map=M; }catch(e){}
+})();
+<\/script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
 <style>
  :root{--green:#92C64B;--orange:#f97316;--red:#ef4444;--blue:#3b82f6;--dark-1:#111;--dark-2:#111;--dark-3:#252525;--dark-4:#333;--sidebar-w:390px;--font:'Wix Madefor Display',Arial,sans-serif;}
@@ -29517,6 +29547,40 @@ function mdToHtml(s){
   setInterval(function(){ try{ dress(); }catch(e){} },800);
 })();
 <\/script>
+<style id="m275css">
+/* PORTAL 6.275, phones only (Chris: "map popup needs work, some elements are covering it. it should be top layer just under the alfred bubble.
+   also black out the background"): the open locations popup sits above everything in the page (the map's buttons, markers, the job's
+   tabs) on a black backdrop; tapping the black closes it. ALFRED's bubble belongs to the page around this one, so it stays on top. */
+@media (max-width:700px){
+ html body .map-overlay:not(.m259-mini){position:fixed !important;top:0 !important;right:0 !important;bottom:0 !important;left:0 !important;max-height:none !important;z-index:2147483000 !important;
+   background:rgba(0,0,0,.86) !important;padding:12px 10px !important;box-sizing:border-box;pointer-events:auto !important;align-items:stretch !important;justify-content:flex-start !important;}
+ html body .map-overlay:not(.m259-mini) .m259-maptog{align-self:flex-end;}
+ html body .map-overlay:not(.m259-mini) .map-card{max-height:calc(100% - 58px) !important;flex:0 1 auto;}
+}
+</style>
+<script id="m275pop">
+(function(){
+  document.addEventListener('click',function(e){ try{
+    if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return;
+    var o=document.getElementById('map-overlay'); if(!o||e.target!==o||o.classList.contains('m259-mini')) return;
+    e.stopPropagation(); window.__m259MapOpen=false; o.classList.add('m259-mini'); lift();
+  }catch(x){} },true);
+  /* the map sits in its own layer, so nothing inside it can rise above the job's tabs: while open, the popup moves to the top of the
+     page, and goes back into the map when it is closed or the map is left */
+  var home=null, mark=null;
+  function onMap(){ var b=document.querySelector('#detail-nav .d-nav-btn.active'); return !!(b&&b.id==='nav-map'&&document.body.classList.contains('m-open')); }
+  function lift(){ try{
+    if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return;
+    var o=document.getElementById('map-overlay'); if(!o) return;
+    var open=!o.classList.contains('m259-mini')&&o.style.display!=='none'&&!!o.querySelector('.map-card');
+    if(open&&!onMap()){ window.__m259MapOpen=false; o.classList.add('m259-mini'); open=false; }
+    if(open&&o.parentNode!==document.body){ home=o.parentNode; mark=document.createComment('m275'); home.insertBefore(mark,o); document.body.appendChild(o); }
+    else if(!open&&o.parentNode===document.body){ if(mark&&mark.parentNode&&document.contains(mark)){ mark.parentNode.insertBefore(o,mark); mark.remove(); } else if(home&&document.contains(home)) home.appendChild(o); else o.remove(); mark=null; }
+  }catch(x){} }
+  setInterval(lift,250);
+  document.addEventListener('click',function(){ setTimeout(lift,0); setTimeout(lift,80); },true);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -29756,25 +29820,25 @@ function mdToHtml(s){
       items.push({el:c.classList.contains('flat')?null:c,t:pre+st}); pre=''; });
     if(!items.length) return false;
     var open='Here is the scope.'; if(lastJob!==p.id){ lastJob=p.id; open=intro(p)+' \u00b6 Here is the scope.'; }
-    var run={}; window.__m269run=run; var i=-1, cur=null;
+    /* 6.275 (Chris: "way too many pauses in the audio scope sections... this should be one continuous message from start to finish"):
+       the whole of Scope is one line; each section opens when he reaches it (by how far through the line he is) and closes when he
+       moves on to the next one or stops */
+    var run={}, full='', at=[]; window.__m269run=run;
+    items.forEach(function(it,i){ var t=(i===0?open+' ':'')+it.t+(i===items.length-1?' That covers the scope.':''); at.push(full.length); full+=(full?' ':'')+t; });
+    var fr=at.map(function(x){ return x/Math.max(1,full.length); });
     function live(){ return lastKey===key&&window.__m269run===run; }
-    function prog(){ try{ return par.AGC_voiceProgress?par.AGC_voiceProgress():-1; }catch(e){ return -1; } }
-    function next(){
-      if(cur){ setOpen(cur,false); cur=null; }
-      if(!live()) return;
-      if(++i>=items.length) return;
-      var it=items[i]; cur=it.el; if(cur) setOpen(cur,true);
-      par.AGC_narrate(nk+'-s'+i,(i===0?open+' ':'')+it.t+(i===items.length-1?' That covers the scope.':''));
-      var t0=Date.now(), started=false, quietSince=0;
-      (function watch(){
-        if(!live()){ if(cur){ setOpen(cur,false); cur=null; } return; }
-        var pr=prog();
-        if(!started){ if(pr>=0){ started=true; } else if(Date.now()-t0>15000){ if(cur){ setOpen(cur,false); cur=null; } return; } setTimeout(watch,200); return; }
-        if(pr>=0){ quietSince=0; } else { if(!quietSince) quietSince=Date.now(); if(Date.now()-quietSince>900){ next(); return; } }
-        setTimeout(watch,200);
-      })();
-    }
-    next();
+    function pos(){ try{ return par.AGC_voicePos?par.AGC_voicePos():-1; }catch(e){ return -1; } }
+    var cur=-1, t0=Date.now(), started=false, quietSince=0;
+    function show(k){ if(k===cur) return; if(cur>=0&&items[cur].el) setOpen(items[cur].el,false); cur=k; if(k>=0&&items[k].el) setOpen(items[k].el,true); }
+    par.AGC_narrate(nk+'-s',full);
+    (function watch(){
+      if(!live()){ show(-1); return; }
+      var p2=pos();
+      if(p2<0){ if(!started){ if(Date.now()-t0>30000) return; } else { if(!quietSince) quietSince=Date.now(); if(Date.now()-quietSince>2500){ show(-1); return; } } setTimeout(watch,200); return; }
+      started=true; quietSince=0;
+      var k=0; for(var j=0;j<fr.length;j++) if(p2+0.004>=fr[j]) k=j;
+      show(k); setTimeout(watch,200);
+    })();
     return true;
   }
   function listLine(par){
@@ -41893,7 +41957,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6274; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6275; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
