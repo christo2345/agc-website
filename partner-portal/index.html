@@ -13500,7 +13500,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.272</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.273</span>
  </div>
 
  <div class="hero">
@@ -41218,6 +41218,55 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     L.push(('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' page loaded ('+(nt==='reload'?'RELOADED':nt)+', last view '+(sessionStorage.getItem('agc_portal_view')||'none')+')'+end);
     if (L.length > 10) L = L.slice(-10); sessionStorage.setItem('agc_loadlog', JSON.stringify(L));
   } catch (e) {} })();
+  /* 6.273 (Chris: "yes" to a recorder of what happened just before a reset). Phones only. The last 25 things that happened in the tab,
+     each with its time: taps (what was tapped), view and tab changes, job opened, Chrome going to the background or coming back,
+     the screen or address bar changing size, ALFRED starting to talk, the page being frozen or restored. Written as they happen,
+     so a page that dies suddenly still leaves them behind; the report shows the previous page's list under BEFORE THE LAST RESET. */
+  (function(){ try {
+    if (!(window.matchMedia && window.matchMedia('(max-width: 700px)').matches)) return;
+    var prev = sessionStorage.getItem('agc_crumbs') || '';
+    if (prev) sessionStorage.setItem('agc_crumbs_prev', prev);
+    sessionStorage.removeItem('agc_crumbs');
+    var C = [], t0 = Date.now();
+    var hms = function(t){ var x = new Date(t); return ('0'+x.getHours()).slice(-2)+':'+('0'+x.getMinutes()).slice(-2)+':'+('0'+x.getSeconds()).slice(-2); };
+    var lastW = '', rep = 1;
+    var crumb = function(what){ try { var stamp = hms(Date.now()) + ' (+' + Math.round((Date.now()-t0)/1000) + 's) ';
+      if (what === lastW && C.length) { rep++; C[C.length-1] = stamp + what + ' (x' + rep + ')'; } else { lastW = what; rep = 1; C.push(stamp + what); }
+      if (C.length > 25) C = C.slice(-25);
+      sessionStorage.setItem('agc_crumbs', JSON.stringify(C)); } catch (e) {} };
+    window.AGC_crumb = crumb;
+    var vv = window.visualViewport, size = function(){ return window.innerWidth + 'x' + window.innerHeight + (vv ? ' (visible ' + Math.round(vv.width) + 'x' + Math.round(vv.height) + ')' : ''); };
+    crumb('page started, screen ' + size());
+    document.addEventListener('visibilitychange', function(){ crumb(document.hidden ? 'Chrome went to the BACKGROUND (or the screen locked)' : 'Chrome came back to the front'); });
+    window.addEventListener('pagehide', function(e){ crumb('page closing' + (e.persisted ? ' (kept)' : '')); });
+    window.addEventListener('pageshow', function(e){ if (e.persisted) crumb('page restored from memory'); });
+    document.addEventListener('freeze', function(){ crumb('page FROZEN by the browser'); });
+    document.addEventListener('resume', function(){ crumb('page unfrozen'); });
+    window.addEventListener('blur', function(){ crumb('portal lost focus'); });
+    window.addEventListener('focus', function(){ crumb('portal got focus'); });
+    var rsT = 0; var onRs = function(){ clearTimeout(rsT); rsT = setTimeout(function(){ crumb('screen size changed to ' + size()); }, 400); };
+    window.addEventListener('resize', onRs); if (vv) vv.addEventListener('resize', onRs);
+    window.addEventListener('orientationchange', function(){ crumb('phone turned'); });
+    try { window.addEventListener('error', function(e){ crumb('script error: ' + String(e.message || '').slice(0, 80)); }); } catch (e) {}
+    var label = function(el){ try { var t = el.closest('button,a,[role=tab],[role=button],[data-nav],[onclick],label,summary') || el;
+      var s = t.getAttribute('aria-label') || t.getAttribute('title') || t.getAttribute('data-nav') || (t.textContent || '').replace(/\s+/g, ' ').trim();
+      return (t.id ? '#' + t.id + ' ' : '') + s.slice(0, 40); } catch (e) { return '?'; } };
+    var hooked = {};
+    var hookDoc = function(n, d){ try { if (!d || hooked[n] === d) return; hooked[n] = d;
+      d.addEventListener('pointerdown', function(e){ crumb('tap in ' + n + ': ' + label(e.target)); }, true);
+      d.addEventListener('error', function(e){ var t = e.target; if (t && t.tagName === 'IMG') crumb('picture failed in ' + n); }, true); } catch (e) {} };
+    hookDoc('menu', document);
+    var last = {};
+    setInterval(function(){ try {
+      var view = sessionStorage.getItem('agc_portal_view') || '';
+      if (view !== last.view) { last.view = view; crumb('view: ' + (view || 'none')); }
+      ['home','projects','profile'].forEach(function(n){ var fr = document.getElementById('agc-view-' + n), w = fr && fr.contentWindow; if (!w || !w.document) return; hookDoc(n, w.document); });
+      var pw = document.getElementById('agc-view-projects'); pw = pw && pw.contentWindow;
+      if (pw) { var st = ''; try { st = pw.eval("(typeof _selected!=='undefined'&&_selected?String(_selected.title||_selected.id).slice(0,30):'cards')+' | '+(typeof _currentTab!=='undefined'?_currentTab:'')+(typeof _currentSection!=='undefined'&&_currentSection?'/'+_currentSection:'')+(typeof _map!=='undefined'&&_map?' | map on':'')") || ''; } catch (e) {}
+        if (st !== last.pj) { last.pj = st; crumb('my projects: ' + st); } }
+      if (window.AGC_say && !window.AGC_say.__crumb) { var o = window.AGC_say, f = function(txt){ crumb('ALFRED says: ' + String(txt || '').replace(/\s+/g, ' ').slice(0, 40)); return o.apply(this, arguments); }; f.__crumb = 1; window.AGC_say = f; }
+    } catch (e) {} }, 1000);
+  } catch (e) {} })();
   /* 6.247: on each load, what the Wix page says first tells who reloaded: the map key or a sign-in request = the whole page started over
      (the phone reloaded it, or a person did); the sign-in handed straight back with no key = Wix reloaded only the portal's box */
   var wixSeen = false;
@@ -41226,6 +41275,10 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); if (L.length) L[L.length-1] += ': ' + what; sessionStorage.setItem('agc_loadlog', JSON.stringify(L)); } catch (e) {} };
   window.AGC_pageLog = function(){ var a=[], b=[]; try { a = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); } catch (e) {} try { b = JSON.parse(sessionStorage.getItem('agc_projlog') || '[]'); } catch (e) {}
     return 'PAGE LOADS IN THIS TAB\n' + (a.join('\n') || 'none') + '\n\nNOW HOLDING\n' + (sessionStorage.getItem('agc_mem') || '-') + '\n\nMY PROJECTS REDRAWS\n' + (b.join('\n') || 'none'); };
+  /* 6.273: the previous page's last 25 moments, under the load list */
+  (function(){ var o = window.AGC_pageLog; window.AGC_pageLog = function(){ var r = o(), p = [];
+    try { p = JSON.parse(sessionStorage.getItem('agc_crumbs_prev') || '[]'); } catch (e) {}
+    return r + (p.length ? '\n\nBEFORE THE LAST RESET (what happened, oldest first)\n' + p.join('\n') : ''); }; })();
   function navSoundWatch(win){
     var d = win.document;
     d.addEventListener('click', function(e){ try { if (e.target && e.target.closest && e.target.closest('#portal-version')) { var n = Date.now(); vlN = (n - vlT < 1500) ? vlN + 1 : 1; vlT = n; if (vlN >= 3) { vlN = 0; window.AGC_voiceLogShow(); } } } catch (x) {} }, true);
@@ -41744,7 +41797,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6272; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6273; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
