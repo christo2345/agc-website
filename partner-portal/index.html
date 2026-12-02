@@ -41213,12 +41213,15 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (!PHONE_LAZY) return;
     NAMES.forEach(function(n){
       clearTimeout(unloadT[n]);
-      if (n === 'home' || n === current || !started[n]) return;
+      /* 6.319 (Chris: "just load what's on screen"): on phones only the view on screen stays loaded. The one left behind, Home
+         included, is let go as soon as the change has finished (1.5 s), and loads again fresh when it is opened. */
+      if (n === current || !started[n]) return;
       unloadT[n] = setTimeout(function(){
-        if (n === current || !started[n]) return;
+        if (n === current || !started[n] || morphing) return;
         started[n] = false; ready[n] = false; waiting[n] = []; ridSent[n] = null;
         try { frames[n].srcdoc = '<!doctype html><title></title>'; } catch (e) {}
-      }, 30000);
+        try { if (window.AGC_crumb) AGC_crumb('let go of ' + n + ' (only the screen on view stays loaded)'); } catch (e) {}
+      }, 1500);
     });
   }
   function start(name){
@@ -42540,7 +42543,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6318; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6319; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
