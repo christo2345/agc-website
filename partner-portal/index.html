@@ -13540,7 +13540,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.297</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.321</span>
  </div>
 
  <div class="hero">
@@ -21079,7 +21079,7 @@ function _sectionHeader(label){
  const pill=p&&p.statusRaw&&st
    ? `<div style="display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;background:${st.color};color:${txt};font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.7px;line-height:1;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.35);"><span style="width:7px;height:7px;border-radius:50%;background:${txt};opacity:0.85;flex-shrink:0;"></span>${esc(cleanText)}</div>`
    : '';
- return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;color:#fff;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.22);"><span>${label}</span>${pill}</div>`;
+ return `<div class="agc-sechead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;color:#fff;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.22);"><span>${label}</span>${pill}</div>`;
 }
 
 function _statusPillHtml(){
@@ -22988,6 +22988,16 @@ function renderDetails(opts){
      const hasTracking=p.trackNum&&String(p.trackNum).trim();
      const header=_sectionHeader('Shipping');
      let body;
+     /* 6.321 (Chris: "shipping: if the project is complete auto make the project shipped even if there's no information in it"), phones */
+     if(!hasTracking&&window.AGC_jobDone&&AGC_jobDone(p)&&window.matchMedia&&matchMedia('(max-width:700px)').matches){
+       body=
+         '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 20px;text-align:center;">'+
+           '<svg viewBox="0 0 24 24" fill="none" stroke="#92C64B" stroke-width="1.6" style="width:64px;height:64px;"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><polyline points="5 9.5 7.5 12 12 7" stroke-width="2"/></svg>'+
+           '<div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.3px;">Shipped</div>'+
+           '<div style="font-size:14px;color:#909090;max-width:420px;line-height:1.55;">This project is complete, so its materials were delivered. No tracking details were saved for this shipment.</div>'+
+           ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipped To</div><div class="d-val" style="font-size:13px;">'+esc(String(p.shippingTo||''))+(p.shipAddr?'<br>'+esc(String(p.shipAddr)):'')+'</div></div>':'')+
+         '</div>';
+     } else
      if(!hasTracking){
        body=
          '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:40px 20px;text-align:center;">'+
@@ -29992,6 +30002,94 @@ function mdToHtml(s){
   document.addEventListener('click',function(){ setTimeout(function(){ try{ fold(); }catch(e){} },60); },true);
 })();
 <\/script>
+<style id="m321css">
+/* PORTAL 6.321, phones only (Chris, Dec 2: status pill, Shipping, Weather, Closeout). */
+@media (max-width:700px){
+ /* one status bar on top of the job's card, drawn once per job, the full width of the card and cut to its rounded top;
+    the per-view headers that each carried their own copy of the pill are not shown */
+ html body .m321-bar{flex:0 0 auto;position:relative;z-index:2;display:flex;align-items:center;gap:8px;min-height:34px;padding:0 16px;box-sizing:border-box;
+   font:900 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ html body .m321-bar .m321-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;opacity:.85;}
+ html body .m321-bar:empty{display:none;}
+ html body .agc-sechead, html body .hdr-status-slot, html body #closeout-section-header{display:none !important;}
+ /* Weather: 6 hours across the screen, the rest by sliding the strip; no wind line */
+ html body #wx-cards-scroll.m321{overflow-x:auto !important;overflow-y:hidden !important;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+ html body #wx-graph-scroll.m321{overflow-x:hidden !important;}
+ html body #wx-cards-scroll.m321::-webkit-scrollbar{display:none;}
+ /* the legend fits the screen */
+ html body #wx-help-popover.m321{left:8px !important;right:8px !important;top:44px !important;padding:12px 14px !important;transform-origin:top center;}
+ html body #wx-help-popover.m321 > div:last-child{font-size:11.5px !important;line-height:1.4 !important;}
+ html body #wx-help-popover.m321 > div:last-child > div{margin-bottom:8px !important;}
+ /* Closeout: the Photo requirements button is not in the top bar (the green play button opens it) */
+ html body #agc-closeout-bar button[onclick="_agcPhotoReq()"]{display:none !important;}
+ html body #agc-closeout-bar:not(:has(> :not(button[onclick="_agcPhotoReq()"]))){display:none !important;}
+ /* the pop-up with a video: wider video, less frame */
+ html body #agc-popup.m321-vid{padding:10px !important;}
+ html body #agc-popup.m321-vid > div{width:100% !important;}
+ html body #agc-popup.m321-vid > div > div:last-child{padding:10px !important;}
+}
+</style>
+<script id="m321js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var DONE=/^(NEED COMPLETION PHOTOS|NEED NEW PHOTOS|NEED INVOICE|NEED REVISED INVOICE|INVOICE RECEIVED|INVOICE PAID|NO CHARGE|PROJECT COMPLETE|INVOICE NEVER RECEIVED)$/;
+  window.AGC_jobDone=function(p){ try{ return !!(p&&p.statusRaw&&DONE.test(_cleanStatus(p.statusRaw))); }catch(e){ return false; } };
+  /* ── status bar ── */
+  var last='';
+  function bar(){
+    if(!phone()) return; var pd=document.getElementById('pane-details'); if(!pd||!pd.parentElement) return; var card=pd.parentElement;
+    var el=document.getElementById('m321-status');
+    if(!el||el.parentElement!==card){ if(el) el.remove(); el=document.createElement('div'); el.id='m321-status'; el.className='m321-bar'; card.insertBefore(el,card.firstChild); last=''; }
+    /* Weather opens as its own layer over the card: it carries a copy of the bar on top */
+    var wx=document.getElementById('wx-fullscreen'), wb=document.getElementById('m321-status-wx');
+    if(wx&&(!wb||wb.parentElement!==wx)){ if(wb) wb.remove(); wb=document.createElement('div'); wb.id='m321-status-wx'; wb.className='m321-bar'; var cv=document.getElementById('wx-popup-canvas'); wx.insertBefore(wb,cv&&cv.parentElement===wx?cv.nextSibling:wx.firstChild); last=''; }
+    var p=(typeof _selected!=='undefined')?_selected:null, st=p&&p.statusRaw?statusStyleFor(p.statusRaw):null;
+    var key=p&&st?p.id+'|'+p.statusRaw:'';
+    if(key===last) return; last=key;
+    [el,wb].forEach(function(e){ if(!e) return;
+      if(!key){ e.innerHTML=''; e.removeAttribute('style'); return; }
+      var txt=_readableTextOn(st.color);
+      e.style.background=st.color; e.style.color=txt;
+      e.innerHTML='<span class="m321-dot" style="background:'+txt+'"></span><span></span>'; e.lastChild.textContent=_cleanStatus(p.statusRaw); });
+  }
+  window.AGC_statusBar=bar;
+  if(typeof window.refreshHeaderStatusSlots==='function'){ var rh=window.refreshHeaderStatusSlots; window.refreshHeaderStatusSlots=function(){ var r=rh.apply(this,arguments); try{ bar(); }catch(e){} return r; }; }
+  setInterval(function(){ try{ bar(); }catch(e){} },700);
+  /* ── Weather: hourly strip and legend ── */
+  function wxFit(){
+    if(!phone()) return; var c=document.getElementById('wx-cards-scroll'), g=document.getElementById('wx-graph-scroll'); if(!c||c.classList.contains('m321')) return;
+    var cards=[].slice.call(c.children); if(!cards.length) return;
+    cards.forEach(function(k){ [].slice.call(k.children).forEach(function(s){ if(/km\/h\s*$/i.test(s.textContent||'')) s.remove(); }); });
+    var box=c.closest('.m-wx-hourly')||c.parentElement; c.style.width='100%'; c.style.maxWidth='100%'; c.style.boxSizing='border-box';
+    var cs=getComputedStyle(c), gap=parseFloat(cs.columnGap||cs.gap||0)||0, inner=box.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0); if(inner<60) return;
+    var w=Math.floor((inner+gap)/6); c.classList.add('m321');
+    cards.forEach(function(k){ k.style.flex='0 0 '+(w-gap)+'px'; k.style.minWidth=(w-gap)+'px'; k.style.maxWidth=(w-gap)+'px'; k.style.boxSizing='border-box'; k.style.paddingLeft=k.style.paddingRight='2px'; });
+    if(g){ g.style.width='100%'; g.style.maxWidth='100%'; g.style.boxSizing='border-box'; g.classList.add('m321'); var svg=g.querySelector('svg'); if(svg){ svg.setAttribute('width',String(cards.length*w)); svg.style.width=(cards.length*w)+'px'; } }
+  }
+  function legendText(h){ var out=[];
+    try{ [].forEach.call(h.querySelectorAll('div[style*="font-weight:800"]'),function(d){ var t=(d.textContent||'').replace(/\s+/g,' ').trim(); if(t) out.push(t.replace(/\s*[—–-]\s*/,': ')+'.'); });
+      var crit=[].map.call(h.querySelectorAll('div[style*="gap:8px"] > span:last-child'),function(s){ return (s.textContent||'').replace(/\s+/g,' ').trim().replace(/\.$/,''); }).filter(Boolean);
+      if(crit.length) out.push('A day or hour turns red for any of these: '+crit.map(function(c,i){ return (i===crit.length-1&&crit.length>1?'or ':'')+c.charAt(0).toLowerCase()+c.slice(1); }).join(', ')+'.');
+    }catch(e){}
+    return 'Legend. '+out.join(' '); }
+  function legendFit(h){ h.classList.add('m321'); h.style.transform='';
+    var host=h.offsetParent||h.parentElement, H=host?host.clientHeight:window.innerHeight, top=h.offsetTop, need=h.offsetHeight;
+    if(top+need>H-6){ var k=Math.max(0.6,(H-6-top)/need); h.style.transform='scale('+k.toFixed(3)+')'; } }
+  if(typeof window.toggleWxHelp==='function'){ var tw=window.toggleWxHelp; window.toggleWxHelp=function(ev){ var r=tw.apply(this,arguments);
+      try{ if(!phone()) return r; var h=document.getElementById('wx-help-popover'); if(!h) return r;
+        if(h.style.display==='block'){ legendFit(h); var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('wx-legend-'+Date.now(),legendText(h)); }
+        else { var P2=window.parent; if(P2&&P2!==window&&P2.AGC_stopTalk) P2.AGC_stopTalk(); }
+      }catch(e){} return r; }; }
+  /* ── Closeout: the green play button opens Photo requirements; the video there is larger, without the link under it ── */
+  function photoReq(){ var p=(typeof _selected!=='undefined')?_selected:null;
+    if(p&&p.photoReq){ _agcPhotoReq(); }
+    else _agcPopup('Photo requirements','<div>We require 2 photos of each graphic installed or removed, one from up close and one from a distance.</div><div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,0.16);"><iframe src="https://www.youtube-nocookie.com/embed/U_FcOJU4j6U" title="Photo requirements video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe></div>');
+    var ov=document.getElementById('agc-popup'); if(!ov) return;
+    if(ov.querySelector('iframe')){ ov.classList.add('m321-vid'); [].forEach.call(ov.querySelectorAll('a[target="_blank"]'),function(a){ if(/open the video/i.test(a.textContent||'')){ var w=a.parentElement; (w&&w.children.length===1?w:a).remove(); } }); } }
+  document.addEventListener('click',function(e){ if(!phone()) return; var a=e.target&&e.target.closest&&e.target.closest('a.m-photos-vid'); if(!a) return; e.preventDefault(); e.stopPropagation(); try{ photoReq(); }catch(x){} },true);
+  setInterval(function(){ try{ wxFit(); }catch(e){} },400);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -30218,6 +30316,7 @@ function mdToHtml(s){
         return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr&&window.__m267withDrive?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+(window.__m267withDrive?tl:'')+wxNow()+
           ' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
+        if(!clean(p.trackNum)&&window.AGC_jobDone&&AGC_jobDone(p)) return 'Shipping. Shipped. This job is complete, so its materials were delivered. No tracking details were saved for it.';
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
         /* 6.271 (Chris: "shipping: lead installers address should be said: the address we have on file for you below") */
@@ -42547,7 +42646,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6320; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6321; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
