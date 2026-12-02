@@ -6143,7 +6143,7 @@ function build(){ctx=new AC();try{ctx.resume()}catch(e){}ctx.onstatechange=funct
   verb=ctx.createConvolver();verb.buffer=PH?impulse(.9,2.6):impulse(6,2.6);var vg=ctx.createGain();vg.gain.value=.9;verb.connect(vg);vg.connect(master);
   delay=ctx.createDelay(2);delay.delayTime.value=.42;var fb=ctx.createGain();fb.gain.value=.38;var dl=ctx.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2600;
   delay.connect(dl);dl.connect(fb);fb.connect(delay);dl.connect(verb);
-  /* 6.223 (Chris: "music is too loud"): music halved, about 6 dB quieter (phones .55 to .28, computers .3 to .15) */music=ctx.createGain();music.gain.value=PH?.28:.15;music.connect(master);if(!PH)music.connect(verb);
+  /* 6.223 (Chris: "music is too loud"): music halved, about 6 dB quieter (phones .55 to .28, computers .3 to .15) */music=ctx.createGain();music.gain.value=PH?.22:.15/* 6.323 (Chris: music a bit too loud): phones .28 to .22 */;music.connect(master);if(!PH)music.connect(verb);
   fx=ctx.createGain();fx.gain.value=.65;fx.connect(master);fx.connect(verb)}
 var hz=function(m){return 440*Math.pow(2,(m-69)/12)};
 /* slow chords (MIDI notes) in D major, warm extended voicings with smooth voice leading: Dmaj9, Bm11, Gmaj9, A add9 */
@@ -6657,6 +6657,28 @@ new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['lang
   btn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&performance.now()>suppressHover&&window.AGC_soundOn&&AGC_soundOn())show()});
   btn.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&open)arm()});
   addEventListener('resize',function(){place()});place();
+})();
+</script>
+<style id="m323scss">
+/* PORTAL 6.323, phones only (Chris: "the volume toggle is glitchy, make smooth on touch adjust"): the slider no longer grows under the
+   finger while it is being dragged (the track moved under the finger), and a touch anywhere along it sets the level and follows the finger. */
+@media (max-width:700px){
+  .snd-pill.grab{transform:none !important;}
+  #sndBtn.grab-on{transform:none !important;}
+  .snd-pill input[type=range]{pointer-events:none !important;}
+  .snd-pill.open{touch-action:none;}
+}
+</style>
+<script id="m323sjs">
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); var pill=document.querySelector('.snd-pill'), rng=pill&&pill.querySelector('input[type=range]'); if(!pill||!rng) return;
+  var drag=false, rr=null, pend=null, raf=0;
+  function val(x){ var r=rr||rng.getBoundingClientRect(); return Math.round(Math.max(0,Math.min(1,(x-r.left)/(r.width||1)))*200); }
+  function push(){ if(pend==null) return; if(+rng.value!==pend){ rng.value=pend; rng.dispatchEvent(new Event('input',{bubbles:true})); } pend=null; }
+  function set(v){ pend=v; if(raf) return; raf=requestAnimationFrame(function(){ raf=0; push(); }); }
+  pill.addEventListener('pointerdown',function(e){ if(!(MQ&&MQ.matches)||!pill.classList.contains('open')) return; drag=true; rr=rng.getBoundingClientRect(); try{ pill.setPointerCapture(e.pointerId); }catch(x){} set(val(e.clientX)); if(e.cancelable) e.preventDefault(); },{passive:false});
+  pill.addEventListener('pointermove',function(e){ if(!drag) return; set(val(e.clientX)); if(e.cancelable) e.preventDefault(); },{passive:false});
+  function up(){ if(!drag) return; drag=false; rr=null; if(raf){ cancelAnimationFrame(raf); raf=0; } push(); rng.dispatchEvent(new Event('change',{bubbles:true})); }
+  pill.addEventListener('pointerup',up); pill.addEventListener('pointercancel',up);
 })();
 </script>
 <script>/* WEBSITE · menu tiles: one slow bounce, then the menu closes and the tile does its job */
@@ -13540,7 +13562,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.322</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.323</span>
  </div>
 
  <div class="hero">
@@ -18964,6 +18986,50 @@ function showInvoiceSuccess(){
     window[n]=function(ev){ if(n==='dismissProjectPopup'&&ev&&ev.target&&ev.target.id&&ev.target.id!=='proj-popup') return f.apply(this,arguments); hush(); return f.apply(this,arguments); }; });
   if(typeof window.calTimeOffOpen==='function'){ var co=window.calTimeOffOpen; window.calTimeOffOpen=function(){ var r=co.apply(this,arguments);
     say('caloff','Booking time off. Pick On holiday or Not available, set the dates, then save. AGC will not book you on those days.'); return r; }; }
+})();
+<\/script>
+<style id="m323hcss">
+/* PORTAL 6.323, phones only (Chris: "add a warning message to iPhone users about the known issues and the recommended actions"): one line
+   of plain text under the My Portal card, laid over the empty space so nothing on the screen moves; tapping it opens the details. */
+@media (max-width:700px){
+ #m323-ios{position:absolute;left:0;right:0;z-index:5;margin:0 auto;display:block;width:max-content;max-width:calc(100% - 24px);text-align:center;font:700 11.5px/1.3 'Wix Madefor Display',Arial,sans-serif;color:#9aa0a8;letter-spacing:.02em;background:none;border:0;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+ #m323-ios u{color:#92C64B;text-decoration:underline;text-underline-offset:2px;}
+ #m323-iosbk{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
+ #m323-iosbk .m323-card{position:relative;width:100%;max-height:100%;overflow:hidden;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%);
+   border:1px solid rgba(255,255,255,.26);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);}
+ #m323-iosbk h3{margin:0 44px 10px 0;font:900 16px/1.25 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
+ #m323-iosbk h4{margin:14px 0 6px;font:900 12.5px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#92C64B;}
+ #m323-iosbk p{margin:0 0 8px;} #m323-iosbk ol{margin:0;padding-left:20px;} #m323-iosbk li{margin:0 0 6px;}
+ #m323-iosbk .m323-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:#000;color:#fff;font:900 16px/1 Arial,sans-serif;cursor:pointer;}
+}
+</style>
+<script id="m323hjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), UA=navigator.userAgent||'';
+  var IOS=/iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/[?&]ios=1\b/.test(String((window.parent&&window.parent.location&&window.parent.location.search)||'')+location.search);
+  if(!IOS) return;
+  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.';
+  function open(){ shut(); var bk=document.createElement('div'); bk.id='m323-iosbk';
+    bk.innerHTML='<div class="m323-card" role="dialog" aria-modal="true" aria-label="iPhone known issue"><button type="button" class="m323-x" aria-label="Close">✕</button>'+
+      '<h3>iPhone known issue</h3>'+
+      '<p>On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account.</p>'+
+      '<h4>How to fix it</h4><ol>'+
+      '<li>Update your iPhone: open Settings, then General, then Software Update, and install iOS 27 or newer.</li>'+
+      '<li>Update Chrome or Safari from the App Store.</li>'+
+      '<li>Restart your iPhone after updating.</li></ol>'+
+      '<h4>Still happening?</h4><p>Close the apps you are not using, then open the portal again. If it keeps restarting, call or email AGC and tell us which iPhone you have.</p></div>';
+    bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m323-x'))) shut(); });
+    document.body.appendChild(bk);
+    var c=bk.querySelector('.m323-card'), fs=14.5; for(var i=0;i<10&&c.scrollHeight>c.clientHeight+1;i++){ fs-=.5; c.style.fontSize=fs+'px'; }
+    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('iosnote#'+Date.now(),SAY); }catch(e){} }
+  function shut(){ var bk=document.getElementById('m323-iosbk'); if(!bk) return; bk.remove(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){} }
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
+  function place(){ var b=document.getElementById('m323-ios'); if(!(MQ&&MQ.matches)){ if(b) b.remove(); return; }
+    var c=document.querySelector('.cards'); if(!c||!c.getClientRects().length){ if(b) b.style.display='none'; return; }
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='m323-ios'; b.innerHTML='iPhone? <u>Tap here if the portal restarts</u>'; b.addEventListener('click',open); document.body.appendChild(b); }
+    b.style.display=''; var t=Math.round(c.getBoundingClientRect().bottom+(window.scrollY||0)+8)+'px'; if(b.style.top!==t) b.style.top=t; }
+  setInterval(function(){ try{ place(); }catch(e){} },700); window.addEventListener('resize',function(){ try{ place(); }catch(e){} });
 })();
 <\/script>
 </body>
@@ -29320,7 +29386,16 @@ function mdToHtml(s){
     document.body.appendChild(b); setTimeout(function(){ if(b.isConnected) b.remove(); },12000);
   }
   function give(file){ sheet(file).catch(function(e){ if(e&&e.name==='AbortError') return; if(e&&e.name==='NotAllowedError'){ toast(file); return; } plain(file,file.name); }); }
+  /* 6.323 (Chris: "download should download the actual files from Airtable, the full size ones, not the low res ones in the portal"):
+     whatever is on screen, the file is looked up in the job's own list and its original Airtable file is the one fetched */
+  function orig(url,name){ try{ var p=(typeof _selected!=='undefined')?_selected:null; if(!p) return url;
+      var L=[p.layouts,p.dataSheet,p.dataSheets2,p.projFiles,p.agcDirectives,p.surveys,p.installerPhotos,p.invoiceFiles,p.invReq], byName=null;
+      for(var i=0;i<L.length;i++){ var a=Array.isArray(L[i])?L[i]:(L[i]?[L[i]]:[]); for(var j=0;j<a.length;j++){ var f=a[j]; if(!f||!f.url) continue;
+        if(f.url===url) return f.url; var t=f.thumbnails||{}; for(var k in t){ if(t[k]&&t[k].url===url) return f.url; }
+        if(!byName&&name&&f.filename===name) byName=f.url; } }
+      return byName||url; }catch(e){ return url; } }
   function download(url,name){
+    url=orig(url,name)||url;
     if(ready.url===url&&ready.file&&Date.now()-ready.t<120000){ give(ready.file); return; }
     fetch(url,{mode:'cors'}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
       var f; try{ f=new File([b],name||'file',{type:b.type||guess(name)}); }catch(e){ f=b; f.name=name; }
@@ -30086,9 +30161,107 @@ function mdToHtml(s){
     if(p&&p.photoReq){ _agcPhotoReq(); }
     else _agcPopup('Photo requirements','<div>We require 2 photos of each graphic installed or removed, one from up close and one from a distance.</div><div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,0.16);"><iframe src="https://www.youtube-nocookie.com/embed/U_FcOJU4j6U" title="Photo requirements video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe></div>');
     var ov=document.getElementById('agc-popup'); if(!ov) return;
-    if(ov.querySelector('iframe')){ ov.classList.add('m321-vid'); [].forEach.call(ov.querySelectorAll('a[target="_blank"]'),function(a){ if(/open the video/i.test(a.textContent||'')){ var w=a.parentElement; (w&&w.children.length===1?w:a).remove(); } }); } }
+    if(ov.querySelector('iframe')){ ov.classList.add('m321-vid'); try{ if(window.AGC_vidPoster) AGC_vidPoster(ov); }catch(e){} [].forEach.call(ov.querySelectorAll('a[target="_blank"]'),function(a){ if(/open the video/i.test(a.textContent||'')){ var w=a.parentElement; (w&&w.children.length===1?w:a).remove(); } }); } }
   document.addEventListener('click',function(e){ if(!phone()) return; var a=e.target&&e.target.closest&&e.target.closest('a.m-photos-vid'); if(!a) return; e.preventDefault(); e.stopPropagation(); try{ photoReq(); }catch(x){} },true);
   setInterval(function(){ try{ wxFit(); }catch(e){} },400);
+})();
+<\/script>
+<style id="m323css">
+/* PORTAL 6.323, phones only (Chris, Dec 2). */
+@media (max-width:700px){
+ /* loading: true black, a thick green comet that tapers to a point, a little slower, bigger words */
+ html body #m252-load{background:#000 !important;}
+ html body #m252-load .m252-wheel{width:120px !important;height:120px !important;border:0 !important;border-radius:0 !important;animation:spin 1.25s linear infinite !important;}
+ html body #m252-load .m252-wheel svg{width:100%;height:100%;display:block;}
+ html body #m252-load .m252-say{font-size:14.5px !important;}
+ /* the Weather legend: its own pop-up over a blacked-out screen, brushed dark grey, as large as the screen allows */
+ html body #m323-wxbk{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.84);}
+ html body #wx-help-popover.m323{position:fixed !important;left:12px !important;right:12px !important;top:50% !important;transform:translateY(-50%) !important;width:auto !important;max-width:none !important;max-height:calc(100% - 24px) !important;overflow:hidden !important;z-index:9991 !important;padding:18px 18px 16px !important;border-radius:16px !important;box-sizing:border-box !important;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(0,0,0,.16),transparent 30%,transparent 70%,rgba(0,0,0,.16)),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%) !important;
+   border:1px solid rgba(255,255,255,.26) !important;box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2) !important;}
+ html body #wx-help-popover.m323 > div:first-child > div{font-size:calc(var(--m323fs,15px) + 2px) !important;}
+ html body #wx-help-popover.m323 > div:first-child > button{font-size:28px !important;color:#ddd !important;}
+ html body #wx-help-popover.m323 > div:last-child{font-size:var(--m323fs,15px) !important;line-height:1.5 !important;color:#d6d6d6 !important;}
+ html body #wx-help-popover.m323 div[style*="font-size:11px"]{font-size:calc(var(--m323fs,15px) - 2px) !important;}
+ html body #wx-help-popover.m323 span[style*="width:14px"]{width:calc(var(--m323fs,15px) + 2px) !important;height:calc(var(--m323fs,15px) + 2px) !important;}
+ /* Photo requirements: a picture of the video with a play button; tapping it plays the video full screen with a close X */
+ html body .m323-poster{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:#000;cursor:pointer;display:block;}
+ html body .m323-poster img{width:100%;height:100%;object-fit:cover;display:block;opacity:.82;}
+ html body .m323-play{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:rgba(0,0,0,.62);border:2px solid #92C64B;box-shadow:0 6px 20px rgba(0,0,0,.6);}
+ html body .m323-play::before{content:'';position:absolute;left:26px;top:19px;border-left:21px solid #92C64B;border-top:14px solid transparent;border-bottom:14px solid transparent;}
+ /* the card switch and each card's caret stay white when on */
+ html body .sb-toolbar .pj-view-toggle[aria-pressed="true"],html body .pj-view-toggle[aria-pressed="true"]{color:#fff !important;border-color:transparent !important;}
+ html body.pt-tight .p-item.is-open .p-caret{color:#fff !important;border-color:rgba(255,255,255,.3) !important;background:rgba(255,255,255,.1) !important;}
+ html body #m323-vid{position:fixed;inset:0;z-index:2147483200;background:#000;}
+ html body #m323-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+ html body #m323-vid .m323-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:2;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.4);color:#fff;font:900 18px/1 Arial,sans-serif;cursor:pointer;}
+}
+</style>
+<script id="m323js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* ── tab icons in Google's colours: blue, red, yellow, green, in a different order on each icon ── */
+  var B='#4285F4',R='#EA4335',Y='#FBBC05',G='#34A853';
+  var ORD={'nav-layouts':[B,G,Y,R],'nav-scope':[G,B,R,Y],'nav-schedule':[B,R,Y,G],'nav-map':[R,Y,G,B],'nav-shipping':[Y,G,B,R],'nav-weather':[Y,R,B,G],'nav-closeout':[R,B,G,Y]};
+  window.AGC_icoS=function(id,S){ var c=ORD[id]; if(!c) return S; var g='m323g-'+id, st='';
+    c.forEach(function(col,i){ st+='<stop offset="'+(i*25)+'%" stop-color="'+col+'"/><stop offset="'+(i*25+25)+'%" stop-color="'+col+'"/>'; });
+    return S.replace('fill="currentColor"','fill="url(#'+g+')"')+'<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">'+st+'</linearGradient></defs>'; };
+  /* ── the loading wheel: a comet whose tail narrows to a point and fades ── */
+  window.AGC_wheelSvg=function(){ var C=60,Ro=58,T=19,N=48,SW=300,a0=-90,s='';
+    function pt(a,r){ var t=a*Math.PI/180; return (C+r*Math.cos(t)).toFixed(2)+','+(C+r*Math.sin(t)).toFixed(2); }
+    for(var i=0;i<N;i++){ var f0=i/N,f1=(i+1)/N, A0=a0+SW*f0, A1=a0+SW*f1+0.6, t0=T*Math.pow(f0,1.1), t1=T*Math.pow(f1,1.1);
+      s+='<polygon points="'+pt(A0,Ro)+' '+pt(A1,Ro)+' '+pt(A1,Ro-t1)+' '+pt(A0,Ro-t0)+'" fill="#92C64B" fill-opacity="'+(0.06+0.94*Math.pow(f1,1.4)).toFixed(3)+'"/>'; }
+    var hx=a0+SW; s+='<circle cx="'+pt(hx,Ro-T/2).split(',')[0]+'" cy="'+pt(hx,Ro-T/2).split(',')[1]+'" r="'+(T/2).toFixed(2)+'" fill="#92C64B"/>';
+    return '<svg viewBox="0 0 120 120" aria-hidden="true">'+s+'</svg>'; };
+  /* ── Weather: the hourly graph gives up height until the whole view fits the screen ── */
+  function wxFill(){ if(!phone()) return; var w=document.getElementById('wx-fullscreen'); if(!w||w.style.display==='none'||!w.getClientRects().length) return;
+    var c=document.getElementById('wx-fs-content'); if(!c) return; var o=c.scrollHeight-c.clientHeight; if(o<=1) return;
+    /* first the date row gets slimmer, then the hourly graph (its box and its drawing together) gives up exactly what is still over */
+    var hd=w.querySelector(':scope>#m321-status-wx+div'); if(hd&&!hd.__m323){ hd.__m323=1; hd.style.paddingTop='6px'; hd.style.paddingBottom='6px'; return; }
+    var g=document.getElementById('wx-graph-scroll'), s=g&&g.querySelector('svg'); if(!s) return;
+    var h=s.getBoundingClientRect().height, nh=Math.max(34,Math.floor(h-o-1)); if(nh>=h-.5) return;
+    s.style.setProperty('height',nh+'px','important'); s.setAttribute('preserveAspectRatio','none');
+    g.style.setProperty('height',nh+'px','important'); g.style.setProperty('min-height','0','important'); g.style.setProperty('flex','0 0 auto','important'); }
+  setInterval(function(){ try{ wxFill(); }catch(e){} },400);
+  /* ── the Weather legend as a pop-up ── */
+  var LG={par:null,next:null};
+  function fit(h){ var fs=16.5; h.style.setProperty('--m323fs',fs+'px'); for(var i=0;i<16&&h.scrollHeight>h.clientHeight+1;i++){ fs-=.5; h.style.setProperty('--m323fs',fs+'px'); } }
+  function lgOpen(h){ var bk=document.getElementById('m323-wxbk');
+    if(!bk){ bk=document.createElement('div'); bk.id='m323-wxbk'; bk.addEventListener('click',function(e){ e.stopPropagation(); try{ toggleWxHelp(); }catch(x){} }); document.body.appendChild(bk); }
+    if(h.parentElement!==document.body){ LG.par=h.parentElement; LG.next=h.nextSibling; document.body.appendChild(h); }
+    h.classList.remove('m321'); h.classList.add('m323'); h.style.transform='';
+    [].forEach.call(h.querySelectorAll('div[style*="font-weight:800"]'),function(d){ if(d.children.length===0) d.textContent=d.textContent.replace(/\s*[—–]\s*/,': '); });
+    fit(h); }
+  function lgClose(h){ var bk=document.getElementById('m323-wxbk'); if(bk) bk.remove(); h.classList.remove('m323');
+    if(LG.par&&h.parentElement===document.body){ try{ LG.par.insertBefore(h,(LG.next&&LG.next.parentNode===LG.par)?LG.next:null); }catch(e){} } }
+  if(typeof window.toggleWxHelp==='function'){ var tw=window.toggleWxHelp; window.toggleWxHelp=function(ev){ var r=tw.apply(this,arguments);
+      try{ if(!phone()) return r; var h=document.getElementById('wx-help-popover'); if(!h) return r; if(h.style.display==='block') lgOpen(h); else lgClose(h); }catch(e){} return r; }; }
+  if(typeof window.closeWxFullscreen==='function'){ var cw=window.closeWxFullscreen; window.closeWxFullscreen=function(){ try{ var h=document.getElementById('wx-help-popover'); if(h&&h.style.display==='block') toggleWxHelp(); }catch(e){} return cw.apply(this,arguments); }; }
+  /* ── Photo requirements video: played full screen, with a close X ── */
+  function closeVid(){ var L=document.getElementById('m323-vid'); if(!L) return; try{ var fe=document.fullscreenElement||document.webkitFullscreenElement; if(fe){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); } }catch(e){} L.remove(); }
+  function openVid(id){ closeVid(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){}
+    var L=document.createElement('div'); L.id='m323-vid';
+    L.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="Photo requirements video" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="m323-x" aria-label="Close the video">✕</button>';
+    L.querySelector('.m323-x').addEventListener('click',function(e){ e.stopPropagation(); closeVid(); });
+    document.body.appendChild(L);
+    var f=L.querySelector('iframe'); try{ var rq=f.requestFullscreen||f.webkitRequestFullscreen; if(rq){ var pr=rq.call(f); if(pr&&pr.catch) pr.catch(function(){}); } }catch(e){} }
+  window.AGC_vidPoster=function(ov){ if(!phone()) return; [].forEach.call(ov.querySelectorAll('iframe[src*="youtube"]'),function(f){ var m=String(f.src).match(/embed\/([A-Za-z0-9_-]{6,})/); if(!m) return; var id=m[1];
+      var b=document.createElement('button'); b.type='button'; b.className='m323-poster'; b.setAttribute('aria-label','Play the video full screen');
+      b.innerHTML='<img alt="" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg"><span class="m323-play"></span>';
+      b.addEventListener('click',function(e){ e.stopPropagation(); openVid(id); }); f.replaceWith(b); }); };
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeVid(); });
+  /* ── My Projects cards (Chris: "when there's 3 or less show as full size cards, when 4 or more auto collapse them"): set by how many
+     cards are listed, when the list first shows and whenever a search or filter moves it across 3/4; the switch still works by hand ── */
+  var lastN=-1;
+  function autoCards(){ if(!phone()) return; var L=document.getElementById('project-list'); if(!L||!L.getClientRects().length) return;
+    var n=[].filter.call(L.querySelectorAll('.p-item[data-id]'),function(c){ return c.getClientRects().length; }).length; if(!n||n===lastN) return;
+    var was=lastN; lastN=n; var want=n>=4, B=document.body; if(was>=0&&(was>=4)===want) return;
+    if(B.classList.contains('pt-tight')===want) return;
+    B.classList.toggle('pt-tight',want); try{ window._agcOpenCards&&window._agcOpenCards.clear(); }catch(e){}
+    [].forEach.call(L.querySelectorAll('.p-item.is-open'),function(c){ c.classList.remove('is-open'); });
+    var vt=document.getElementById('pj-view-toggle'); if(vt) vt.setAttribute('aria-pressed',String(want));
+    try{ localStorage.setItem('agc_partner_cards_compact',want?'1':'0'); }catch(e){} }
+  setInterval(function(){ try{ autoCards(); }catch(e){} },600);
 })();
 <\/script>
 <script id="m262js">
@@ -30405,6 +30578,20 @@ function mdToHtml(s){
       if(k!==cur){ if(curEl&&curEl!==el) setOpen(curEl,false); if(cur>=0){ var o=find(items[cur]); if(o&&o!==el) setOpen(o,false); } cur=k; curEl=el; if(el) setOpen(el,true); return; }
       if(el&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
     }
+    /* 6.323 (Chris: "scope: when tapping on and off the tabs stop existing audio and switch to the newly selected tab information"): a tap
+       on a section's heading stops what he is saying; if the tap opened that section he reads just that one, from the top */
+    try{ if(window.__m323tap) document.removeEventListener('click',window.__m323tap,true); }catch(e){}
+    var tapH=function(ev){ if(lastKey!==key){ document.removeEventListener('click',tapH,true); return; } if(!ev.isTrusted) return;
+      var hd=ev.target&&ev.target.closest&&ev.target.closest('.agc-fold-h,.agc-acc-h'); if(!hd) return;
+      var sec=hd.closest('.agc-fold,.agc-acc'); if(!sec) return;
+      var k=-1; for(var q=0;q<items.length;q++){ if(find(items[q])===sec){ k=q; break; } }
+      var old=curEl; cur=-1; curEl=null; window.__m269run={};
+      if(old&&old!==sec) setOpen(old,false);
+      try{ par.AGC_stopTalk&&par.AGC_stopTalk(); }catch(e){}
+      setTimeout(function(){ if(lastKey!==key||k<0||sec.classList.contains('shut')) return;
+        var tt=items[k].t.replace(/^(Also|And|Oh, and|Plus|On top of that|Then|Next),?\s+/i,''); tt=tt.charAt(0).toUpperCase()+tt.slice(1);
+        try{ par.AGC_narrate(nk+'-t'+k+'#'+Date.now(),tt); }catch(e){} },90); };
+    window.__m323tap=tapH; document.addEventListener('click',tapH,true);
     par.AGC_narrate(nk+'-s',full);
     (function watch(){
       if(!live()){ show(-1); return; }
@@ -30694,7 +30881,7 @@ function mdToHtml(s){
   /* ── the big wheel, until the first few projects are on the list ── */
   if(phone()){
     var ld=document.createElement('div'); ld.id='m252-load'; ld.setAttribute('aria-label','Loading your projects');
-    ld.innerHTML='<div class="m252-wheel"></div><div class="m252-say">Loading your projects</div>';
+    ld.innerHTML='<div class="m252-wheel">'+(window.AGC_wheelSvg?AGC_wheelSvg():'')+'</div><div class="m252-say">Loading your projects</div>';
     (document.body||document.documentElement).appendChild(ld);
     var t0=Date.now();
     function cards(){ var l=document.getElementById('project-list'); if(!l) return 0; var n=0;
@@ -30745,7 +30932,7 @@ function mdToHtml(s){
       if(nav.__cur){ ind.style.width=nav.__cur.w+'px'; ind.style.height=nav.__cur.h+'px'; ind.style.transform=tf(nav.__cur.x,nav.__cur.y); } nav.__to=null; }
     btns.forEach(function(b){ if(b.__pt) return; b.__pt=1;
       var label=''; [].slice.call(b.childNodes).forEach(function(nd){ if(nd.nodeType===3&&nd.nodeValue.trim()){ label+=nd.nodeValue.trim(); var w=document.createElement('span'); w.className='pt-txt'; b.insertBefore(w,nd); w.appendChild(nd); } });
-      var ic=document.createElement('span'); ic.className='pt-ico'; ic.innerHTML=ICO[b.id]?S+ICO[b.id]+'</svg>':'';
+      var ic=document.createElement('span'); ic.className='pt-ico'; ic.innerHTML=ICO[b.id]?(window.AGC_icoS?AGC_icoS(b.id,S):S)+ICO[b.id]+'</svg>':'';
       var ref=b.querySelector('.pt-txt'); b.insertBefore(ic,ref||null);
       if(label&&!b.getAttribute('aria-label')) b.setAttribute('aria-label',label); });
     var on=null; btns.forEach(function(b){ if(b.classList.contains('active')) on=b; });
@@ -42647,7 +42834,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6322; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6323; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
