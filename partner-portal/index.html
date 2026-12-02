@@ -6554,6 +6554,10 @@ window.AGC_soundOn=function(){return !!on};
 /* iPhone: a tap in the chat (send, a suggestion, unmute) keeps his voice allowed to play when the reply arrives a moment later */
 window.AGC_voicePrime=function(){if(!on||voOff||!TTS)return;try{var v=voEl();if(!speaking&&(v.paused||v.src===SIL)){v.src=SIL;   /* 6.183: also while an earlier unlock is still pending */var q=v.play();if(q&&q.then)q.then(function(){if(v.src===SIL)v.pause()},function(){})}}catch(e){}};
 window.AGC_soundTurnOn=function(){if(on)return;if(waiting){waiting=false;btn.classList.remove('wait')}turnOn()};
+/* 6.325 (Chris: "when playing the photo expectation video, mute the sound on the site. when closing the video restart the music"):
+   the music and ALFRED stop while a video plays and the music comes back after; the sound setting itself is not changed */
+window.AGC_videoPause=function(v){try{if(!ctx||!on)return;if(v){hush();stopLoop();timers.forEach(clearTimeout);timers=[];master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.08)}
+  else{ctx.resume().then(function(){if(!on||document.hidden)return;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime);fadeTo(.5,2.5);if(started){if(PH){playLoop();return}nextChord();timers.push(setTimeout(star,2500))}}).catch(function(){})}}catch(e){}};
 /* iPhone and iPad only allow speech that starts from a tap: say nothing once while the visitor is tapping, so later replies can be heard */
 function prime(){if(!SS)return;try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
 /* ── on / off ── */
@@ -13562,7 +13566,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.324</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.325</span>
  </div>
 
  <div class="hero">
@@ -30286,8 +30290,8 @@ function mdToHtml(s){
       try{ if(!phone()) return r; var h=document.getElementById('wx-help-popover'); if(!h) return r; if(h.style.display==='block') lgOpen(h); else lgClose(h); }catch(e){} return r; }; }
   if(typeof window.closeWxFullscreen==='function'){ var cw=window.closeWxFullscreen; window.closeWxFullscreen=function(){ try{ var h=document.getElementById('wx-help-popover'); if(h&&h.style.display==='block') toggleWxHelp(); }catch(e){} return cw.apply(this,arguments); }; }
   /* ── Photo requirements video: played full screen, with a close X ── */
-  function closeVid(){ var L=document.getElementById('m323-vid'); if(!L) return; try{ var fe=document.fullscreenElement||document.webkitFullscreenElement; if(fe){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); } }catch(e){} L.remove(); }
-  function openVid(id){ closeVid(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){}
+  function closeVid(){ var L=document.getElementById('m323-vid'); if(!L) return; try{ var P0=window.parent; if(P0&&P0!==window&&P0.AGC_videoPause) P0.AGC_videoPause(false); }catch(e){} try{ var fe=document.fullscreenElement||document.webkitFullscreenElement; if(fe){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); } }catch(e){} L.remove(); }
+  function openVid(id){ closeVid(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); if(P&&P!==window&&P.AGC_videoPause) P.AGC_videoPause(true); }catch(e){}
     var L=document.createElement('div'); L.id='m323-vid';
     L.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="Photo requirements video" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="m323-x" aria-label="Close the video">✕</button>';
     L.querySelector('.m323-x').addEventListener('click',function(e){ e.stopPropagation(); closeVid(); });
@@ -30468,6 +30472,65 @@ function mdToHtml(s){
   document.addEventListener('touchend',function(e){ if(!one) return; one=false; var t=e.changedTouches&&e.changedTouches[0]; if(!t) return; var dx=t.clientX-sx, dy=t.clientY-sy;
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st0<700){ var lb=document.getElementById('lightbox'); if(lb&&!zoomed(lb)) lbGo(dx<0?1:-1); } },{passive:true,capture:true});
   setInterval(function(){ try{ wrapNav(); rainbow(); ship(); close(); }catch(e){} },350);
+})();
+<\/script>
+<style id="m325css">
+/* PORTAL 6.325, phones only (Chris, Dec 2). */
+@media (max-width:700px){
+ /* tab icons in full colour (the old desktop rule dimmed them to 60%) */
+ html body #detail-nav.pt-plate .pt-ico svg{opacity:1 !important;filter:none !important;}
+ /* no currency code on the project cards */
+ html body #project-list .p-cur{display:none !important;}
+ /* the Closeout photos heading has no arrow (it fought with the buttons beside it) */
+ html body #store-closeouts-scroll .m-photos-col > .m324-hx > i.m324-chev{display:none !important;}
+ /* Schedule calendar: a holiday or a day off is a red pulsing dot, like My Calendar */
+ html body .m325-hol{background:transparent !important;animation:none !important;box-shadow:none !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;min-width:0 !important;overflow:hidden !important;cursor:pointer;}
+ html body .m325-dot{width:clamp(22px,62%,34px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ef4444;color:#fff;font:900 13px/1 'Wix Madefor Display',Arial,sans-serif;animation:m325pulse 1.6s ease-in-out infinite;}
+ html body .m325-dot.m325-job{box-shadow:0 0 0 2px #92C64B;}
+ @keyframes m325pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.75);}55%{box-shadow:0 0 0 7px rgba(239,68,68,0);}}
+ html body #m325-holbk{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
+ html body #m325-holbk .m325-card{position:relative;width:100%;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%);
+   border:1px solid rgba(255,255,255,.26);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);}
+ html body #m325-holbk h3{margin:0 44px 4px 0;font:900 16px/1.25 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
+ html body #m325-holbk .m325-d{margin:0 0 10px;color:#ef4444;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;}
+ html body #m325-holbk p{margin:0 0 8px;}
+ html body #m325-holbk .m325-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:#000;color:#fff;font:900 16px/1 Arial,sans-serif;cursor:pointer;}
+}
+</style>
+<script id="m325js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* Invoice Received in AGC green on phones */
+  try{ if(phone()&&typeof STATUS_TO_PALETTE!=='undefined') STATUS_TO_PALETTE['INVOICE RECEIVED']={color:'#92C64B',bg:'rgba(146,198,75,0.22)',border:'rgba(146,198,75,0.6)'}; }catch(e){}
+  /* Schedule calendar holidays */
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function monthYear(root){ var r=null; [].some.call(root.querySelectorAll('*'),function(e){ if(e.children.length) return false; var x=(e.textContent||'').trim().match(/^([A-Z][a-z]+)\s+(\d{4})$/); if(x&&MON.indexOf(x[1])>=0){ r={m:MON.indexOf(x[1]),y:+x[2]}; return true; } return false; }); return r; }
+  function cap(t){ t=String(t||'').trim(); return t===t.toUpperCase()?t.toLowerCase().replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }):t; }
+  function mark(){ if(!phone()) return; var pn=document.getElementById('detail-content-panel'); if(!pn) return;
+    var cells=[].filter.call(pn.querySelectorAll('div[title],div[style*="240,165,0"]'),function(c){ if(c.classList.contains('m325-hol')) return false; var t=c.getAttribute('title')||'', bg=c.getAttribute('style')||'';
+      return (/\(.+\)/.test(t)||/rgba\(240,\s*165,\s*0/.test(bg))&&/^\s*\d{1,2}\b/.test(c.innerText||'')&&c.getBoundingClientRect().height<120; });
+    cells.forEach(function(c){ var txt=(c.innerText||'').replace(/\s+/g,' ').trim(), n=(txt.match(/^(\d{1,2})/)||[])[1], t=c.getAttribute('title')||'', job=!!c.querySelector('.cal-sched-circle');
+      var type=(txt.replace(/^\d{1,2}\s*/,'').match(/^(STAT HOLIDAY|AGC CLOSED|HOLIDAY|[A-Z ]{4,20})(?=\s+[A-Z][a-z])/)||[])[1]||'';
+      c.dataset.m325n=n; c.dataset.m325t=t; c.dataset.m325k=type; c.dataset.m325off=/rgba\(240,\s*165,\s*0/.test(c.getAttribute('style')||'')?'1':''; c.dataset.m325job=job?'1':'';
+      c.classList.add('m325-hol'); c.innerHTML='<div class="m325-dot'+(job?' m325-job':'')+'">'+n+'</div>'; }); }
+  function shut(){ var b=document.getElementById('m325-holbk'); if(b){ b.remove(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){} } }
+  function open(c){ shut(); var my=monthYear(document.getElementById('detail-content-panel')), n=+c.dataset.m325n, when='';
+    if(my&&n){ try{ when=new Date(my.y,my.m,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){} }
+    var items=(c.dataset.m325t||'').split(/\s*·\s*/).filter(Boolean).map(function(x){ var m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/); return m?{name:m[1],region:m[2]}:{name:x,region:''}; });
+    var k=c.dataset.m325k||'', title=/agc\s*closed/i.test(k)||items.some(function(i){ return /agc closed/i.test(i.name); })?'AGC closed':(items.length?(cap(k)||'Holiday'):'Time off'), lines=[];
+    items.forEach(function(i){ var nm=cap(i.name.replace(/\s*-?\s*AGC CLOSED\s*/i,' ')); lines.push(nm+(i.region?', observed in '+i.region:'')+'.'); });
+    if(c.dataset.m325off) lines.push('You marked this day off.');
+    if(c.dataset.m325job) lines.push('This is the scheduled day for this job.');
+    var bk=document.createElement('div'); bk.id='m325-holbk';
+    bk.innerHTML='<div class="m325-card" role="dialog" aria-modal="true"><button type="button" class="m325-x" aria-label="Close">✕</button><h3></h3><div class="m325-d"></div>'+lines.map(function(){ return '<p></p>'; }).join('')+'</div>';
+    bk.querySelector('h3').textContent=title; bk.querySelector('.m325-d').textContent=when; [].forEach.call(bk.querySelectorAll('p'),function(p,i){ p.textContent=lines[i]; });
+    bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m325-x'))) shut(); });
+    document.body.appendChild(bk);
+    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('schol#'+Date.now(),title+(when?', '+when:'')+'. '+lines.join(' ')); }catch(e){} }
+  document.addEventListener('click',function(e){ if(!phone()) return; var c=e.target&&e.target.closest&&e.target.closest('.m325-hol'); if(!c) return; e.stopPropagation(); e.preventDefault(); open(c); },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
+  setInterval(function(){ try{ mark(); }catch(e){} },400);
 })();
 <\/script>
 <script id="m262js">
@@ -43090,7 +43153,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6324; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6325; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
