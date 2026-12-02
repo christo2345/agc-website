@@ -13566,7 +13566,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.325</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.326</span>
  </div>
 
  <div class="hero">
@@ -19083,6 +19083,15 @@ function showInvoiceSuccess(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
   setInterval(function(){ try{ mark(); }catch(e){} },500);
 })();
+<\/script>
+<script id="m326thin">
+/* PORTAL 6.326, phones only (Chris: "find other thin icons in the code and fix"): small line icons drawn thinner than 2 are drawn at 2.2,
+   like the bolder icons; the big faint background drawings keep their look */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function fix(){ if(!(MQ&&MQ.matches)) return; [].forEach.call(document.querySelectorAll('svg[viewBox="0 0 24 24"]:not([data-m326w])'),function(s){ var r=s.getBoundingClientRect(); if(!r.width) return; s.setAttribute('data-m326w','1');
+      if(r.width>40||(s.closest&&s.closest('.step-icon-wrap,.tool-btn-ic,#m252-load,.m326-keep'))) return;
+      [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
+  setInterval(function(){ try{ fix(); }catch(e){} },800); })();
 <\/script>
 </body>
 </html>
@@ -30426,7 +30435,7 @@ function mdToHtml(s){
     if(g4) grp.appendChild(acc('Shipping manifest',[g4],false));
     var done=!!(window.AGC_jobDone&&AGC_jobDone(p));
     if(done){ right.style.display='none'; var c=document.createElement('div'); c.className='m324-rcv'; c.innerHTML=CHK+'<div><b>Graphics received</b><span>This job is complete, so its graphics were received.</span></div>'; body.insertBefore(c,right); }
-    lines.forEach(function(a){ body.appendChild(a); }); body.appendChild(grp); left.remove(); }
+    if(window.AGC_trackItems) lines=[]; lines.forEach(function(a){ body.appendChild(a); }); body.appendChild(grp); left.remove(); }
   /* ── Closeout: its sections open and close, one at a time ── */
   function close(){ if(!phone()) return;
     var lv=document.getElementById('closeout-legacy-view'), wrap=lv&&lv.firstElementChild;
@@ -30531,6 +30540,99 @@ function mdToHtml(s){
   document.addEventListener('click',function(e){ if(!phone()) return; var c=e.target&&e.target.closest&&e.target.closest('.m325-hol'); if(!c) return; e.stopPropagation(); e.preventDefault(); open(c); },true);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
   setInterval(function(){ try{ mark(); }catch(e){} },400);
+})();
+<\/script>
+<style id="m326css">
+/* PORTAL 6.326, phones only (Chris, Dec 2). */
+@media (max-width:700px){
+ html body .m326-ax{position:absolute;left:0;top:0;width:30px;pointer-events:none;z-index:2;}
+ html body .m326-ax span{position:absolute;left:2px;transform:translateY(-50%);font:800 9px/1 'Wix Madefor Display',Arial,sans-serif;color:#c8cbd0;padding:1px 3px;border-radius:4px;background:rgba(19,21,25,.78);}
+}
+</style>
+<script id="m326js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* ── tracking numbers (Chris: "a 12 digit FedEx number turned into 3 4 digit numbers with no links. you should be able to tell which
+     carrier is shipping based on the tracking number"): spaced numbers are kept whole, the carrier comes from the number's own shape
+     (a 12 digit number goes by SHIPPING CO., else FedEx), and each number links to that carrier's tracking page ── */
+  var CAR=[['UPS',/\bups\b|ups\.com/i,'https://www.ups.com/track?tracknum='],['FedEx',/fed\s?ex/i,'https://www.fedex.com/fedextrack/?trknbr='],['Purolator',/purolator/i,'https://www.purolator.com/en/shipping/tracker?pins='],
+    ['Canada Post',/canada\s?post|postes\s?canada|canadapost/i,'https://www.canadapost-postescanada.ca/track-reperage/en#/details/'],['DHL',/\bdhl\b/i,'https://www.dhl.com/ca-en/home/tracking.html?tracking-id='],
+    ['USPS',/\busps\b/i,'https://tools.usps.com/go/TrackConfirmAction?tLabels='],['Canpar',/canpar/i,'https://www.canpar.com/en/tracking/track.htm?barcode='],['Loomis',/loomis/i,'https://www.loomis-express.com/loomship/Track/TrackStatus?wbs=']];
+  function car(name){ for(var i=0;i<CAR.length;i++) if(CAR[i][1].test(String(name||''))) return CAR[i]; return null; }
+  function byShape(n,co){ var c=car(co), k='';
+    if(/^1Z[0-9A-Z]{16}$/.test(n)) k='UPS'; else if(/^[A-Z]{2}\d{9}CA$/.test(n)||/^\d{16}$/.test(n)) k='Canada Post'; else if(/^[A-Z]{2}\d{9}US$/.test(n)||/^9[2-5]\d{18,20}$/.test(n)) k='USPS';
+    else if(/^D\d{21}$/.test(n)) k='Canpar'; else if(/^\d{10}$/.test(n)) k='DHL'; else if(/^(\d{15}|\d{20}|\d{22}|\d{34})$/.test(n)) k='FedEx';
+    else if(/^\d{12}$/.test(n)) k=(c&&(c[0]==='Purolator'||c[0]==='FedEx'))?c[0]:'FedEx';
+    if(k) return CAR.filter(function(x){ return x[0]===k; })[0]; return c; }
+  window.AGC_trackItems=function(raw,co){ var text=String(raw||''), out=[], seen={};
+    function add(num,url){ var n=String(num||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); if(n.length<8||!/\d{6}/.test(n)||seen[n]) return; seen[n]=1;
+      var c=car(url)||byShape(n,co); out.push({num:n,carrier:c?c[0]:'',url:url&&(!c||car(url)===c)?url:(c?c[2]+encodeURIComponent(n):'')}); }
+    text=text.replace(/\*{0,2}\[([^\]]+)\]\(([^)\s]+)\)\*{0,2}/g,function(m,l,u){ add(l,u); return ' '; });
+    text=text.replace(/https?:\/\/\S+/g,function(u){ var m=u.match(/(?:trknbr|tracknum|tracknumbers|pins|tracking-id|tLabels|barcode|wbs)=([A-Za-z0-9]+)/i); if(m) add(m[1],u); return ' '; });
+    text=text.replace(/[*_`~#>]+/g,' ').replace(/\b1Z(?:[\s-]?[0-9A-Z]){16}\b/gi,function(m){ return m.replace(/[\s-]/g,''); });
+    var prev; do{ prev=text; text=text.replace(/(\d)[  -](?=\d)/g,'$1'); }while(text!==prev);
+    text.split(/[\s,;\/|]+/).forEach(function(t){ add(t,''); });
+    return out; };
+  function trkLines(){ if(!phone()) return; var body=document.querySelector('.m324-shipbody'); if(!body||body.__m326) return; body.__m326=1; var p=(typeof _selected!=='undefined')?_selected:null; if(!p) return;
+    var items=AGC_trackItems(p.trackNum,p.shippingCo); if(!items.length) return;
+    [].forEach.call(body.querySelectorAll(':scope>.m324-trk'),function(a){ a.remove(); });
+    var ref=[].filter.call(body.children,function(c){ return !c.classList.contains('m324-rcv')&&c.id!=='shipping-right'; })[0]||null;
+    items.forEach(function(t){ var a=document.createElement(t.url?'a':'div'); a.className='m324-trk'; if(t.url){ a.href=t.url; a.target='_blank'; a.rel='noopener'; }
+      a.innerHTML=(t.carrier?'<b></b>':'')+'<span></span>'+(t.url?'<em>Track ↗</em>':''); if(t.carrier) a.querySelector('b').textContent=t.carrier; a.querySelector('span').textContent=t.num; body.insertBefore(a,ref); }); }
+  /* ── the Shipping truck drawn solid, like the tab icons ── */
+  var TRUCK='<path d="M1.4 5.6A1.6 1.6 0 0 1 3 4h10.6a1.6 1.6 0 0 1 1.6 1.6V8h3.5a1.6 1.6 0 0 1 1.3.7l2.4 3.4c.2.3.3.6.3.9v3.5a1.6 1.6 0 0 1-1.6 1.6H3a1.6 1.6 0 0 1-1.6-1.6z"/><circle cx="6.6" cy="18.2" r="2.7" stroke="rgba(0,0,0,.55)" stroke-width="1.6"/><circle cx="17.4" cy="18.2" r="2.7" stroke="rgba(0,0,0,.55)" stroke-width="1.6"/>';
+  function truck(){ if(!phone()) return; var pn=document.getElementById('detail-content-panel'); if(!pn) return;
+    [].forEach.call(pn.querySelectorAll('svg:not([data-m326])'),function(s){ if(!s.querySelector('rect[x="1"][y="3"][width="15"]')||!s.querySelector('path[d^="M16 8h4"]')) return; s.setAttribute('data-m326','1');
+      var green=/92C64B/i.test(s.getAttribute('stroke')||''), col=green?'#92C64B':'#9aa0a8';
+      s.setAttribute('fill',col); s.setAttribute('stroke','none'); s.style.opacity='1';
+      s.innerHTML=TRUCK+(green?'<polyline points="4.6 10.4 7.2 13 12.4 7.8" fill="none" stroke="#131519" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':''); }); }
+  /* ── Weather: a temperature scale on the left of the hourly graph, a thin line on every degree ── */
+  function wxAxis(){ if(!phone()) return; var g=document.getElementById('wx-graph-scroll'), s=g&&g.querySelector('svg'); if(!s) return;
+    var vb=(s.getAttribute('viewBox')||'').split(/\s+/).map(Number); if(vb.length<4) return; var VW=vb[2], GH=vb[3], PAD=28;
+    var labs=[].map.call(s.querySelectorAll('text'),function(t){ return {v:parseInt(t.textContent,10),c:(t.getAttribute('fill')||'').toLowerCase()}; }).filter(function(x){ return isFinite(x.v); });
+    var mx=labs.filter(function(x){ return x.c==='#92c64b'; })[0], mn=labs.filter(function(x){ return x.c==='#60a5fa'; })[0]; if(!mx) return; var maxT=mx.v, minT=mn?mn.v:maxT;
+    function ty(t){ return PAD+((maxT-t)/((maxT-minT)||1))*(GH-PAD*2); }
+    if(!s.querySelector('g.m326-grid')){ var gr='<g class="m326-grid">'; for(var d=minT;d<=maxT;d++) gr+='<line x1="0" x2="'+VW+'" y1="'+ty(d)+'" y2="'+ty(d)+'" stroke="rgba(255,255,255,'+(d===0?'.32':'.12')+')" stroke-width="1" vector-effect="non-scaling-stroke"/>'; gr+='</g>';
+      var defs=s.querySelector('defs'); var tmp=document.createElementNS('http://www.w3.org/2000/svg','g'); tmp.innerHTML=gr; var gg=tmp.firstChild; if(defs&&defs.nextSibling) s.insertBefore(gg,defs.nextSibling); else s.insertBefore(gg,s.firstChild); }
+    var host=g.parentElement; if(!host) return; if(getComputedStyle(host).position==='static') host.style.position='relative';
+    var ax=host.querySelector(':scope>.m326-ax'); if(!ax){ ax=document.createElement('div'); ax.className='m326-ax'; host.appendChild(ax); }
+    var hr=host.getBoundingClientRect(), sr=s.getBoundingClientRect(); if(!sr.height) return; var k=sr.height/GH, top=sr.top-hr.top, per=Math.abs(ty(minT)-ty(minT+1))*k||99, step=Math.max(1,Math.ceil(11/per));
+    var key=[minT,maxT,Math.round(top),Math.round(sr.height)].join('|'); if(ax.dataset.k===key) return; ax.dataset.k=key; var h='';
+    for(var t=minT;t<=maxT;t++){ if(t!==minT&&t!==maxT&&(t-minT)%step) continue; if(t!==maxT&&t!==minT&&Math.abs(ty(t)-ty(maxT))*k<10) continue; if(t!==minT&&t!==maxT&&Math.abs(ty(t)-ty(minT))*k<10) continue; h+='<span style="top:'+(top+ty(t)*k).toFixed(1)+'px">'+t+'°</span>'; }
+    ax.innerHTML=h; }
+  /* ── Map ── */
+  function M(){ try{ return (typeof _map!=='undefined')?_map:null; }catch(e){ return null; } }
+  function ov(){ return document.getElementById('map-overlay'); }
+  function popOpen(){ var o=ov(); return !!(o&&!o.classList.contains('m259-mini')&&o.style.display!=='none'&&o.querySelector('.map-card')); }
+  function setPop(open){ var o=ov(); if(!o) return; window.__m259MapOpen=!!open; o.classList.toggle('m259-mini',!open); }
+  var focusing=0, focusT=0;
+  /* a tapped location: the pop-up gets out of the way, the zoom plays, and the pop-up comes back once the zoom has finished */
+  function wrapFocus(){ var f=window.focusMarker; if(typeof f!=='function'||f.__m326) return; var w=function(idx,silent){ if(!phone()||silent) return f.apply(this,arguments);
+      focusing=Date.now(); clearTimeout(focusT); setPop(false); var r=f.apply(this,arguments);
+      focusT=setTimeout(function(){ focusing=0; var b=document.querySelector('#detail-nav .d-nav-btn.active'); if(!(b&&b.id==='nav-map')) return; setPop(true); was=true; },2300); return r; }; w.__m326=1; window.focusMarker=w; }
+  /* closing the pop-up glides the map back to its starting view, as slowly as the zoom in */
+  function home(){ var m=M(); if(!m) return; var b=null;
+    try{ if(window._savedMapBounds) b=window._savedMapBounds; else { var pts=[]; (window._projMarkers||[]).forEach(function(x){ if(x&&x.coords) pts.push(toLngLat(x.coords)); }); if(window._installerCoords) pts.push(toLngLat(_installerCoords));
+        if(pts.length){ b=new mapboxgl.LngLatBounds(pts[0],pts[0]); pts.forEach(function(p){ b.extend(p); }); } } }catch(e){}
+    if(!b) return; try{ m.__m326fit=Date.now(); m.fitBounds(b,{duration:1800,easing:function(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }}); }catch(e){} }
+  var was=false;
+  function watchPop(){ var o=popOpen(); if(was&&!o&&!focusing) home(); was=o; }
+  /* after every automatic fit, no marker may sit under the locations button, the zoom buttons or ALFRED's bubble */
+  function hidden(){ var mp=document.getElementById('map'); if(!mp) return false; var R=[];
+    var tg=document.querySelector('#map-overlay.m259-mini .m259-maptog'); if(tg&&tg.getClientRects().length) R.push(tg.getBoundingClientRect());
+    [].forEach.call(document.querySelectorAll('#map-container > div'),function(d){ if(d.style&&d.style.left==='16px'&&d.style.bottom==='16px'&&d.querySelector('button')&&d.getClientRects().length) R.push(d.getBoundingClientRect()); });
+    try{ var fe=window.frameElement, fab=parent.document.querySelector('.alfc-fab'); if(fe&&fab&&fab.getClientRects().length){ var F=fe.getBoundingClientRect(), b=fab.getBoundingClientRect(); R.push({left:b.left-F.left,right:b.right-F.left,top:b.top-F.top,bottom:b.bottom-F.top}); } }catch(e){}
+    return [].some.call(document.querySelectorAll('.mapboxgl-marker'),function(mk){ var r=mk.getBoundingClientRect(); if(!r.width) return false; return R.some(function(q){ return r.left<q.right-2&&r.right>q.left+2&&r.top<q.bottom-2&&r.bottom>q.top+2; }); }); }
+  function guard(){ var m=M(); if(!m||m.__m326g) return; m.__m326g=1; var fb=m.fitBounds; m.fitBounds=function(){ m.__m326fit=Date.now(); m.__m326n=0; return fb.apply(this,arguments); };
+    m.on('moveend',function(){ if(!phone()||!m.__m326fit||Date.now()-m.__m326fit>6000||focusing) return; setTimeout(function(){ if(m.__m326n>=4||!hidden()) return; m.__m326n++; m.__m326fit=Date.now(); try{ m.easeTo({zoom:m.getZoom()-.45,duration:450}); }catch(e){} },60); }); }
+  /* Weather (Chris: "the status color bar needs to match the other views"): the Weather layer takes the card's own rounded top and
+     edge, so its status bar is cut to the same shape as on every other view */
+  function wxCard(){ if(!phone()) return; var w=document.getElementById('wx-fullscreen'), bar=document.getElementById('m321-status'), pd=document.getElementById('pane-details'); if(!w||!bar||!pd||w.style.display==='none'||!bar.getClientRects().length) return;
+    var br=bar.getBoundingClientRect(), cr=pd.parentElement.getBoundingClientRect(), T=Math.round(br.bottom)+'px', H=Math.round(cr.bottom-br.bottom)+'px';
+    if(w.style.top!==T) w.style.setProperty('top',T,'important'); if(w.style.height!==H) w.style.setProperty('height',H,'important');
+    var cp=document.getElementById('m321-status-wx'); if(cp&&cp.style.display!=='none') cp.style.display='none'; }
+  function tick(){ try{ wxCard(); wrapFocus(); trkLines(); truck(); wxAxis(); if(phone()){ var m=M(); if(m) guard(); watchPop(); } }catch(e){} }
+  document.addEventListener('DOMContentLoaded',tick); window.addEventListener('load',tick); setInterval(tick,350);
 })();
 <\/script>
 <script id="m262js">
@@ -30838,7 +30940,15 @@ function mdToHtml(s){
     if(t.split(/\s+/).length<=70) return first(t);
     var S=t.match(/[^.!?]+[.!?]+/g)||[t], KEY=/\b(do not|don't|never|must|make sure|always|careful|take down|put up|install|bring|call|photo|before|after)\b/i, out=[], n=0;
     S.forEach(function(x,i){ if(n>=55) return; if(i<2||KEY.test(x)){ out.push(x.trim()); n+=x.trim().split(/\s+/).length; } });
-    return first(out.join(' '))+' '+pick(['The rest of the little details are on your screen.','The finer details are all on screen.','Everything else is written out on screen for you.']); }
+    return first(out.join(' '))+' '+pick(['Tap the sections below for the rest of the important details.','For the finer points, tap the sections below.','There is more in the sections below, just tap one to open it.']); }
+  /* 6.326 (Chris: "add some humor about drive time, like pick up dinner for your partner or warning about speeding, or if the person is
+     late, there could be a hundred great jokes here"): one line picked to suit how long the drive is */
+  function driveJoke(d){ var s=String(d||''), h=+(s.match(/(\d+)\s*h/)||[0,0])[1], m=+(s.match(/(\d+)\s*m/)||[0,0])[1], t=h*60+m;
+    var S=['Short hop. Not even long enough to finish a podcast.','That is barely enough time to pick a good song.','Close enough to skateboard there. Please don\'t.','So close you could almost hear the store music from here.','Short drive, so no excuses for being late on this one.'],
+        Md=['Enough time for a coffee on the way. Grab one for the store manager, they never forget that.','Plenty of time to practise your best customer smile.','Keep it at the speed limit. The graphics are not going anywhere.','Running late? Call the store, not your lead foot.','Good time to call your mother. She would like that.'],
+        L=['Long one. Pack snacks, and maybe pick up dinner for your partner on the way home. Big points.','That is a solid drive. Stretch before you climb that ladder.','Long enough for a full album. Maybe two.','If you are running behind, the speed limit is a limit, not a target.','Fuel up first. Nobody wants to explain an empty tank to the store manager.'],
+        X=['That is a road trip. Bring the good playlist and the good coffee.','Long haul. Take a break halfway, the vinyl will wait for you.','You might want to bring a pillow. For the break, not the drive.','That drive is longer than some movies. Pick a good one to listen to.'];
+    var a=!t?Md:t<15?S:t<45?Md:t<120?L:X; return a[Math.floor(Math.random()*a.length)]; }
   function scopeSeq(par,key,nk,p){
     var panel=document.getElementById('detail-content-panel'); if(!panel||panel.getAttribute('data-sec')!=='scope') return false;
     var items=[], bring=false, n=0, JOIN=['Also, ','And ','Oh, and ','Plus, ','On top of that, ','Then ','Next, '], ji=Math.floor(Math.random()*JOIN.length);
@@ -30940,7 +31050,7 @@ function mdToHtml(s){
             /* 6.293: and the drive at the scheduled time, once it has been worked out (waits up to about 6 s more for it) */
             var sw=window.AGC_schedWords?window.AGC_schedWords():{ready:true,text:''}; if(!sw.ready&&tries<38){ if(++tries<50) setTimeout(drive,500); return; }
             if(A&&A!==A0&&A.durStr&&done){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
-              par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl+(sw.text||'')); return; }
+              par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl+(sw.text||'')+' '+driveJoke(A.durStr)); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
         par.AGC_narrate(nk,txt);
@@ -31249,6 +31359,15 @@ function mdToHtml(s){
   /* the plate can be measured only once the project is open on screen */
   document.addEventListener('click',function(){ setTimeout(soon,60); setTimeout(soon,500); },true);
 })();
+<\/script>
+<script id="m326thin">
+/* PORTAL 6.326, phones only (Chris: "find other thin icons in the code and fix"): small line icons drawn thinner than 2 are drawn at 2.2,
+   like the bolder icons; the big faint background drawings keep their look */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function fix(){ if(!(MQ&&MQ.matches)) return; [].forEach.call(document.querySelectorAll('svg[viewBox="0 0 24 24"]:not([data-m326w])'),function(s){ var r=s.getBoundingClientRect(); if(!r.width) return; s.setAttribute('data-m326w','1');
+      if(r.width>40||(s.closest&&s.closest('.step-icon-wrap,.tool-btn-ic,#m252-load,.m326-keep'))) return;
+      [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
+  setInterval(function(){ try{ fix(); }catch(e){} },800); })();
 <\/script>
 </body>
 </html>
@@ -41542,6 +41661,15 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     rows.forEach(function(b){ var w=b.querySelector('.m230-warn'), L=Math.round(x-w.offsetWidth/2)+'px'; if(w.style.left!==L){ w.style.setProperty('left',L,'important'); w.style.setProperty('right','auto','important'); } }); }
   setInterval(function(){ try{ place(); }catch(e){} },500); window.addEventListener('resize',function(){ try{ place(); }catch(e){} }); })();
 <\/script>
+<script id="m326thin">
+/* PORTAL 6.326, phones only (Chris: "find other thin icons in the code and fix"): small line icons drawn thinner than 2 are drawn at 2.2,
+   like the bolder icons; the big faint background drawings keep their look */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function fix(){ if(!(MQ&&MQ.matches)) return; [].forEach.call(document.querySelectorAll('svg[viewBox="0 0 24 24"]:not([data-m326w])'),function(s){ var r=s.getBoundingClientRect(); if(!r.width) return; s.setAttribute('data-m326w','1');
+      if(r.width>40||(s.closest&&s.closest('.step-icon-wrap,.tool-btn-ic,#m252-load,.m326-keep'))) return;
+      [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
+  setInterval(function(){ try{ fix(); }catch(e){} },800); })();
+<\/script>
 </body>
 </html>
 </script>
@@ -43142,7 +43270,22 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       'Hi' + n + ', ALFRED here. Your jobs, your schedule, your profile: ask me anything in the chat at the bottom right.',
       'Welcome' + n + '. Need an address, a date or a scope? Tap the chat at the bottom right and I will find it.'
     ];
-    setTimeout(function(){ try { window.AGC_say(lines[Math.floor(Math.random() * lines.length)], 'en', true); } catch (e) {} }, 700);
+    /* 6.326 (Chris: "when alfred first speaks on load, add that the user can also mute the sound at the top of the screen but it will be
+       less fun. also make the icon color pulse when alfred talks about it, same with the chat bubble") */
+    var MUTE = ['You can also mute the sound with the button at the top, but it will be a lot less fun.', 'And if you need quiet, the sound button is at the top. Less fun, but I understand.', 'You can turn the sound off at the top of the screen too. I will try not to take it personally.'];
+    var line = lines[Math.floor(Math.random() * lines.length)] + ' ' + MUTE[Math.floor(Math.random() * MUTE.length)];
+    setTimeout(function(){ try { window.AGC_say(line, 'en', true); glow(line); } catch (e) {} }, 700);
+  }
+  function glow(line){
+    var L = line.length || 1, cs = line.search(/my chat|the chat|chat at/i), ce = cs >= 0 ? line.indexOf('.', cs) : -1, ms = line.search(/mute|sound button|turn the sound off/i);
+    var chatA = cs >= 0 ? Math.max(0, line.lastIndexOf('.', cs) + 1) / L : -1, chatB = ce >= 0 ? ce / L : -1, muteA = ms >= 0 ? Math.max(0, line.lastIndexOf('.', ms) + 1) / L : -1;
+    var fab = document.querySelector('.alfc-fab'), snd = document.getElementById('sndBtn'), t0 = Date.now(), seen = false;
+    (function step(){ var p = -1; try { p = window.AGC_voicePos ? AGC_voicePos() : -1; } catch (e) {}
+      if (p >= 0) seen = true;
+      var onChat = p >= 0 && chatA >= 0 && p >= chatA - .02 && p <= chatB + .02, onMute = p >= 0 && muteA >= 0 && p >= muteA - .02;
+      if (fab) fab.classList.toggle('m326-glow', onChat); if (snd) snd.classList.toggle('m326-glow', onMute);
+      if ((seen && p < 0) || Date.now() - t0 > 30000) { if (fab) fab.classList.remove('m326-glow'); if (snd) snd.classList.remove('m326-glow'); return; }
+      setTimeout(step, 120); })();
   }
   document.addEventListener('agc:sound', function(e){ if (e && e.detail && e.detail.on) setTimeout(sayWelcome, 900); });
 
@@ -43153,7 +43296,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6325; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6326; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43252,5 +43395,20 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   },250);
 })();
 </script>
+<script id="m326thin">
+/* PORTAL 6.326, phones only (Chris: "find other thin icons in the code and fix"): small line icons drawn thinner than 2 are drawn at 2.2,
+   like the bolder icons; the big faint background drawings keep their look */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function fix(){ if(!(MQ&&MQ.matches)) return; [].forEach.call(document.querySelectorAll('svg[viewBox="0 0 24 24"]:not([data-m326w])'),function(s){ var r=s.getBoundingClientRect(); if(!r.width) return; s.setAttribute('data-m326w','1');
+      if(r.width>40||(s.closest&&s.closest('.step-icon-wrap,.tool-btn-ic,#m252-load,.m326-keep'))) return;
+      [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
+  setInterval(function(){ try{ fix(); }catch(e){} },800); })();
+</script>
+<style id="m326scss">
+/* 6.326: the sound button and ALFRED's chat bubble pulse while he talks about them */
+@keyframes m326glow{0%,100%{box-shadow:0 0 0 0 rgba(146,198,75,.85);filter:brightness(1);}50%{box-shadow:0 0 0 9px rgba(146,198,75,0);filter:brightness(1.6) saturate(1.4);}}
+#sndBtn.m326-glow,.alfc-fab.m326-glow{animation:m326glow 1s ease-in-out infinite !important;}
+#sndBtn.m326-glow svg,.alfc-fab.m326-glow svg{color:#b6f06a !important;}
+</style>
 </body>
 </html>
