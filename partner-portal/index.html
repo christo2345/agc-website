@@ -6442,6 +6442,20 @@ function digitsAGC(t){return t.replace(/\bAGC\s+(\d{3,7})\b/g,function(x,n){retu
 function forVoice(text,lang){var t=String(text||''),k=lang==='fr'?1:lang==='es'?2:0;
   /* 6.228 (Chris: "ACH is pronounced incorrectly ... Its literally 3 letters A C H"): short codes are spelled letter by letter, not read as words */
   t=t.replace(/\bACH\b/g,'A C H').replace(/\bEFT\b/g,'E F T').replace(/\bCOI\b/g,'C O I').replace(/\bCOIs\b/g,'C O Is');
+  /* 6.328 (Chris: "the tax form names are not being pronounced properly. check pronunciation on alfred throughout the portal"): form names,
+     ID and tax codes, store codes, units, Canadian provinces and postal codes, compass points and street words are said the way a
+     person says them */
+  if(k===0){ var PROV={AB:'Alberta',BC:'British Columbia',SK:'Saskatchewan',MB:'Manitoba',ON:'Ontario',QC:'Quebec',NS:'Nova Scotia',NB:'New Brunswick',NL:'Newfoundland',PE:'Prince Edward Island',PEI:'Prince Edward Island',YT:'Yukon',NT:'Northwest Territories',NU:'Nunavut'},
+      STW={St:'Street',Ave:'Avenue',Blvd:'Boulevard',Rd:'Road',Dr:'Drive',Cres:'Crescent',Ct:'Court',Pl:'Place',Hwy:'Highway',Pkwy:'Parkway',Trl:'Trail'};
+    t=t.replace(/\bW[\s-]?8[\s-]?BEN[\s-]?E\b/gi,'W eight B E N E').replace(/\bW[\s-]?8[\s-]?BEN\b/gi,'W eight B E N').replace(/\bW[\s-]?8\b/g,'W eight').replace(/\bW[\s-]?9\b/g,'W nine').replace(/\b1099(?:[\s-]?NEC)?\b/g,'ten ninety nine')
+     .replace(/\bSSN\b/g,'S S N').replace(/\bEIN\b/g,'E I N').replace(/\bITIN\b/g,'I T I N').replace(/\bSIN\b/g,'S I N').replace(/\bIRS\b/g,'I R S').replace(/\bGST\b/g,'G S T').replace(/\bHST\b/g,'H S T').replace(/\bPST\b/g,'P S T')
+     .replace(/\bPPE\b/g,'P P E').replace(/\bTJX\b/g,'T J X').replace(/\bCIBC\b/g,'C I B C').replace(/\bSDM\b/g,'S D M').replace(/\bCF\b/g,'C F').replace(/\bGC\b/g,'G C').replace(/\bN\/C\b/g,'no charge')
+     .replace(/(\d)\s*km\/h\b/gi,'$1 kilometres an hour').replace(/(\d)\s*km\b/gi,'$1 kilometres').replace(/(\d)\s*mm\b/g,'$1 millimetres').replace(/(\d)\s*cm\b/g,'$1 centimetres').replace(/(\d)\s*ft\b\.?/g,'$1 feet').replace(/(\d)\s*\u00b0\s*C\b/g,'$1 degrees').replace(/(\d)\s*\u00b0/g,'$1 degrees')
+     .replace(/(,\s*|\bin\s+)(AB|BC|SK|MB|ON|QC|NS|NB|NL|PEI|PE|YT|NT|NU)\b/g,function(m,a,p){ return a+PROV[p]; })
+     .replace(/\b([A-Z]\d[A-Z])\s?(\d[A-Z]\d)\b/g,function(m,a,b){ return (a+b).split('').join(' '); })
+     .replace(/\b([A-Z][a-z]+)\s+(St|Ave|Blvd|Rd|Dr|Cres|Ct|Pl|Hwy|Pkwy|Trl)\b\.?(?=\s*(?:,|$|\.|NE\b|NW\b|SE\b|SW\b))/g,function(m,w,x){ return w+' '+STW[x]; })
+     .replace(/\b(NE|NW|SE|SW)\b(?=\s*(?:,|$|\.))/g,function(m,x){ return {NE:'North East',NW:'North West',SE:'South East',SW:'South West'}[x]; })
+     .replace(/(^|[\s(])-(\d)/g,'$1minus $2').replace(/\ba (S [SI] N|E I N|I T I N|I R S|S D M|H S T)\b/g,'an $1'); }
   /* "...is listed below.": what is listed (addresses) is read on screen, not aloud */
   t=t.replace(/((?:is|are) listed below\.)[\s\S]*$/i,'$1');
   var CUR={CAD:['Canadian dollars','dollars canadiens','dólares canadienses'],USD:['US dollars','dollars américains','dólares estadounidenses'],MXN:['Mexican pesos','pesos mexicains','pesos mexicanos']},
@@ -13567,7 +13581,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.327</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.328</span>
  </div>
 
  <div class="hero">
@@ -30451,7 +30465,8 @@ function mdToHtml(s){
   /* ── Files: the old file slides off, the new one slides on (arrows, swipes, and full screen) ── */
   function ghostOf(m){ try{ if(m.tagName==='IMG'){ var g=m.cloneNode(false); g.removeAttribute('id'); return g; }
       if(m.tagName==='CANVAS'&&m.width&&m.height){ var c=document.createElement('canvas'); c.width=m.width; c.height=m.height; c.getContext('2d').drawImage(m,0,0); c.style.cssText=m.style.cssText; return c; } }catch(e){} return null; }
-  function slide(dir,change){ var m=document.getElementById('main-layout-img'), box=m&&m.parentElement; if(!box||RM||window.__m324still){ change(); return; }
+  function slide(dir,change){ var m=document.getElementById('main-layout-img'), box=m&&m.parentElement; if(!box||RM||window.__m324still){ if(!window.__m324still){ try{ var PS=window.parent; if(PS&&PS!==window&&PS.AGC_sound&&PS.AGC_sound.sec&&(!PS.AGC_soundOn||PS.AGC_soundOn())) PS.AGC_sound.sec(); }catch(e){} } change(); return; }
+    try{ var PS=window.parent; if(PS&&PS!==window&&PS.AGC_sound&&PS.AGC_sound.sec&&(!PS.AGC_soundOn||PS.AGC_soundOn())) PS.AGC_sound.sec(); }catch(e){}   /* 6.328: a swipe sound */
     box.classList.add('m324-clip'); var br=box.getBoundingClientRect(), mr=m.getBoundingClientRect(), g=ghostOf(m), D=dir<0?-1:1, E='cubic-bezier(.4,0,.2,1)';
     change();
     if(g){ g.style.position='absolute'; g.style.left=(mr.left-br.left)+'px'; g.style.top=(mr.top-br.top)+'px'; g.style.width=mr.width+'px'; g.style.height=mr.height+'px'; g.style.margin='0'; g.style.zIndex='3'; g.style.pointerEvents='none'; box.appendChild(g);
@@ -30471,6 +30486,7 @@ function mdToHtml(s){
   function lbGo(dir){ var lb=document.getElementById('lightbox'), bd=document.getElementById('lb-body'), dl=document.getElementById('lb-download'); if(!lb||!bd||busy) return;
     var L=files(); if(L.length<2) return; var cur=dl?dl.getAttribute('href'):'', i=-1; for(var k=0;k<L.length;k++) if(L[k].dataset.url===cur){ i=k; break; } if(i<0) i=0;
     var t=L[((i+dir)%L.length+L.length)%L.length], E='cubic-bezier(.4,0,.2,1)'; busy=true;
+    try{ var PS=window.parent; if(PS&&PS!==window&&PS.AGC_sound&&PS.AGC_sound.sec&&(!PS.AGC_soundOn||PS.AGC_soundOn())) PS.AGC_sound.sec(); }catch(e){}
     var out=RM?null:bd.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX('+(-dir*100)+'%)',opacity:.3}],{duration:230,easing:E,fill:'forwards'});
     function next(){ try{ openLightbox(t.dataset.url,t.dataset.filename); }catch(e){} try{ if(out) out.cancel(); }catch(e){}
       if(!RM) bd.animate([{transform:'translateX('+(dir*100)+'%)',opacity:.3},{transform:'translateX(0)',opacity:1}],{duration:280,easing:E});
@@ -41671,6 +41687,46 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
   setInterval(function(){ try{ fix(); }catch(e){} },800); })();
 <\/script>
+<style id="m328pcss">
+/* PORTAL 6.328, phones only (Chris, Dec 2). */
+@media (max-width:700px){
+ /* Basic Info: each part glides in from the side it comes from */
+ html body.m-open #main-content#main-content .part-card.m328-in{animation:m328inR .42s cubic-bezier(.22,.61,.36,1) both !important;}
+ html body.m-open #main-content#main-content .part-card.m328-in.m328-back{animation-name:m328inL !important;}
+ @keyframes m328inR{from{opacity:0;transform:translateX(34px);}to{opacity:1;transform:none;}}
+ @keyframes m328inL{from{opacity:0;transform:translateX(-34px);}to{opacity:1;transform:none;}}
+ /* the "i" pop-up: what is still to do */
+ #m-about-pop .m328-todo{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);}
+ #m-about-pop .m328-todo h4{margin:0 0 8px;font:900 11.5px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#92C64B;}
+ #m-about-pop .m328-todo ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;}
+ #m-about-pop .m328-todo li{position:relative;padding-left:16px;font-size:13px;line-height:1.45;color:#e0e0e0;}
+ #m-about-pop .m328-todo li::before{content:'';position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:50%;background:#f97316;}
+ #m-about-pop .m328-todo li.red::before{background:#ef4444;}
+ #m-about-pop .m328-todo li.ok::before{background:#92C64B;}
+}
+</style>
+<script id="m328pjs">
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* the "i" pop-up (Chris: "make sure it's up to date and matches any incomplete or to do, like expired insurance or steps not complete") */
+  function todo(){ var out=[]; try{ var w=window.AGC_profileWarn&&AGC_profileWarn(); if(w) out.push({t:w.replace(/^Heads up,\s*/i,'').replace(/^./,function(c){ return c.toUpperCase(); }),c:/expired/i.test(w)?'red':''}); }catch(e){}
+    [].forEach.call(document.querySelectorAll('.step-btn[data-step]'),function(b){ if(b.classList.contains('done')) return; var l=b.querySelector('.step-label'); var n=l?(l.textContent||'').trim():''; if(n) out.push({t:n+' is not finished yet. Tap it to finish.',c:''}); });
+    return out; }
+  function fill(){ var card=document.querySelector('#m-about-pop .m-about-card'); if(!card) return; var box=card.querySelector('.m328-todo'); if(!box){ box=document.createElement('div'); box.className='m328-todo'; card.insertBefore(box,card.querySelector('.m-about-ok')); }
+    var L=todo(); box.innerHTML='<h4>'+(L.length?'To do':'All set')+'</h4><ul></ul>'; var ul=box.querySelector('ul');
+    (L.length?L:[{t:'Every step is done and nothing is expiring. Nice work.',c:'ok'}]).forEach(function(x){ var li=document.createElement('li'); if(x.c) li.className=x.c; li.textContent=x.t; ul.appendChild(li); }); }
+  document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#m-about-btn')) setTimeout(fill,0); },true);
+  setInterval(function(){ try{ var p=document.getElementById('m-about-pop'); if(p&&p.classList.contains('open')) fill(); }catch(e){} },1500);
+  /* Basic Info parts glide in */
+  function wrapPart(){ var f=window.agcGoToPart; if(typeof f!=='function'||f.__m328) return; var w=function(n){ var st=document.getElementById('part-stage'), from=st?+st.getAttribute('data-part'):0; var r=f.apply(this,arguments);
+      try{ if(phone()){ var to=st?+st.getAttribute('data-part'):0, c=document.getElementById('part-'+to); if(c&&to!==from){ c.classList.remove('m328-in','m328-back'); void c.offsetWidth; c.classList.add('m328-in'); if(to<from) c.classList.add('m328-back'); setTimeout(function(){ c.classList.remove('m328-in','m328-back'); },520); } } }catch(e){} return r; }; w.__m328=1; window.agcGoToPart=w; }
+  /* Banking: ACH for an installer in the US, EFT for one in Canada (Chris) */
+  function country(){ try{ if(typeof _s3!=='undefined'&&_s3&&_s3.country) return _s3.country; }catch(e){} var a=document.getElementById('p1-address'); var v=a?String(a.value||''):'';
+    if(/\bcanada\b|,\s*(AB|BC|SK|MB|ON|QC|NS|NB|NL|PE|YT|NT|NU)\b|\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/i.test(v)) return 'canada'; if(/\b(USA|United States)\b|\b\d{5}(-\d{4})?\b/.test(v)) return 'usa'; return ''; }
+  function bank(){ if(!phone()) return; var t=document.querySelector('.banking-legacy-title'); if(!t||t.dataset.m328) return; var c=country(); if(!c) return; var k=c==='usa'?'ACH':c==='canada'?'EFT':''; if(!k) return; t.dataset.m328='1';
+    t.textContent=t.textContent.replace(/ACH\s*\/\s*EFT/g,k); var m=document.querySelector('.banking-legacy-message'); if(m) m.textContent=m.textContent.replace(/ACH\s*\/\s*EFT/g,k); }
+  setInterval(function(){ try{ wrapPart(); bank(); }catch(e){} },400);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -42496,12 +42552,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
          part), and each one cut the other off. Now only the last request in a 0.9 s window is spoken. */
       /* 6.241 (Chris: "narration alfred is bland. he should add some humor into he voice messages here and there"): every other line
          ALFRED narrates gets a short dry quip that fits the screen, rotated so the same joke never plays twice in a row */
-      try { var qk = quipKey(key, line); if (qk) { quipN++; if (quipN % 2 === 1) { var pool = QUIPS[qk], i = (quipAt[qk] || 0) % pool.length; quipAt[qk] = i + 1; line = line.replace(/\s*$/, '') + ' ' + pool[i]; } } } catch (e) {}
+      try { var qk = quipKey(key, line); if (qk) { quipN++; if (quipN % 2 === 1 || qk === 'step5' || qk === 'tax-which') {   /* 6.328 (Chris: "US tax forms are really boring and people hate doing them, add some humor"): always a joke there */ var pool = QUIPS[qk], i = (quipAt[qk] || 0) % pool.length; quipAt[qk] = i + 1; line = line.replace(/\s*$/, '') + ' ' + pool[i]; } } } catch (e) {}
       clearTimeout(narrT);
       narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);   /* 6.272 (Chris: "all views should be read aloud 1 second after opening") */   /* 6.267 (Chris: "this delay happens everywhere"): 0.9 s to 0.3 s */
     } catch (e) {}
   }
-  var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here."]}, quipN = 0, quipAt = {};
+  var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again.", "I know. Nobody grows up dreaming about tax forms. A few minutes, I promise.", "Think of it as the dentist appointment of the portal. Quick, mostly painless, and then you are done.", "Fill it in once and it is good for years. Best deal in this whole portal.", "Deep breath. It is one form, and I will be right here pretending it is fun.", "The I R S loves paperwork more than you love a good ladder. Let us get it over with."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here.", "One form. Just one. Pick yours and walk away a free person.", "If tax forms were vinyl, this would be the easy install."]}, quipN = 0, quipAt = {};
   /* 6.241 (Chris: "when closing or leaving a view make voice alfred stop talking and begin talking about the new view instead"):
      leaving a view, a step or a pop-up stops what he is saying at once (not while his chat is open: that is a conversation) */
   function stopTalk(){ try { clearTimeout(narrT); clearTimeout(profT); if (document.querySelector('.alfc.open')) return; if (window.AGC_hush) AGC_hush(); } catch (e) {} }
@@ -43297,7 +43353,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6327; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6328; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
