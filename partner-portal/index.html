@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.329</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.330</span>
  </div>
 
  <div class="hero">
@@ -19080,19 +19080,54 @@ function showInvoiceSuccess(){
   function open(cell){ shut(); var n=parseInt((cell.querySelector('.cal-daynum')||{}).textContent,10), my=monthYear(), key='', when='';
     if(my&&n){ key=my.y+'-'+('0'+(my.m+1)).slice(-2)+'-'+('0'+n).slice(-2); try{ when=new Date(my.y,my.m,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){} }
     var off=null, cl=null; try{ if(key&&typeof _calTimeOff!=='undefined') off=_calTimeOff.find(function(t){ return key>=t.from&&key<=(t.to||t.from); })||null; }catch(e){} try{ if(key&&typeof _calAgcClosed!=='undefined') cl=_calAgcClosed.find(function(c){ return key>=c.from&&key<=(c.to||c.from); })||null; }catch(e){}
-    var title, lines=[];
-    if(off){ title=off.kind==='unavailable'?'Not available':'On holiday'; if(off.note) lines.push(String(off.note)); lines.push(off.mine===false?'AGC added this day off for you.':'You marked this day off.'); }
-    if(cl){ var nm=String(cl.name||'').replace(/\s*-?\s*AGC CLOSED\s*/i,' ').trim(); if(nm&&nm===nm.toUpperCase()) nm=nm.toLowerCase().replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); if(!off) title='AGC closed'; lines.push(nm?'AGC’s office is closed for '+nm+'.':'AGC’s office is closed this day.'); }
-    if(!title) title='Day off';
+    /* 6.330 (Chris: "holiday popup needs to be better in voice, lots of repeat words. also account for connected or related days closed
+       like the holidays"): closed days that touch (a weekend in between counts) are told as one stretch, the partner's own days off that
+       run into them are told with them, and each thing is said once */
+    function K(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+    function D(k){ var p=String(k).split('-'); return new Date(+p[0],p[1]-1,+p[2],12); }
+    function OF(k){ try{ return _calTimeOff.find(function(t){ return k>=t.from&&k<=(t.to||t.from); })||null; }catch(e){ return null; } }
+    function CLd(k){ try{ return _calAgcClosed.find(function(x){ return k>=x.from&&k<=(x.to||x.from); })||null; }catch(e){ return null; } }
+    function ANY(k){ return OF(k)||CLd(k); }
+    function grow(d,dir,f){ d=new Date(d); for(var n=0;n<40;n++){ var t=new Date(d); t.setDate(t.getDate()+dir); if(f(K(t))){ d=t; continue; } var j=new Date(t), ok=false;
+        for(var w=0;w<2&&(j.getDay()===0||j.getDay()===6);w++){ j.setDate(j.getDate()+dir); if(f(K(j))){ ok=true; break; } } if(ok){ d=j; continue; } break; } return d; }
+    function fmt(d,s){ try{ return d.toLocaleDateString('en-US',s?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'}); }catch(e){ return ''; } }
+    function rng(a,b,s){ return K(a)===K(b)?(s?fmt(a,1):'on '+fmt(a)):(s?fmt(a,1)+' to '+fmt(b,1):'from '+fmt(a)+' to '+fmt(b)); }
+    function nice(t){ t=String(t||'').replace(/\s*-?\s*AGC CLOSED\s*/i,' ').replace(/\s+/g,' ').trim(); return t&&t===t.toUpperCase()?t.toLowerCase().replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }):t; }
+    function list(a){ return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+    function pk(a){ return a[Math.floor(Math.random()*a.length)]; }
+    var day=key?D(key):null, say=[], show=[], title='Day off', season=false, anyCl=false;
+    /* AGC's closed stretch: the one this day is in, or the one the partner's days off run into */
+    var cA=null,cB=null;
+    if(day){ if(cl){ cA=grow(day,-1,CLd); cB=grow(day,1,CLd); } else if(off){ var oA0=grow(day,-1,OF), oB0=grow(day,1,OF), aA=grow(oA0,-1,ANY), aB=grow(oB0,1,ANY);
+        for(var x=new Date(aA);x<=aB;x.setDate(x.getDate()+1)){ if(CLd(K(x))){ cA=grow(x,-1,CLd); cB=grow(x,1,CLd); break; } } } }
+    if(cA){ anyCl=true; var names=[]; for(var y=new Date(cA);y<=cB;y.setDate(y.getDate()+1)){ var c0=CLd(K(y)); if(c0){ var nm=nice(c0.name); if(nm&&names.indexOf(nm)<0) names.push(nm); } }
+      var multi=K(cA)!==K(cB); season=multi&&(names.length>1||(cB-cA)/864e5>=2)&&(/christmas|boxing|new year|hanukkah|kwanzaa/i.test(names.join(' '))||(cA.getMonth()===11&&cA.getDate()>=18));
+      var label=season?'the holidays':list(names), allB=grow(cB,1,ANY), back=new Date(allB); do{ back.setDate(back.getDate()+1); }while(back.getDay()===0||back.getDay()===6||ANY(K(back)));
+      var s1='AGC’s office is closed'+(label?' for '+label:''), lead=!cl&&off;
+      if(lead){ var oA=grow(day,-1,OF), oB=grow(day,1,OF); title=off.kind==='unavailable'?'Not available':'On holiday';
+        var o1=(off.mine===false?'AGC has you off ':'You are off ')+rng(oA,oB)+'.'; say.push(o1); show.push((off.mine===false?'AGC has you off ':'You are off ')+rng(oA,oB,1)+'.');
+        say.push('Then '+s1.replace('AGC’s office is','AGC’s office is')+(multi?', '+rng(cA,cB):', '+rng(cA,cB))+', so that is quite the break.'); show.push(s1+', '+rng(cA,cB,1)+'.'); }
+      else { title=season?'The holidays':'AGC closed'; say.push(s1+(multi?', ':' ')+rng(cA,cB)+'.'); show.push(s1+(multi?', '+rng(cA,cB,1):'')+'.');
+        if(season&&names.length>1){ say.push('That covers '+list(names)+'.'); show.push('That covers '+list(names)+'.'); }
+        if(off){ var t1=off.mine===false?'AGC has you off then too.':'You marked yourself off then too, so nobody will miss you.'; say.push(t1); show.push(t1); }
+        else { var oa=null; for(var z=grow(cA,-1,ANY);z<=allB;z.setDate(z.getDate()+1)){ if(OF(K(z))){ oa=new Date(z); break; } } if(oa){ var t2='Your own days off run right into it.'; say.push(t2); show.push(t2); } } }
+      if(multi||K(allB)!==K(cB)){ say.push('We are back '+fmt(back)+'.'); show.push('Back '+fmt(back,1)+'.'); } }
+    else if(off&&day){ var pA=grow(day,-1,OF), pB=grow(day,1,OF); title=off.kind==='unavailable'?'Not available':'On holiday';
+      var p1=(off.mine===false?'AGC added this time off for you, ':'You marked yourself off ')+(K(pA)===K(pB)?'this day':rng(pA,pB))+'.'; say.push(p1); show.push((off.mine===false?'AGC added this time off for you':'You marked yourself off')+(K(pA)===K(pB)?' this day.':', '+rng(pA,pB,1)+'.')); }
+    if(off&&off.note){ say.push('Your note says: '+String(off.note).replace(/[.!?]*$/,'')+'.'); show.push('Note: '+String(off.note)); }
     var job=cell.classList.contains('has-projects');
-    if(job) lines.push('You also have a job booked on this day.');
+    if(job){ say.push('Heads up, you also have a job booked that day.'); show.push('You also have a job booked on this day.'); }
+    if(!say.length){ say.push('This day is marked off.'); show.push('This day is marked off.'); }
+    var Q=season?['Even the email server gets a break.','Enjoy it, the signs will still be here when you get back.','Try to eat something that did not come from a gas station.','Rest up, January has opinions.']:anyCl?['Treat it as a long coffee break.','The office plants are in charge that day.','Emails will wait. They always do.']:['Enjoy it. You earned it, probably.','Try not to check your email. I will know.'];
+    if(anyCl||Math.random()<.5) say.push(pk(Q));
+    var lines=show;
     var bk=document.createElement('div'); bk.id='m324-holbk';
     bk.innerHTML='<div class="m324-card" role="dialog" aria-modal="true"><button type="button" class="m324-x" aria-label="Close">✕</button><h3></h3><div class="m324-d"></div>'+lines.map(function(){ return '<p></p>'; }).join('')+(job?'<button type="button" class="m324-go">Show the job</button>':'')+'</div>';
     bk.querySelector('h3').textContent=title; bk.querySelector('.m324-d').textContent=when; [].forEach.call(bk.querySelectorAll('p'),function(p,i){ p.textContent=lines[i]; });
     bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m324-x'))){ shut(); return; }
       if(e.target.closest&&e.target.closest('.m324-go')){ shut(); window.__m324pass=1; try{ cell.click(); }finally{ window.__m324pass=0; } } });
     document.body.appendChild(bk);
-    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('hol#'+Date.now(),title+(when?', '+when:'')+'. '+lines.join(' ')); }catch(e){} }
+    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('hol#'+Date.now(),say.join(' ')); }catch(e){} }
   document.addEventListener('click',function(e){ if(!phone()||window.__m324pass) return; var c=e.target&&e.target.closest&&e.target.closest('#cal-fs .cal-day.m324-hol'); if(!c) return; e.stopPropagation(); e.preventDefault(); open(c); },true);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
   setInterval(function(){ try{ mark(); }catch(e){} },500);
@@ -19106,6 +19141,80 @@ function showInvoiceSuccess(){
       if(r.width>40||(s.closest&&s.closest('.step-icon-wrap,.tool-btn-ic,#m252-load,.m326-keep'))) return;
       [s].concat([].slice.call(s.querySelectorAll('[stroke-width]'))).forEach(function(e){ var w=parseFloat(e.getAttribute('stroke-width')); if(e===s&&!(isFinite(w))) return; if(isFinite(w)&&w<2) e.setAttribute('stroke-width','2.2'); }); }); }
   setInterval(function(){ try{ fix(); }catch(e){} },800); })();
+<\/script>
+<style id="m330hcss">
+/* PORTAL 6.330, phones only (Chris: "service area in menu is totally messed up. compare to other views in portal and adjust all elements
+   for best user experience. same with upload invoice"): both open as a full view like My Calendar (title with its icon, the same red X,
+   the room at the bottom for ALFRED), nothing hangs off the bottom and nothing needs scrolling */
+@media (max-width:700px){
+ html body #svc-popup.svc-popup-overlay,html body #inv-popup.inv-popup-overlay{padding:0 !important;background:#0a0a0c !important;align-items:stretch !important;justify-content:stretch !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+ html body #svc-popup .svc-popup-card,html body #inv-popup .inv-popup-card{position:relative !important;width:100% !important;max-width:none !important;height:100% !important;max-height:none !important;margin:0 !important;border-radius:0 !important;border:0 !important;box-shadow:none !important;
+   background:#0a0a0c !important;padding:0 14px 84px !important;box-sizing:border-box !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;}
+ html body #svc-popup .svc-popup-card::before,html body #svc-popup .svc-popup-card::after,html body #inv-popup .inv-popup-card::before,html body #inv-popup .inv-popup-card::after{display:none !important;}
+ html body #svc-popup .svc-popup-close,html body #inv-popup .inv-popup-close{position:absolute !important;top:12px !important;right:12px !important;left:auto !important;width:40px !important;height:40px !important;border-radius:50% !important;
+   background:rgba(239,68,68,.15) !important;border:1px solid rgba(239,68,68,.45) !important;color:#fff !important;font:400 24px/1 Arial,sans-serif !important;box-shadow:none !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;z-index:5 !important;}
+ html body #svc-popup .svc-popup-title,html body #inv-popup .inv-popup-title{display:flex !important;flex-wrap:wrap !important;align-items:center !important;gap:4px 10px !important;margin:0 !important;padding:18px 52px 0 0 !important;text-align:left !important;
+   font:800 18px/1.15 'Wix Madefor Display',Arial,sans-serif !important;letter-spacing:2.6px !important;text-transform:uppercase !important;color:#fff !important;flex:0 0 auto !important;}
+ html body .m330-ic{flex:0 0 auto;width:22px;height:22px;color:#92C64B;filter:drop-shadow(0 0 6px rgba(146,198,75,.45));}
+ html body #svc-popup .svc-popup-company{flex:0 0 100% !important;margin:0 0 0 32px !important;font:800 11px/1.2 'Wix Madefor Display',Arial,sans-serif !important;letter-spacing:1px !important;color:#92C64B !important;text-transform:uppercase !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ html body #svc-popup .svc-popup-subtitle,html body #inv-popup .inv-popup-subtitle{display:none !important;}
+ html body .m330-sub{display:block;flex:0 0 auto;margin:6px 0 12px;font:500 12.5px/1.4 'Wix Madefor Display',Arial,sans-serif;color:#a3a8b0;text-align:left;}
+ /* Service Area: the map takes the room that is left, the controls sit under it, Cancel and Save at the bottom */
+ html body #svc-popup .svc-body{display:flex !important;flex-direction:column !important;gap:10px !important;flex:1 1 auto !important;min-height:0 !important;margin:0 !important;}
+ html body #svc-popup .svc-map-wrap{position:relative !important;order:0 !important;flex:1 1 auto !important;min-height:110px !important;height:auto !important;border-radius:14px !important;overflow:hidden !important;border:1px solid rgba(255,255,255,.12) !important;}
+ html body #svc-popup #svc-map{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;}
+ html body #svc-popup .svc-panel{order:1 !important;flex:0 0 auto !important;display:flex !important;flex-direction:column !important;gap:10px !important;min-height:0 !important;max-height:none !important;overflow:visible !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important;}
+ html body #svc-popup .svc-panes{flex:0 0 auto !important;min-height:0 !important;overflow:visible !important;padding:0 !important;margin:0 !important;}
+ html body #svc-popup .svc-pane:not(.active){display:none !important;}
+ html body #svc-popup .svc-cities{max-height:84px !important;overflow-y:auto !important;margin-top:8px !important;}
+ html body #svc-popup .svc-radius-presets{display:flex !important;gap:6px !important;margin-top:8px !important;}
+ html body #svc-popup .svc-radius-preset{flex:1 1 0 !important;}
+ html body #svc-popup .svc-draw-tools{display:grid !important;grid-template-columns:repeat(4,1fr) !important;gap:6px !important;}
+ html body #svc-popup .svc-autosave-status{min-height:0 !important;margin:0 !important;font-size:11px !important;}
+ html body #svc-popup .svc-autosave-status:empty{display:none !important;}
+ html body #svc-popup .svc-actions{display:flex !important;gap:10px !important;margin:0 !important;padding:0 !important;border:0 !important;}
+ html body #svc-popup .svc-actions>button{flex:1 1 0 !important;min-height:46px !important;margin:0 !important;border-radius:12px !important;}
+ html body #svc-popup .svc-actions .svc-save{flex:1.6 1 0 !important;}
+ html body #svc-popup #svc-notice{position:absolute !important;left:46px !important;right:8px !important;bottom:8px !important;margin:0 !important;z-index:500 !important;padding:7px 10px !important;font-size:11px !important;line-height:1.35 !important;
+   background:rgba(12,16,8,.92) !important;border-radius:10px !important;}
+ /* Upload Invoice: the AGC # and the file, then Submit, all on one screen */
+ html body #inv-popup .inv-form-state{display:flex !important;flex-direction:column !important;flex:1 1 auto !important;min-height:0 !important;height:auto !important;gap:12px !important;overflow:hidden !important;padding:0 !important;}
+ html body #inv-popup .inv-field{margin:0 !important;flex:0 0 auto !important;}
+ html body #inv-popup .inv-field--file{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;min-height:0 !important;}
+ html body #inv-popup .inv-label{margin:0 0 6px !important;font-size:11px !important;}
+ html body #inv-popup .inv-input{height:48px !important;font-size:17px !important;border-radius:12px !important;}
+ html body #inv-popup .inv-hint{margin-top:5px !important;font-size:11.5px !important;line-height:1.3 !important;}
+ html body #inv-popup .inv-drop{flex:1 1 auto !important;min-height:90px !important;max-height:none !important;border-radius:14px !important;padding:12px !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;}
+ html body #inv-popup .inv-submit{flex:0 0 auto !important;margin:0 !important;min-height:50px !important;border-radius:12px !important;}
+ html body #inv-popup .inv-drop{background:rgba(255,255,255,.04) !important;border:1.5px dashed rgba(146,198,75,.55) !important;}
+ html body #inv-popup .inv-drop-icon{color:#92C64B !important;}
+ html body #inv-popup .inv-drop-primary{color:#e8eaed !important;font-weight:700 !important;text-align:center !important;}
+ html body #inv-popup .inv-drop-browse{color:#92C64B !important;}
+ html body #inv-popup .inv-drop-hint{color:#9aa0a8 !important;}
+ html body #inv-popup .inv-file-name{color:#fff !important;}
+ html body #inv-popup .inv-file-size{color:#9aa0a8 !important;}
+ html body #svc-popup .svc-actions>button{white-space:nowrap !important;font-size:12px !important;letter-spacing:.8px !important;padding:0 10px !important;}
+ html body #svc-popup #svc-notice{cursor:pointer;}
+ html body #inv-popup .inv-success-state{margin:auto 0 !important;}
+}
+</style>
+<script id="m330hjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var IC={svc:'<path d="M12 1.8a7.6 7.6 0 0 1 7.6 7.6c0 5.6-7.6 12.8-7.6 12.8S4.4 15 4.4 9.4A7.6 7.6 0 0 1 12 1.8zm0 4.4a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/>',
+    inv:'<path d="M6 1.8h8.2L20 7.6V20a2.2 2.2 0 0 1-2.2 2.2H6A2.2 2.2 0 0 1 3.8 20V4A2.2 2.2 0 0 1 6 1.8zm7.2 1.6V8.6h5.2zM12 10.2l-4 4h2.8v3.6h2.4v-3.6H16z"/>'};
+  var SUB={svc:'Pick cities, set a radius, or draw your area on the map.',inv:'Send AGC your invoice for one of your jobs. We review it, then it shows in the project.'};
+  function dress(id,tt,k){ var ov=document.getElementById(id); if(!ov) return; var t=ov.querySelector(tt); if(t&&!t.querySelector('.m330-ic')){ var s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','m330-ic'); s.setAttribute('fill','currentColor'); s.setAttribute('fill-rule','evenodd'); s.innerHTML=IC[k]; t.insertBefore(s,t.firstChild); }
+    if(t&&!ov.querySelector('.m330-sub')){ var p=document.createElement('div'); p.className='m330-sub'; p.textContent=SUB[k]; var after=ov.querySelector(k==='svc'?'.svc-popup-subtitle':'.inv-popup-subtitle')||t; after.parentNode.insertBefore(p,after.nextSibling); } }
+  /* the map knows when its box changes size (tabs open and close under it) */
+  var last=''; function mapSize(){ var m=document.getElementById('svc-map'); if(!m) return; var r=m.getBoundingClientRect(), k=Math.round(r.width)+'x'+Math.round(r.height); if(k!==last&&r.height){ last=k; try{ window.dispatchEvent(new Event('resize')); }catch(e){} } }
+  function notice(){ var n=document.getElementById('svc-notice'), w=document.querySelector('#svc-popup .svc-map-wrap'); if(!n||!w) return; if(n.parentNode!==w){ w.appendChild(n); n.addEventListener('click',function(){ n.style.display='none'; }); }
+    /* the address note, shorter and without the long dash; a tap hides it */
+    if(/couldn.t find/i.test(n.textContent)&&!n.__m330){ n.__m330=1; n.textContent='We could not place your address on the map, so the pin is only a guess. Set your area with the controls below. Tap to hide.'; }
+    else if(!/couldn.t find|could not place/i.test(n.textContent)) n.__m330=0; }
+  function tick(){ if(!phone()) return; try{ dress('svc-popup','.svc-popup-title','svc'); dress('inv-popup','.inv-popup-title','inv'); notice(); mapSize(); }catch(e){} }
+  setInterval(tick,400); tick();
+})();
 <\/script>
 </body>
 </html>
@@ -30546,15 +30655,45 @@ function mdToHtml(s){
     if(my&&n){ try{ when=new Date(my.y,my.m,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){} }
     var items=(c.dataset.m325t||'').split(/\s*·\s*/).filter(Boolean).map(function(x){ var m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/); return m?{name:m[1],region:m[2]}:{name:x,region:''}; });
     var k=c.dataset.m325k||'', title=/agc\s*closed/i.test(k)||items.some(function(i){ return /agc closed/i.test(i.name); })?'AGC closed':(items.length?(cap(k)||'Holiday'):'Time off'), lines=[];
-    items.forEach(function(i){ var nm=cap(i.name.replace(/\s*-?\s*AGC CLOSED\s*/i,' ')); lines.push(nm+(i.region?', observed in '+i.region:'')+'.'); });
-    if(c.dataset.m325off) lines.push('You marked this day off.');
-    if(c.dataset.m325job) lines.push('This is the scheduled day for this job.');
+    /* 6.330 (Chris: "holiday popup needs to be better in voice, lots of repeat words. also account for connected or related days closed
+       like the holidays"): holidays, AGC closed days and days off that touch (a weekend in between counts) are told as one stretch */
+    function K(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+    function fmt(d,s){ try{ return d.toLocaleDateString('en-US',s?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'}); }catch(e){ return ''; } }
+    function list(a){ return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+    function pk(a){ return a[Math.floor(Math.random()*a.length)]; }
+    var HOL=[]; try{ var hp=(typeof _holidaysByProject!=='undefined'&&typeof _selected!=='undefined'&&_selected)?_holidaysByProject[_selected.id]:null; HOL=(hp&&hp.holidays)||[]; }catch(e){}
+    var CL=(window._agcExtras&&window._agcExtras.agcClosed)||[], OFF=window._agcTimeOff||[];
+    function inf(k){ var h=HOL.filter(function(x){ return x.date&&K(x.date)===k; }), c=CL.filter(function(x){ return k>=String(x.from||'').slice(0,10)&&k<=String(x.to||x.from||'').slice(0,10); })[0]||null, o=OFF.filter(function(t){ return k>=t.from&&k<=(t.to||t.from); })[0]||null;
+      return (h.length||c||o)?{h:h,c:c,o:o}:null; }
+    function grow(d,dir){ for(var n=0;n<40;n++){ var t=new Date(d); t.setDate(t.getDate()+dir); if(inf(K(t))){ d=t; continue; } var j=new Date(t), ok=false;
+        for(var w=0;w<2&&(j.getDay()===0||j.getDay()===6);w++){ j.setDate(j.getDate()+dir); if(inf(K(j))){ ok=true; break; } } if(ok){ d=j; continue; } break; } return d; }
+    var day=(my&&n)?new Date(my.y,my.m,n,12):null, here=day?inf(K(day)):null, A=here?grow(day,-1):null, B=here?grow(day,1):null, multi=!!(A&&K(A)!==K(B));
+    var stat={}, order=[], clN=[], anyO=false;
+    if(A){ for(var d=new Date(A);d<=B;d.setDate(d.getDate()+1)){ var x=inf(K(d)); if(!x) continue; if(x.o) anyO=true;
+        if(x.c){ var cn=cap(String(x.c.name||'').replace(/\s*-?\s*AGC CLOSED\s*/i,' ').replace(/\s+/g,' ').trim()); if(cn&&clN.indexOf(cn)<0) clN.push(cn); if(!cn&&clN.indexOf('')<0) clN.push(''); }
+        x.h.forEach(function(h){ var nm=cap(h.name); if(!stat[nm]){ stat[nm]={nat:false,reg:[]}; order.push(nm); } if(/federal/i.test(h.type||'')) stat[nm].nat=true; else String(h.region||'').split(/\s*,\s*/).forEach(function(r){ if(r&&stat[nm].reg.indexOf(r)<0) stat[nm].reg.push(r); }); }); } }
+    else if(items.length){ items.forEach(function(i){ var nm=cap(i.name); if(!stat[nm]){ stat[nm]={nat:false,reg:[]}; order.push(nm); } if(i.region) stat[nm].reg.push(i.region); }); }
+    var allN=order.concat(clN.filter(Boolean)), season=multi&&(allN.length>1||(B-A)/864e5>=2)&&(/christmas|boxing|new year|hanukkah|kwanzaa/i.test(allN.join(' '))||(A.getMonth()===11&&A.getDate()>=18));
+    function where(s){ return s.nat?'nationwide':(s.reg.length?'in '+s.reg.join(', '):''); }
+    var say=[], show=[];
+    if(multi){ var sp=season?'It is the holidays, '+fmt(A)+' to '+fmt(B)+'.':'These days run together, '+fmt(A)+' to '+fmt(B)+'.'; say.push(sp); show.push((season?'The holidays, ':'Together, ')+fmt(A,1)+' to '+fmt(B,1)+'.'); }
+    if(order.length){ var w0=where(stat[order[0]]), same=order.every(function(nm){ return where(stat[nm])===w0; }), s1;
+      if(same) s1=list(order)+(order.length>1?' are stat holidays':' is a stat holiday')+(w0?' '+w0:'')+'.';
+      else s1=order.map(function(nm,i){ var w=where(stat[nm]); return i===0?nm+' is a stat holiday'+(w?' '+w:''):nm+(w?' '+w:''); }).join(', ')+'.';
+      say.push(s1); show.push(s1); }
+    if(clN.length){ var cl=clN.filter(Boolean).filter(function(c){ return order.indexOf(c)<0; }), s2='AGC’s office is closed'+(order.length?' too':'')+(cl.length?' for '+list(cl):'')+'.'; say.push(s2); show.push(s2); }
+    if(c.dataset.m325off||anyO){ var s3=order.length||clN.length?'You marked yourself off then too.':'You marked this time off.'; say.push(s3); show.push(s3); }
+    if(c.dataset.m325job){ say.push('Heads up, this is the scheduled day for this job.'); show.push('This is the scheduled day for this job.'); }
+    if(!say.length){ say.push('This day is marked off.'); show.push('This day is marked off.'); }
+    if(season) say.push(pk(['Plan around it, the stores will be closed and so will we.','Good luck getting a lift rental this week.','Even the signs take a break.']));
+    var lines=show;
+    if(season) title='The holidays';
     var bk=document.createElement('div'); bk.id='m325-holbk';
     bk.innerHTML='<div class="m325-card" role="dialog" aria-modal="true"><button type="button" class="m325-x" aria-label="Close">✕</button><h3></h3><div class="m325-d"></div>'+lines.map(function(){ return '<p></p>'; }).join('')+'</div>';
     bk.querySelector('h3').textContent=title; bk.querySelector('.m325-d').textContent=when; [].forEach.call(bk.querySelectorAll('p'),function(p,i){ p.textContent=lines[i]; });
     bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m325-x'))) shut(); });
     document.body.appendChild(bk);
-    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('schol#'+Date.now(),title+(when?', '+when:'')+'. '+lines.join(' ')); }catch(e){} }
+    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('schol#'+Date.now(),say.join(' ')); }catch(e){} }
   document.addEventListener('click',function(e){ if(!phone()) return; var c=e.target&&e.target.closest&&e.target.closest('.m325-hol'); if(!c) return; e.stopPropagation(); e.preventDefault(); open(c); },true);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
   setInterval(function(){ try{ mark(); }catch(e){} },400);
@@ -41770,6 +41909,77 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   function bank(){ if(!phone()) return; var t=document.querySelector('.banking-legacy-title'); if(!t||t.dataset.m328) return; var c=country(); if(!c) return; var k=c==='usa'?'ACH':c==='canada'?'EFT':''; if(!k) return; t.dataset.m328='1';
     t.textContent=t.textContent.replace(/ACH\s*\/\s*EFT/g,k); var m=document.querySelector('.banking-legacy-message'); if(m) m.textContent=m.textContent.replace(/ACH\s*\/\s*EFT/g,k); }
   setInterval(function(){ try{ wrapPart(); bank(); }catch(e){} },400);
+  /* 6.330 (Chris: "banking still says ACH and EFT even though the text is good, adjust voice to match text"): the word is fixed the moment the box appears, so ALFRED reads the right one */
+  try{ new MutationObserver(function(){ try{ bank(); }catch(e){} }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+})();
+<\/script>
+<style id="m330pcss">
+/* PORTAL 6.330, phones only (Chris, Dec 2) */
+@media (max-width:700px){
+ /* Rates: room to breathe */
+ html body.m-open #main-content#main-content#main-content #part-3 .portal-panel{padding:16px 14px 18px !important;row-gap:18px !important;column-gap:12px !important;}
+ html body.m-open #main-content#main-content#main-content #part-3 .field-group{gap:7px !important;padding-top:0 !important;}
+ html body .m330-hint{margin:14px 6px 0;text-align:center;font:500 13px/1.45 'Wix Madefor Display',Arial,sans-serif;color:#b9bdc4;}
+ html body .m330-hint b{color:#fff;font-weight:800;}
+ /* Contract and Banking already on file: Next pulses so the way on is plain */
+ @keyframes m330go{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(146,198,75,.45);}50%{transform:scale(1.1);box-shadow:0 0 0 7px rgba(146,198,75,0);}}
+ html body #m224-next.m330-go{animation:m330go 1.9s ease-in-out infinite !important;border-color:rgba(146,198,75,.85) !important;}
+ /* the info for the insurance agent: a centred card like the other pop-ups, with a copy button */
+ html body #m330-agbk{position:fixed;inset:0;z-index:8999;background:rgba(0,0,0,.84);}
+ html body.m184-pop-open #m184-pop.m330-ag{inset:auto !important;left:14px !important;right:14px !important;top:50% !important;transform:translateY(-50%) !important;height:auto !important;max-height:82vh !important;padding:18px 16px 18px !important;border-radius:16px !important;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%) !important;
+   border:1px solid rgba(255,255,255,.26) !important;box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2) !important;}
+ html body #m184-pop.m330-ag .m184-pop-h{margin:0 0 12px !important;font-size:14px !important;letter-spacing:1.2px !important;}
+ html body #m184-pop.m330-ag .m184-pop-t{flex:1 1 auto;min-width:0;}
+ html body #m184-pop.m330-ag .m184-pop-x,html body #m184-pop.m330-ag .m330-cp{width:36px !important;height:36px !important;border-radius:50% !important;border:1px solid rgba(255,255,255,.3) !important;background:#000 !important;color:#fff !important;flex:none;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
+ html body #m184-pop.m330-ag .m330-cp{margin-left:auto;}
+ html body #m184-pop.m330-ag .m330-cp svg{width:17px;height:17px;}
+ html body #m184-pop.m330-ag .m330-cp.ok{border-color:rgba(146,198,75,.9) !important;color:#92C64B !important;}
+ html body #m184-pop .m330-cpt{position:absolute;right:16px;top:58px;font:800 10.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#92C64B;opacity:0;transition:opacity .2s;}
+ html body #m184-pop .m330-cpt.on{opacity:1;}
+ html body #m184-pop.m330-ag .m184-pop-b{overflow:visible !important;}
+ html body #m184-pop.m330-ag .m184-pop-b>div{background:none !important;padding:0 !important;}
+ html body #m184-pop.m330-ag .m184-pop-b>div>div{background:rgba(0,0,0,.28) !important;border:1px solid rgba(146,198,75,.25) !important;box-shadow:none !important;padding:14px 16px !important;}
+ html body #m184-pop.m330-ag .m184-pop-b span[style*="20px"]{font-size:18px !important;}
+}
+</style>
+<script id="m330pjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  function pk(a){ return a[Math.floor(Math.random()*a.length)]; }
+  /* Services and Rates: the line under each (and what ALFRED says there) */
+  var SVC='The more services you pick, the more projects we can send your way.';
+  var RATE=pk(['Be honest here. We have seen every rate there is, and a few that made us laugh.','Pick numbers you would be happy to see on a pay stub. Within reason.','No pressure, you can change these anytime. Even after your coffee.']);
+  try{ if(phone()&&typeof PART_META!=='undefined'){ PART_META[2].sub='Select all services you offer. '+SVC; PART_META[3].sub='Set your rates and your availability. '+RATE; } }catch(e){}
+  function hint(sel,html){ var c=document.querySelector(sel); if(!c||!c.getClientRects().length) return; var body=c.querySelector('.part-body')||c; if(body.querySelector(':scope>.m330-hint')) return; var d=document.createElement('div'); d.className='m330-hint'; d.innerHTML=html; body.appendChild(d); }
+  /* Notes: the box fills the screen down to just above Steps and Next */
+  function notes(){ var t=document.getElementById('p4-notes'); if(!t||!t.getClientRects().length||document.body.classList.contains('m-kb')||document.activeElement===t) return;
+    var nx=document.getElementById('m224-next'), card=document.getElementById('part-4'); if(!card) return; var navTop=nx&&nx.getClientRects().length?nx.getBoundingClientRect().top:innerHeight-70;
+    var spare=navTop-18-card.getBoundingClientRect().bottom, h=t.getBoundingClientRect().height, want=Math.max(110,Math.round(h+spare)); if(Math.abs(want-h)<4) return;
+    t.style.setProperty('flex','0 0 auto','important'); t.style.setProperty('height',want+'px','important'); t.style.setProperty('min-height',want+'px','important'); }
+  /* Contract and Banking already on file: the Next button pulses */
+  function go(){ var nx=document.getElementById('m224-next'); if(!nx) return; var ov=document.querySelector('#main-content .contract-legacy-overlay,#main-content .banking-legacy-overlay'), nt=document.getElementById('p4-notes'); var on=!!(ov&&ov.getClientRects().length)||!!(nt&&nt.getClientRects().length); nx.classList.toggle('m330-go',on); }
+  /* what ALFRED says on Services and Rates carries the same lines */
+  function voice(){ var f=window.AGC_stepVoice; if(typeof f!=='function'||f.__m330) return; var w=function(k){ var r=f.apply(this,arguments); if(!phone()) return r; if(k==='step1-2') return (r?r+' ':'')+SVC; if(k==='step1-3') return (r?r+' ':'')+RATE; return r; }; w.__m330=1; window.AGC_stepVoice=w; }
+  /* the insurance agent info */
+  var CP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.2"/><path d="M15.5 8.5V5.2A2.2 2.2 0 0 0 13.3 3H5.2A2.2 2.2 0 0 0 3 5.2v8.1a2.2 2.2 0 0 0 2.2 2.2h3.3"/></svg>';
+  var OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4.5 12.5 9.5 17.5 19.5 6.5"/></svg>';
+  function copy(text){ var done=false; try{ var ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0;'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,text.length); done=document.execCommand('copy'); ta.remove(); }catch(e){}
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){}); }catch(e){} return true; }
+  function agent(){ var pop=document.getElementById('m184-pop'), open=document.body.classList.contains('m184-pop-open'), t=pop&&pop.querySelector('.m184-pop-t'), is=!!(open&&t&&/insurance agent/i.test(t.textContent||''));
+    var bk=document.getElementById('m330-agbk');
+    if(!is){ if(pop) pop.classList.remove('m330-ag'); if(bk) bk.remove(); return; }
+    pop.classList.add('m330-ag');
+    if(!bk){ bk=document.createElement('div'); bk.id='m330-agbk'; bk.addEventListener('click',function(){ var x=pop.querySelector('.m184-pop-x'); if(x) x.click(); }); pop.parentNode.insertBefore(bk,pop); }
+    var h=pop.querySelector('.m184-pop-h'); if(h&&!h.querySelector('.m330-cp')){ var b=document.createElement('button'); b.type='button'; b.className='m330-cp'; b.setAttribute('aria-label','Copy the name and address'); b.innerHTML=CP;
+      var tip=document.createElement('span'); tip.className='m330-cpt'; tip.textContent='Copied'; pop.appendChild(tip);
+      b.addEventListener('click',function(){ var vals=[].filter.call(pop.querySelectorAll('.m184-pop-b span'),function(s){ return /20px|18px/.test(s.getAttribute('style')||'')||/146,\s*198,\s*75|92c64b/i.test(getComputedStyle(s).color+(s.getAttribute('style')||'')); }).map(function(s){ return (s.textContent||'').trim(); }).filter(Boolean);
+        var uniq=vals.filter(function(v,i){ return vals.indexOf(v)===i; }); copy(uniq.join('\n'));
+        b.classList.add('ok'); b.innerHTML=OK; tip.classList.add('on'); clearTimeout(b.__t); b.__t=setTimeout(function(){ b.classList.remove('ok'); b.innerHTML=CP; tip.classList.remove('on'); },1800);
+        try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('agcopy#'+Date.now(),'Copied. Paste it into your email to your agent, they will know what to do with it.'); }catch(e){} });
+      h.insertBefore(b,h.querySelector('.m184-pop-x')); } }
+  function tick(){ if(!phone()) return; try{ hint('#part-2.active-part',SVC.replace('more projects','<b>more projects</b>')); hint('#part-3.active-part',RATE); notes(); go(); agent(); voice(); }catch(e){} }
+  setInterval(tick,300);
 })();
 <\/script>
 </body>
@@ -42572,7 +42782,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var NARR = {
     'My Projects': 'These are your projects with AGC. Tap one to see its address, dates, scope and files.',
     'My Calendar': 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.',
-    'My Profile': 'This is your profile. Work through the steps, from contact info to tax forms, so AGC can send you work and pay you.'
+    'My Profile': 'This is your profile. Work through the steps, from basic info to tax forms, so AGC can send you work and pay you.'
   };
   var narrated = {}, narrT = 0, narrWait = {};
   function narrate(key, text){
@@ -43398,7 +43608,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6329; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6330; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43540,6 +43750,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   document.addEventListener('keydown',function(e){ var t=e.target; if(!t||!t.classList||!t.classList.contains('alfc-in')) return;
     if((e.key==='Enter'||e.keyCode===13)&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); var b=document.querySelector('.alfc-f .alfc-send'); if(b) b.click(); } },true);
 })();
+</script>
+<script id="m330sjs">
+/* PORTAL 6.330, phones only (Chris: "the agc logo in the top left corner... it should take them to the agc home page when tapped") */
+(function(){ function fix(){ if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return; var b=document.querySelector('#agc-nav .brand'); if(!b||b.getAttribute('data-nav')==='site') return;
+    b.setAttribute('data-nav','site'); b.setAttribute('data-to',''); b.setAttribute('href','https://www.americangraphiccontractors.com/'); b.setAttribute('aria-label','AGC, American Graphic Contractors, to the AGC website'); }
+  fix(); setInterval(fix,1500); })();
 </script>
 </body>
 </html>
