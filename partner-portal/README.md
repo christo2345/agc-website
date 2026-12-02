@@ -328,6 +328,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.331**: ALFRED uses the first name as typed in My Profile; menu fills the screen with a rainbow sweep on its icons; My Projects opening line for 0 to 2 jobs; Next on every profile step; contract terms button orange, terms full width and collapsed; banking privacy note, a line per part, starts at the top, dropdowns never wired twice; insurance covers-both line; tax help tip pulses; website and socials optional; Samsung joke on the iPhone note.
 - **6.332**: menu icons stay black; on opening a quick rainbow glare runs once from top left to bottom right.
 - **6.333**: menu tiles back to their original size and design; the menu reaches the bottom by spacing the rows, not resizing the tiles.
+- **6.334**: "I don't have insurance" pill on Insurance (saves INSURANCE STATUS N/A, counts as done, undo with "I have insurance now"); contract terms read aloud (each one, or all); step lines spoken every time a step opens; banking privacy note one short line inside the box, fields close up on short screens; insurance and tax fine print removed.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from

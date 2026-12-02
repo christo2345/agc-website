@@ -6815,7 +6815,7 @@ window.AGC_ALFRED_PORTAL = (function(){
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ').trim(); }).filter(function(l){ return l && !/^[*_~#\s-]+$/.test(l); }).join('\n'); }
   function clean(s, n){ s = plainMd(s).replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').trim(); return n && s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
   var AWAITING = { '🕘 TBD 🕘': 1, '⭐ UPCOMING PROJECT ⭐': 1, '📄 NEED QUOTE 📄': 1, '📄 QUOTES RECEIVED 📄': 1 };   /* same list as My Projects */
-  function plainStatus(s){ return S(s).replace(/[^\w\s&/().,'-]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function plainStatus(s){ if (S(s) === 'N/A') return 'No insurance on file'; return S(s).replace(/[^\w\s&/().,'-]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
   /* ── one project, read into plain facts ── */
   function proj(rec, cur){
@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.333</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.334</span>
  </div>
 
  <div class="hero">
@@ -34572,6 +34572,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       }
       case 4: {
         if (typeof _s4 === 'undefined' || !_s4) return false;
+        if (_s4.status === 'N/A') return true;   /* 6.334 (Chris: "a button that says i dont have any insurance", counts as done) */
         if (!_s4.expiry || !_s4.coverage || !_s4.coiUploaded) return false;
         if (!_s4.status || _s4.status === 'INCOMPLETE') return false;
         // Recompute expiration from the date itself, not from the
@@ -34665,6 +34666,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     else if (_liveCoverage && _s4.coiUploaded && /^(EXPIRED|EXPIRING SOON)$/.test(String(_s4.status||''))) _correct = 'ACTIVE';   /* never shows ACTIVE over INCOMPLETE / NOT APPROVED / N/A */
     else return; // future-dated but missing coverage/COI — leave alone
     if (_correct === _s4.status) return;
+    if (_s4.status === 'N/A') return;   /* 6.334: the partner said they have no insurance; leave that alone */
     console.log('AGC: insurance status drift corrected:', _s4.status, '→', _correct);
     const _sel = document.getElementById('ins-status');
     if (_sel && typeof insStatusChange === 'function') {
@@ -36953,6 +36955,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 <option value="EXPIRING SOON">⚠ Expiring soon</option>
 <option value="EXPIRED">✗ Expired, please renew</option>
 <option value="NOT APPROVED">⊘ Not approved</option>
+<option value="N/A">No insurance on file</option>
 </select>
 </div>
 </div>
@@ -37097,7 +37100,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   // otherwise fire a redundant scheduleSave on every poll cycle).
   let _lastSeenInsStatus = null;
   function insStatusChange(sel) {
-    const colors={'ACTIVE':'#92C64B','EXPIRING SOON':'#f97316','EXPIRED':'#ef4444','INCOMPLETE':'#ef4444','NOT APPROVED':'#ef4444'};
+    const colors={'ACTIVE':'#92C64B','EXPIRING SOON':'#f97316','EXPIRED':'#ef4444','INCOMPLETE':'#ef4444','NOT APPROVED':'#ef4444','N/A':'#a16207'};
     const color = colors[sel.value] || '#ef4444';
     sel.style.background = color;
     sel.style.borderColor = color;
@@ -42042,10 +42045,11 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   var LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8a5.2 5.2 0 0 1 5.2 5.2v2.6h.9a2.1 2.1 0 0 1 2.1 2.1v8.6a2.1 2.1 0 0 1-2.1 2.1H5.9a2.1 2.1 0 0 1-2.1-2.1v-8.6a2.1 2.1 0 0 1 2.1-2.1h.9V7A5.2 5.2 0 0 1 12 1.8zm0 2.4A2.8 2.8 0 0 0 9.2 7v2.6h5.6V7A2.8 2.8 0 0 0 12 4.2z"/></svg>';
   function bank(){ var bar=document.querySelector('#main-content .m3-tabs'); if(!bar||!bar.getClientRects().length) return;
     var sec=bar.parentNode.querySelector(':scope>.m331-sec'); if(!sec){ sec=document.createElement('div'); sec.className='m331-sec'; bar.parentNode.insertBefore(sec,bar.nextSibling); }
-    var html=LOCK+'<div><b>Private and secure.</b> Sent securely and only used to pay you. AGC does not mail '+chq()+'s, we pay straight into your account.</div>'; if(sec.__h!==html){ sec.__h=html; sec.innerHTML=html; } sec.classList.remove('m-hd','m-hd-hide');
+    var html=LOCK+'<div><b>Private and secure.</b> Only used to pay you.</div>'; if(sec.__h!==html){ sec.__h=html; sec.innerHTML=html; } sec.classList.remove('m-hd','m-hd-hide');   /* 6.334: one short line; ALFRED says the rest */
+    sec.style.setProperty('width','auto','important'); sec.style.setProperty('max-width','none','important'); sec.style.setProperty('align-self','stretch','important'); sec.style.setProperty('margin','8px 10px 2px','important');
     var card=bar.parentNode; if(card) card.classList.add('m331-top');
     if(!bar.__m331){ bar.__m331=1; [].forEach.call(bar.querySelectorAll('.m3-tab'),function(b,i){ b.addEventListener('click',function(){ var us=ctry()==='usa';
-        var T=[ 'First, the account holder. The name and billing address on the bank account, so the money lands with the right person.',
+        var T=[ 'First, the account holder. The name and billing address on the bank account, so the money lands with the right person. Your banking details are sent securely, kept private, and only used to pay you. AGC does not mail '+chq()+'s, we pay straight into your account.',
           us?'Next, the bank. For a US account that is your ACH routing number and account number, both in your banking app or on a check.':'Next, the bank. For a Canadian account that is your transit, institution and account numbers, all printed along the bottom of a cheque.',
           'Last, a void '+chq()+' or a direct deposit form from your bank. It lets us double check the numbers, so your money does not take the scenic route.' ];
         narr('bank'+i+'#'+Date.now(),T[i]); }); }); } }
@@ -42067,6 +42071,79 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     all.addEventListener('click',function(){ var any=cards.some(function(c){ return !c.classList.contains('m331-open'); }); cards.forEach(function(c){ c.classList.toggle('m331-open',any); }); sync(); }); sync(); }
   function tick(){ if(!phone()) return; try{ voice(); bankSub(); bank(); ins(); tax(); contract(); }catch(e){} }
   setInterval(tick,300);
+})();
+<\/script>
+<style id="m334pcss">
+@media (max-width:700px){
+ /* "I don't have insurance": a small pill on the status line, and a centred card to confirm */
+ html body .m334-no{float:right;margin:-3px 0 0 8px;padding:5px 10px;border-radius:999px;border:1px solid rgba(250,204,21,.7);background:rgba(250,204,21,.12);color:#fff;
+   font:800 10px/1.1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer;}
+ html body .m334-no.on{border-color:rgba(146,198,75,.8);background:rgba(146,198,75,.14);}
+ html body #m334-bk{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
+ html body #m334-bk .m334-c{width:100%;max-width:400px;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#fff;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%);
+   border:1px solid rgba(255,255,255,.26);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);font:500 14px/1.5 'Wix Madefor Display',Arial,sans-serif;}
+ html body #m334-bk h3{margin:0 0 10px;font:900 15px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#FACC15;}
+ html body #m334-bk p{margin:0 0 16px;color:#d6d9de;}
+ html body #m334-bk .m334-b{display:flex;gap:10px;}
+ html body #m334-bk button{flex:1 1 0;min-height:44px;border-radius:12px;font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;cursor:pointer;}
+ html body #m334-bk .m334-y{background:#FACC15;border:0;color:#000;}
+ html body #m334-bk .m334-n{background:#000;border:1px solid rgba(255,255,255,.3);color:#fff;}
+ /* Banking's privacy line: one short line inside the box */
+ html body .m331-sec{box-sizing:border-box !important;max-width:calc(100% - 20px) !important;margin:8px 10px 2px !important;padding:6px 10px !important;align-items:center !important;font-size:11.5px !important;line-height:1.3 !important;}
+ html body .m331-sec svg{width:14px !important;height:14px !important;margin:0 !important;}
+ /* Banking on a short screen: the fields close up so the box ends above Steps and Next */
+ html body.m-open #main-content#main-content .m334-tight .m-f label,html body.m-open #main-content#main-content .m334-tight label{margin-bottom:2px !important;font-size:10px !important;}
+ html body.m-open #main-content#main-content .m334-tight input,html body.m-open #main-content#main-content .m334-tight .cdd-btn,html body.m-open #main-content#main-content .m334-tight select{height:31px !important;min-height:31px !important;padding-top:0 !important;padding-bottom:0 !important;font-size:14px !important;}
+ html body.m-open #main-content#main-content .m334-tight .m331-sec{display:none !important;}
+ html body.m-open #main-content#main-content .m334-tight .m-pair,html body.m-open #main-content#main-content .m334-tight .m-f{margin-bottom:2px !important;}
+ /* the fine print Chris did not want: gone from the screen (ALFRED still says it) */
+ html body .m331-ins,html body .m331-tax{display:none !important;}
+}
+</style>
+<script id="m334pjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  function P(){ try{ var p=window.parent; return p&&p!==window?p:null; }catch(e){ return null; } }
+  function narr(k,t){ try{ var p=P(); if(p&&p.AGC_narrate) p.AGC_narrate(k,t); }catch(e){} }
+  function pk(a){ return a[Math.floor(Math.random()*a.length)]; }
+  /* ── Insurance: "I don't have insurance" (Chris, Dec 2). Saves INSURANCE STATUS as N/A; that counts as the step done. ── */
+  function sel(){ return document.getElementById('ins-status'); }
+  function isNA(){ try{ return typeof _s4!=='undefined'&&_s4&&_s4.status==='N/A'; }catch(e){ return false; } }
+  function setStatus(v){ var s=sel(); if(!s) return; if(v==='N/A'&&!s.querySelector('option[value="N/A"]')){ var o=document.createElement('option'); o.value='N/A'; o.textContent='No insurance on file'; s.appendChild(o); }
+    s.value=v; try{ insStatusChange(s); }catch(e){} paintNA(); try{ if(typeof scheduleSave==='function') scheduleSave(); }catch(e){} }
+  function paintNA(){ var s=sel(); if(!s) return; if(isNA()){ if(!s.querySelector('option[value="N/A"]')){ var o=document.createElement('option'); o.value='N/A'; o.textContent='No insurance on file'; s.appendChild(o); } s.value='N/A'; s.style.background='#a16207'; s.style.borderColor='#FACC15'; s.classList.remove('ins-status-expired-pulse'); } }
+  function ask(){ if(document.getElementById('m334-bk')) return; var b=document.createElement('div'); b.id='m334-bk';
+    b.innerHTML='<div class="m334-c" role="dialog" aria-modal="true"><h3>No insurance?</h3><p>That is OK for now. Some jobs need it, so AGC may ask for it before booking you on those. You can add your certificate here any time.</p><div class="m334-b"><button type="button" class="m334-n">Cancel</button><button type="button" class="m334-y">I have none</button></div></div>';
+    document.body.appendChild(b);
+    narr('insno#'+Date.now(),'No insurance? That is OK for now. Some jobs need it, so AGC may ask for it before booking you on those. You can add your certificate here any time.');
+    function shut(){ b.remove(); }
+    b.addEventListener('click',function(e){ if(e.target===b) shut(); });
+    b.querySelector('.m334-n').addEventListener('click',shut);
+    b.querySelector('.m334-y').addEventListener('click',function(){ shut(); setStatus('N/A'); narr('insna#'+Date.now(),'Noted, no insurance for now. '+pk(['Living on the edge, I see.','Bold. I respect it, mostly.','I will try not to worry about it.'])+' When you get a policy, add it right here.'); }); }
+  function pill(){ var s=sel(); if(!s||!s.getClientRects().length) return; var wrap=s.closest('div'), box=wrap&&wrap.parentNode, lab=box&&box.querySelector('label'); if(!lab) return;
+    var full=false; try{ full=!!(_s4.coiUploaded&&/^(ACTIVE|EXPIRING SOON)$/.test(_s4.status)); }catch(e){}
+    var b=lab.querySelector('.m334-no'); if(full&&!isNA()){ if(b) b.remove(); return; }
+    if(!b){ b=document.createElement('button'); b.type='button'; b.className='m334-no'; lab.appendChild(b); b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(isNA()){ setStatus('INCOMPLETE'); narr('insyes#'+Date.now(),'Great, add your policy expiry date, coverage and certificate, and I will take it from there.'); } else ask(); }); }
+    var t=isNA()?'I have insurance now':'I don’t have insurance'; if(b.textContent!==t){ b.textContent=t; } b.classList.toggle('on',isNA()); paintNA(); }
+  /* typing a date or adding a certificate after saying "none" means they have insurance now */
+  document.addEventListener('input',function(e){ if(isNA()&&e.target&&/^(ins-expiry|ins-coverage)$/.test(e.target.id||'')){ try{ _s4.status='INCOMPLETE'; var s=sel(); if(s){ s.value=''; } }catch(x){} } },true);
+  document.addEventListener('change',function(e){ if(isNA()&&e.target&&e.target.type==='file'&&e.target.closest&&e.target.closest('#main-content')){ try{ _s4.status='INCOMPLETE'; var s=sel(); if(s) s.value=''; }catch(x){} } },true);
+  /* what ALFRED says on the step when there is no insurance */
+  function voice(){ var f=window.AGC_stepVoice; if(typeof f!=='function'||f.__m334) return; var w=function(k){ if(phone()&&k==='step4'&&isNA()) return 'You told us you do not have insurance right now. That is fine for now, but some jobs need it, so add your certificate here when you have one.'; return f.apply(this,arguments); };
+    for(var q in f){ if(/^__m3\d\d$/.test(q)) w[q]=f[q]; } w.__m334=1; window.AGC_stepVoice=w; }
+  /* ── Contract terms read aloud (Chris: "you need to narrate the terms in contract pop up") ── */
+  function terms(){ var pop=document.getElementById('m184-pop'); if(!pop||!pop.classList.contains('m331-terms')) { if(pop) pop.__m334=0; return; } var box=pop.querySelector('.m184-pop-b>div'); if(!box) return;
+    var cards=[].slice.call(box.querySelectorAll('.clause-card')); if(!cards.length) return;
+    function txt(c){ var t=c.querySelector('strong'), s=c.querySelector('span'); var a=(t?t.textContent:'').trim(), b=(s?s.textContent:'').trim(); a=a.charAt(0)+a.slice(1).toLowerCase(); return a+'. '+b; }
+    if(!pop.__m334){ pop.__m334=1; narr('terms#'+Date.now(),'Here are the '+cards.length+' agreement terms. Tap one and I will read it to you, or tap Open all and I will read the lot. Grab a coffee for that one.'); }
+    cards.forEach(function(c){ if(c.__m334) return; c.__m334=1; c.addEventListener('click',function(){ setTimeout(function(){ if(c.classList.contains('m331-open')) narr('term#'+Date.now(),txt(c)); else { try{ var p=P(); if(p&&p.AGC_stopTalk) p.AGC_stopTalk(); }catch(e){} } },30); }); });
+    var all=box.querySelector('.m331-all'); if(all&&!all.__m334){ all.__m334=1; all.addEventListener('click',function(){ setTimeout(function(){ var open=cards.every(function(c){ return c.classList.contains('m331-open'); }); if(open) narr('terms-all#'+Date.now(),cards.map(txt).join(' ')); else { try{ var p=P(); if(p&&p.AGC_stopTalk) p.AGC_stopTalk(); }catch(e){} } },30); }); } }
+  /* ── Banking: close up the fields when the box would run past Steps and Next ── */
+  function bankFit(){ var c=document.querySelector('#main-content .m331-top'); if(!c||!c.getClientRects().length) return; var n=document.getElementById('m224-next'); var lim=n&&n.getClientRects().length?n.getBoundingClientRect().top-10:innerHeight-70;
+    var tight=c.classList.contains('m334-tight'), b=c.getBoundingClientRect().bottom; if(!tight&&b>lim) c.classList.add('m334-tight'); else if(tight&&b<lim-90) c.classList.remove('m334-tight'); }
+  function tick(){ if(!phone()) return; try{ pill(); voice(); terms(); bankFit(); }catch(e){} }
+  setInterval(tick,250);
 })();
 <\/script>
 </body>
@@ -42874,7 +42951,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var narrated = {}, narrT = 0, narrWait = {};
   function narrate(key, text){
     try {
-      if (narrated[key]) return;
+      if (narrated[key] && !/^step\d/.test(key)) return;   /* 6.334: a step's line is spoken each time the step is opened */
       /* 6.217: a line asked for before the sign-in finished (a phone reload back onto a step) waits for the sign-in and then for
          ALFRED's welcome to finish (3 s after sign-in and 2 quiet seconds in a row), instead of being dropped */
       var w = narrWait[key];
@@ -43699,7 +43776,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6333; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6334; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
