@@ -28991,10 +28991,14 @@ function mdToHtml(s){
   (function(){ try{ const at=+sessionStorage.getItem('agc_restore')||0, rv=sessionStorage.getItem('agc_restore_view')||'', s=JSON.parse(sessionStorage.getItem('agc_proj_state')||'null');
     if(!s||rv!=='projects'||Date.now()-at>30000) return;
     let n=0; (function go(){ const list=document.getElementById('project-list');
-      if(!(typeof _allProjects!=='undefined'&&_allProjects.length&&list&&list.children.length)){ if(++n<60) setTimeout(go,250); return; }
+      /* 6.320 (Chris chose: make resets painless): wait up to 90 s for the job list (it can take longer than the 15 s it used to allow, so a
+         reset landed on the list); then the same job opens on the same tab. Map comes back on Files, so a reset there cannot repeat itself. */
+      if(!(typeof _allProjects!=='undefined'&&_allProjects.length&&list&&list.children.length)){ if(++n<360) setTimeout(go,250); return; }
       if(s.list) list.scrollTop=s.list;
       if(s.id&&_allProjects.find(function(p){return p.id===s.id})&&typeof window.selectProject==='function'){ window.selectProject(s.id);
-        if(s.tab) setTimeout(function(){ try{ [].some.call(document.querySelectorAll('#detail-nav button, #detail-nav [role="tab"], #detail-nav a'),function(b){ if(b.textContent.trim()===s.tab){ b.click(); return true; } }); }catch(e){} },700); }
+        var tb=(s.tab&&!/map/i.test(s.tab))?s.tab:'';
+        try{ if(parent&&parent.AGC_crumb) parent.AGC_crumb('after the reset: back on the same job'+(tb?', tab '+tb.replace(/[^A-Za-z ]/g,'').trim():', on Files')); }catch(e){}
+        if(tb) setTimeout(function(){ try{ [].some.call(document.querySelectorAll('#detail-nav button, #detail-nav [role="tab"], #detail-nav a'),function(b){ if(b.textContent.trim()===tb){ b.click(); return true; } }); }catch(e){} },700); }
     })(); }catch(e){} })();
   const _sel=window.selectProject;
   window.selectProject=function(id){
@@ -42543,7 +42547,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6319; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6320; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
