@@ -6622,7 +6622,7 @@ document.addEventListener('click',function(e){if(!on)return;var t=e.target.close
 [].forEach.call(document.querySelectorAll('dialog'),function(d){new MutationObserver(function(m){if(!on)return;m.forEach(function(r){if(r.attributeName!=='open')return;var was=r.oldValue!==null,now=d.hasAttribute('open');if(now&&!was)SND.open();else if(was&&!now)SND.close()})}).observe(d,{attributes:true,attributeFilter:['open'],attributeOldValue:true})});
 /* the menu and ALFRED's chat */
 new MutationObserver(function(m){if(!on)return;m.forEach(function(r){var was=(r.oldValue||'').split(' ').indexOf('menu-open')>=0,now=root.classList.contains('menu-open');if(now!==was)SND.menu(now)})}).observe(root,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
-function watchChat(chat){new MutationObserver(function(m){m.slice(0,1).forEach(function(r){var was=(r.oldValue||'').split(' ').indexOf('open')>=0,now=chat.classList.contains('open');if(was===now)return;if(was&&!now)hush();if(!on)return;if(now&&!was){openedAt=performance.now();prime();SND.chimes()}else if(was&&!now)SND.chimes()})}).observe(chat,{attributes:true,attributeFilter:['class'],attributeOldValue:true});}
+function watchChat(chat){new MutationObserver(function(m){m.slice(0,1).forEach(function(r){var was=(r.oldValue||'').split(' ').indexOf('open')>=0,now=chat.classList.contains('open');if(was===now)return;if(was&&!now)hush();if(!on)return;if(now&&!was){openedAt=performance.now();prime();SND.chimes();/* 6.329 (Chris: "the voice is low on load, make it full from the second the chat loads"): the engine is woken and the voice set to full at once, no ramp */try{if(ctx){if(ctx.state!=='running')ctx.resume();var tn=ctx.currentTime;if(uvol){uvol.gain.cancelScheduledValues(tn);uvol.gain.setValueAtTime(VOLG(),tn)}if(typeof vo!=='undefined'&&vo&&vo.__g){vo.__g.gain.cancelScheduledValues(tn);vo.__g.gain.setValueAtTime(VOV,tn)}}}catch(e){}}else if(was&&!now)SND.chimes()})}).observe(chat,{attributes:true,attributeFilter:['class'],attributeOldValue:true});}
 var chat0=document.querySelector('.alfc');if(chat0)watchChat(chat0);else{var mo=new MutationObserver(function(){var c=document.querySelector('.alfc');if(c){mo.disconnect();watchChat(c)}});mo.observe(document.body,{childList:true,subtree:true})}
 /* quiet while the page is in the background */
 /* leaving the tab pauses everything; coming back fades the music in gently instead of releasing a backlog of notes all at once */
@@ -6655,7 +6655,6 @@ new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['lang
   function close(){if(!open)return;open=false;sfx('pillClose');clearTimeout(T);pill.classList.remove('open');pill.setAttribute('aria-hidden','true');rng.tabIndex=-1;place();setTimeout(function(){if(!open)btn.classList.remove('vol-open')},900)}
   /* runs before the button's own handler */
   document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
-    if(t.closest('#sndBtn')&&window.matchMedia&&matchMedia('(max-width:700px)').matches)return;/* 6.327: phones have no volume slider, the button only turns sound on or off */
     if(t.closest('#sndBtn')){var isOn=window.AGC_soundOn&&AGC_soundOn();
       if(!open){show();if(isOn){e.stopImmediatePropagation();e.preventDefault()}/* sound already on: this tap only opens the slider */}
       else if(isOn){/* muting: the pill starts shrinking back straight away */close();suppressHover=performance.now()+1200}
@@ -13581,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.328</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.329</span>
  </div>
 
  <div class="hero">
@@ -19028,7 +19027,7 @@ function showInvoiceSuccess(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), UA=navigator.userAgent||'';
   var IOS=/iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/[?&]ios=1\b/.test(String((window.parent&&window.parent.location&&window.parent.location.search)||'')+location.search);
   if(!IOS) return;
-  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.';
+  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.'+' '+['Apple will probably call it a feature.','Even phones need a nap now and then.','In fairness, I would restart too with that many apps open.','I would blame the phone, but it is not here to defend itself.'][Math.floor(Math.random()*4)];
   function open(){ shut(); var bk=document.createElement('div'); bk.id='m323-iosbk';
     bk.innerHTML='<div class="m323-card" role="dialog" aria-modal="true" aria-label="iPhone known issue"><button type="button" class="m323-x" aria-label="Close">✕</button>'+
       '<h3>iPhone known issue</h3>'+
@@ -23170,8 +23169,8 @@ function renderDetails(opts){
          tracking page for that exact number. The carrier comes from the link already saved on the number, else SHIPPING CO., else
          the shape of the number (1Z = UPS, ..CA = Canada Post, 12 / 15 / 20 / 22 digits = FedEx...). No carrier = no button (the
          number is still shown). It used to open a Google search. */
-      const TRK_CARRIERS=[['UPS',/\bups\b|ups\.com/i,'https://www.ups.com/track?tracknum='],['FedEx',/fed\s?ex/i,'https://www.fedex.com/fedextrack/?trknbr='],
-        ['Purolator',/purolator/i,'https://www.purolator.com/en/shipping/tracker?pins='],['Canada Post',/canada\s?post|postes\s?canada|canadapost/i,'https://www.canadapost-postescanada.ca/track-reperage/en#/details/'],
+      const TRK_CARRIERS=[['UPS',/\bups\b|ups\.com/i,'https://www.ups.com/track?loc=en_US&tracknum='],['FedEx',/fed\s?ex/i,'https://www.fedex.com/fedextrack/?trknbr='],
+        ['Purolator',/purolator/i,'https://www.purolator.com/en/shipping/tracker?pin='],['Canada Post',/canada\s?post|postes\s?canada|canadapost/i,'https://www.canadapost-postescanada.ca/track-reperage/en#/details/'],
         ['DHL',/\bdhl\b/i,'https://www.dhl.com/ca-en/home/tracking.html?tracking-id='],['USPS',/\busps\b/i,'https://tools.usps.com/go/TrackConfirmAction?tLabels='],
         ['Canpar',/canpar/i,'https://www.canpar.com/en/tracking/track.htm?barcode='],['Loomis',/loomis/i,'https://www.loomis-express.com/loomship/Track/TrackStatus?wbs=']];
       const trkCarrierIn=(s)=>TRK_CARRIERS.find(c=>c[1].test(String(s||'')))||null;
@@ -23179,7 +23178,9 @@ function renderDetails(opts){
       const trkLink=(num,savedUrl)=>{const n=String(num||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
         const c=trkCarrierIn(savedUrl)||trkCarrierIn(p.shippingCo)||trkByShape(n);
         if(!c||n.length<8)return {num:String(num||'').trim(),url:'',carrier:''};
-        return {num:String(num||'').trim(),url:(savedUrl&&trkCarrierIn(savedUrl)===c)?savedUrl:c[2]+encodeURIComponent(n),carrier:c[0]};};
+        return {num:String(num||'').trim(),url:(savedUrl&&trkCarrierIn(savedUrl)===c&&String(savedUrl).toUpperCase().indexOf(n)>=0)?savedUrl:c[2]+encodeURIComponent(n),carrier:c[0]};};
+      /* 6.329 (Chris: fix the split numbers on the computer too): "5417 8290 6495" is one FedEx number, not three */
+      const trkJoin=(s)=>{let p;s=String(s||'').replace(/\b1Z(?:[\s-]?[0-9A-Z]){16}\b/gi,m=>m.replace(/[\s-]/g,''));do{p=s;s=s.replace(/(\d)[ -](?=\d)/g,'$1');}while(s!==p);return s;};
       const parseTracking=(raw)=>{
          const out=[];
          const text=String(raw||'');
@@ -23201,14 +23202,14 @@ function renderDetails(opts){
          while((m=re.exec(text))!==null){
            const before=cleanGap(text.slice(lastEnd,m.index));
            if(before){
-             before.split(/\s+/).filter(isTrackingLike).forEach(n=>out.push(trkLink(n,'')));
+             trkJoin(before).split(/\s+/).filter(isTrackingLike).forEach(n=>out.push(trkLink(n,'')));
            }
            out.push(trkLink(m[1].trim(),m[2].trim()));
            lastEnd=re.lastIndex;
          }
          const tail=cleanGap(text.slice(lastEnd));
          if(tail){
-           tail.split(/\s+/).filter(isTrackingLike).forEach(n=>out.push(trkLink(n,'')));
+           trkJoin(tail).split(/\s+/).filter(isTrackingLike).forEach(n=>out.push(trkLink(n,'')));
          }
          if(!out.length){
            const clean=cleanGap(text);
@@ -30572,7 +30573,7 @@ function mdToHtml(s){
   /* ── tracking numbers (Chris: "a 12 digit FedEx number turned into 3 4 digit numbers with no links. you should be able to tell which
      carrier is shipping based on the tracking number"): spaced numbers are kept whole, the carrier comes from the number's own shape
      (a 12 digit number goes by SHIPPING CO., else FedEx), and each number links to that carrier's tracking page ── */
-  var CAR=[['UPS',/\bups\b|ups\.com/i,'https://www.ups.com/track?tracknum='],['FedEx',/fed\s?ex/i,'https://www.fedex.com/fedextrack/?trknbr='],['Purolator',/purolator/i,'https://www.purolator.com/en/shipping/tracker?pins='],
+  var CAR=[['UPS',/\bups\b|ups\.com/i,'https://www.ups.com/track?loc=en_US&tracknum='],['FedEx',/fed\s?ex/i,'https://www.fedex.com/fedextrack/?trknbr='],['Purolator',/purolator/i,'https://www.purolator.com/en/shipping/tracker?pin='],
     ['Canada Post',/canada\s?post|postes\s?canada|canadapost/i,'https://www.canadapost-postescanada.ca/track-reperage/en#/details/'],['DHL',/\bdhl\b/i,'https://www.dhl.com/ca-en/home/tracking.html?tracking-id='],
     ['USPS',/\busps\b/i,'https://tools.usps.com/go/TrackConfirmAction?tLabels='],['Canpar',/canpar/i,'https://www.canpar.com/en/tracking/track.htm?barcode='],['Loomis',/loomis/i,'https://www.loomis-express.com/loomship/Track/TrackStatus?wbs=']];
   function car(name){ for(var i=0;i<CAR.length;i++) if(CAR[i][1].test(String(name||''))) return CAR[i]; return null; }
@@ -30583,7 +30584,7 @@ function mdToHtml(s){
     if(k) return CAR.filter(function(x){ return x[0]===k; })[0]; return c; }
   window.AGC_trackItems=function(raw,co){ var text=String(raw||''), out=[], seen={};
     function add(num,url){ var n=String(num||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); if(n.length<8||!/\d{6}/.test(n)||seen[n]) return; seen[n]=1;
-      var c=car(url)||byShape(n,co); out.push({num:n,carrier:c?c[0]:'',url:url&&(!c||car(url)===c)?url:(c?c[2]+encodeURIComponent(n):'')}); }
+      var c=car(url)||byShape(n,co); out.push({num:n,carrier:c?c[0]:'',url:(url&&String(url).toUpperCase().indexOf(n)>=0&&(!c||car(url)===c))?url:(c?c[2]+encodeURIComponent(n):'')}); }   /* 6.329: a saved link without the number is replaced by one with it */
     text=text.replace(/\*{0,2}\[([^\]]+)\]\(([^)\s]+)\)\*{0,2}/g,function(m,l,u){ add(l,u); return ' '; });
     text=text.replace(/https?:\/\/\S+/g,function(u){ var m=u.match(/(?:trknbr|tracknum|tracknumbers|pins|tracking-id|tLabels|barcode|wbs)=([A-Za-z0-9]+)/i); if(m) add(m[1],u); return ' '; });
     text=text.replace(/[*_`~#>]+/g,' ').replace(/\b1Z(?:[\s-]?[0-9A-Z]){16}\b/gi,function(m){ return m.replace(/[\s-]/g,''); });
@@ -30648,8 +30649,50 @@ function mdToHtml(s){
     var br=bar.getBoundingClientRect(), cr=pd.parentElement.getBoundingClientRect(), T=Math.round(br.bottom)+'px', H=Math.round(cr.bottom-br.bottom)+'px';
     if(w.style.top!==T) w.style.setProperty('top',T,'important'); if(w.style.height!==H) w.style.setProperty('height',H,'important');
     var cp=document.getElementById('m321-status-wx'); if(cp&&cp.style.display!=='none') cp.style.display='none'; }
-  function tick(){ try{ wxCard(); wrapFocus(); trkLines(); truck(); wxAxis(); if(phone()){ var m=M(); if(m) guard(); watchPop(); } }catch(e){} }
+  function tick(){ try{ wxCard(); trkLines(); truck(); wxAxis(); /* 6.329: the map moves are handled in 6.329 */ }catch(e){} }
   document.addEventListener('DOMContentLoaded',tick); window.addEventListener('load',tick); setInterval(tick,350);
+})();
+<\/script>
+<script id="m329js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* PORTAL 6.329, phones only (Chris: "the icon positioning on the map is super glitchy and recenters and rezooms too often, make super
+     slow and smooth. map popup is glitchy. parking has no popups"): every automatic map move is slow and eased, the same view is never
+     asked for twice in a row, a tapped location or parking spot glides in and only then shows its pop-up, and closing a pop-up glides
+     back to the starting view once */
+  function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+  function M(){ try{ return (typeof _map!=='undefined')?_map:null; }catch(e){ return null; } }
+  function ov(){ return document.getElementById('map-overlay'); }
+  function popOpen(){ var o=ov(); return !!(o&&!o.classList.contains('m259-mini')&&o.style.display!=='none'&&o.querySelector('.map-card')); }
+  function setPop(open){ var o=ov(); if(!o) return; window.__m259MapOpen=!!open; o.classList.toggle('m259-mini',!open); }
+  function onMap(){ var b=document.querySelector('#detail-nav .d-nav-btn.active'); return !!(b&&b.id==='nav-map'); }
+  var last={k:'',t:0}, tok=0;
+  function calm(){ var m=M(); if(!m||m.__m329) return; m.__m329=1; var fb=m.fitBounds;
+    m.fitBounds=function(b,o){ if(!phone()) return fb.apply(this,arguments); o=Object.assign({},o||{}); var k='';
+      try{ var B=mapboxgl.LngLatBounds.convert(b); k=[B.getWest(),B.getSouth(),B.getEast(),B.getNorth()].map(function(x){ return x.toFixed(4); }).join(','); }catch(e){}
+      if(o.duration!==0){ if(k&&k===last.k&&Date.now()-last.t<6000) return this; o.duration=Math.max(o.duration||0,2400); o.easing=ease; }
+      last={k:k,t:Date.now()}; return fb.call(this,b,o); }; }
+  function glide(center,zoom,ms,then){ var m=M(); if(!m) return then&&then(); var my=++tok; try{ m.stop(); }catch(e){}
+    m.easeTo({center:center,zoom:zoom,duration:ms,easing:ease}); m.once('moveend',function(){ if(my!==tok) return; setTimeout(function(){ if(my===tok&&then) then(); },250); }); }
+  function wrapFocus(){ var f=window.focusMarker; if(typeof f!=='function'||f.__m329) return;
+    var w=function(idx,silent){ if(!phone()||silent) return f.apply(this,arguments); setPop(false); var r=f.call(this,idx,true);
+      try{ var c=_projMarkers[idx]&&_projMarkers[idx].coords, m=M(); if(m&&c) glide(toLngLat(c),Math.max(m.getZoom(),15),2600,function(){ if(onMap()) setPop(true); }); else setPop(true); }catch(e){ setPop(true); } return r; };
+    w.__m329=1; w.__m326=1; window.focusMarker=w; }
+  function wrapPark(){ var f=window.showParkingInFloater; if(typeof f!=='function'||f.__m329) return;
+    var w=function(p){ if(!phone()) return f.apply(this,arguments); setPop(false); var r=f.apply(this,arguments);
+      try{ var el=document.querySelector('.parking-pulse-el'), m=M(), mk=(window._mbMarkers||[]).filter(function(x){ return x&&x.getElement&&x.getElement()===el; })[0];
+        if(m&&mk) glide(mk.getLngLat(),Math.max(m.getZoom(),16),2200,function(){ if(onMap()) setPop(true); }); else setPop(true); }catch(e){ setPop(true); } return r; };
+    w.__m329=1; window.showParkingInFloater=w; }
+  function home(){ var m=M(); if(!m) return; var b=null;
+    try{ if(window._savedMapBounds) b=window._savedMapBounds; else { var pts=[]; (window._projMarkers||[]).forEach(function(x){ if(x&&x.coords) pts.push(toLngLat(x.coords)); }); if(window._installerCoords) pts.push(toLngLat(_installerCoords));
+        if(pts.length){ b=new mapboxgl.LngLatBounds(pts[0],pts[0]); pts.forEach(function(p){ b.extend(p); }); } } }catch(e){}
+    if(b){ tok++; try{ m.stop(); m.fitBounds(b,{duration:2600}); }catch(e){} } }
+  /* only a real close glides home (the pop-up redrawing itself is not a close) */
+  document.addEventListener('click',function(e){ if(!phone()||!popOpen()) return; var o=ov(), t=e.target;
+    var shut=t===o||(t.closest&&t.closest('.m259-maptog,[onclick*="closeMapCard"],[onclick*="deselectMarker"],[onclick*="hideParkingFloater"]')); if(!shut) return;
+    setTimeout(function(){ if(!popOpen()) home(); },120); },true);
+  function tick(){ try{ if(!phone()) return; wrapFocus(); wrapPark(); calm(); }catch(e){} }
+  document.addEventListener('DOMContentLoaded',tick); window.addEventListener('load',tick); setInterval(tick,300);
 })();
 <\/script>
 <script id="m262js">
@@ -30955,9 +30998,11 @@ function mdToHtml(s){
      .replace(/\bremoval of (the )?existing\b/gi,'take down the old').replace(/\binstallation of (the )?supplied\b/gi,'put up the new')
      .replace(/\babout about\b/gi,'about').replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').trim();
     if(t.split(/\s+/).length<=70) return first(t);
-    var S=t.match(/[^.!?]+[.!?]+/g)||[t], KEY=/\b(do not|don't|never|must|make sure|always|careful|take down|put up|install|bring|call|photo|before|after)\b/i, out=[], n=0;
-    S.forEach(function(x,i){ if(n>=55) return; if(i<2||KEY.test(x)){ out.push(x.trim()); n+=x.trim().split(/\s+/).length; } });
-    return first(out.join(' '))+' '+pick(['Tap the sections below for the rest of the important details.','For the finer points, tap the sections below.','There is more in the sections below, just tap one to open it.']); }
+    var S=t.match(/[^.!?]+[.!?]+/g)||[t], KEY=/\b(do not|don't|never|must|make sure|always|careful|take down|put up|install|bring|call|photo|before|after)\b/i, head=[], rest=[], n=0;
+    S.forEach(function(x,i){ if(n>=55) return; x=x.trim(); if(i<2){ head.push(x); n+=x.split(/\s+/).length; } else if(KEY.test(x)){ rest.push(x); n+=x.split(/\s+/).length; } });
+    /* 6.329 (Chris: "the shortened scope needs something in the middle explaining why he's not reading it all, maybe some humor") */
+    var BR=['This scope is a long one, so here are the highlights. Nobody needs me reading a novel out loud.','There is a lot written here, so I will hit the big stuff instead of reading every line.','Long scope alert. I will give you the important bits, you have a job to get to.','If I read all of this we would both need a coffee, so here is the short version.','Whoever wrote this scope was very thorough. I will be less thorough, on purpose.'];
+    return first(head.join(' '))+' '+pick(BR)+(rest.length?' '+rest.join(' '):'')+' '+pick(['Tap the sections below for the rest of the important details.','For the finer points, tap the sections below.','There is more in the sections below, just tap one to open it.']); }
   /* 6.326 (Chris: "add some humor about drive time, like pick up dinner for your partner or warning about speeding, or if the person is
      late, there could be a hundred great jokes here"): one line picked to suit how long the drive is */
   function driveJoke(d){ var s=String(d||''), h=+(s.match(/(\d+)\s*h/)||[0,0])[1], m=+(s.match(/(\d+)\s*m/)||[0,0])[1], t=h*60+m;
@@ -43353,7 +43398,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6328; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6329; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43463,22 +43508,21 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
 </script>
 <style id="m326scss">
 /* 6.326: the sound button and ALFRED's chat bubble pulse while he talks about them */
-@keyframes m326glow{0%,100%{box-shadow:0 0 0 0 rgba(146,198,75,.85);filter:brightness(1);}50%{box-shadow:0 0 0 9px rgba(146,198,75,0);filter:brightness(1.6) saturate(1.4);}}
-#sndBtn.m326-glow,.alfc-fab.m326-glow{animation:m326glow 1s ease-in-out infinite !important;}
-#sndBtn.m326-glow svg,.alfc-fab.m326-glow svg{color:#b6f06a !important;}
+@keyframes m326glow{0%,100%{box-shadow:0 0 0 0 rgba(146,198,75,.4);filter:brightness(1);scale:1;}50%{box-shadow:0 0 0 6px rgba(146,198,75,0);filter:brightness(1.2);scale:1.1;}}
+#sndBtn.m326-glow,.alfc-fab.m326-glow{animation:m326glow 1.9s ease-in-out infinite !important;}
+#sndBtn.m326-glow svg,.alfc-fab.m326-glow svg{color:#a6d65f !important;}
 </style>
 <style id="m327scss">
 /* PORTAL 6.327, phones only (Chris, Dec 2): no mic in ALFRED's chat; no volume slider (the phone's own volume and buttons set it) */
 @media (max-width:700px){
   .alfc-mic{display:none !important;}
-  .snd-pill{display:none !important;}
 }
 </style>
 <script id="m327sjs">
 (function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
   /* the site plays at full level, so the phone's own volume is the only one; on an iPhone the sound counts as media, so the side
      buttons change it */
-  try{ if(phone()&&window.AGC_getVolume&&Math.abs(AGC_getVolume()-1)>.001) AGC_setVolume(1); }catch(e){}
+  /* 6.329 (Chris: "put my slider back"): the slider is back and keeps its own setting */
   try{ if(phone()&&navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   /* ALFRED's chat: with the keyboard open the chat fills just the part of the screen above it, so the text box sits right on top of
      the keyboard and nothing is pushed up out of sight */
