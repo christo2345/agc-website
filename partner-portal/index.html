@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.330</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.331</span>
  </div>
 
  <div class="hero">
@@ -19027,7 +19027,7 @@ function showInvoiceSuccess(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), UA=navigator.userAgent||'';
   var IOS=/iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/[?&]ios=1\b/.test(String((window.parent&&window.parent.location&&window.parent.location.search)||'')+location.search);
   if(!IOS) return;
-  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.'+' '+['Apple will probably call it a feature.','Even phones need a nap now and then.','In fairness, I would restart too with that many apps open.','I would blame the phone, but it is not here to defend itself.'][Math.floor(Math.random()*4)];
+  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.'+' '+['For the record, our Samsung users have never once brought this up.','Funny, the Samsung phones never complain about this.','The Samsung crowd is being very smug about this, by the way.','Not a single Samsung has asked for this note. Just saying.'][Math.floor(Math.random()*4)];
   function open(){ shut(); var bk=document.createElement('div'); bk.id='m323-iosbk';
     bk.innerHTML='<div class="m323-card" role="dialog" aria-modal="true" aria-label="iPhone known issue"><button type="button" class="m323-x" aria-label="Close">✕</button>'+
       '<h3>iPhone known issue</h3>'+
@@ -31114,6 +31114,9 @@ function mdToHtml(s){
     var line=a.length?'You have '+list(a)+'.':'No upcoming work on your list right now.';
     if(b.length||pay){ var tail=list(b); line+=(a.length?' You also have ':' You have ')+(tail?tail+(pay?', and '+pay+' more awaiting payment from AGC':''):plural(pay,'project','projects')+' awaiting payment from AGC')+'.'; }
     if(inv||rinv) line+=' Upload Invoice in the menu takes care of those.';
+    /* 6.331 (Chris: "when there's less than 3, say something about starting somewhere from nothing; only one, hey our first job together, with humor") */
+    var FEW=A.length===0?['Nothing here yet. Every big list starts empty, this one included.']:A.length===1?['Hey, our first job together. I will try not to get sentimental.','One project so far. Our first job together, I may frame it.','Look at that, our very first job together. Everyone starts somewhere.']:A.length===2?['Two projects so far. Everyone starts somewhere, and two is a fine somewhere.','Two jobs in. Small start, big things coming.']:null;
+    if(FEW){ var w0=FEW[Math.floor(Math.random()*FEW.length)]; return w0+' '+line+' Tap a card to open it.'; }
     return line+' Tap a card to open it.';
   }
   /* 6.271 (Chris: "when reading the scope items expand the part that's being vocalized, minimize when finished and expand the next one
@@ -37699,8 +37702,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     const btn = document.getElementById(btnId);
     const list = document.getElementById(listId);
     if(!hidden||!btn||!list) return;
-    if(btn.dataset.cddInitialized) return;
-    btn.dataset.cddInitialized = 'true';
+    if(btn.dataset.cddInitialized||btn.__cdd) return;   /* 6.331: a button already wired is never wired again (two wirings open and shut it on one tap) */
+    btn.dataset.cddInitialized = 'true'; btn.__cdd = 1;
     function close() { btn.classList.remove('open'); list.classList.remove('open'); }
     function open() { btn.classList.add('open'); list.classList.add('open'); }
     btn.addEventListener('click', e => { e.stopPropagation(); btn.classList.contains('open') ? close() : open(); });
@@ -41658,7 +41661,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     cands.forEach(function(e){ if(!e.getClientRects().length) return; var r=e.getBoundingClientRect(); if(r.height>0&&r.bottom<=br.top-cm+1&&(prevB===null||r.bottom>prevB)) prevB=r.bottom; });
     if (prevB===null) return;
     var above=br.top-prevB, base=above-cm, end=top-GAP, ncm;
-    if (b.s1||Math.abs(br.bottom-end)<=2) ncm=GAP-base;   /* Basic Info parts: always 14 px under the tabs, so the card never shifts between parts */                                   /* the box fills the space: 14 px above too */
+    if (b.s1||b.el.classList.contains('m331-top')||Math.abs(br.bottom-end)<=2) ncm=GAP-base;   /* 6.331: the banking form starts at the top too, so its three parts do not jump */   /* Basic Info parts: always 14 px under the tabs, so the card never shifts between parts */                                   /* the box fills the space: 14 px above too */
     else ncm=(above+(top-br.bottom))/2-base;                                       /* it does not: centred */
     ncm=Math.round(Math.max(0, Math.min(ncm, cm+(end-br.bottom))));
     if (Math.abs(ncm-cm)>1) b.el.style.setProperty('margin-top', ncm+'px', 'important');
@@ -41684,9 +41687,10 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     var inBar=!!(sb&&sb.parentNode&&sb.parentNode.id==='m230-bar');
     /* 6.236 (Chris: "you added the next button to desktop i didnt want that, only mobile") */
     var phone=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
-    var show=!!(phone&&inBar&&document.body.classList.contains('m-open')&&n&&n<last&&stepDone(n));
+    /* 6.331 (Chris: "show next button on all steps so the user can easily skip through steps"): every step, done or not; the last goes round to the first */
+    var show=!!(phone&&inBar&&document.body.classList.contains('m-open')&&n);
     if(inBar&&N.previousElementSibling!==sb) sb.parentNode.insertBefore(N,sb.nextSibling);
-    N.dataset.to=show?String(n+1):'';
+    N.dataset.to=show?String(n<last?n+1:1):'';
     N.classList.toggle('on',show);
     /* 6.225 (Chris: "next button move to the left next to other button"): Next sits right beside Steps, 8 px apart */
     if(show){ try{ var cs=getComputedStyle(mc), left=sb.getBoundingClientRect().right-mc.getBoundingClientRect().left-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.borderLeftWidth)||0)+8;
@@ -41960,7 +41964,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   /* Contract and Banking already on file: the Next button pulses */
   function go(){ var nx=document.getElementById('m224-next'); if(!nx) return; var ov=document.querySelector('#main-content .contract-legacy-overlay,#main-content .banking-legacy-overlay'), nt=document.getElementById('p4-notes'); var on=!!(ov&&ov.getClientRects().length)||!!(nt&&nt.getClientRects().length); nx.classList.toggle('m330-go',on); }
   /* what ALFRED says on Services and Rates carries the same lines */
-  function voice(){ var f=window.AGC_stepVoice; if(typeof f!=='function'||f.__m330) return; var w=function(k){ var r=f.apply(this,arguments); if(!phone()) return r; if(k==='step1-2') return (r?r+' ':'')+SVC; if(k==='step1-3') return (r?r+' ':'')+RATE; return r; }; w.__m330=1; window.AGC_stepVoice=w; }
+  function voice(){ var f=window.AGC_stepVoice; if(typeof f!=='function'||f.__m330) return; var w=function(k){ var r=f.apply(this,arguments); if(!phone()) return r; if(k==='step1-2') return (r?r+' ':'')+SVC; if(k==='step1-3') return (r?r+' ':'')+RATE; return r; }; w.__m330=1; for(var q in f){ if(/^__m3\d\d$/.test(q)) w[q]=f[q]; } window.AGC_stepVoice=w; }
   /* the insurance agent info */
   var CP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.2"/><path d="M15.5 8.5V5.2A2.2 2.2 0 0 0 13.3 3H5.2A2.2 2.2 0 0 0 3 5.2v8.1a2.2 2.2 0 0 0 2.2 2.2h3.3"/></svg>';
   var OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4.5 12.5 9.5 17.5 19.5 6.5"/></svg>';
@@ -41979,6 +41983,89 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
         try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('agcopy#'+Date.now(),'Copied. Paste it into your email to your agent, they will know what to do with it.'); }catch(e){} });
       h.insertBefore(b,h.querySelector('.m184-pop-x')); } }
   function tick(){ if(!phone()) return; try{ hint('#part-2.active-part',SVC.replace('more projects','<b>more projects</b>')); hint('#part-3.active-part',RATE); notes(); go(); agent(); voice(); }catch(e){} }
+  setInterval(tick,300);
+})();
+<\/script>
+<style id="m331pcss">
+/* PORTAL 6.331, phones only (Chris, Dec 2) */
+@media (max-width:700px){
+ /* Contract: Read the agreement terms is an orange open button, the contract's own colour */
+ html body .m184-open.m331-or{background:linear-gradient(180deg,rgba(249,115,22,.24),rgba(249,115,22,.1)) !important;border:1.5px solid rgba(249,115,22,.85) !important;color:#fff !important;box-shadow:0 0 14px rgba(249,115,22,.25) !important;
+   display:flex !important;align-items:center !important;justify-content:space-between !important;gap:10px !important;}
+ html body .m184-open.m331-or::after{content:'' !important;flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#f97316 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 6 15 12 9 18'/%3E%3C/svg%3E") center/15px no-repeat;
+   display:block !important;position:static !important;transform:none !important;border:0 !important;opacity:1 !important;}
+ /* the terms: full width, each one closed until tapped */
+ html body #m184-pop.m331-terms .m184-pop-b>div{display:flex !important;flex-direction:column !important;gap:8px !important;padding:0 !important;grid-template-columns:none !important;grid-template-rows:none !important;overflow:visible !important;}
+ html body #m184-pop.m331-terms .clause-card{position:relative !important;width:100% !important;max-width:none !important;box-sizing:border-box !important;margin:0 !important;padding:13px 46px 13px 14px !important;align-items:center !important;cursor:pointer;transform:none !important;opacity:1 !important;}
+ html body #m184-pop.m331-terms .clause-card>svg{width:24px !important;height:24px !important;min-width:24px !important;min-height:24px !important;margin:0 !important;}
+ html body #m184-pop.m331-terms .clause-card strong{font-size:13px !important;margin:0 !important;letter-spacing:1px !important;}
+ html body #m184-pop.m331-terms .clause-card span{display:none !important;font-size:14px !important;line-height:1.55 !important;color:#ddd !important;margin-top:8px;}
+ html body #m184-pop.m331-terms .clause-card.m331-open{align-items:flex-start !important;}
+ html body #m184-pop.m331-terms .clause-card.m331-open span{display:block !important;}
+ html body #m184-pop.m331-terms .clause-card::after{content:'';position:absolute;right:14px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2.5px solid #f97316;border-bottom:2.5px solid #f97316;transform:rotate(45deg);transition:transform .25s ease;}
+ html body #m184-pop.m331-terms .clause-card.m331-open::after{top:22px;margin-top:-3px;transform:rotate(-135deg);}
+ html body #m184-pop.m331-terms .m331-all{align-self:flex-end;margin:0 0 2px;padding:7px 12px;border-radius:999px;border:1px solid rgba(249,115,22,.6);background:rgba(249,115,22,.12);color:#fff;font:800 10.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;}
+ /* Banking: a calm, plain promise about the partner's details, and the three parts start at the top */
+ html body .m331-sec{display:flex;gap:10px;align-items:flex-start;margin:10px 10px 4px;padding:10px 12px;border-radius:12px;background:rgba(146,198,75,.08);border:1px solid rgba(146,198,75,.35);
+   font:500 12px/1.45 'Wix Madefor Display',Arial,sans-serif;color:#cfd3d8;}
+ html body.m-open #main-content#main-content .m331-top .m-pair,html body.m-open #main-content#main-content .m331-top .m-f{margin-bottom:6px !important;}
+ html body .m331-sec svg{flex:0 0 auto;width:18px;height:18px;color:#92C64B;margin-top:1px;}
+ html body .m331-sec b{color:#fff;font-weight:800;}
+ html body .m331-ins{margin:8px 2px 0;padding:9px 12px;border-radius:12px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.35);font:500 12px/1.45 'Wix Madefor Display',Arial,sans-serif;color:#cfd3d8;}
+ html body .m331-ins b{color:#fff;}
+ /* US Tax Forms: where to get help choosing, pulsing like the welcome tip */
+ @keyframes m331tip{0%,100%{transform:scale(1);color:#cfd3d8;text-shadow:none;}50%{transform:scale(1.05);color:#b6f06a;text-shadow:0 0 10px rgba(146,198,75,.55);}}
+ html body .m331-tax{display:block;margin:2px 4px 8px;text-align:center;font:600 12.5px/1.4 'Wix Madefor Display',Arial,sans-serif;color:#cfd3d8;transform-origin:50% 50%;animation:m331tip 1.9s ease-in-out 5;}
+ html body .m331-tax b{font-weight:900;color:#fff;}
+}
+</style>
+<script id="m331pjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  function P(){ try{ var p=window.parent; return p&&p!==window?p:null; }catch(e){ return null; } }
+  function narr(k,t){ try{ var p=P(); if(p&&p.AGC_narrate) p.AGC_narrate(k,t); }catch(e){} }
+  function ctry(){ try{ if(typeof _s3!=='undefined'&&_s3&&_s3.country) return _s3.country; }catch(e){} var a=document.getElementById('p1-address'), v=a?String(a.value||''):'';
+    if(/\bcanada\b|,\s*(AB|BC|SK|MB|ON|QC|NS|NB|NL|PE|YT|NT|NU)\b|\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/i.test(v)) return 'canada'; if(/\b(USA|United States)\b|\b\d{5}(-\d{4})?\b/.test(v)) return 'usa'; return ''; }
+  function chq(){ return ctry()==='usa'?'check':'cheque'; }
+  var SEC=function(){ return 'Your banking details are sent securely, kept private, and only used to pay you. AGC does not mail '+chq()+'s, we pay straight into your bank account.'; };
+  var INS='Your insurance protects you and AGC on every job, so if something goes wrong, nobody is left holding the bill.';
+  /* ── what ALFRED says ── */
+  function voice(){ var f=window.AGC_stepVoice; if(typeof f!=='function'||f.__m331) return; var w=function(k){ var r=f.apply(this,arguments); if(!phone()) return r;
+      if(k==='step1-1') return (r?r+' ':'')+'Your website and social links are optional.';
+      if(k==='step4') return (r?r+' ':'')+INS;
+      if(k==='step5') return (r?r+' ':'')+'Need help choosing the right form? Tap Which form at the top.';
+      return r; }; w.__m331=1; for(var q in f){ if(/^__m3\d\d$/.test(q)) w[q]=f[q]; } window.AGC_stepVoice=w; }
+  var BSUB='Enter your banking information so we can process your payments accurately.';
+  function bankSub(){ var s=document.getElementById('part-subheading'); if(s&&s.textContent===BSUB) s.textContent=BSUB+' '+SEC(); }
+  try{ var so=new MutationObserver(function(){ if(phone()) bankSub(); }); (function hook(){ var s=document.getElementById('part-subheading'); if(s) so.observe(s,{childList:true,characterData:true,subtree:true}); else setTimeout(hook,300); })(); }catch(e){}
+  /* ── Banking: the promise, and a line from ALFRED on each of the three parts ── */
+  var LOCK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8a5.2 5.2 0 0 1 5.2 5.2v2.6h.9a2.1 2.1 0 0 1 2.1 2.1v8.6a2.1 2.1 0 0 1-2.1 2.1H5.9a2.1 2.1 0 0 1-2.1-2.1v-8.6a2.1 2.1 0 0 1 2.1-2.1h.9V7A5.2 5.2 0 0 1 12 1.8zm0 2.4A2.8 2.8 0 0 0 9.2 7v2.6h5.6V7A2.8 2.8 0 0 0 12 4.2z"/></svg>';
+  function bank(){ var bar=document.querySelector('#main-content .m3-tabs'); if(!bar||!bar.getClientRects().length) return;
+    var sec=bar.parentNode.querySelector(':scope>.m331-sec'); if(!sec){ sec=document.createElement('div'); sec.className='m331-sec'; bar.parentNode.insertBefore(sec,bar.nextSibling); }
+    var html=LOCK+'<div><b>Private and secure.</b> Sent securely and only used to pay you. AGC does not mail '+chq()+'s, we pay straight into your account.</div>'; if(sec.__h!==html){ sec.__h=html; sec.innerHTML=html; } sec.classList.remove('m-hd','m-hd-hide');
+    var card=bar.parentNode; if(card) card.classList.add('m331-top');
+    if(!bar.__m331){ bar.__m331=1; [].forEach.call(bar.querySelectorAll('.m3-tab'),function(b,i){ b.addEventListener('click',function(){ var us=ctry()==='usa';
+        var T=[ 'First, the account holder. The name and billing address on the bank account, so the money lands with the right person.',
+          us?'Next, the bank. For a US account that is your ACH routing number and account number, both in your banking app or on a check.':'Next, the bank. For a Canadian account that is your transit, institution and account numbers, all printed along the bottom of a cheque.',
+          'Last, a void '+chq()+' or a direct deposit form from your bank. It lets us double check the numbers, so your money does not take the scenic route.' ];
+        narr('bank'+i+'#'+Date.now(),T[i]); }); }); } }
+  /* ── Insurance: who it protects ── */
+  function ins(){ var n=document.querySelector('#main-content .m-note'); if(!n||!n.getClientRects().length) return; var box=n.closest('.m-note-box')||n.parentNode; if(!box||box.parentNode.querySelector(':scope>.m331-ins')) return;
+    var d=document.createElement('div'); d.className='m331-ins'; d.innerHTML='<b>Covers both of us.</b> '+INS.replace('Your insurance protects you and AGC on every job, so','Your policy protects you and AGC on every job, so'); box.parentNode.insertBefore(d,box.nextSibling); }
+  /* ── US Tax Forms: help choosing ── */
+  function tax(){ var w=document.querySelector('#m230-bar .m230-which,#main-content [class*=which],button[aria-label*="hich form"]'); var mc=document.getElementById('main-content'); if(!mc) return;
+    var card=mc.querySelector('.m211-dark'); var act=document.querySelector('.step-btn.active'), onTax=!!(act&&act.dataset.step==='5'); if(!onTax||!card||card.querySelector('.m331-tax')) return;
+    var d=document.createElement('div'); d.className='m331-tax'; d.innerHTML='Need help choosing the right form? Tap <b>Which form?</b> at the top.'; card.insertBefore(d,card.firstChild); }
+  /* ── Contract ── */
+  function contract(){ [].forEach.call(document.querySelectorAll('.m184-open'),function(b){ if(/agreement/i.test(b.textContent||'')) b.classList.add('m331-or'); });
+    var pop=document.getElementById('m184-pop'), open=document.body.classList.contains('m184-pop-open'), t=pop&&pop.querySelector('.m184-pop-t'), is=!!(open&&t&&/agreement terms/i.test(t.textContent||''));
+    if(!pop) return; pop.classList.toggle('m331-terms',is); if(!is) return;
+    var box=pop.querySelector('.m184-pop-b>div'); if(!box||box.__m331) return; box.__m331=1;
+    var cards=[].slice.call(box.querySelectorAll('.clause-card')); cards.forEach(function(c){ c.classList.remove('m331-open'); c.addEventListener('click',function(){ c.classList.toggle('m331-open'); sync(); }); });
+    var all=document.createElement('button'); all.type='button'; all.className='m331-all'; box.insertBefore(all,box.firstChild);
+    function sync(){ var any=cards.some(function(c){ return !c.classList.contains('m331-open'); }); all.textContent=any?'Open all':'Close all'; }
+    all.addEventListener('click',function(){ var any=cards.some(function(c){ return !c.classList.contains('m331-open'); }); cards.forEach(function(c){ c.classList.toggle('m331-open',any); }); sync(); }); sync(); }
+  function tick(){ if(!phone()) return; try{ voice(); bankSub(); bank(); ins(); tax(); contract(); }catch(e){} }
   setInterval(tick,300);
 })();
 <\/script>
@@ -43216,6 +43303,10 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function salFrom(inst){ try { var v = inst && inst.fields ? inst.fields['SALUTATION'] : ''; v = v && typeof v === 'object' ? v.name : v; alfSal = /^(Mr|Miss)$/.test(String(v || '')) ? String(v) : ''; } catch (e) {} }
   function addressed(){ var n = gate.name || ''; return n ? (alfSal ? alfSal + ' ' : '') + n : ''; }
   window.AGC_ALFRED_NAME = function(){ return gate.open ? addressed() : ''; };
+  /* 6.331 (Chris: "i changed my name from hefe to chris, the voice is not updating to chris even though the text did"): the first name
+     typed in My Profile is the name ALFRED uses, at once */
+  setInterval(function(){ try { if (!gate.open) return; var i = null; [].some.call(document.querySelectorAll('iframe'), function(f){ try { i = f.contentDocument && f.contentDocument.getElementById('p1-fname'); } catch (e) {} return !!i; });
+    var v = i ? String(i.value || '').trim().split(/\s+/)[0] : ''; if (v && v.length > 1 && v !== gate.name) { gate.name = v; try { sessSave(true); } catch (e) {} try { post('home', { type: 'agc_installer_name', firstName: v }); } catch (e) {} } } catch (e) {} }, 1500);
   /* WHAT IS ON SCREEN, in every view (ALFRED answers about it by default, names it in his welcome, and offers its chips
      first). null when signed out; otherwise:
        view     'home' | 'projects' | 'profile'
@@ -43608,7 +43699,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6330; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6331; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43756,6 +43847,37 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
 (function(){ function fix(){ if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return; var b=document.querySelector('#agc-nav .brand'); if(!b||b.getAttribute('data-nav')==='site') return;
     b.setAttribute('data-nav','site'); b.setAttribute('data-to',''); b.setAttribute('href','https://www.americangraphiccontractors.com/'); b.setAttribute('aria-label','AGC, American Graphic Contractors, to the AGC website'); }
   fix(); setInterval(fix,1500); })();
+</script>
+<style id="m331scss">
+@media (max-width:700px){
+ /* the menu reaches down to the bottom of the screen, the tiles spread to fill it */
+ #links.open .ap-panel>.ap-grid.m331-fill{align-content:space-evenly !important;}
+}
+</style>
+<script id="m331sjs">
+/* PORTAL 6.331, phones only (Chris: "menu popup should be full height when opened, theres a gap at the bottom", and "the same color as the
+   rainbow icons in my projects inside the grey icon boxes, as an initial sweep of color, the black areas of the icons only, starting top
+   left and sweeping down to bottom right") */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'], was=false;
+  function bottom(){ var b=0; [].forEach.call(document.querySelectorAll('iframe'),function(f){ var r=f.getBoundingClientRect(); if(r.height>50&&r.width>50&&getComputedStyle(f).display!=='none'&&getComputedStyle(f).visibility!=='hidden') b=Math.max(b,r.bottom); }); return Math.min(b||innerHeight,innerHeight); }
+  function fit(){ var p=document.querySelector('#links .ap-panel'), g=p&&p.querySelector('.ap-grid'); if(!g) return; var r=p.getBoundingClientRect(), want=Math.round(bottom()-12-r.top), now=r.height;
+    if(Math.abs(want-now)<3) return; var gh=g.getBoundingClientRect().height, cur=parseFloat(g.style.minHeight)||gh, nh=Math.max(0,Math.round(cur+(want-now)));
+    g.classList.add('m331-fill'); g.style.setProperty('min-height',nh+'px','important'); }
+  function sweep(){ var tiles=[].slice.call(document.querySelectorAll('#links .ap')).filter(function(t){ return t.getClientRects().length; }); if(!tiles.length) return;
+    var rs=tiles.map(function(t){ return t.getBoundingClientRect(); }), xs=[], ys=[];
+    rs.forEach(function(r){ var x=Math.round(r.left/20), y=Math.round(r.top/20); if(xs.indexOf(x)<0) xs.push(x); if(ys.indexOf(y)<0) ys.push(y); }); xs.sort(function(a,b){ return a-b; }); ys.sort(function(a,b){ return a-b; });
+    tiles.forEach(function(t,i){ var s=t.querySelector('.ap-ic svg'); if(!s) return; var r=rs[i], d=xs.indexOf(Math.round(r.left/20))+ys.indexOf(Math.round(r.top/20));
+      s.style.removeProperty('color'); s.style.setProperty('transition','color .55s ease '+(d*120)+'ms, filter .55s ease '+(d*120)+'ms','important');
+      /* only the dark parts of the drawing take the colour */
+      [].forEach.call(s.querySelectorAll('path,circle,rect,polygon,ellipse,line,polyline'),function(e){ var f=getComputedStyle(e).fill, m=String(f).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if(m&&+m[1]<70&&+m[2]<70&&+m[3]<70){ e.style.setProperty('transition','fill .55s ease '+(d*120)+'ms','important'); e.__m331c=RB[i%RB.length]; e.classList.add('m331-dk'); } });
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ s.style.setProperty('color',RB[i%RB.length],'important'); s.style.setProperty('filter','drop-shadow(0 0 4px '+RB[i%RB.length]+'66)','important');
+        [].forEach.call(s.querySelectorAll('.m331-dk'),function(e){ e.style.setProperty('fill',e.__m331c,'important'); }); }); }); }); }
+  function reset(){ [].forEach.call(document.querySelectorAll('#links .ap .ap-ic svg'),function(s){ s.style.removeProperty('transition'); s.style.removeProperty('color'); s.style.removeProperty('filter'); [].forEach.call(s.querySelectorAll('.m331-dk'),function(e){ e.style.removeProperty('fill'); e.style.removeProperty('transition'); e.classList.remove('m331-dk'); }); }); }
+  function tick(){ if(!phone()) return; var L=document.getElementById('links'), on=!!(L&&L.classList.contains('open')); if(on){ fit(); if(!was) setTimeout(sweep,120); } else if(was) reset(); was=on; }
+  setInterval(tick,80);
+})();
 </script>
 </body>
 </html>
