@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.332</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.333</span>
  </div>
 
  <div class="hero">
@@ -43699,7 +43699,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6332; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6333; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43851,7 +43851,6 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
 <style id="m331scss">
 @media (max-width:700px){
  /* the menu reaches down to the bottom of the screen, the tiles spread to fill it */
- #links.open .ap-panel>.ap-grid.m331-fill{align-content:space-evenly !important;}
 }
 </style>
 <script id="m331sjs">
@@ -43862,9 +43861,14 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
   var RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'], was=false;
   function bottom(){ var b=0; [].forEach.call(document.querySelectorAll('iframe'),function(f){ var r=f.getBoundingClientRect(); if(r.height>50&&r.width>50&&getComputedStyle(f).display!=='none'&&getComputedStyle(f).visibility!=='hidden') b=Math.max(b,r.bottom); }); return Math.min(b||innerHeight,innerHeight); }
-  function fit(){ var p=document.querySelector('#links .ap-panel'), g=p&&p.querySelector('.ap-grid'); if(!g) return; var r=p.getBoundingClientRect(), want=Math.round(bottom()-12-r.top), now=r.height;
-    if(Math.abs(want-now)<3) return; var gh=g.getBoundingClientRect().height, cur=parseFloat(g.style.minHeight)||gh, nh=Math.max(0,Math.round(cur+(want-now)));
-    g.classList.add('m331-fill'); g.style.setProperty('min-height',nh+'px','important'); }
+  /* 6.332 (Chris: "you changed the size, shape and design of the icons, make them like they were"): the tiles keep the size the menu gives
+     them; only the space between the rows grows so the menu reaches the bottom */
+  var fitted=false;
+  function fit(){ if(fitted) return; var p=document.querySelector('#links .ap-panel'), g=p&&p.querySelector('.ap-grid'); if(!g) return; fitted=true;
+    var r=p.getBoundingClientRect(), extra=Math.round(bottom()-12-r.top-r.height); if(extra<=4) return;
+    var tops=[]; [].forEach.call(g.children,function(t){ if(!t.getClientRects().length) return; var y=Math.round(t.getBoundingClientRect().top/10); if(tops.indexOf(y)<0) tops.push(y); }); var rows=tops.length||1, e=Math.floor(extra/(rows+1));
+    var gap=parseFloat(getComputedStyle(g).rowGap)||0; g.style.setProperty('row-gap',(gap+e)+'px','important'); g.style.setProperty('padding-top',e+'px','important'); g.style.setProperty('padding-bottom',e+'px','important'); }
+  function unfit(){ fitted=false; var g=document.querySelector('#links .ap-panel .ap-grid'); if(g){ g.style.removeProperty('row-gap'); g.style.removeProperty('padding-top'); g.style.removeProperty('padding-bottom'); g.style.removeProperty('min-height'); g.classList.remove('m331-fill'); } }
   /* 6.332 (Chris: "they are not supposed to be permanent and not flowing in rainbow order. just a quick color swipe ... starting top left
      going to bottom right. black by default, color only for a quick glare"): the icons stay black; on opening, a rainbow glare runs once
      across them, red at the top left through violet at the bottom right, each icon lighting up for a moment and going back to black */
@@ -43879,7 +43883,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       T.push(setTimeout(function(){ parts.forEach(function(e){ e.style.setProperty('fill',col,'important'); }); s.style.setProperty('filter','drop-shadow(0 0 5px '+col+'aa)','important'); s.style.setProperty('transition','filter .18s ease','important'); },80+d*85));
       T.push(setTimeout(function(){ parts.forEach(function(e){ e.style.setProperty('transition','fill .45s ease','important'); e.style.removeProperty('fill'); }); s.style.setProperty('transition','filter .45s ease','important'); s.style.removeProperty('filter'); },80+d*85+260)); }); }
   function reset(){ T.forEach(clearTimeout); T=[]; [].forEach.call(document.querySelectorAll('#links .ap .ap-ic svg'),function(s){ s.style.removeProperty('transition'); s.style.removeProperty('color'); s.style.removeProperty('filter'); [].forEach.call(s.querySelectorAll('.m331-dk'),function(e){ e.style.removeProperty('fill'); e.style.removeProperty('transition'); e.classList.remove('m331-dk'); }); }); }
-  function tick(){ if(!phone()) return; var L=document.getElementById('links'), on=!!(L&&L.classList.contains('open')); if(on){ fit(); if(!was) setTimeout(sweep,120); } else if(was) reset(); was=on; }
+  function tick(){ if(!phone()) return; var L=document.getElementById('links'), on=!!(L&&L.classList.contains('open')); if(on){ if(!was){ unfit(); setTimeout(fit,180); setTimeout(sweep,120); } } else if(was){ reset(); unfit(); } was=on; }
   setInterval(tick,80);
 })();
 </script>
