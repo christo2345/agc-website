@@ -17,7 +17,7 @@ window.AGC_LITE_RX=/repeating-linear-gradient\((?:180deg,)?rgba\(255,255,255,\.0
    Inside the Wix box, "100vh - the window's height" is the part of the box below the screen, so ALFRED's button, the version tag and the
    sign-in card were lifted by it. On its own page the phone already pins them to the bottom of what is on screen, while 100vh counts the
    browser's toolbars too, so that same lift put them too high. On its own page the lift is 0, which puts them where the Wix page had them. */
-html.agc-solo-phone .agc-lock{padding-bottom:clamp(12px,3vh,32px)}
+@media (max-width:700px){*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}/* 6.317 (the reset hunt: the iPhone shut the page down with the frosted-glass blur on; with it off it ran clean): no backdrop blur on phones, desktop keeps it */html.agc-solo-phone .agc-lock{padding-bottom:clamp(12px,3vh,32px)}
 @media (max-width:520px){html.agc-solo-phone .agc-lock{padding-bottom:10px}}
 html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
 @media(max-width:560px){html.agc-solo-phone{--alfc-b:max(14px,env(safe-area-inset-bottom))}}
@@ -41190,6 +41190,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       if (k > -1) html = html.slice(0, k) + '<' + 'script data-agc-look>\n' + sp + '\n<' + '/script>\n' + html.slice(k);
     }
     if (window.AGC_LITE && window.AGC_LITE_RX) html = html.replace(window.AGC_LITE_RX, '');   /* 6.303 lite test: the look sheets too */
+    /* 6.317: phones never get the frosted-glass blur in any view (it made the iPhone shut the page down); desktop keeps it */
+    if (typeof PHONE_LAZY !== 'undefined' && PHONE_LAZY) { var nbz = html.lastIndexOf('</body>'); if (nbz > -1) html = html.slice(0, nbz) + '<style data-agc-noblur>*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}</style>' + html.slice(nbz); }
     /* 6.315 TEST ONLY (flat=1): no frosted-glass blur and no drawn backgrounds, in every view */
     if (window.AGC_FLAT && window.AGC_FLAT_CSS) { var fz = html.lastIndexOf('</body>'); if (fz > -1) html = html.slice(0, fz) + '<style data-agc-flat>' + window.AGC_FLAT_CSS + '</style>' + html.slice(fz); }
     /* 6.311 TEST ONLY (the link with bare=1, phones on the portal page): My Projects without the map, the weather animation and the PDF
@@ -42536,7 +42538,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6316; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6317; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
