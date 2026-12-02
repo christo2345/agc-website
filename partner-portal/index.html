@@ -6143,7 +6143,7 @@ function build(){ctx=new AC();try{ctx.resume()}catch(e){}ctx.onstatechange=funct
   verb=ctx.createConvolver();verb.buffer=PH?impulse(.9,2.6):impulse(6,2.6);var vg=ctx.createGain();vg.gain.value=.9;verb.connect(vg);vg.connect(master);
   delay=ctx.createDelay(2);delay.delayTime.value=.42;var fb=ctx.createGain();fb.gain.value=.38;var dl=ctx.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2600;
   delay.connect(dl);dl.connect(fb);fb.connect(delay);dl.connect(verb);
-  /* 6.223 (Chris: "music is too loud"): music halved, about 6 dB quieter (phones .55 to .28, computers .3 to .15) */music=ctx.createGain();music.gain.value=PH?.22:.15/* 6.323 (Chris: music a bit too loud): phones .28 to .22 */;music.connect(master);if(!PH)music.connect(verb);
+  /* 6.223 (Chris: "music is too loud"): music halved, about 6 dB quieter (phones .55 to .28, computers .3 to .15) */music=ctx.createGain();music.gain.value=PH?.15:.15/* 6.323/6.324 (Chris: music too loud, then quieter yet): phones .28 to .22 to .15 */;music.connect(master);if(!PH)music.connect(verb);
   fx=ctx.createGain();fx.gain.value=.65;fx.connect(master);fx.connect(verb)}
 var hz=function(m){return 440*Math.pow(2,(m-69)/12)};
 /* slow chords (MIDI notes) in D major, warm extended voicings with smooth voice leading: Dmaj9, Bm11, Gmaj9, A add9 */
@@ -13562,7 +13562,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.323</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.324</span>
  </div>
 
  <div class="hero">
@@ -18992,7 +18992,7 @@ function showInvoiceSuccess(){
 /* PORTAL 6.323, phones only (Chris: "add a warning message to iPhone users about the known issues and the recommended actions"): one line
    of plain text under the My Portal card, laid over the empty space so nothing on the screen moves; tapping it opens the details. */
 @media (max-width:700px){
- #m323-ios{position:absolute;left:0;right:0;z-index:5;margin:0 auto;display:block;width:max-content;max-width:calc(100% - 24px);text-align:center;font:700 11.5px/1.3 'Wix Madefor Display',Arial,sans-serif;color:#9aa0a8;letter-spacing:.02em;background:none;border:0;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+ #m323-ios{position:absolute;left:0;right:0;z-index:60;/* 6.324: above the page's beta strip, which sat over it and took the tap */margin:0 auto;display:block;width:max-content;max-width:calc(100% - 24px);text-align:center;font:700 11.5px/1.3 'Wix Madefor Display',Arial,sans-serif;color:#9aa0a8;letter-spacing:.02em;background:none;border:0;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
  #m323-ios u{color:#92C64B;text-decoration:underline;text-underline-offset:2px;}
  #m323-iosbk{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
  #m323-iosbk .m323-card{position:relative;width:100%;max-height:100%;overflow:hidden;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
@@ -19030,6 +19030,54 @@ function showInvoiceSuccess(){
     if(!b){ b=document.createElement('button'); b.type='button'; b.id='m323-ios'; b.innerHTML='iPhone? <u>Tap here if the portal restarts</u>'; b.addEventListener('click',open); document.body.appendChild(b); }
     b.style.display=''; var t=Math.round(c.getBoundingClientRect().bottom+(window.scrollY||0)+8)+'px'; if(b.style.top!==t) b.style.top=t; }
   setInterval(function(){ try{ place(); }catch(e){} },700); window.addEventListener('resize',function(){ try{ place(); }catch(e){} });
+})();
+<\/script>
+<style id="m324hcss">
+/* PORTAL 6.324, phones only (Chris: "calendar view is struggling on mobile with holidays. instead just make the dot red and pulsing.
+   when tapped a popup appears with the information about the holiday"). */
+@media (max-width:700px){
+ #cal-fs .cal-day.m324-hol .cal-tag-m{display:none !important;}
+ #cal-fs .cal-day.m324-hol .cal-daynum{background:#ef4444 !important;color:#fff !important;border-color:#ef4444 !important;animation:m324pulse 1.6s ease-in-out infinite;}
+ @keyframes m324pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.75);}55%{box-shadow:0 0 0 7px rgba(239,68,68,0);}}
+ #m324-holbk{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
+ #m324-holbk .m324-card{position:relative;width:100%;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%);
+   border:1px solid rgba(255,255,255,.26);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);}
+ #m324-holbk h3{margin:0 44px 4px 0;font:900 16px/1.25 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
+ #m324-holbk .m324-d{margin:0 0 10px;color:#ef4444;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;}
+ #m324-holbk p{margin:0 0 8px;}
+ #m324-holbk .m324-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:#000;color:#fff;font:900 16px/1 Arial,sans-serif;cursor:pointer;}
+ #m324-holbk .m324-go{margin-top:6px;padding:10px 16px;border-radius:999px;border:1.5px solid rgba(146,198,75,.85);background:#131519;color:#fff;font:900 11.5px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;}
+}
+</style>
+<script id="m324hjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function plainBg(){ var c=document.querySelector('#cal-fs .cal-day:not(.other-month):not(.cal-off):not(.cal-agc-closed):not(.today):not(.has-projects)'); if(!c) return null; var cs=getComputedStyle(c); return {bg:cs.backgroundImage,col:cs.backgroundColor,sh:cs.boxShadow}; }
+  function mark(){ if(!phone()) return; var cells=document.querySelectorAll('#cal-fs .cal-day.cal-off:not(.m324-hol),#cal-fs .cal-day.cal-agc-closed:not(.m324-hol)'); if(!cells.length) return; var pb=plainBg();
+    [].forEach.call(cells,function(c){ c.classList.add('m324-hol'); if(pb&&!c.classList.contains('has-projects')){ c.style.setProperty('background-image',pb.bg,'important'); c.style.setProperty('background-color',pb.col,'important'); c.style.setProperty('box-shadow',pb.sh,'important'); } }); }
+  function monthYear(){ var y=null,m=null; [].some.call(document.querySelectorAll('#cal-fs *'),function(e){ if(e.children.length) return false; var t=(e.textContent||'').trim(), x=t.match(/^([A-Z][a-z]+)\s+(\d{4})$/); if(x&&MON.indexOf(x[1])>=0){ m=MON.indexOf(x[1]); y=+x[2]; return true; } return false; }); return y==null?null:{y:y,m:m}; }
+  function shut(){ var b=document.getElementById('m324-holbk'); if(b){ b.remove(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_stopTalk) P.AGC_stopTalk(); }catch(e){} } }
+  function open(cell){ shut(); var n=parseInt((cell.querySelector('.cal-daynum')||{}).textContent,10), my=monthYear(), key='', when='';
+    if(my&&n){ key=my.y+'-'+('0'+(my.m+1)).slice(-2)+'-'+('0'+n).slice(-2); try{ when=new Date(my.y,my.m,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }catch(e){} }
+    var off=null, cl=null; try{ if(key&&typeof _calTimeOff!=='undefined') off=_calTimeOff.find(function(t){ return key>=t.from&&key<=(t.to||t.from); })||null; }catch(e){} try{ if(key&&typeof _calAgcClosed!=='undefined') cl=_calAgcClosed.find(function(c){ return key>=c.from&&key<=(c.to||c.from); })||null; }catch(e){}
+    var title, lines=[];
+    if(off){ title=off.kind==='unavailable'?'Not available':'On holiday'; if(off.note) lines.push(String(off.note)); lines.push(off.mine===false?'AGC added this day off for you.':'You marked this day off.'); }
+    if(cl){ var nm=String(cl.name||'').replace(/\s*-?\s*AGC CLOSED\s*/i,' ').trim(); if(nm&&nm===nm.toUpperCase()) nm=nm.toLowerCase().replace(/\b[a-z]/g,function(c){ return c.toUpperCase(); }); if(!off) title='AGC closed'; lines.push(nm?'AGC’s office is closed for '+nm+'.':'AGC’s office is closed this day.'); }
+    if(!title) title='Day off';
+    var job=cell.classList.contains('has-projects');
+    if(job) lines.push('You also have a job booked on this day.');
+    var bk=document.createElement('div'); bk.id='m324-holbk';
+    bk.innerHTML='<div class="m324-card" role="dialog" aria-modal="true"><button type="button" class="m324-x" aria-label="Close">✕</button><h3></h3><div class="m324-d"></div>'+lines.map(function(){ return '<p></p>'; }).join('')+(job?'<button type="button" class="m324-go">Show the job</button>':'')+'</div>';
+    bk.querySelector('h3').textContent=title; bk.querySelector('.m324-d').textContent=when; [].forEach.call(bk.querySelectorAll('p'),function(p,i){ p.textContent=lines[i]; });
+    bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m324-x'))){ shut(); return; }
+      if(e.target.closest&&e.target.closest('.m324-go')){ shut(); window.__m324pass=1; try{ cell.click(); }finally{ window.__m324pass=0; } } });
+    document.body.appendChild(bk);
+    try{ var P=window.parent; if(P&&P!==window&&P.AGC_narrate) P.AGC_narrate('hol#'+Date.now(),title+(when?', '+when:'')+'. '+lines.join(' ')); }catch(e){} }
+  document.addEventListener('click',function(e){ if(!phone()||window.__m324pass) return; var c=e.target&&e.target.closest&&e.target.closest('#cal-fs .cal-day.m324-hol'); if(!c) return; e.stopPropagation(); e.preventDefault(); open(c); },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
+  setInterval(function(){ try{ mark(); }catch(e){} },500);
 })();
 <\/script>
 </body>
@@ -23059,8 +23107,8 @@ function renderDetails(opts){
        body=
          '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 20px;text-align:center;">'+
            '<svg viewBox="0 0 24 24" fill="none" stroke="#92C64B" stroke-width="1.6" style="width:64px;height:64px;"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><polyline points="5 9.5 7.5 12 12 7" stroke-width="2"/></svg>'+
-           '<div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.3px;">Shipped</div>'+
-           '<div style="font-size:14px;color:#909090;max-width:420px;line-height:1.55;">This project is complete, so its materials were delivered. No tracking details were saved for this shipment.</div>'+
+           '<div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.3px;">Graphics received</div>'+
+           '<div style="font-size:14px;color:#909090;max-width:420px;line-height:1.55;">This project is complete, so its graphics were received. No tracking details were saved for this shipment.</div>'+
            ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipped To</div><div class="d-val" style="font-size:13px;">'+esc(String(p.shippingTo||''))+(p.shipAddr?'<br>'+esc(String(p.shipAddr)):'')+'</div></div>':'')+
          '</div>';
      } else
@@ -30264,6 +30312,164 @@ function mdToHtml(s){
   setInterval(function(){ try{ autoCards(); }catch(e){} },600);
 })();
 <\/script>
+<style id="m324css">
+/* PORTAL 6.324, phones only (Chris, Dec 2). */
+@media (max-width:700px){
+ /* full-size project cards: all the same size, everything fitted inside */
+ html body:not(.pt-tight) #project-list .p-item[data-id] > div:nth-child(2),html body.pt-tight #project-list .p-item.is-open > div:nth-child(2){height:104px !important;min-height:104px !important;max-height:104px !important;overflow:hidden !important;align-items:stretch !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-thumb,html body.pt-tight #project-list .p-item.is-open .p-thumb{width:84px !important;min-width:84px !important;height:auto !important;align-self:stretch !important;overflow:hidden !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-thumb img,html body:not(.pt-tight) #project-list .p-item[data-id] .p-thumb-ph,html body.pt-tight #project-list .p-item.is-open .p-thumb img{width:100% !important;height:100% !important;object-fit:cover !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-content,html body.pt-tight #project-list .p-item.is-open .p-content{padding:10px 12px !important;justify-content:center !important;gap:5px !important;min-width:0 !important;overflow:hidden !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-title,html body.pt-tight #project-list .p-item.is-open .p-title{display:-webkit-box !important;-webkit-box-orient:vertical !important;-webkit-line-clamp:2 !important;overflow:hidden !important;font-size:13px !important;line-height:1.25 !important;margin:0 !important;white-space:normal !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-meta-row,html body.pt-tight #project-list .p-item.is-open .p-meta-row{flex-direction:column !important;align-items:flex-start !important;gap:4px !important;margin:0 !important;min-width:0 !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-body,html body.pt-tight #project-list .p-item.is-open .p-body{font-size:12.5px !important;line-height:1.2 !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-body *,html body.pt-tight #project-list .p-item.is-open .p-body *{font-size:inherit !important;margin:0 !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-right,html body.pt-tight #project-list .p-item.is-open .p-right{flex-direction:row !important;gap:4px !important;max-width:100% !important;overflow:hidden !important;}
+ html body:not(.pt-tight) #project-list .p-item[data-id] .p-right > *,html body.pt-tight #project-list .p-item.is-open .p-right > *{font-size:9px !important;padding:2px 7px !important;white-space:nowrap !important;}
+ /* a warning sits in the status strip as a red pill, so a card with a warning is the same size as the others */
+ html body #project-list .p-item[data-id] .p-warn-strip:not(:empty){position:absolute !important;right:8px !important;bottom:3px !important;z-index:3 !important;max-width:54% !important;height:20px !important;overflow:hidden !important;border-radius:999px !important;}
+ html body #project-list .p-item[data-id] .p-warn-strip > div:not(:first-child){display:none !important;}
+ html body #project-list .p-item[data-id] .p-warn-strip > div{height:20px !important;box-sizing:border-box !important;padding:2px 9px 2px 4px !important;gap:5px !important;border-top:0 !important;border-radius:999px !important;}
+ html body #project-list .p-item[data-id] .p-warn-strip > div > span:last-child{font-size:9.5px !important;}
+ html body #project-list .p-item[data-id] .p-warn-strip .p-warn-badge{transform:scale(.75);}
+ html body #project-list .p-item[data-id]:has(.p-warn-strip:not(:empty)) .p-status-bar > span:last-child{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ /* sections that open and close, the same look as Scope */
+ html body .m324-acc{display:flex;flex-direction:column;gap:6px;min-height:0;flex:0 0 auto;}
+ html body .m324-acc:not(.shut){flex:0 1 auto;min-height:0;}
+ html body .m324-h,html body .m324-hx{display:flex !important;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px !important;margin:0 !important;border-radius:10px;background:rgba(0,0,0,.22);border:0;width:100%;box-sizing:border-box;cursor:pointer;color:#fff;font:900 11.5px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:left;-webkit-tap-highlight-color:transparent;}
+ html body .m324-h i,html body .m324-hx i.m324-chev{flex:0 0 auto;width:8px;height:8px;border-right:2.2px solid #fff;border-bottom:2.2px solid #fff;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .2s;}
+ html body .m324-acc.shut > .m324-h i,html body .m324-acc.shut > .m324-hx i.m324-chev{transform:rotate(-45deg);margin:0 6px 0 0;}
+ html body .m324-acc.shut > :not(.m324-h):not(.m324-hx){display:none !important;}
+ html body .m324-b{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;}
+ html body .m324-hx > *{margin:0 !important;}
+ html body .m324-hx > div[style*="height:1px"],html body .m324-hx > div:empty{display:none !important;}
+ /* Shipping */
+ html body #detail-content-panel .m324-shipbody{flex:1;min-height:0;display:flex !important;flex-direction:column !important;gap:10px !important;padding:12px !important;overflow:hidden !important;}
+ html body .m324-shipbody > #shipping-right{flex:0 0 auto !important;height:auto !important;min-height:0 !important;}
+ html body .m324-shipbody > #shipping-right:has(textarea){flex:1 1 auto !important;}
+ html body .m324-shipbody > #shipping-right > div{height:auto !important;gap:10px !important;}
+ html body .m324-shipbody > #shipping-right:has(textarea) > div{height:100% !important;}
+ html body .m324-shipbody > #shipping-right textarea{min-height:64px !important;}
+ html body .m324-shipbody > #shipping-right div[style*="text-align:center"]{font-size:12px !important;padding:0 6px !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction('received')"],html body #shipping-right button[onclick*="_shippingSetAction('issues')"]{flex:1 1 0 !important;padding:10px 10px !important;border-radius:12px !important;gap:2px !important;
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 30%,transparent 55%),linear-gradient(180deg,#34363b 0%,#26272b 55%,#1d1e21 100%) !important;
+   box-shadow:0 8px 18px -8px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16) !important;color:#fff !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction('received')"]{border:1.5px solid rgba(146,198,75,.85) !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction('issues')"]{border:1.5px solid rgba(239,68,68,.85) !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction('received')"] > span:first-child{color:#a6d65f !important;font-size:15px !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction('issues')"] > span:first-child{color:#f87171 !important;font-size:15px !important;}
+ html body #shipping-right button[onclick*="_shippingSetAction"] > span:last-child{color:#b9bcc2 !important;opacity:1 !important;font-size:9.5px !important;}
+ html body .m324-trk{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.22);color:#fff;text-decoration:none;font:700 13px/1.2 'Wix Madefor Display',Arial,sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+ html body .m324-trk b{color:#92C64B;font-weight:900;letter-spacing:.06em;text-transform:uppercase;font-size:11px;flex:0 0 auto;}
+ html body .m324-trk span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px;}
+ html body .m324-trk em{font-style:normal;color:#92C64B;font-weight:900;flex:0 0 auto;}
+ html body .m324-rcv{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(146,198,75,.85);
+   background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 30%,transparent 55%),linear-gradient(180deg,#34363b 0%,#26272b 55%,#1d1e21 100%);}
+ html body .m324-rcv svg{width:30px;height:30px;flex:0 0 auto;}
+ html body .m324-rcv b{display:block;color:#a6d65f;font:900 15px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;}
+ html body .m324-rcv span{display:block;color:#c8cbd0;font:500 12.5px/1.4 'Wix Madefor Display',Arial,sans-serif;margin-top:2px;}
+ /* Closeout */
+ html body #closeout-legacy-view > div{display:flex !important;flex-direction:column !important;gap:10px !important;}
+ html body #store-closeouts-scroll .m324-acc:not(.shut){flex:1 1 auto !important;}
+ html body #store-closeouts-scroll .m324-acc.shut{flex:0 0 auto !important;height:auto !important;min-height:0 !important;}
+ /* Files: the box clips the slide */
+ html body .m324-clip{position:relative !important;overflow:hidden !important;}
+ /* the live Closeout photos heading clears the video and checklist buttons beside it */
+ html body #store-closeouts-scroll .m-photos-col > .m324-hx{padding-right:160px !important;font-size:10px !important;letter-spacing:.04em !important;white-space:nowrap !important;overflow:hidden !important;}
+ /* Shipping details a little tighter so an open section fits */
+ html body .m324-shipbody{gap:8px !important;}
+ html body .m324-shipbody .m324-b > div{gap:2px !important;}
+ html body .m324-shipbody .m324-b .d-box{padding:6px 10px !important;}
+ html body .m324-shipbody .m324-b .d-val{font-size:12.5px !important;line-height:1.35 !important;}
+}
+</style>
+<script id="m324js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function phone(){ return !!(MQ&&MQ.matches); }
+  /* ── icon bars: one colour each, a rainbow from left to right, the green is AGC green ── */
+  var RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'];
+  window.AGC_icoS=function(id,S){ return S; };
+  function rainbow(){ if(!phone()) return; [].forEach.call(document.querySelectorAll('.pt-plate,.mt-plate'),function(pl){ var bs=[].filter.call(pl.children,function(c){ return c.tagName==='BUTTON'; }), n=bs.length;
+      bs.forEach(function(b,i){ var ic=b.querySelector('.pt-ico,.mt-ico'); if(!ic) return; var col=RB[n<=1?3:Math.round(i*6/(n-1))]; if(ic.dataset.rb!==col){ ic.dataset.rb=col; ic.style.color=col; } }); }); }
+  /* ── sections that open and close (one open at a time in a group) ── */
+  function acc(title,nodes,open){ var s=document.createElement('div'); s.className='m324-acc'+(open?'':' shut'); var h=document.createElement('button'); h.type='button'; h.className='m324-h'; h.innerHTML='<span></span><i></i>'; h.firstChild.textContent=title;
+    var b=document.createElement('div'); b.className='m324-b'; nodes.forEach(function(n){ if(n) b.appendChild(n); }); s.appendChild(h); s.appendChild(b); return s; }
+  function inPlace(sec,hd,open){ sec.classList.add('m324-acc'); if(!open) sec.classList.add('shut'); hd.classList.add('m324-hx'); if(!hd.querySelector(':scope>i.m324-chev')){ var i=document.createElement('i'); i.className='m324-chev'; hd.appendChild(i); } }
+  document.addEventListener('click',function(e){ if(!phone()) return; var h=e.target&&e.target.closest&&e.target.closest('.m324-h,.m324-hx'); if(!h) return;
+    var inner=e.target.closest('a,button,input,label,textarea'); if(inner&&inner!==h) return;
+    var s=h.parentElement; if(!s||!s.classList.contains('m324-acc')) return; var grp=s.parentElement, willOpen=s.classList.contains('shut');
+    [].forEach.call(grp.children,function(o){ if(o.classList&&o.classList.contains('m324-acc')) o.classList.add('shut'); }); if(willOpen) s.classList.remove('shut');
+    if(s.dataset.key) window.__m324open=willOpen?s.dataset.key:''; },true);
+  /* ── Shipping: buttons first, the tracking number on one line linked to the carrier, the details in sections ── */
+  var CHK='<svg viewBox="0 0 24 24" fill="none" stroke="#92C64B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+  function field(left,re){ var hit=null; [].forEach.call(left.children,function(f){ var l=f.querySelector&&f.querySelector('.d-label'); if(!hit&&l&&re.test(l.textContent||'')) hit=f; }); return hit; }
+  function ship(){ if(!phone()) return; var right=document.getElementById('shipping-right'); if(!right) return; var body=right.parentElement; if(!body||body.classList.contains('m324-shipbody')) return;
+    var left=body.firstElementChild; if(!left||left===right) return; var p=(typeof _selected!=='undefined')?_selected:null;
+    body.classList.add('m324-shipbody');
+    var tf=field(left,/tracking number/i), lines=[];
+    if(tf){ var box=tf.querySelector('.d-box'); [].forEach.call(box?box.children:[],function(r){ if(!r.children||!r.children.length) return; var as=r.querySelectorAll('a[href]'), url=as.length?as[0].getAttribute('href'):'', num=(r.children[0].textContent||'').trim(), car='';
+        if(as.length>1){ var m=(as[1].textContent||'').match(/track on\s+(.+?)\s*\W*$/i); if(m) car=m[1]; } if(!car) car=(p&&p.shippingCo)||'';
+        if(!num) return; var a=document.createElement(url?'a':'div'); a.className='m324-trk'; if(url){ a.href=url; a.target='_blank'; a.rel='noopener'; }
+        a.innerHTML=(car?'<b></b>':'')+'<span></span>'+(url?'<em>Track ↗</em>':''); if(car) a.querySelector('b').textContent=car; a.querySelector('span').textContent=num; lines.push(a); }); }
+    var g1=[field(left,/shipping company/i),field(left,/date shipped/i),field(left,/number of packages/i)].filter(Boolean),
+        g2=[field(left,/^\s*shipping to\s*$/i),field(left,/shipping address/i)].filter(Boolean),
+        g3=field(left,/tracking by store/i), g4=field(left,/manifest/i);
+    var grp=document.createElement('div'); grp.style.cssText='display:flex;flex-direction:column;gap:8px;min-height:0;';
+    if(g1.length) grp.appendChild(acc('Shipment details',g1,false));
+    if(g2.length) grp.appendChild(acc('Shipping to',g2,false));
+    if(g3) grp.appendChild(acc('Tracking by store',[g3],false));
+    if(g4) grp.appendChild(acc('Shipping manifest',[g4],false));
+    var done=!!(window.AGC_jobDone&&AGC_jobDone(p));
+    if(done){ right.style.display='none'; var c=document.createElement('div'); c.className='m324-rcv'; c.innerHTML=CHK+'<div><b>Graphics received</b><span>This job is complete, so its graphics were received.</span></div>'; body.insertBefore(c,right); }
+    lines.forEach(function(a){ body.appendChild(a); }); body.appendChild(grp); left.remove(); }
+  /* ── Closeout: its sections open and close, one at a time ── */
+  function close(){ if(!phone()) return;
+    var lv=document.getElementById('closeout-legacy-view'), wrap=lv&&lv.firstElementChild;
+    if(wrap&&!wrap.__m324){ wrap.__m324=1; var first=true; [].forEach.call(wrap.children,function(sec){ var hd=sec.firstElementChild; if(!hd||!hd.children||hd.children.length<1) return; var ln=hd.lastElementChild;
+        if(!(hd.children.length===2&&ln&&ln.getBoundingClientRect().height<=2&&sec.children.length>1)) return; inPlace(sec,hd,first); first=false; }); }
+    var sc=document.getElementById('store-closeouts-scroll'); if(!sc) return;
+    var ph=sc.querySelector('.m-photos-col'), nt=sc.querySelector('.m-notes-col'); if(!ph||!nt||ph.__m324) return; ph.__m324=1;
+    var phH=ph.querySelector('.m-photos-label'), ntH=nt.firstElementChild; if(!phH||!ntH) return;
+    var want=window.__m324co==='notes'?'notes':'photos';
+    inPlace(ph,phH,want==='photos'); inPlace(nt,ntH,want==='notes'); ph.dataset.key='photos'; nt.dataset.key='notes'; }
+  document.addEventListener('click',function(e){ var s=e.target&&e.target.closest&&e.target.closest('#store-closeouts-scroll .m324-acc'); if(s&&s.dataset.key) setTimeout(function(){ window.__m324co=s.classList.contains('shut')?(s.dataset.key==='notes'?'photos':'notes'):s.dataset.key; },0); },true);
+  /* ── Files: the old file slides off, the new one slides on (arrows, swipes, and full screen) ── */
+  function ghostOf(m){ try{ if(m.tagName==='IMG'){ var g=m.cloneNode(false); g.removeAttribute('id'); return g; }
+      if(m.tagName==='CANVAS'&&m.width&&m.height){ var c=document.createElement('canvas'); c.width=m.width; c.height=m.height; c.getContext('2d').drawImage(m,0,0); c.style.cssText=m.style.cssText; return c; } }catch(e){} return null; }
+  function slide(dir,change){ var m=document.getElementById('main-layout-img'), box=m&&m.parentElement; if(!box||RM||window.__m324still){ change(); return; }
+    box.classList.add('m324-clip'); var br=box.getBoundingClientRect(), mr=m.getBoundingClientRect(), g=ghostOf(m), D=dir<0?-1:1, E='cubic-bezier(.4,0,.2,1)';
+    change();
+    if(g){ g.style.position='absolute'; g.style.left=(mr.left-br.left)+'px'; g.style.top=(mr.top-br.top)+'px'; g.style.width=mr.width+'px'; g.style.height=mr.height+'px'; g.style.margin='0'; g.style.zIndex='3'; g.style.pointerEvents='none'; box.appendChild(g);
+      var a=g.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX('+(-D*105)+'%)',opacity:.35}],{duration:340,easing:E,fill:'forwards'}); a.onfinish=function(){ g.remove(); }; setTimeout(function(){ if(g.isConnected) g.remove(); },900); }
+    var nm=document.getElementById('main-layout-img'); if(!nm) return;
+    function inn(){ nm.style.opacity=''; nm.animate([{transform:'translateX('+(D*105)+'%)'},{transform:'translateX(0)'}],{duration:340,easing:E}); }
+    if(nm.tagName==='IMG'&&!(nm.complete&&nm.naturalWidth)){ nm.style.opacity='0'; var ok=false, go=function(){ if(ok) return; ok=true; inn(); }; nm.addEventListener('load',go,{once:true}); nm.addEventListener('error',go,{once:true}); setTimeout(go,700); } else inn(); }
+  /* the phone arrows (6.254) are set up after this script, so the slide wraps them once the page is ready */
+  function wrapNav(){ var nc=window.navCarousel; if(typeof nc!=='function'||nc.__m324) return; var w=function(dir){ if(!phone()) return nc.apply(this,arguments); var self=this, args=arguments; slide(dir,function(){ nc.apply(self,args); }); }; w.__m324=1; window.navCarousel=w; }
+  document.addEventListener('DOMContentLoaded',wrapNav); window.addEventListener('load',wrapNav); setTimeout(wrapNav,0);
+  /* full screen: swipe left or right for the next or previous file (not while zoomed in) */
+  function files(){ var st=document.getElementById('layout-carousel'); if(!st) return []; var seen={}, list=[];
+    [].forEach.call(st.querySelectorAll('.layout-thumb[data-url]'),function(t){ if(t.dataset.ph) return; var k=(t.dataset.idx!=null&&t.dataset.idx!=='')?t.dataset.idx:t.dataset.url; if(seen[k]) return; seen[k]=1; list.push(t); });
+    list.sort(function(a,b){ return (+a.dataset.idx||0)-(+b.dataset.idx||0); }); return list; }
+  function zoomed(lb){ var z=false; [].forEach.call(lb.querySelectorAll('img,canvas,.m258-pg'),function(el){ var t=el.style.transform||''; var m=t.match(/scale\(([\d.]+)\)/); if(m&&+m[1]>1.02) z=true; if(el.classList.contains('m258-pg')&&el.offsetWidth>lb.clientWidth*1.05) z=true; }); return z; }
+  var busy=false;
+  function lbGo(dir){ var lb=document.getElementById('lightbox'), bd=document.getElementById('lb-body'), dl=document.getElementById('lb-download'); if(!lb||!bd||busy) return;
+    var L=files(); if(L.length<2) return; var cur=dl?dl.getAttribute('href'):'', i=-1; for(var k=0;k<L.length;k++) if(L[k].dataset.url===cur){ i=k; break; } if(i<0) i=0;
+    var t=L[((i+dir)%L.length+L.length)%L.length], E='cubic-bezier(.4,0,.2,1)'; busy=true;
+    var out=RM?null:bd.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX('+(-dir*100)+'%)',opacity:.3}],{duration:230,easing:E,fill:'forwards'});
+    function next(){ try{ openLightbox(t.dataset.url,t.dataset.filename); }catch(e){} try{ if(out) out.cancel(); }catch(e){}
+      if(!RM) bd.animate([{transform:'translateX('+(dir*100)+'%)',opacity:.3},{transform:'translateX(0)',opacity:1}],{duration:280,easing:E});
+      window.__m324still=1; try{ window.navCarousel(dir); }catch(e){} window.__m324still=0; setTimeout(function(){ busy=false; },300); }
+    if(out) out.onfinish=next; else next(); }
+  var sx=0, sy=0, st0=0, one=false;
+  document.addEventListener('touchstart',function(e){ if(!phone()) return; var lb=e.target&&e.target.closest&&e.target.closest('#lightbox'); if(!lb){ one=false; return; } one=e.touches.length===1&&!zoomed(lb); if(!one) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; st0=Date.now(); },{passive:true,capture:true});
+  document.addEventListener('touchmove',function(e){ if(e.touches.length>1) one=false; },{passive:true,capture:true});
+  document.addEventListener('touchend',function(e){ if(!one) return; one=false; var t=e.changedTouches&&e.changedTouches[0]; if(!t) return; var dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st0<700){ var lb=document.getElementById('lightbox'); if(lb&&!zoomed(lb)) lbGo(dx<0?1:-1); } },{passive:true,capture:true});
+  setInterval(function(){ try{ wrapNav(); rainbow(); ship(); close(); }catch(e){} },350);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -30436,8 +30642,23 @@ function mdToHtml(s){
   function wxNow(){ try{ var W=(typeof _wxData!=='undefined')?_wxData:null; if(W&&W.daily) return ' Weather there today: '+sky(W.daily.weathercode[0])+', a high of '+Math.round(W.daily.temperature_2m_max[0])+'.'; }catch(e){} return ''; }
   function files(p){ var seen={}, n=0; [p.layouts,p.dataSheet,p.dataSheets2,p.agcDirectives,(typeof _agcSurveyJob!=='function'||_agcSurveyJob(p))?p.surveys:null].forEach(function(v){ arr(v).forEach(function(f){ if(f&&f.url&&!seen[f.url]){ seen[f.url]=1; n++; } }); }); return n; }
   function stores(p){ return arr(p.allAddresses).filter(Boolean).length||(p.address?1:0); }
+  /* 6.324 (Chris: "when first loading a project... say the number and a shorter version of the name, example 19194 kiosks in Calgary,
+     or 18942 Corona removal"): the main job number, the brand, and the kind of job (or the city) */
+  var JT=[[/\bre-?skid/i,'reskid'],[/\b(tear\s*down|teardown|take\s*down|takedown)s?\b/i,'teardown'],[/\bremov(al|e)s?\b/i,'removal'],[/\binstall(ation|s)?\b/i,'install'],[/\brefresh\b/i,'refresh'],[/\bsurvey\b/i,'survey'],[/\brepair/i,'repair'],[/\bhoarding\b/i,'hoarding'],[/\bswap\s*-?\s*out\b/i,'swap out'],[/\breprint/i,'reprint'],[/\bset\s*-?\s*up\b/i,'setup'],[/\bmaintenance\b/i,'maintenance']];
+  function cityOf(p){ try{ var st=(_agcX(p).stores||[]).filter(function(x){ return x&&x.address; }); var parts=st.length?String(st[0].address).split(/\s*,\s*/):[]; if(parts.length>=3){ var c=parts[parts.length-3].replace(/\d.*$/,'').trim(); if(/^[A-Za-z][A-Za-z .'-]{1,24}$/.test(c)&&c.split(/\s+/).length<=3) return c; } }catch(e){} return ''; }
+  function shortJob(p){ var t=clean(p.title||''), m=t.match(/\b(\d{5})\b/), num=m?m[1]:'';
+    var segs=t.split(/\s*\/\s*/).map(function(x){ return x.replace(/\(\s*[\d.\s,]*\)/g,' ').trim(); }).filter(function(x){ return x&&!/^[\d.\s]+$/.test(x)&&!/^Q\d+$/i.test(x); });
+    var main=(segs[0]||t).replace(/^\d{5}\s*/,''), type='';
+    for(var i=0;i<JT.length;i++) if(JT[i][0].test(t)){ type=JT[i][1]; break; }
+    var w=main.split(/\s+-\s+|,|#/)[0].trim().split(/\s+/).filter(Boolean); while(w.length>1&&/^(TJX|CF|SDM|AGC)$/i.test(w[0])) w.shift();
+    var name;
+    if(!w.length) name='';
+    else if(type) name=natural(w.slice(0,w.length<=2?w.length:(w[0].length<=3?2:1)).join(' '))+' '+type;
+    else if(w.length<=3) name=natural(w.join(' '));
+    else { var c=cityOf(p); name=natural(w[0])+(c?' in '+c:' '+natural(w.slice(1,3).join(' '))); }
+    name=String(name).replace(/\s+/g,' ').trim(); return name?(num?num+' ':'')+name:job(t); }
   function intro(p){
-    var bits=[job(p.title)+'.'];
+    var bits=[shortJob(p)+'.'];
     var st=cap(p.statusRaw); if(st) bits.push('Status: '+st.toLowerCase()+'.');
     if(p.dueDate) bits.push((past(p.dueDate)?'It was due ':'It is due ')+day(p.dueDate)+'.');
     var n=stores(p); if(n>1) bits.push(n+' stores on this one.');
@@ -30490,7 +30711,7 @@ function mdToHtml(s){
         return 'Map. '+(n>1?n+' locations':'The job')+' and your address are on it.'+(A.durStr&&window.__m267withDrive?' From your address it is a '+clean(A.durStr).replace(/\\bh\\b/,'hour').replace(/(\\d)h /,'$1 hour ').replace(/(\\d)m\\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.':'')+(window.__m267withDrive?tl:'')+wxNow()+
           ' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
-        if(!clean(p.trackNum)&&window.AGC_jobDone&&AGC_jobDone(p)) return 'Shipping. Shipped. This job is complete, so its materials were delivered. No tracking details were saved for it.';
+        if(window.AGC_jobDone&&AGC_jobDone(p)) return 'Shipping. The graphics were received'+(clean(p.trackNum)&&clean(p.shippingCo)?', they came by '+clean(p.shippingCo):'')+'. This job is complete.';
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
         /* 6.271 (Chris: "shipping: lead installers address should be said: the address we have on file for you below") */
@@ -30538,6 +30759,23 @@ function mdToHtml(s){
   function txtOf(el){ return clean((el&&el.textContent)||''); }
   function setOpen(el,on){ if(!el) return; el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
+  /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
+     rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
+     scope cut down to its first lines and its instructions, with a pointer to the screen for the rest */
+  function brief(t){ t=String(t||''); if(!t) return t;
+    function r(x){ var n=parseFloat(x); return isFinite(n)?String(Math.round(n)):x; }
+    t=t.replace(/\bw\s*(\d+(?:\.\d+)?)\s*(?:"|''|in\b|inches)?\s*x\s*h\s*(\d+(?:\.\d+)?)\s*(?:"|''|in\b|inches)?/gi,function(m,a,b){ return 'about '+r(a)+' by '+r(b)+' inches'; })
+     .replace(/(\d+(?:\.\d+)?)\s*(?:"|in\b|inches)?\s*x\s*(\d+(?:\.\d+)?)\s*("|in\b|inches|ft\b|feet)/gi,function(m,a,b,u){ return 'about '+r(a)+' by '+r(b)+(/ft|feet/i.test(u)?' feet':' inches'); })
+     .replace(/(\d+\.\d+)\s*("|in\b|inches)/gi,function(m,a){ return 'about '+r(a)+' inches'; })
+     .replace(/(\d+)\s*"/g,'$1 inches').replace(/\b(\d+\.\d+)\b/g,function(m,a){ return 'about '+r(a); })
+     .replace(/\bft2\b|\bsq\.?\s*ft\b/gi,'square feet').replace(/\(([^)]*)\)/g,' ')
+     .replace(/\bplease\s+/gi,'').replace(/\bensure\b/gi,'make sure').replace(/\bprior to\b/gi,'before').replace(/\bapproximately\b/gi,'about').replace(/\butili[sz]e\b/gi,'use')
+     .replace(/\bremoval of (the )?existing\b/gi,'take down the old').replace(/\binstallation of (the )?supplied\b/gi,'put up the new')
+     .replace(/\babout about\b/gi,'about').replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').trim();
+    if(t.split(/\s+/).length<=70) return first(t);
+    var S=t.match(/[^.!?]+[.!?]+/g)||[t], KEY=/\b(do not|don't|never|must|make sure|always|careful|take down|put up|install|bring|call|photo|before|after)\b/i, out=[], n=0;
+    S.forEach(function(x,i){ if(n>=55) return; if(i<2||KEY.test(x)){ out.push(x.trim()); n+=x.trim().split(/\s+/).length; } });
+    return first(out.join(' '))+' '+pick(['The rest of the little details are on your screen.','The finer details are all on screen.','Everything else is written out on screen for you.']); }
   function scopeSeq(par,key,nk,p){
     var panel=document.getElementById('detail-content-panel'); if(!panel||panel.getAttribute('data-sec')!=='scope') return false;
     var items=[], bring=false, n=0, JOIN=['Also, ','And ','Oh, and ','Plus, ','On top of that, ','Then ','Next, '], ji=Math.floor(Math.random()*JOIN.length);
@@ -30545,8 +30783,8 @@ function mdToHtml(s){
     /* each section is found again by its name every time it is opened or closed: the view can be drawn again while he talks (when a
        job's stores and equipment arrive), and the old copy is then no longer on screen */
     [].forEach.call(panel.querySelectorAll('.agc-fold'),function(f){ var k=f.getAttribute('data-fold')||'', t='';
-      if(/notes/i.test(k)) t=speak(p.notes)?pick(['First up, a heads up from AGC. ','Before anything else, AGC wants you to know this. ','First, the important notes. '])+speak(p.notes):'';
-      else if(/scope/i.test(k)) t=speak(p.scope)?(items.length?pick(['Now, the work itself. ','Okay, now the actual scope. ','Right, so here\'s the job. ']):pick(['So here\'s the job. ','Okay, the work itself. ']))+speak(p.scope):'';
+      if(/notes/i.test(k)) t=speak(p.notes)?pick(['First up, a heads up from AGC. ','Before anything else, AGC wants you to know this. ','First, the important notes. '])+brief(speak(p.notes)):'';
+      else if(/scope/i.test(k)) t=speak(p.scope)?(items.length?pick(['Now, the work itself. ','Okay, now the actual scope. ','Right, so here\'s the job. ']):pick(['So here\'s the job. ','Okay, the work itself. ']))+brief(speak(p.scope)):'';
       else { var h=f.querySelector('.agc-fold-h'), b=String((f.textContent||'')).replace((h&&h.textContent)||'','').trim(); t=said((h&&h.textContent)||'',b,join()); }
       if(t) items.push({fold:k,t:t}); });
     var col=document.getElementById('agc-scope-col');
@@ -41223,6 +41461,24 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&pop&&pop.classList.contains('on')) closePop(); });
 })();
 <\/script>
+<script id="m324pjs">
+/* PORTAL 6.324, phones only (Chris: "make only one color each, go rainbow color from left to right, make sure the green is AGC green,
+   and apply everywhere in mobile"): the My Profile step bars get the same rainbow icons as the My Projects tab bar. */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'];
+  function rainbow(){ if(!(MQ&&MQ.matches)) return; [].forEach.call(document.querySelectorAll('.pt-plate,.mt-plate'),function(pl){ var bs=[].filter.call(pl.children,function(c){ return c.tagName==='BUTTON'; }), n=bs.length;
+      bs.forEach(function(b,i){ var ic=b.querySelector('.pt-ico,.mt-ico'); if(!ic) return; var col=RB[n<=1?3:Math.round(i*6/(n-1))]; if(ic.dataset.rb!==col){ ic.dataset.rb=col; ic.style.color=col; } }); }); }
+  setInterval(function(){ try{ rainbow(); }catch(e){} },400); })();
+<\/script>
+<script id="m324pjs2">
+/* PORTAL 6.324, phones only (Chris: "move the warning icon like in insurance expired to the left of the text, centered between emboss
+   icon and text, align all if more than one showing"): every warning sits at the same spot, halfway between the picture and the words. */
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  function place(){ if(!(MQ&&MQ.matches)) return; var rows=[].filter.call(document.querySelectorAll('.step-btn'),function(b){ var w=b.querySelector('.m230-warn'); return w&&w.getClientRects().length; }); if(!rows.length) return;
+    var ir=0, ll=1e9; rows.forEach(function(b){ var B=b.getBoundingClientRect(), sv=b.querySelector('.step-icon-wrap svg'), lb=b.querySelector('.step-label'); if(sv) ir=Math.max(ir,sv.getBoundingClientRect().right-B.left); if(lb) ll=Math.min(ll,lb.getBoundingClientRect().left-B.left); });
+    if(ll>=1e9) return; var x=(Math.max(ir,8)+ll)/2;
+    rows.forEach(function(b){ var w=b.querySelector('.m230-warn'), L=Math.round(x-w.offsetWidth/2)+'px'; if(w.style.left!==L){ w.style.setProperty('left',L,'important'); w.style.setProperty('right','auto','important'); } }); }
+  setInterval(function(){ try{ place(); }catch(e){} },500); window.addEventListener('resize',function(){ try{ place(); }catch(e){} }); })();
+<\/script>
 </body>
 </html>
 </script>
@@ -42834,7 +43090,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6323; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6324; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
