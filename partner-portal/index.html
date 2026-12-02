@@ -6641,6 +6641,7 @@ new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['lang
   function close(){if(!open)return;open=false;sfx('pillClose');clearTimeout(T);pill.classList.remove('open');pill.setAttribute('aria-hidden','true');rng.tabIndex=-1;place();setTimeout(function(){if(!open)btn.classList.remove('vol-open')},900)}
   /* runs before the button's own handler */
   document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#sndBtn')&&window.matchMedia&&matchMedia('(max-width:700px)').matches)return;/* 6.327: phones have no volume slider, the button only turns sound on or off */
     if(t.closest('#sndBtn')){var isOn=window.AGC_soundOn&&AGC_soundOn();
       if(!open){show();if(isOn){e.stopImmediatePropagation();e.preventDefault()}/* sound already on: this tap only opens the slider */}
       else if(isOn){/* muting: the pill starts shrinking back straight away */close();suppressHover=performance.now()+1200}
@@ -13566,7 +13567,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.326</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.327</span>
  </div>
 
  <div class="hero">
@@ -43296,7 +43297,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6326; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6327; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -43410,5 +43411,35 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
 #sndBtn.m326-glow,.alfc-fab.m326-glow{animation:m326glow 1s ease-in-out infinite !important;}
 #sndBtn.m326-glow svg,.alfc-fab.m326-glow svg{color:#b6f06a !important;}
 </style>
+<style id="m327scss">
+/* PORTAL 6.327, phones only (Chris, Dec 2): no mic in ALFRED's chat; no volume slider (the phone's own volume and buttons set it) */
+@media (max-width:700px){
+  .alfc-mic{display:none !important;}
+  .snd-pill{display:none !important;}
+}
+</style>
+<script id="m327sjs">
+(function(){ var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  /* the site plays at full level, so the phone's own volume is the only one; on an iPhone the sound counts as media, so the side
+     buttons change it */
+  try{ if(phone()&&window.AGC_getVolume&&Math.abs(AGC_getVolume()-1)>.001) AGC_setVolume(1); }catch(e){}
+  try{ if(phone()&&navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  /* ALFRED's chat: with the keyboard open the chat fills just the part of the screen above it, so the text box sits right on top of
+     the keyboard and nothing is pushed up out of sight */
+  var full=0;
+  function fit(){ var c=document.querySelector('.alfc'); if(!c) return; var vv=window.visualViewport; full=Math.max(full,window.innerHeight||0,document.documentElement.clientHeight||0);
+    var kb=phone()&&c.classList.contains('open')&&vv&&(full-vv.height>120);
+    if(!kb){ if(c.__m327){ c.__m327=0; ['top','bottom','height','max-height'].forEach(function(k){ c.style.removeProperty(k); }); } return; }
+    c.__m327=1; c.style.setProperty('top',Math.round(vv.offsetTop)+'px','important'); c.style.setProperty('bottom','auto','important');
+    c.style.setProperty('height',Math.round(vv.height)+'px','important'); c.style.setProperty('max-height',Math.round(vv.height)+'px','important');
+    var log=c.querySelector('.alfc-log'); if(log) log.scrollTop=log.scrollHeight; }
+  if(window.visualViewport){ visualViewport.addEventListener('resize',fit); visualViewport.addEventListener('scroll',fit); }
+  document.addEventListener('focusin',function(e){ if(e.target&&e.target.classList&&e.target.classList.contains('alfc-in')){ setTimeout(fit,60); setTimeout(fit,350); setTimeout(fit,700); } });
+  document.addEventListener('focusout',function(){ setTimeout(fit,120); setTimeout(fit,450); });
+  /* Enter in the chat box sends, the same as the green paper plane */
+  document.addEventListener('keydown',function(e){ var t=e.target; if(!t||!t.classList||!t.classList.contains('alfc-in')) return;
+    if((e.key==='Enter'||e.keyCode===13)&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); var b=document.querySelector('.alfc-f .alfc-send'); if(b) b.click(); } },true);
+})();
+</script>
 </body>
 </html>
