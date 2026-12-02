@@ -166,6 +166,16 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
     'Invoices are due on receipt, except for clients with accounts already set up with AGC.',
     'Payment is accepted by ACH / EFT or by credit or debit card only.'
   ]);
+  /* Dec 2, 2026 (Chris: "add adhesion tests to wall vinyl / wrap installations, at least recommend them", after the AGC 19161 hoarding
+     failure): when the estimate is for wall vinyl, wall wraps, murals or hoarding, a friendly adhesion test line joins the terms. The cost is
+     built into the price, so there is no separate line. */
+  (function(){
+    var hay = [D.t || ''].concat(lines.map(function(L){ return (L.s || '') + ' ' + (Array.isArray(L.d) ? L.d.join(' ') : (L.d || '')); })).join(' | ');
+    var surface = /\b(walls?|hoarding|barricade|mural|wallpaper|drywall|painted|plinth|column wraps?|cash ?wraps?|elevator)\b/i.test(hay);
+    var film = /(graphic|vinyl|decal|wrap|film|mural|wallpaper|hoarding|print)/i.test(hay);
+    if (surface && film && !/adhesion test/i.test(terms.join(' ')))
+      terms = terms.concat(['We recommend a quick adhesion test before the install: a few test pieces go up on the surface ahead of time so we know the vinyl will hold. Paint and wall finishes vary a lot, and fresh paint can keep vinyl from sticking. If the test is skipped, we still install with full care, but we cannot promise how well the vinyl holds to that surface.']);
+  })();
   var pm = D.pm || {};
   var who = [D.co, D.cn].filter(Boolean);
   document.title = 'AGC ' + D.n + ' - ESTIMATE - ' + (D.r || 1); // the browser names the saved PDF from this
