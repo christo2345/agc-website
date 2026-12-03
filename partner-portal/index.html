@@ -30834,6 +30834,41 @@ function mdToHtml(s){
   document.addEventListener('DOMContentLoaded',tick); window.addEventListener('load',tick); setInterval(tick,300);
 })();
 <\/script>
+<script id="m342js">
+/* PORTAL 6.342 (Chris, Dec 3, screenshot of Files: "This URL has expired."). Airtable's file links stop working about two hours after
+   they are handed out. The portal keeps the job data fresh in the background, but a file view that was drawn earlier kept its old link.
+   Now every file link is matched to its Airtable file, and the newest link for that file is used whenever a file is shown or opened;
+   links on screen that are getting old are swapped for fresh ones; and if the data itself is old, it is fetched again first. */
+(function(){
+  var U2K={}, K2U={}, SEEN={}, lastFetch=Date.now(), OLD=90*60*1000;
+  function walk(o,d){ if(!o||d>7||typeof o!=='object') return; if(Array.isArray(o)){ for(var i=0;i<o.length;i++) walk(o[i],d+1); return; }
+    if(typeof o.id==='string'&&/^att/.test(o.id)&&typeof o.url==='string'){ reg(o.url,o.id+'|'); if(o.thumbnails) for(var k in o.thumbnails){ var t=o.thumbnails[k]; if(t&&t.url) reg(t.url,o.id+'|'+k); } return; }
+    for(var k2 in o){ if(Object.prototype.hasOwnProperty.call(o,k2)){ var v=o[k2]; if(v&&typeof v==='object') walk(v,d+1); } } }
+  function reg(u,k){ U2K[u]=k; if(!SEEN[u]) SEEN[u]=Date.now(); var c=K2U[k]; if(!c||SEEN[u]>=SEEN[c]) K2U[k]=u; }   /* the link seen most recently wins */
+  function scan(){ try{ if(typeof _allProjects!=='undefined') walk(_allProjects,0); if(typeof _selected!=='undefined'&&_selected) walk(_selected,0); }catch(e){} }
+  function fresh(u){ if(!u) return u; var k=U2K[u]; return (k&&K2U[k])||u; }
+  window.AGC_freshFile=function(u){ scan(); return fresh(u); };
+  /* when the job data was last fetched */
+  if(typeof window.fetchAllProjects==='function'&&!window.fetchAllProjects.__m342){ var fa=window.fetchAllProjects; window.fetchAllProjects=async function(){ var r=await fa.apply(this,arguments); lastFetch=Date.now(); setTimeout(scan,0); return r; }; window.fetchAllProjects.__m342=1; }
+  function stale(){ return Date.now()-lastFetch>OLD; }
+  function refetch(){ try{ var key='agc_projects_'+((typeof _recordId!=='undefined'&&_recordId)||'all'); return Promise.resolve(refreshProjectsInBackground(key)).then(function(){ lastFetch=Date.now(); scan(); }); }catch(e){ return Promise.resolve(); } }
+  /* showing or opening a file always uses the newest link */
+  ['setMainLayout','openLightbox'].forEach(function(nm){ var f=window[nm]; if(typeof f!=='function'||f.__m342) return;
+    var w=function(url){ scan(); var a=[].slice.call(arguments); a[0]=fresh(url); if(nm==='setMainLayout'&&a[1]) a[1]=fresh(a[1]); var r=f.apply(this,a);
+      if(stale()){ var was=a[0]; refetch().then(function(){ var nu=fresh(was); if(nu!==was){ var b=[].slice.call(a); b[0]=nu; if(nm==='setMainLayout'&&b[1]) b[1]=fresh(b[1]); if(nm==='openLightbox'){ var lb=document.getElementById('lightbox'); if(!lb||getComputedStyle(lb).display==='none') return; } f.apply(window,b); } }); }
+      return r; };
+    w.__m342=1; window[nm]=w; });
+  /* links on screen that are getting old are swapped for fresh ones (only old ones, so pictures are not downloaded again for nothing) */
+  var ATTR=['src','href','data-url','data-full-url','data-pdf-url','data-thumb'];
+  function sweep(){ scan(); var now=Date.now();
+    ATTR.forEach(function(at){ [].forEach.call(document.querySelectorAll('['+at+'*="airtableusercontent"]'),function(el){ var u=el.getAttribute(at), nu=fresh(u); if(nu===u) return; if(now-(SEEN[u]||now)<OLD) return; el.setAttribute(at,nu); }); });
+    [].forEach.call(document.querySelectorAll('[style*="airtableusercontent"]'),function(el){ var st=el.getAttribute('style'); var m=st.match(/https:\/\/[^"')\s]*airtableusercontent[^"')\s]*/g); if(!m) return; var ch=false;
+      m.forEach(function(u){ var nu=fresh(u); if(nu!==u&&now-(SEEN[u]||now)>=OLD){ st=st.split(u).join(nu); ch=true; } }); if(ch) el.setAttribute('style',st); }); }
+  setInterval(function(){ if(stale()&&!document.hidden) refetch().then(sweep); else sweep(); },60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&stale()) refetch().then(sweep); });
+  setTimeout(scan,1500); setInterval(scan,30000);
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
