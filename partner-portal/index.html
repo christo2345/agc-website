@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.341</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.342</span>
  </div>
 
  <div class="hero">
@@ -42547,17 +42547,19 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      the portal would say to the Wix page about signing in goes to AGC's backend instead (/_functions/partnerGate, the same checks the
      Vendor Portal page code makes), and its answers come back exactly as the Wix page's would. Inside Wix (desktop, and phones until
      the Vendor Portal page sends them here) nothing changes. */
-  var SOLO = false, soloLink = '', soloTok = '', soloBusy = false;
+  var SOLO = false, soloLink = '', soloCode = '', soloTok = '', soloBusy = false;
   try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)) || /^portal\.americangraphiccontractors\.com$|^agc-portal-etm\.pages\.dev$|\.agc-portal-etm\.pages\.dev$/.test(location.hostname));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io"). 6.298: Wix blocks inline code on /_functions pages, so phones get the portal at portal.americangraphiccontractors.com (Cloudflare Pages agc-portal) */
-    soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0]; } catch (e) {}
+    soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0];
+    /* 6.342: the personal link's code (&code=) goes to the server with every sign-in message; no code or a wrong one = 'link no longer working' */
+    try { soloCode = String(new URLSearchParams(location.search).get('code') || '').slice(0, 100); } catch (e) {} } catch (e) {}
   function soloSend(msg){
     var t = msg && msg.type; if (!t) return;
     if (t === 'agc_partner_viewport_request') { setTimeout(function(){ try { fromHost({ type: 'agc_partner_viewport', height: window.innerHeight }); } catch (e) {} }, 0); return; }
-    if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '') + (window.AGC_QUIET ? '&quiet=1' : '') + (window.AGC_FLAT ? '&flat=' + window.AGC_FLAT : '')); } catch (e) {} }
+    if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; soloCode = ''; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '') + (window.AGC_QUIET ? '&quiet=1' : '') + (window.AGC_FLAT ? '&flat=' + window.AGC_FLAT : '')); } catch (e) {} }
     if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
     if (t === 'agc_partner_logout') { soloTok = ''; }
     if (t === 'agc_partner_ready') { if (soloBusy) return; soloBusy = true; }
-    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink; body.token = soloTok || (gate && gate.token) || '';
+    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink; body.code = soloCode; body.token = soloTok || (gate && gate.token) || '';
     var dev = false; try { dev = /[?&]agcdev=1(&|$)/.test(location.search); } catch (e) {}
     fetch('https://www.americangraphiccontractors.com/_functions' + (dev ? '-dev' : '') + '/partnerGate', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function(r){ return r.json(); })
@@ -42788,6 +42790,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var title = 'Welcome', sub = 'Checking your account…', go = 'Sign in';
     if (mode === 'offline') { title = "Can't reach the portal"; sub = message || "We couldn't check your account. Check your connection and try again."; go = 'Try again'; }
     else if (mode === 'nohost') { title = 'Open your AGC portal link'; sub = 'The Partner Portal opens from the AGC website. Use the portal link AGC sent you.'; }
+    /* 6.342 (Chris, Dec 3): an old link (no code) or a wrong code. No sign-in fields, no partner name. */
+    else if (mode === 'badlink') { title = 'This link is no longer working.'; sub = 'Please use the latest link from AGC or contact your AGC project manager.'; }
     /* PORTAL 6.135 (Chris): first the temporary password AGC sent, then their own password */
     else if (mode === 'temp') { title = 'Welcome' + hi; sub = 'Enter the temporary password AGC sent you. Next, you will create your own.'; go = 'Continue'; }
     else if (create) { title = 'Welcome' + hi; sub = "Create a password to protect your Partner Portal. You'll enter it each time you sign in."; go = 'Create password'; }
@@ -42795,7 +42799,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     else if (form) { title = 'Welcome back' + hi; sub = 'Enter your password to open your Partner Portal.'; }
     gel('title').textContent = title; gel('sub').textContent = sub;
     gel('spin').hidden = mode !== 'wait';
-    gel('body').hidden = (mode === 'wait' || mode === 'nohost');
+    gel('body').hidden = (mode === 'wait' || mode === 'nohost' || mode === 'badlink');
     gel('new').hidden = mode !== 'email';
     gel('email-row').hidden = mode !== 'email';
     gel('pw-row').hidden = !form;
@@ -42939,6 +42943,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         gate.linked = !!m.linked; gate.emailHint = String(m.emailHint || '');
         gateShow(m.needsSetup ? (m.needsTemp ? 'temp' : 'create') : (m.linked ? 'enter' : 'email'), m.message || '');
         gateSaid();
+        return true;
+      case 'agc_partner_bad_link':                      /* 6.342: no code or a wrong code on the personal link */
+        gate.answered = true;
+        if (gate.open || gate.resumed) { try { sessionStorage.removeItem(SESS_KEY); } catch (e) {} setTimeout(function(){ try { location.reload(); } catch (e) {} }, 60); return true; }
+        gate.name = ''; gate.linked = false; gate.emailHint = '';
+        gateShow('badlink');
         return true;
       case 'agc_partner_init':
         gate.answered = true;
@@ -43433,7 +43443,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   /* 6.247: on each load, what the Wix page says first tells who reloaded: the map key or a sign-in request = the whole page started over
      (the phone reloaded it, or a person did); the sign-in handed straight back with no key = Wix reloaded only the portal's box */
   var wixSeen = false;
-  window.AGC_wixFirst = function(kind){ if (wixSeen) return; if (kind !== 'keys' && kind !== 'agc_partner_init' && kind !== 'agc_partner_login_required') return; wixSeen = true;
+  window.AGC_wixFirst = function(kind){ if (wixSeen) return; if (kind !== 'keys' && kind !== 'agc_partner_init' && kind !== 'agc_partner_login_required' && kind !== 'agc_partner_bad_link') return; wixSeen = true;
     var what = kind === 'agc_partner_init' ? 'only the portal box reloaded (the Wix page stayed)' : 'the whole Wix page started over';
     try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); if (L.length) L[L.length-1] += ': ' + what; sessionStorage.setItem('agc_loadlog', JSON.stringify(L)); } catch (e) {} };
   window.AGC_pageLog = function(){ var a=[], b=[]; try { a = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); } catch (e) {} try { b = JSON.parse(sessionStorage.getItem('agc_projlog') || '[]'); } catch (e) {}
@@ -43979,7 +43989,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6341; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6342; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
