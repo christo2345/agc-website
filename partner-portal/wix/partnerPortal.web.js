@@ -99,6 +99,15 @@ function brandNew(rec) { const t = Date.parse((rec && rec.createdTime) || ''); r
 function needsTemp(rec) { return !pwOf(rec) && !brandNew(rec); }
 // Is this the code AGC sent? (No code on file = cannot set up yet.)
 function tempOk(rec, temp) { const want = tempOf(rec), got = String(temp || '').trim(); return !!want && !!got && got.length <= MAX_PASSWORD && sameText(got.toUpperCase(), want.toUpperCase()); }
+// Dec 3 2026 (Chris): a personal link only works with its own code (AGC INSTALLERS fld865OUvQ7ZhibTQ = the &code= on the newest link).
+// No code or a wrong code: 'this link is no longer working', never the sign-in screen and never the partner's name.
+// A profile made in the last 2 hours (a brand-new partner who just signed up in the portal) has no link yet and needs no code.
+function linkCodeOk(rec, code) { const want = String((rec && rec.fields && rec.fields[IF.portalCode]) || '').trim(), got = String(code == null ? '' : code);
+  if (!got) return brandNew(rec); return !!want && got.length <= 100 && sameText(got, want); }
+async function linkCheck(partner, code) {
+  if (!isRecId(partner)) return null; const key = 'code|' + partner; if (locked(key)) return null;
+  const rec = await getInstallerRecord(partner, true); if (!rec) return null;
+  if (!linkCodeOk(rec, code)) { if (code) failed(key); return null; } return rec; }
 const NO_TEMP = "Your portal isn't ready yet. Ask your AGC project manager for your temporary password, or call 1 (877) 395-7435.";
 const BAD_TEMP = "That temporary password isn't right. Check the email from AGC and try again.";
 function maskEmail(e) {
@@ -107,22 +116,24 @@ function maskEmail(e) {
 }
 
 // Who is this personal link for? (Greets them by name on the sign-in screen.)
-export const partnerLookup = webMethod(Permissions.Anyone, async ({ partner } = {}) => {
+export const partnerLookup = webMethod(Permissions.Anyone, async ({ partner, code } = {}) => {
   try {
     if (!isRecId(partner)) return {};
-    const rec = await getInstallerRecord(partner, true);
-    if (!rec) return {};
+    const rec = await linkCheck(partner, code);
+    if (!rec) return { badLink: true };
     return { firstName: firstNameOf(rec), emailHint: maskEmail(emailOf(rec)), hasPassword: !!pwOf(rec), needsTemp: needsTemp(rec) };
   } catch (e) { return { error: explain(e) }; }
 });
 
 // Nov 29 2026 (Chris): open a personal link without a password while openWithoutPassword() is on (see partnerSession.js).
-export const partnerOpen = webMethod(Permissions.Anyone, async ({ partner } = {}) => {
+// Dec 3 2026: the link's code is checked first, whether passwords are on or off.
+export const partnerOpen = webMethod(Permissions.Anyone, async ({ partner, code } = {}) => {
   try {
-    if (!openWithoutPassword() || !isRecId(partner)) return {};
-    const rec = await getInstallerRecord(partner, true);
-    if (!rec) return {};
-    return { token: await makeToken(rec.id, 'open'), ...initData(rec) };
+    if (!isRecId(partner)) return {};
+    const rec = await linkCheck(partner, code);
+    if (!rec) return { badLink: true };
+    if (!openWithoutPassword()) return {};
+    return { token: await makeToken(rec.id, 'open2'), ...initData(rec) };
   } catch (e) { return { error: explain(e) }; }
 });
 

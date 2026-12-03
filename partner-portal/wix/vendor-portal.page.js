@@ -28,6 +28,9 @@ const linkId = () => {
   } catch (e) { return ''; }
 };
 let LINK = linkId();
+// Dec 3 2026: the personal link's code (&code=), checked on the server against AGC INSTALLERS; passed on to the phone portal too.
+const linkCode = () => { try { const q = wixLocation.query || {}; return String(q.code || '').slice(0, 100); } catch (e) { return ''; } };
+let CODE = linkCode();
 let sessionToken = '';
 
 function friendly(e) {
@@ -50,7 +53,7 @@ function findPortal() {
 const PHONE_PORTAL = 'https://portal.americangraphiccontractors.com/';   // 6.298: Cloudflare Pages agc-portal (Wix blocks inline code on /_functions pages); it serves get_partnerPortal without that block
 $w.onReady(() => {
   let phone = false; try { phone = wixWindowFrontend.formFactor === 'Mobile'; } catch (e) { /* desktop */ }
-  if (phone) { try { wixLocation.to(PHONE_PORTAL + (LINK ? '?id=' + LINK : '')); return; } catch (e) { /* stays on the Wix page, as before */ } }
+  if (phone) { try { wixLocation.to(PHONE_PORTAL + (LINK ? '?id=' + LINK + (CODE ? '&code=' + encodeURIComponent(CODE) : '') : '')); return; } catch (e) { /* stays on the Wix page, as before */ } }
   const html = findPortal();
   if (!html) { console.error('AGC Partner Portal: no HTML embed found (set the HTML box ID to "html3").'); return; }
   const send = (msg) => html.postMessage(msg);
@@ -58,8 +61,10 @@ $w.onReady(() => {
 
   async function askToSignIn(message) {
     let who = {};
-    if (LINK) { try { const o = await partnerOpen({ partner: LINK }); if (o && o.token) { signedIn(o); return; } } catch (e) { /* the sign-in window, as before */ } }
-    if (LINK) { try { who = await partnerLookup({ partner: LINK }); } catch (e) { who = {}; } }
+    // Dec 3 2026 (Chris): a link with no code or a wrong code gets 'this link is no longer working' (no sign-in, no name).
+    if (LINK) { let o = {}; try { o = (await partnerOpen({ partner: LINK, code: CODE })) || {}; } catch (e) { o = {}; }
+      if (o.token) { signedIn(o); return; } if (o.badLink) { send({ type: 'agc_partner_bad_link' }); return; } }
+    if (LINK) { try { who = await partnerLookup({ partner: LINK, code: CODE }); } catch (e) { who = {}; } if (who && who.badLink) { send({ type: 'agc_partner_bad_link' }); return; } }
     const found = !!(LINK && who.firstName !== undefined);
     send({ type: 'agc_partner_login_required', linked: found, firstName: who.firstName || '', emailHint: who.emailHint || '',
            needsSetup: found && who.hasPassword === false, needsTemp: found && who.needsTemp === true,
@@ -140,7 +145,7 @@ $w.onReady(() => {
       // A brand-new partner's profile was just created: keep the id on the address and ask them to create a password.
       case 'agc_recordId':
         if (m.recordId && /^rec[A-Za-z0-9]{14}$/.test(m.recordId) && m.recordId !== LINK) {
-          LINK = m.recordId;
+          LINK = m.recordId; CODE = '';
           try { wixLocation.queryParams.add({ id: m.recordId }); } catch (e) { /* the address stays as it is */ }
           if (!sessionToken) await askToSignIn('Your profile is started. Create a password to protect it.');
         }

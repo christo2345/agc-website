@@ -33,7 +33,7 @@ export const IF = {
   projects: 'fldOwk1SeW6c3SNTQ',       // AGC PROJECTS (installer = INSTALLER(S) on the project)
   extraProjects: 'fldQLlvtjUIBKvRnN',  // projects where they are an ADDITIONAL INSTALLER
   tempPassword: 'fldSkkuV12oeX0xBe',   // PORTAL TEMP PASSWORD (one-time code from AGC, Nov 20 2026)
-  tempRequested: 'fldZNyv4DwBaImmpW'   // TEMP PASSWORD REQUESTED (stamped by 'Email me my temporary password'; an Airtable automation emails the code, Nov 21 2026)
+  tempRequested: 'fldZNyv4DwBaImmpW', portalCode: 'fld865OUvQ7ZhibTQ'   // TEMP PASSWORD REQUESTED (stamped by 'Email me my temporary password'; an Airtable automation emails the code, Nov 21 2026)
 };
 
 const AT = 'https://api.airtable.com/v0/';
@@ -117,7 +117,8 @@ export async function sessionInstaller(token) {
   if (!d) return null;
   const rec = await getInstallerRecord(d.c);
   if (!rec) return null;
-  if (d.f === 'open') { if (!openWithoutPassword()) return null; rec.__staff = false; return rec; }
+  // Dec 3 2026: 'open2' = opened by a link with its right &code= ('open' tokens from links without a code no longer work)
+  if (d.f === 'open2') { if (!openWithoutPassword()) return null; rec.__staff = false; return rec; }
   const staff = String(d.f || '').startsWith('staff:');
   const fp = staff ? 'staff:' + fingerprint(await staffPassword()) : fingerprint(pwOf(rec));
   if (d.f !== fp) return null;

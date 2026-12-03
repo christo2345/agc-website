@@ -895,11 +895,14 @@ export async function post_partnerGate(request) {
   let body = {};
   try { body = (await request.body.json()) || {}; } catch (e) { body = {}; }
   let LINK = (String(body.partner || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
+  let CODE = String(body.code || '').slice(0, 100);   // Dec 3 2026: the personal link's &code=
   let token = String(body.token || '').slice(0, 400);
   async function askToSignIn(message) {
     let who = {};
-    if (LINK) { try { const o = await partnerOpen({ partner: LINK }); if (o && o.token) { signedIn(o); return; } } catch (e) { /* the sign-in window, as before */ } }
-    if (LINK) { try { who = await partnerLookup({ partner: LINK }); } catch (e) { who = {}; } }
+    // Dec 3 2026 (Chris): a link with no code or a wrong code gets 'this link is no longer working' (no sign-in, no name).
+    if (LINK) { let o = {}; try { o = (await partnerOpen({ partner: LINK, code: CODE })) || {}; } catch (e) { o = {}; }
+      if (o.token) { signedIn(o); return; } if (o.badLink) { send({ type: 'agc_partner_bad_link' }); return; } }
+    if (LINK) { try { who = await partnerLookup({ partner: LINK, code: CODE }); } catch (e) { who = {}; } if (who && who.badLink) { send({ type: 'agc_partner_bad_link' }); return; } }
     const found = !!(LINK && who.firstName !== undefined);
     send({ type: 'agc_partner_login_required', linked: found, firstName: who.firstName || '', emailHint: who.emailHint || '',
            needsSetup: found && who.hasPassword === false, needsTemp: found && who.needsTemp === true,
@@ -955,7 +958,7 @@ export async function post_partnerGate(request) {
       }
       case 'agc_recordId': {
         const rid = String(body.recordId || '');
-        if (/^rec[A-Za-z0-9]{14}$/.test(rid) && rid !== LINK) { LINK = rid; if (!token) await askToSignIn('Your profile is started. Create a password to protect it.'); }
+        if (/^rec[A-Za-z0-9]{14}$/.test(rid) && rid !== LINK) { LINK = rid; CODE = ''; if (!token) await askToSignIn('Your profile is started. Create a password to protect it.'); }
         break;
       }
       default: break;   // agc_partner_logout and anything else: nothing to do on the server

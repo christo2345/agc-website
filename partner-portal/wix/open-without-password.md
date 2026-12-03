@@ -70,3 +70,17 @@ Edited in the Wix editor (only the lines above, the Mapbox key untouched), saved
 - `/vendor-portal` with no `?id=`: the sign-in window.
 - `/_functions/getProjects` with no token: 401.
 - Not done: a test on a real phone (Mr Chris).
+
+## Dec 3 2026: personal links need their code (PUBLISHED Dec 3 2026, portal 6.342)
+
+Chris: lock the portal so old links stop working; passwords stay OFF (`OPEN_WITHOUT_PASSWORD_UNTIL` unchanged).
+- `partnerOpen({ partner, code })` and `partnerLookup({ partner, code })` only answer when `code` exactly matches the installer's
+  link code (AGC INSTALLERS `fld865OUvQ7ZhibTQ`, the `&code=` on the newest link). No code or a wrong code returns `{ badLink: true }`.
+  A profile made in the last 2 hours (a brand-new partner who just signed up in the portal) needs no code. 8 wrong codes on one link
+  lock that link for 15 minutes.
+- Link-opened tokens are now marked `open2`; every older `open` token stopped working.
+- Vendor Portal page code reads `q.code`, passes it to both calls and adds `&code=` to the phone redirect. `post_partnerGate` reads
+  `body.code`. The portal (6.342) sends the code from the phone page and shows "This link is no longer working. Please use the latest
+  link from AGC or contact your AGC project manager." with no sign-in fields and no name (`agc_partner_bad_link`).
+- The Cloudflare `agc-portal` worker needed no change: it already forwards the whole query string.
+- Live check (Test Testerson, desktop page and phone gate): new link with code opens; old link without code and a wrong code show the error.
