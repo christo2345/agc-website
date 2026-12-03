@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.338</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.339</span>
  </div>
 
  <div class="hero">
@@ -42275,7 +42275,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 }
 </style>
 <script id="m338pjs">
-/* PORTAL 6.338, phones only (Chris: "when tapping a step make the step card flip and morph into the step view, same effect when going
+/* PORTAL 6.338 (6.339: about twice as slow, Chris: "too fast"), phones only (Chris: "when tapping a step make the step card flip and morph into the step view, same effect when going
    back to steps in reverse") */
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
@@ -42292,18 +42292,18 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     var b=e.target.closest&&e.target.closest('aside.sidebar .sidebar-inner .step-btn.m335-hero[data-step]'); if(!b||typeof window.navigateToStep!=='function') return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); var n=+b.dataset.step; busy=true; last=n;
     var r=b.getBoundingClientRect(), fx=layer(), f=front(b), F=full(); Object.assign(f.style,box(r)); fx.appendChild(f); b.classList.add('m338-hide');
-    anim(f,{transform:'rotateY(0deg) scale(1)'},{transform:'rotateY(90deg) scale(1.08)'},260,'cubic-bezier(.55,0,.8,.4)').then(function(){
+    anim(f,{transform:'rotateY(0deg) scale(1)'},{transform:'rotateY(90deg) scale(1.08)'},560,'cubic-bezier(.55,0,.8,.4)').then(function(){
       f.remove(); try{ window.navigateToStep(n); }catch(x){} var k=back(b); Object.assign(k.style,box(r)); fx.appendChild(k);
-      return anim(k,{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity:1},{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px',opacity:1},440,'cubic-bezier(.2,.7,.25,1)')
-        .then(function(){ return anim(k,{opacity:1},{opacity:0},220,'ease-out'); }); })
+      return anim(k,{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity:1},{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px',opacity:1},950,'cubic-bezier(.2,.7,.25,1)')
+        .then(function(){ return anim(k,{opacity:1},{opacity:0},420,'ease-out'); }); })
     .then(function(){ fx.innerHTML=''; b.classList.remove('m338-hide'); busy=false; wasOpen=true; }); },true);
   /* back: the step closes to the steps screen, the view shrinks and flips back into its card */
   function reverse(){ if(!phone()||busy) return; var n=last||(function(){ var a=document.querySelector('.step-btn.active[data-step]'); return a?+a.dataset.step:0; })(); if(!n) return;
     var b=document.querySelector('aside.sidebar .sidebar-inner .step-btn[data-step="'+n+'"]'); if(!b) return; busy=true;
     try{ if(typeof window.AGC_carHero==='function') window.AGC_carHero(n); }catch(x){}
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ var r=b.getBoundingClientRect(); if(!r.width){ busy=false; return; } var fx=layer(), F=full(), k=back(b); Object.assign(k.style,box(F)); fx.appendChild(k); b.classList.add('m338-hide');
-      anim(k,{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px'},{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'},420,'cubic-bezier(.5,0,.75,.35)').then(function(){
-        k.remove(); var f=front(b); Object.assign(f.style,box(r)); fx.appendChild(f); return anim(f,{transform:'rotateY(90deg) scale(1.08)'},{transform:'rotateY(0deg) scale(1)'},300,'cubic-bezier(.2,.7,.3,1)'); })
+      anim(k,{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px'},{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'},900,'cubic-bezier(.5,0,.75,.35)').then(function(){
+        k.remove(); var f=front(b); Object.assign(f.style,box(r)); fx.appendChild(f); return anim(f,{transform:'rotateY(90deg) scale(1.08)'},{transform:'rotateY(0deg) scale(1)'},620,'cubic-bezier(.2,.7,.3,1)'); })
       .then(function(){ fx.innerHTML=''; b.classList.remove('m338-hide'); busy=false; }); }); }); }
   try{ new MutationObserver(function(){ var open=document.body.classList.contains('m-open'); if(wasOpen&&!open) reverse(); if(open){ var a=document.querySelector('.step-btn.active[data-step]'); if(a) last=+a.dataset.step; } wasOpen=open; }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
@@ -43938,7 +43938,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6338; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6339; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
