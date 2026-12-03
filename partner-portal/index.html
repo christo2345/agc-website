@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.337</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.338</span>
  </div>
 
  <div class="hero">
@@ -42234,6 +42234,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var done=b.classList.contains('done'), t=done?'Done ✓':(d===0?'Tap to open':''); if(tg.textContent!==t) tg.textContent=t; tg.classList.toggle('ok',done);
       if(dots[s-1]){ dots[s-1].classList.toggle('on',d===0); dots[s-1].style.background=d===0?getComputedStyle(b).getPropertyValue('--sc')||'#92C64B':(done?'rgba(146,198,75,.55)':''); } }); }
   var touched=0;
+  window.AGC_carHero=function(n){ if(phone()&&btns().length===5){ document.body.classList.add('m335-car'); try{ me(); }catch(e){} } var B=btns(); B.forEach(function(b){ b.style.transition='none'; }); hero=n; touched=Date.now(); lay(); void document.body.offsetWidth; setTimeout(function(){ B.forEach(function(b){ b.style.transition=''; }); },60); };
   function go(to,auto){ var n=btns().length||5; to=((to-1)%n+n)%n+1; if(to===hero) return; hero=to; lay(); if(auto) return; touched=Date.now(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_sound&&P.AGC_sound.sec) P.AGC_sound.sec(); }catch(e){} }
   /* 6.337 (Chris: "carousel needs to auto animate from right to left slowly"): it turns on its own every few seconds, the next step
      sliding in from the right; a swipe or tap pauses it for a while */
@@ -42250,6 +42251,61 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   document.addEventListener('click',function(e){ if(moved){ moved=false; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } },true);
   function tick(){ var on=onSteps()&&btns().length===5; document.body.classList.toggle('m335-car',on&&phone()); if(!on) return; me(); lay(); }
   setInterval(tick,300); tick();
+})();
+<\/script>
+<style id="m338pcss">
+@media (max-width:700px){
+ /* the step number: a bold black label on the step's own colour (Chris: "make them black and bold") */
+ html body .m335-num{top:9px !important;left:10px !important;padding:4px 7px 3px;border-radius:6px;background:rgb(var(--scr,146,198,75));color:#000 !important;font-weight:900 !important;font-size:10px !important;box-shadow:0 2px 6px rgba(0,0,0,.35);}
+ /* the card that flips and grows into the step (and back) */
+ html body #m338-fx{position:fixed;z-index:2147483000;pointer-events:none;perspective:1100px;inset:0;}
+ html body #m338-fx .m338-c{position:absolute;box-sizing:border-box;border-radius:18px;overflow:hidden;transform-style:preserve-3d;backface-visibility:hidden;will-change:transform,left,top,width,height,opacity;}
+ html body #m338-fx .m338-front{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(145deg,rgba(var(--scr,146,198,75),.16) 0%,rgba(var(--scr,146,198,75),.05) 60%),#1b1c1f;border:1px solid rgba(var(--scr,146,198,75),.45);
+   box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 24px rgba(var(--scr,146,198,75),.35),inset 0 1.5px 0 rgba(255,255,255,.22);}
+ html body #m338-fx .m338-front i{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(var(--scr,146,198,75),.6),rgba(var(--scr,146,198,75),.25));border:1px solid rgba(var(--scr,146,198,75),.75);box-shadow:0 0 14px rgba(var(--scr,146,198,75),.4);}
+ html body #m338-fx .m338-front i svg{width:24px;height:24px;stroke:#fff;}
+ html body #m338-fx .m338-n{position:absolute;top:9px;left:10px;padding:4px 7px 3px;border-radius:6px;background:rgb(var(--scr,146,198,75));color:#000;font:900 10px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;}
+ html body #m338-fx .m338-t{font:800 13.5px/1.1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#fff;text-align:center;padding:0 10px;}
+ html body #m338-fx .m338-front em{position:absolute;bottom:10px;left:0;right:0;text-align:center;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;font-style:normal;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.75);}
+ html body #m338-fx .m338-front em.ok{color:#92C64B;}
+ html body #m338-fx .m338-back{display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(var(--scr,146,198,75),.32),rgba(var(--scr,146,198,75),.08) 55%),#1b1c1f;border:1px solid rgba(var(--scr,146,198,75),.55);}
+ html body #m338-fx .m338-back i{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(var(--scr,146,198,75),.6),rgba(var(--scr,146,198,75),.25));border:1px solid rgba(var(--scr,146,198,75),.75);}
+ html body #m338-fx .m338-back i svg{width:28px;height:28px;stroke:#fff;}
+ html body .m338-hide{visibility:hidden !important;}
+}
+</style>
+<script id="m338pjs">
+/* PORTAL 6.338, phones only (Chris: "when tapping a step make the step card flip and morph into the step view, same effect when going
+   back to steps in reverse") */
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var busy=false, last=0, wasOpen=document.body.classList.contains('m-open');
+  function layer(){ var fx=document.getElementById('m338-fx'); if(!fx){ fx=document.createElement('div'); fx.id='m338-fx'; document.body.appendChild(fx); } fx.innerHTML=''; return fx; }
+  function box(r){ return {left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'}; }
+  function full(){ var pad=12, top=56, nb=document.getElementById('m224-next'), bot=innerHeight-(nb&&nb.getClientRects().length?innerHeight-nb.getBoundingClientRect().top+10:84); return {left:pad,top:top,width:innerWidth-pad*2,height:Math.max(200,bot-top)}; }
+  function back(btn){ var d=document.createElement('div'); d.className='m338-c m338-back'; d.style.cssText=btn.getAttribute('style')||''; var ic=btn.querySelector('.step-icon-wrap svg'); d.innerHTML='<i>'+(ic?ic.outerHTML:'')+'</i>'; return d; }
+  function front(btn){ var d=document.createElement('div'); d.className='m338-c m338-front'; d.style.cssText=btn.getAttribute('style')||''; var ic=btn.querySelector('.step-icon-wrap svg'), lw=btn.querySelector('.step-label-wrap>div:not(.step-icon-wrap)'), tg=btn.querySelector('.m335-tag');
+    d.innerHTML='<b class="m338-n">Step '+btn.dataset.step+'</b><i>'+(ic?ic.outerHTML:'')+'</i><span class="m338-t"></span><em></em>'; var nm=''; if(lw){ [].forEach.call(lw.childNodes,function(c){ if(c.nodeType===3) nm+=c.textContent; else if(c.nodeType===1&&c.getClientRects().length&&getComputedStyle(c).display!=='none') nm+=' '+c.textContent; }); } d.querySelector('.m338-t').textContent=nm.replace(/\s+/g,' ').trim(); d.querySelector('em').textContent=tg?tg.textContent:''; if(tg&&tg.classList.contains('ok')) d.querySelector('em').className='ok'; return d; }
+  function anim(el,from,to,ms,ease){ var a=el.animate([from,to],{duration:ms,easing:ease,fill:'forwards'}); return new Promise(function(res){ a.onfinish=res; a.oncancel=res; setTimeout(res,ms+120); }); }
+  /* forward: tap the card in the middle */
+  document.addEventListener('click',function(e){ if(!phone()||busy||!document.body.classList.contains('m335-car')||document.body.classList.contains('m-open')) return;
+    var b=e.target.closest&&e.target.closest('aside.sidebar .sidebar-inner .step-btn.m335-hero[data-step]'); if(!b||typeof window.navigateToStep!=='function') return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); var n=+b.dataset.step; busy=true; last=n;
+    var r=b.getBoundingClientRect(), fx=layer(), f=front(b), F=full(); Object.assign(f.style,box(r)); fx.appendChild(f); b.classList.add('m338-hide');
+    anim(f,{transform:'rotateY(0deg) scale(1)'},{transform:'rotateY(90deg) scale(1.08)'},260,'cubic-bezier(.55,0,.8,.4)').then(function(){
+      f.remove(); try{ window.navigateToStep(n); }catch(x){} var k=back(b); Object.assign(k.style,box(r)); fx.appendChild(k);
+      return anim(k,{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity:1},{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px',opacity:1},440,'cubic-bezier(.2,.7,.25,1)')
+        .then(function(){ return anim(k,{opacity:1},{opacity:0},220,'ease-out'); }); })
+    .then(function(){ fx.innerHTML=''; b.classList.remove('m338-hide'); busy=false; wasOpen=true; }); },true);
+  /* back: the step closes to the steps screen, the view shrinks and flips back into its card */
+  function reverse(){ if(!phone()||busy) return; var n=last||(function(){ var a=document.querySelector('.step-btn.active[data-step]'); return a?+a.dataset.step:0; })(); if(!n) return;
+    var b=document.querySelector('aside.sidebar .sidebar-inner .step-btn[data-step="'+n+'"]'); if(!b) return; busy=true;
+    try{ if(typeof window.AGC_carHero==='function') window.AGC_carHero(n); }catch(x){}
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ var r=b.getBoundingClientRect(); if(!r.width){ busy=false; return; } var fx=layer(), F=full(), k=back(b); Object.assign(k.style,box(F)); fx.appendChild(k); b.classList.add('m338-hide');
+      anim(k,{transform:'rotateY(0deg)',left:F.left+'px',top:F.top+'px',width:F.width+'px',height:F.height+'px'},{transform:'rotateY(-90deg)',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'},420,'cubic-bezier(.5,0,.75,.35)').then(function(){
+        k.remove(); var f=front(b); Object.assign(f.style,box(r)); fx.appendChild(f); return anim(f,{transform:'rotateY(90deg) scale(1.08)'},{transform:'rotateY(0deg) scale(1)'},300,'cubic-bezier(.2,.7,.3,1)'); })
+      .then(function(){ fx.innerHTML=''; b.classList.remove('m338-hide'); busy=false; }); }); }); }
+  try{ new MutationObserver(function(){ var open=document.body.classList.contains('m-open'); if(wasOpen&&!open) reverse(); if(open){ var a=document.querySelector('.step-btn.active[data-step]'); if(a) last=+a.dataset.step; } wasOpen=open; }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 <\/script>
 </body>
@@ -43882,7 +43938,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6337; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6338; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

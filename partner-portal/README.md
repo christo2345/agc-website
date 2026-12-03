@@ -332,6 +332,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.335**: My Profile steps screen on phones: large profile photo (or initials) with name and company at the top, the 5 steps as a 3D carousel (hero in the middle, step 5 left, step 2 right), swipe or tap a side card to turn it, tap the middle one to open.
 - **6.336**: steps screen photo works like My Portal (no glow, dashed ADD PHOTO circle, tap to add or change, saved to PROFILE PHOTO); smaller, more spaced carousel cards with STEP numbers.
 - **6.337**: profile photo on the steps screen now saves (record id fix); the step carousel turns on its own, slowly, right to left, stops when the partner swipes or taps and starts again after 5 seconds idle.
+- **6.338**: step number labels bold black on the step colour; tapping the middle step card flips it and grows it into the step, and going back to Steps shrinks the step and flips it back into its card.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
