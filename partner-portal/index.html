@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.334</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.335</span>
  </div>
 
  <div class="hero">
@@ -42146,6 +42146,78 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   setInterval(tick,250);
 })();
 <\/script>
+<style id="m335pcss">
+/* PORTAL 6.335, phones only (Chris: "my profile view with 5 steps, add the profile photo large and in the center near the top. make the 5
+   step cards into a 3d carousel with the hero step center screen below the profile photo. step 5 to the left, step 2 to the right") */
+@media (max-width:700px){
+ html body.m335-car:not(.m-open) aside.sidebar{display:flex !important;flex-direction:column !important;align-items:center !important;overflow:hidden !important;}
+ html body .m335-me{display:none;}
+ html body.m335-car:not(.m-open) .m335-me{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px;flex:0 0 auto;}
+ html body .m335-ph{width:116px;height:116px;border-radius:50%;background:#1c1c1c center/cover no-repeat;border:3px solid #92C64B;box-shadow:0 0 0 5px rgba(146,198,75,.14),0 0 26px rgba(146,198,75,.35);
+   display:flex;align-items:center;justify-content:center;font:900 38px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;color:#fff;}
+ html body .m335-nm{font:900 16px/1.1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#fff;text-align:center;}
+ html body .m335-co{margin-top:-4px;font:800 10.5px/1.1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#92C64B;text-align:center;}
+ /* the carousel */
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner{position:relative !important;display:block !important;width:100% !important;flex:0 0 200px !important;min-height:200px !important;height:200px !important;
+   perspective:900px;perspective-origin:50% 45%;overflow:visible !important;padding:0 !important;margin:0 !important;touch-action:pan-y;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn{position:absolute !important;left:50% !important;top:14px !important;width:62% !important;max-width:240px !important;height:168px !important;margin:0 !important;
+   transform:translateX(-50%) translateX(var(--m335x,0)) translateZ(var(--m335z,0)) rotateY(var(--m335r,0deg)) scale(var(--m335s,1)) !important;opacity:var(--m335o,1) !important;z-index:var(--m335i,1) !important;
+   transition:transform .55s cubic-bezier(.22,.8,.26,1),opacity .45s ease,filter .45s ease !important;filter:brightness(var(--m335b,1)) !important;transform-style:preserve-3d;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn.m335-far{pointer-events:none !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-pill{height:100% !important;width:100% !important;border-radius:18px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;overflow:hidden !important;background-color:#1b1c1f !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-label-wrap{position:static !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:10px !important;width:100% !important;height:auto !important;text-align:center !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-label-wrap>div:not(.step-icon-wrap){font-size:15px !important;letter-spacing:1.6px !important;white-space:normal !important;text-align:center !important;width:auto !important;padding:0 10px !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-icon-wrap{position:static !important;width:58px !important;height:58px !important;min-width:58px !important;border-radius:16px !important;opacity:1 !important;transform:none !important;display:flex !important;align-items:center !important;justify-content:center !important;margin:0 !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-icon-wrap svg{width:30px !important;height:30px !important;opacity:1 !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .m230-warn{position:absolute !important;top:10px !important;right:10px !important;left:auto !important;margin:0 !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn::after,html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-pill::after,html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-pill::before{display:none !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-icon-wrap{background:linear-gradient(135deg,rgba(var(--scr,146,198,75),.6),rgba(var(--scr,146,198,75),.25)) !important;border:1px solid rgba(var(--scr,146,198,75),.75) !important;box-shadow:0 0 14px rgba(var(--scr,146,198,75),.4),inset 0 1px 0 rgba(255,255,255,.28) !important;filter:none !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-icon-wrap svg{stroke:#fff !important;color:#fff !important;filter:none !important;}
+ html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn.m335-hero .step-pill{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 24px rgba(var(--scr,146,198,75),.35),inset 0 1.5px 0 rgba(255,255,255,.22) !important;}
+ html body .m335-tag{position:absolute;bottom:12px;left:0;right:0;text-align:center;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.75);}
+ html body .m335-tag.ok{color:#92C64B;}
+ html body .m335-dots{display:none;}
+ html body.m335-car:not(.m-open) .m335-dots{display:flex;gap:9px;justify-content:center;margin:4px 0 10px;flex:0 0 auto;}
+ html body .m335-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22);transition:transform .3s ease,background .3s ease;}
+ html body .m335-dots i.on{transform:scale(1.45);}
+}
+</style>
+<script id="m335pjs">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var hero=1, built=false;
+  function btns(){ return [].slice.call(document.querySelectorAll('aside.sidebar .sidebar-inner .step-btn[data-step]')); }
+  function onSteps(){ return phone()&&!document.body.classList.contains('m-open'); }
+  function photo(){ var b=document.getElementById('header-profile-btn'), bg=b?String(b.style.backgroundImage||''):'', m=bg.match(/url\(["']?([^"')]+)["']?\)/); return m?m[1]:''; }
+  function who(){ var f=document.getElementById('p1-fname'), l=document.getElementById('p1-lname'), c=document.getElementById('p1-company'); return { f:f?String(f.value||'').trim():'', l:l?String(l.value||'').trim():'', c:c?String(c.value||'').trim():'' }; }
+  function me(){ var sb=document.querySelector('aside.sidebar'), inner=sb&&sb.querySelector('.sidebar-inner'); if(!inner) return; var box=sb.querySelector('.m335-me');
+    if(!box){ box=document.createElement('div'); box.className='m335-me'; box.innerHTML='<div class="m335-ph"></div><div class="m335-nm"></div><div class="m335-co"></div>'; sb.insertBefore(box,inner); }
+    var w=who(), u=photo(), ph=box.querySelector('.m335-ph'), ini=((w.f[0]||'')+(w.l[0]||'')).toUpperCase();
+    if(u){ if(ph.__u!==u){ ph.__u=u; ph.style.backgroundImage="url('"+u+"')"; ph.textContent=''; } } else if(ph.textContent!==ini){ ph.style.backgroundImage=''; ph.__u=''; ph.textContent=ini; }
+    var nm=(w.f+' '+w.l).trim(); if(box.querySelector('.m335-nm').textContent!==nm) box.querySelector('.m335-nm').textContent=nm;
+    if(box.querySelector('.m335-co').textContent!==w.c) box.querySelector('.m335-co').textContent=w.c;
+    var dots=sb.querySelector('.m335-dots'); if(!dots){ dots=document.createElement('div'); dots.className='m335-dots'; dots.innerHTML='<i></i><i></i><i></i><i></i><i></i>'; sb.appendChild(dots); } }
+  function lay(){ var B=btns(), n=B.length; if(!n) return; var dots=document.querySelectorAll('.m335-dots i');
+    B.forEach(function(b){ var s=+b.dataset.step, d=((s-hero)%n+n)%n; if(d>n/2) d-=n; var a=Math.abs(d);
+      var k=Math.min(a,2), X=[0,58,92][k], Z=[0,-150,-300][k], R=[0,-34,-48][k], S=[1,.86,.7][k], O=[1,.8,.32][k], BR=[1,.72,.5][k];
+      b.style.setProperty('--m335x',(d<0?-X:X)+'%'); b.style.setProperty('--m335z',Z+'px'); b.style.setProperty('--m335r',(d<0?-R:R)+'deg'); b.style.setProperty('--m335s',S); b.style.setProperty('--m335o',O); b.style.setProperty('--m335b',BR); b.style.setProperty('--m335i',10-a);
+      b.classList.toggle('m335-hero',d===0); b.classList.toggle('m335-far',a>=2);
+      var tg=b.querySelector('.m335-tag'); if(!tg){ tg=document.createElement('div'); tg.className='m335-tag'; b.querySelector('.step-pill').appendChild(tg); }
+      var done=b.classList.contains('done'), t=done?'Done ✓':(d===0?'Tap to open':''); if(tg.textContent!==t) tg.textContent=t; tg.classList.toggle('ok',done);
+      if(dots[s-1]){ dots[s-1].classList.toggle('on',d===0); dots[s-1].style.background=d===0?getComputedStyle(b).getPropertyValue('--sc')||'#92C64B':(done?'rgba(146,198,75,.55)':''); } }); }
+  function go(to){ var n=btns().length||5; to=((to-1)%n+n)%n+1; if(to===hero) return; hero=to; lay(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_sound&&P.AGC_sound.sec) P.AGC_sound.sec(); }catch(e){} }
+  /* a side card comes to the middle when tapped; the middle one opens as before */
+  document.addEventListener('click',function(e){ if(!onSteps()||!document.body.classList.contains('m335-car')) return; var b=e.target.closest&&e.target.closest('aside.sidebar .sidebar-inner .step-btn[data-step]'); if(!b) return;
+    if(+b.dataset.step!==hero){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); go(+b.dataset.step); } },true);
+  /* swipe */
+  var sx=null, sy=null, moved=false;
+  document.addEventListener('touchstart',function(e){ if(!onSteps()||!e.target.closest||!e.target.closest('aside.sidebar')) return; var t=e.touches[0]; sx=t.clientX; sy=t.clientY; moved=false; },{passive:true});
+  document.addEventListener('touchend',function(e){ if(sx==null) return; var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2){ moved=true; go(hero+(dx<0?1:-1)); } },{passive:true});
+  document.addEventListener('click',function(e){ if(moved){ moved=false; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } },true);
+  function tick(){ var on=onSteps()&&btns().length===5; document.body.classList.toggle('m335-car',on&&phone()); if(!on) return; me(); lay(); }
+  setInterval(tick,300); tick();
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -43776,7 +43848,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6334; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6335; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
