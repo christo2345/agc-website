@@ -334,6 +334,7 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.337**: profile photo on the steps screen now saves (record id fix); the step carousel turns on its own, slowly, right to left, stops when the partner swipes or taps and starts again after 5 seconds idle.
 - **6.338**: step number labels bold black on the step colour; tapping the middle step card flips it and grows it into the step, and going back to Steps shrinks the step and flips it back into its card.
 - **6.339**: the step card flip and morph runs about twice as slow (about 2 seconds each way).
+- **6.340**: profile info pop-up has an X and ALFRED reads it; step labels plain bold black text; the flip has sound (swish, shimmer, pop); under the photo one white line NAME - COMPANY NAME.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
