@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.336</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.337</span>
  </div>
 
  <div class="hero">
@@ -42168,7 +42168,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
    perspective:900px;perspective-origin:50% 45%;overflow:visible !important;padding:0 !important;margin:0 !important;touch-action:pan-y;}
  html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn{position:absolute !important;left:50% !important;top:14px !important;width:52% !important;max-width:200px !important;height:142px !important;margin:0 !important;
    transform:translateX(-50%) translateX(var(--m335x,0)) translateZ(var(--m335z,0)) rotateY(var(--m335r,0deg)) scale(var(--m335s,1)) !important;opacity:var(--m335o,1) !important;z-index:var(--m335i,1) !important;
-   transition:transform .55s cubic-bezier(.22,.8,.26,1),opacity .45s ease,filter .45s ease !important;filter:brightness(var(--m335b,1)) !important;transform-style:preserve-3d;}
+   transition:transform 1.1s cubic-bezier(.45,.05,.25,1),opacity .9s ease,filter .9s ease !important;filter:brightness(var(--m335b,1)) !important;transform-style:preserve-3d;}
  html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn.m335-far{pointer-events:none !important;}
  html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-pill{height:100% !important;width:100% !important;border-radius:18px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;overflow:hidden !important;background-color:#1b1c1f !important;}
  html body.m335-car:not(.m-open) aside.sidebar .sidebar-inner .step-btn .step-label-wrap{position:static !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:10px !important;width:100% !important;height:auto !important;text-align:center !important;}
@@ -42204,7 +42204,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   async function send(file){ up=true;
     try{ var b64=await new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ var x=String(r.result||''); res(x.substring(x.indexOf(',')+1)); }; r.onerror=rej; r.readAsDataURL(file); });
       var fd=new FormData(); fd.append('image',b64); var ir=await fetch('https://api.imgbb.com/1/upload?key=',{method:'POST',body:fd}), ij=await ir.json(); if(!ij||!ij.success||!ij.data||!ij.data.url) throw new Error('upload');
-      var rid=(typeof getRecordId==='function')?getRecordId():''; if(!rid) throw new Error('no record');
+      /* 6.337 (Chris: "photo is not saving"): the record id lives on window here (getRecordId is private to the page); the bridge saves to the signed-in partner's own record either way */
+      var rid=window._airtableRecordId||'recSelf';
       var ar=await fetch('https://api.airtable.com/v0/app7LeveIY3JoIqBp/tblMBJZ7INhXhjDAC/'+rid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{'PROFILE PHOTO':[{url:ij.data.url}]}})});
       if(!ar.ok){ try{ await ar.json(); }catch(e){} throw new Error('save'); }
       saved=ij.data.url; try{ if(typeof applyProfilePhoto==='function') applyProfilePhoto(saved); }catch(e){}
@@ -42232,13 +42233,19 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       var tg=b.querySelector('.m335-tag'); if(!tg){ tg=document.createElement('div'); tg.className='m335-tag'; b.querySelector('.step-pill').appendChild(tg); }
       var done=b.classList.contains('done'), t=done?'Done ✓':(d===0?'Tap to open':''); if(tg.textContent!==t) tg.textContent=t; tg.classList.toggle('ok',done);
       if(dots[s-1]){ dots[s-1].classList.toggle('on',d===0); dots[s-1].style.background=d===0?getComputedStyle(b).getPropertyValue('--sc')||'#92C64B':(done?'rgba(146,198,75,.55)':''); } }); }
-  function go(to){ var n=btns().length||5; to=((to-1)%n+n)%n+1; if(to===hero) return; hero=to; lay(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_sound&&P.AGC_sound.sec) P.AGC_sound.sec(); }catch(e){} }
+  var touched=0;
+  function go(to,auto){ var n=btns().length||5; to=((to-1)%n+n)%n+1; if(to===hero) return; hero=to; lay(); if(auto) return; touched=Date.now(); try{ var P=window.parent; if(P&&P!==window&&P.AGC_sound&&P.AGC_sound.sec) P.AGC_sound.sec(); }catch(e){} }
+  /* 6.337 (Chris: "carousel needs to auto animate from right to left slowly"): it turns on its own every few seconds, the next step
+     sliding in from the right; a swipe or tap pauses it for a while */
+  /* (Chris: "when the person takes over manual control stop the auto scroll, start it again after 5 seconds of idle") */
+  var lastAuto=Date.now();
+  setInterval(function(){ var now=Date.now(); if(!document.body.classList.contains('m335-car')||document.hidden) { lastAuto=now; return; } if(now-touched<5000) return; if(touched&&lastAuto<touched+5000){ lastAuto=now; go(hero+1,true); return; } if(now-lastAuto<4200) return; lastAuto=now; go(hero+1,true); },250);
   /* a side card comes to the middle when tapped; the middle one opens as before */
   document.addEventListener('click',function(e){ if(!onSteps()||!document.body.classList.contains('m335-car')) return; var b=e.target.closest&&e.target.closest('aside.sidebar .sidebar-inner .step-btn[data-step]'); if(!b) return;
     if(+b.dataset.step!==hero){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); go(+b.dataset.step); } },true);
   /* swipe */
   var sx=null, sy=null, moved=false;
-  document.addEventListener('touchstart',function(e){ if(!onSteps()||!e.target.closest||!e.target.closest('aside.sidebar')) return; var t=e.touches[0]; sx=t.clientX; sy=t.clientY; moved=false; },{passive:true});
+  document.addEventListener('touchstart',function(e){ if(!onSteps()||!e.target.closest||!e.target.closest('aside.sidebar')) return; touched=Date.now(); var t=e.touches[0]; sx=t.clientX; sy=t.clientY; moved=false; },{passive:true});
   document.addEventListener('touchend',function(e){ if(sx==null) return; var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2){ moved=true; go(hero+(dx<0?1:-1)); } },{passive:true});
   document.addEventListener('click',function(e){ if(moved){ moved=false; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } },true);
   function tick(){ var on=onSteps()&&btns().length===5; document.body.classList.toggle('m335-car',on&&phone()); if(!on) return; me(); lay(); }
@@ -43875,7 +43882,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6336; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6337; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
