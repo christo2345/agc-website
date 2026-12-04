@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Project Map | AGC</title>
+<style>
+  /* Dec 4 2026 (Chris): the project map fills every screen (desktop, tall windows, phones) and follows rotation.
+     The map itself is the same Wix embed file the /project-map page uses; this page only gives it the whole window. */
+  html, body { margin: 0; padding: 0; height: 100%; background: #0d0d0d; overflow: hidden; }
+  #map { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; display: block; }
+  #msg { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #cfcfcf;
+         font: 500 15px/1.4 system-ui, sans-serif; text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<iframe id="map" title="Project map" allow="fullscreen; geolocation"
+  src="https://www-americangraphiccontractors-com.filesusr.com/html/5dd3dc_19327296befe865688185527d1945634.html"></iframe>
+<div id="msg"></div>
+<script>
+(function () {
+  // The Wix /project-map page checks the 🔑 MAP KEY, loads the project and forwards here with the data in the address
+  // hash (#d=...). The hash never reaches any server. The map asks for it with MAP_READY, exactly as it asks Wix.
+  var frame = document.getElementById('map'), msg = document.getElementById('msg');
+  var data = null, wix = '';
+  try {
+    var h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('d')) data = JSON.parse(decodeURIComponent(escape(atob(h.get('d').replace(/-/g, '+').replace(/_/g, '/')))));
+    wix = h.get('w') || '';
+  } catch (e) { data = null; }
+  if (data && data.project && data.project.name) document.title = 'Project Map | ' + data.project.name;
+  function send() { if (data) frame.contentWindow.postMessage({ type: 'PROJECT_DATA', data: data }, '*'); }
+  window.addEventListener('message', function (e) {
+    if (e.source !== frame.contentWindow) return;
+    var m = e.data; try { if (typeof m === 'string') m = JSON.parse(m); } catch (x) {}
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'MAP_READY') send();
+    // Draw zone: saved through the Wix page (same key check and backend as today), in a hidden frame
+    if (m.type === 'SAVE_ZONES') {
+      if (!wix) { frame.contentWindow.postMessage({ type: 'ZONES_SAVED', ok: false }, '*'); return; }
+      var f = document.createElement('iframe'); f.style.display = 'none';
+      var u = wix + (wix.indexOf('?') < 0 ? '?' : '&') + 'saveZones=' + encodeURIComponent(JSON.stringify(m.zones || []));
+      f.onload = function () { setTimeout(function () { frame.contentWindow.postMessage({ type: 'ZONES_SAVED', ok: true }, '*'); f.remove(); }, 4000); };
+      f.src = u; document.body.appendChild(f);
+    }
+  });
+  frame.addEventListener('load', function () { setTimeout(send, 400); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { frame.style.height = window.innerHeight + 'px'; requestAnimationFrame(function () { frame.style.height = ''; }); }, 250); });
+})();
+</script>
+</body>
+</html>
