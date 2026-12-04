@@ -107,6 +107,11 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
   .bar{padding:12px;justify-content:stretch}.bar .btns{width:100%}.btn{flex:1;justify-content:center}
   .pages{zoom:calc(100vw / 8.9in);gap:16px}
 }
+/* 🧾 Dec 4 2026: an older estimate link says it has been replaced (only by a rev that was sent to the client) */
+.replaced{max-width:8.5in;margin:14px auto 0;background:#111;border:1px solid #92C64B;border-radius:12px;padding:14px 18px;color:#eee;font-size:14px;line-height:1.5;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.replaced b{color:#92C64B}
+.replaced a{background:#92C64B;color:#000;font-weight:700;text-decoration:none;border-radius:999px;padding:9px 18px;white-space:nowrap}
+@media print{.replaced{background:#fff;color:#000;border-color:#000;margin:0 0 .1in}.replaced a{display:none}}
 @page{size:letter;margin:0}
 @media print{
   body{background:#fff}
@@ -124,6 +129,7 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
     <button class="btn primary" type="button" onclick="window.print()">⬇ Print / Save as PDF</button>
   </div>
 </div>
+<div class="replaced" id="replaced" hidden></div>
 <div id="app"></div>
 <script>
 (function(){
@@ -253,6 +259,19 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
     a.href = 'mailto:' + encodeURIComponent(pm.em) + '?subject=' + encodeURIComponent('AGC ' + D.n + ' estimate approved') +
       '&body=' + encodeURIComponent('Hi ' + String(pm.nm || '').split(' ')[0] + ',\n\nWe approve estimate AGC ' + D.n + (D.t ? ' (' + D.t + ')' : '') + ' for ' + money(total) + ' ' + cur + '.\n\nPO name or number: \n\n');
   }
+
+  // 🧾 Dec 4 2026 (Chris): is this estimate replaced by a newer one that was SENT to the client? The AGC website answers only for a
+  // real check code of this project, and only ever points to a rev that went to the client. Nothing shows when it cannot be checked.
+  if (D.h && D.n) { try {
+    fetch('https://www.americangraphiccontractors.com/_functions/estimateLatest?n=' + encodeURIComponent(D.n) + '&h=' + encodeURIComponent(D.h))
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if (!j || !j.replaced || !/^https:\/\/christo2345\.github\.io\/agc-website\/estimate\/#d=/.test(j.link || '')) return;
+        var b = document.getElementById('replaced');
+        b.innerHTML = '<span><b>This estimate has been replaced.</b> A newer version (rev ' + esc(j.rev) + (j.sent ? ', sent ' + esc(j.sent) : '') + ') is the one to use.</span><a href="' + esc(j.link) + '">View the latest estimate</a>';
+        b.hidden = false;
+        b.querySelector('a').addEventListener('click', function(){ setTimeout(function(){ location.reload(); }, 50); });
+      }).catch(function(){});
+  } catch (e) {} }
 })();
 </script>
 </body>

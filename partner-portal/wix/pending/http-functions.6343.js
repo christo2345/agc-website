@@ -1091,3 +1091,41 @@ export async function get_partnerPortal(request) {
 // ═══════════════════════════════════════════════════════════════════════════
 // AGC-PORTAL-PART-END: in Wix, the LiveKit token endpoint (post_lkToken) and
 // the virtual office page (get_office) follow here, unchanged.
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🧾 ESTIMATE · has this estimate link been replaced? (Dec 4 2026, Chris)
+// GET /_functions/estimateLatest?n=<AGC #>&h=<check code from the link>
+// Called by the estimate page on GitHub Pages. Answers only when the check code belongs to a logged rev of that
+// project (🧾 ESTIMATE VERSIONS), and only ever returns the link of a NEWER rev that was SENT to the client (📨 SENT).
+// Read only. No names, prices or other projects come back; a wrong code just gets {replaced:false}.
+// ═══════════════════════════════════════════════════════════════════════════
+const EST_VERSIONS = 'tblmsDdI8voTJ06kY';
+const EV = { agc: 'fldq2HwJLEBalavKD', rev: 'fldsJ1tNL6bwUrssP', status: 'fldz6hsjntq5juYjF', sentAt: 'fldyhSpdhBwoXlQRw', link: 'fldNGhISSViVB9I3v', code: 'fldBjR9N31486laQ6' };
+export function options_estimateLatest() { return response({ status: 204, headers: OPEN_CORS }); }
+export async function get_estimateLatest(request) {
+  const q = (request && request.query) || {};
+  const n = String(q.n || '').replace(/\D/g, '').slice(0, 7);
+  const h = String(q.h || '').toUpperCase().trim();
+  const no = { replaced: false };
+  if (!n || !/^[0-9A-F]{4}-[0-9A-F]{4}$/.test(h)) return ok({ headers: OPEN_CORS, body: no });
+  try {
+    const formula = encodeURIComponent('{AGC #}&""="' + n + '"');
+    const url = '/' + BASE + '/' + EST_VERSIONS + '?pageSize=100&returnFieldsByFieldId=true&filterByFormula=' + formula +
+      ['agc', 'rev', 'status', 'sentAt', 'link', 'code'].map(k => '&fields%5B%5D=' + EV[k]).join('');
+    const r = await airtableGET(url);
+    if (!r.ok || !Array.isArray(r.body.records)) return ok({ headers: OPEN_CORS, body: no });
+    const recs = r.body.records.map(x => x.fields || {});
+    const mine = recs.find(f => String(f[EV.code] || '').toUpperCase() === h);
+    if (!mine) return ok({ headers: OPEN_CORS, body: no });
+    const myRev = Number(mine[EV.rev]) || 0;
+    const st = f => { const v = f[EV.status]; return String(v && v.name ? v.name : v || ''); };
+    const newer = recs.filter(f => (Number(f[EV.rev]) || 0) > myRev && /SENT/.test(st(f)) && /^https:\/\/christo2345\.github\.io\/agc-website\/estimate\/#d=/.test(String(f[EV.link] || '')))
+      .sort((a, b) => (Number(b[EV.rev]) || 0) - (Number(a[EV.rev]) || 0))[0];
+    if (!newer) return ok({ headers: OPEN_CORS, body: no });
+    let sent = '';
+    try { sent = new Date(newer[EV.sentAt]).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Edmonton' }); } catch (e) {}
+    return ok({ headers: OPEN_CORS, body: { replaced: true, rev: Number(newer[EV.rev]) || 0, sent, link: String(newer[EV.link]) } });
+  } catch (e) {
+    return ok({ headers: OPEN_CORS, body: no });
+  }
+}

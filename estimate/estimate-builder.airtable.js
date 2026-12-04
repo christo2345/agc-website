@@ -1,4 +1,4 @@
-// 🧾 ESTIMATE BUILDER · Airtable automation script (reference copy; the live copy is in Airtable).
+// 🧾 ESTIMATE BUILDER · Airtable automation script (reference copy in GitHub: estimate/estimate-builder.airtable.js).
 // Builds the project's digital estimate link (AGC website theme, GitHub Pages) from the project's own
 // SERVICE / DETAILS / PRICE 1-5, client, locations, currency and PM, and writes 🧾 ESTIMATE LINK + 🧾 ESTIMATE CHECK.
 // Runs when a service, detail, price, client, location or status changes, and when 🧾 BUILD ESTIMATE is ticked.
@@ -46,6 +46,7 @@ const sha256 = msg => { const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0
   return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join(''); };
 const ymd = d => { const p = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Edmonton', year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(d); const g = t => p.find(x => x.type === t).value; return g('year') + '-' + g('month') + '-' + g('day'); };
 
+let BUILT = 'no';
 async function main() {
   const {recordId} = input.config();
   const T = base.getTable(TBL);
@@ -118,15 +119,27 @@ async function main() {
   const stNow = /READY FOR ESTIMATE/i.test(status) ? 'R' : /AWAITING APPROVAL/i.test(status) ? 'A' : 'O', prevSt = (prev.match(/ · st ([RAO])\s*$/) || [])[1] || '';
   const reset = stNow === 'R' && prevSt !== 'R' && !!str(F.link); // moved back to READY FOR ESTIMATE (Chris, Nov 13): make a new estimate
   if (!force && !reset && prevSig === sig && str(F.link)) { if (prevSt !== stNow) await T.updateRecordAsync(rec.id, {[F.check]: prev.replace(/ · st [RAO]\s*$/, '') + ' · st ' + stNow}); return '⏭️ no change since rev ' + prevRev; }
-  const rev = prevSig === sig && !reset ? Math.max(prevRev, 1) : prevRev + 1; P.r = rev;
+  // 🧾 Dec 4 (Chris): quick edits fold. Same PM, the latest rev not sent to the client yet, built less than 10 minutes ago
+  // = the change goes into that same rev (no new rev number). Step 2 then updates that rev's PDF + 🧾 ESTIMATE VERSIONS record.
+  let folded = false;
+  if (prevSig !== sig && !reset && prevRev > 0) { try {
+    const V = base.getTable('tblmsDdI8voTJ06kY');
+    const vq = await V.selectRecordsAsync({fields: ['fldIKbQWs11TyCPnQ', 'fldsJ1tNL6bwUrssP', 'fldDuSziEBpfh0qjO', 'fld5uAFaMcDCfgdoP', 'fldz6hsjntq5juYjF']});
+    const last = vq.records.filter(r => (r.getCellValue('fldIKbQWs11TyCPnQ') || []).some(x => x.id === rec.id)).sort((a, b) => (Number(b.getCellValue('fldsJ1tNL6bwUrssP')) || 0) - (Number(a.getCellValue('fldsJ1tNL6bwUrssP')) || 0))[0];
+    const at = last && Date.parse(S(last.getCellValue('fldDuSziEBpfh0qjO')));
+    if (last && Number(last.getCellValue('fldsJ1tNL6bwUrssP')) === prevRev && !/SENT/.test(S(last.getCellValueAsString('fldz6hsjntq5juYjF'))) && at && Date.now() - at < 10 * 60e3
+      && S(last.getCellValueAsString('fld5uAFaMcDCfgdoP')).toLowerCase() === (pmName || 'American Graphic Contractors').toLowerCase()) folded = true;
+  } catch (e) { console.log('fold check: ' + e); } }
+  const rev = folded ? prevRev : prevSig === sig && !reset ? Math.max(prevRev, 1) : prevRev + 1; P.r = rev;
   const code = sha256(JSON.stringify(P) + '|' + str(F.mapKey)).slice(0, 8).toUpperCase(); P.h = code.slice(0, 4) + '-' + code.slice(4);
   const link = PAGE + '#d=' + b64url(utf8(JSON.stringify(P)));
   if (link.length > 60000) warn.push('the estimate is very long (' + link.length + ' characters): check the link opens');
   const head = warn.length ? '⚠️ CHECK FIRST · ' + warn.length + ' thing' + (warn.length > 1 ? 's' : '') + ' to fix or confirm' : '✅ READY TO SEND · open the link, then tick Estimate Sent To Client';
   const when = new Date().toLocaleString('en-US', {timeZone: 'America/Edmonton', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
   const out = [head, ...warn.map(x => '⚠️ ' + x), ...ok.map(x => '✅ ' + x), ...info.map(x => 'ℹ️ ' + x),
-    '🧾 rev ' + rev + ' · ' + when + ' MT · check code ' + P.h + ' · ' + (force ? 'built on request' : reset ? 'new estimate: status back to READY FOR ESTIMATE' : 'built by itself (' + status + ')') + ' · sig ' + sig + ' · st ' + stNow].join('\n');
+    '🧾 rev ' + rev + ' · ' + when + ' MT · check code ' + P.h + ' · ' + (folded ? 'quick edit folded into rev ' + rev + ' (not sent yet, under 10 min)' : force ? 'built on request' : reset ? 'new estimate: status back to READY FOR ESTIMATE' : 'built by itself (' + status + ')') + ' · sig ' + sig + ' · st ' + stNow].join('\n');
   await T.updateRecordAsync(rec.id, {[F.link]: link, [F.check]: out, [F.build]: false});
+  BUILT = 'yes'; // step 2 makes the PDF + the version record
   return (warn.length ? '⚠️ ' : '✅ ') + 'AGC ' + agc + ' estimate rev ' + rev + ' built (' + lines.length + ' lines, ' + money(sum) + ' ' + cur + ', ' + warn.length + ' to check)';
 }
 let status = '';
@@ -134,4 +147,5 @@ try { status = await main(); } catch (e) { status = '❌ ' + S(e && e.message ||
 if (status.startsWith('❌')) { try { const rid = S(input.config().recordId); if (rid) await base.getTable('tblziZ2NmNH2m3HfJ').updateRecordAsync(rid, {fldFvsBcoCQpC7Om0: false}); } catch (e2) { console.log('untick: ' + e2); } } // 🧾 BUILD ESTIMATE never stays ticked
 console.log(status);
 output.set('status', status);
+output.set('built', BUILT);
 if (status.startsWith('❌')) throw new Error(status);

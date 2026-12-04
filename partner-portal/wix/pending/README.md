@@ -15,3 +15,7 @@ Publish: Wix editor → Code → backend/http-functions.js → paste this file �
 (/_functions-dev) → Publish. Then copy it over `../http-functions.js` so the mirror matches.
 
 Portal 6.343 already shows the phone "Updates" tab once the backend sends AGC UPDATES / AGC HAS ITEMS; until then nothing changes.
+
+4. **GET /_functions/estimateLatest?n=<AGC #>&h=<check code>** (Dec 4 2026, estimates): tells the estimate page on GitHub Pages
+   whether its link has been replaced by a newer rev that was SENT to the client (🧾 ESTIMATE VERSIONS). Only a real check code of
+   that project gets an answer, and only a SENT rev's link ever comes back. Until this is published the page simply shows no banner.
