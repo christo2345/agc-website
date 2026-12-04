@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.344</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.345</span>
  </div>
 
  <div class="hero">
@@ -31328,7 +31328,7 @@ function mdToHtml(s){
      piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
      Changing tab or job stops it. With the voice off or blocked nothing opens. */
   function txtOf(el){ return clean((el&&el.textContent)||''); }
-  function setOpen(el,on){ if(!el) return; el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+  function setOpen(el,on){ if(!el||!phone()) return; /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
      rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
@@ -31395,7 +31395,7 @@ function mdToHtml(s){
     function show(k){
       var el=k>=0?find(items[k]):null;
       if(k!==cur){ if(curEl&&curEl!==el) setOpen(curEl,false); if(cur>=0){ var o=find(items[cur]); if(o&&o!==el) setOpen(o,false); } cur=k; curEl=el; if(el) setOpen(el,true); return; }
-      if(el&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
+      if(el&&phone()&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
     }
     /* 6.323 (Chris: "scope: when tapping on and off the tabs stop existing audio and switch to the newly selected tab information"): a tap
        on a section's heading stops what he is saying; if the tap opened that section he reads just that one, from the top */
@@ -44195,7 +44195,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6344; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6345; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

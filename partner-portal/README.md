@@ -339,9 +339,11 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.342**: fix for "This URL has expired." in Files: every Airtable file link is matched to its file and the newest link is used when a file is shown or opened; on-screen links older than 90 minutes are swapped; if the job data is over 90 minutes old it is fetched again first.
 - **6.343**: phones: new Updates tab on a job (notes AGC emailed you, and your own installation items). Waits on the backend change in wix/pending.
 - **6.344**: desktop: ALFRED now narrates My Projects too (summary, each job, every tab), in desktop words. Phones unchanged.
+- **6.345**: desktop: reading the scope no longer folds the Scope sections shut; the view stays as it was. Phones unchanged.
 - **6.342**: personal links need their code (`&code=` from AGC INSTALLERS, the newest link). No code or a wrong code shows "This link is no longer working. Please use the latest link from AGC or contact your AGC project manager." with no sign-in fields and no name. Phones send the code to `partnerGate`.
 - **6.343**: phones: new Updates tab on a job (notes AGC emailed you, and your own installation items). Waits on the backend change in wix/pending.
 - **6.344**: desktop: ALFRED now narrates My Projects too (summary, each job, every tab), in desktop words. Phones unchanged.
+- **6.345**: desktop: reading the scope no longer folds the Scope sections shut; the view stays as it was. Phones unchanged.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
