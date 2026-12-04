@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.343</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.344</span>
  </div>
 
  <div class="hero">
@@ -31103,7 +31103,26 @@ function mdToHtml(s){
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
   function phone(){ return !!(MQ&&MQ.matches); }
-  function P(){ try{ return window.parent; }catch(e){ return null; } }
+  /* 6.344 (Chris: "seems naration is missing on desktop. fix"): the same narration now plays on a laptop or desktop. Its lines go out
+     in desktop words (click, not tap or swipe, nothing about your phone); on a desktop a job counts as open while it is selected
+     and its tabs are on screen. Phones are unchanged. */
+  var DPAR=null;
+  function desk(t){ return String(t||'')
+      .replace(' Swipe the picture to flip through them.',' Use the arrows or the strip on the right to flip through them.')
+      .replace(' The corner buttons open it full screen or save it to your phone.',' The corner button opens it full screen.')
+      .replace(' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.',' Click a location for its drive time, parking and directions. Drag to move the map, scroll to zoom.')
+      .replace('Tap Get Directions to start navigating.','Click Get Directions to open Google Maps.')
+      .replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click').replace(/\bTapping\b/g,'Clicking').replace(/\btapping\b/g,'clicking'); }
+  function P(){ var w; try{ w=window.parent; }catch(e){ return null; } if(!w||phone()) return w;
+    if(!DPAR||DPAR.__w!==w) DPAR={__w:w,
+      AGC_narrate:function(k,t){ return w.AGC_narrate&&w.AGC_narrate(k,desk(t)); },
+      AGC_stopTalk:function(){ return w.AGC_stopTalk&&w.AGC_stopTalk(); },
+      AGC_viewNow:function(){ return w.AGC_viewNow?w.AGC_viewNow():''; },
+      AGC_voiceProgress:function(){ return w.AGC_voiceProgress?w.AGC_voiceProgress():-1; },
+      AGC_voicePos:function(){ return w.AGC_voicePos?w.AGC_voicePos():-1; } };
+    return DPAR; }
+  function jobOpen(){ if(phone()) return document.body.classList.contains('m-open');
+    var s=null; try{ s=_selected; }catch(e){} var a=document.querySelector('#detail-nav>.d-nav-btn.active'); return !!(s&&a&&a.offsetParent); }
   function arr(v){ return Array.isArray(v)?v:(v?[v]:[]); }
   function clean(t){ return String(t||'').replace(/[^\w\s.,'&\/:()-]/g,' ').replace(/[_]/g,' ').replace(/\s+/g,' ').trim(); }
   function job(t){ return natural(clean(t).replace(/\s+\/\s+/g,', ').replace(/\s+-\s+/g,', ')); }
@@ -31412,10 +31431,10 @@ function mdToHtml(s){
   }
   function stop(par){ clearTimeout(t); try{ par&&par.AGC_stopTalk&&par.AGC_stopTalk(); }catch(e){} }
   function check(){
-    if(!phone()) return;
     var par=P(); if(!par||!par.AGC_narrate) return;
     try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects'){ lastKey=''; lastJob=null; clearTimeout(t); inView=false; return; } }catch(e){}
-    if(!document.body.classList.contains('m-open')){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } listLine(par); return; }
+    var fresh=!inView; inView=true;   /* 6.344: a desktop opens the first job by itself, so the list summary leads that job's first line */
+    if(!jobOpen()){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } if(fresh) inView=false; listLine(par); return; }
     var p; try{ p=(typeof _selected!=='undefined')?_selected:null; }catch(e){ p=null; } if(!p) return;
     var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
     var key=p.id+'|'+on.id; if(key===lastKey) return;
@@ -31441,7 +31460,8 @@ function mdToHtml(s){
             if(A&&A!==A0&&A.durStr&&done){ var tl=''; try{ if(A.traffic&&A.traffic.label) tl=' Traffic is '+clean(A.traffic.label).toLowerCase()+(A.traffic.delayMin>0?', adding about '+A.traffic.delayMin+' minutes':'')+'.'; }catch(e){}
               par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl+(sw.text||'')+' '+driveJoke(A.durStr)); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
-        if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
+        if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }
+        if(fresh&&!phone()&&Date.now()-listAt>60000){ try{ if(typeof _allProjects!=='undefined'&&_allProjects&&_allProjects.length){ listAt=Date.now(); txt=summary().replace(/\s*Tap a card to open it\.$/,' The first one is open.')+' \u00b6 '+txt; } }catch(e){} }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
         par.AGC_narrate(nk,txt);
       }catch(e){}
     },100);
@@ -31449,17 +31469,17 @@ function mdToHtml(s){
   setInterval(check,500);
   document.addEventListener('click',function(){ setTimeout(check,80); },true);
   /* 6.266 (Chris: "alfred still talks when switching views"): the tap itself stops him, not the next check */
-  document.addEventListener('pointerdown',function(e){ try{ if(!phone()) return; var t=e.target;
+  document.addEventListener('pointerdown',function(e){ try{ var t=e.target;
     if(t&&t.closest&&t.closest('#detail-nav .d-nav-btn, #m-back-btn')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
   /* 6.269 (Chris: "voice stops when i scroll project cards in my projects view. it should continue"): a project card stops him only when
      it is really tapped (a click), never when a finger lands on it to scroll the list */
-  document.addEventListener('click',function(e){ try{ if(!phone()) return; var t=e.target;
+  document.addEventListener('click',function(e){ try{ var t=e.target;
     if(t&&t.closest&&t.closest('#project-list .p-item')){ var par=P(); if(par&&par.AGC_stopTalk) par.AGC_stopTalk(); } }catch(x){} },true);
   /* a location tapped on the map: once its drive time and parking are in, ALFRED says them and how to get directions */
   if(typeof window.fetchAndShowParking==='function'){ var fp=window.fetchAndShowParking; window.fetchAndShowParking=function(){ var r=fp.apply(this,arguments);
     Promise.resolve(r).then(function(){ window.__m264pk={at:Date.now(),n:(typeof _parkingMarkers!=='undefined'&&_parkingMarkers)?_parkingMarkers.length:0}; },function(){ window.__m264pk={at:Date.now(),n:0}; }); return r; }; }
   if(typeof window.focusMarker==='function'){ var fm=window.focusMarker; window.focusMarker=function(idx,silent){ var t0=Date.now(), r=fm.apply(this,arguments);
-    if(phone()&&!silent){ var par=P(), p=(typeof _selected!=='undefined')?_selected:null, A0=window._mapLegendArgs, tries=0;
+    if(!silent){ var par=P(), p=(typeof _selected!=='undefined')?_selected:null, A0=window._mapLegendArgs, tries=0;
       (function wait(){ var pk=window.__m264pk, A=window._mapLegendArgs||{};
         if(!(pk&&pk.at>=t0)&&++tries<14){ setTimeout(wait,500); return; }
         /* 6.293: and the drive at the scheduled time, once worked out (up to about 4 s more) */
@@ -43291,7 +43311,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       t = NAV_VIEW_NAMES[current] || '';
       if (current === 'home') { try { var d = frames.home && frames.home.contentDocument; if (d && d.querySelector('.cal-fs.show')) t = 'My Calendar'; } catch (e) {} }
     }
-    if (navViewEl.textContent !== t) { if (navViewEl.textContent) stopTalk(); navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar' && !(t === 'My Projects' && window.matchMedia && matchMedia('(max-width:700px)').matches)) narrate(t); }   /* 6.268: on a phone My Projects speaks its own summary */   /* 6.227: the calendar speaks for itself (below) */
+    if (navViewEl.textContent !== t) { if (navViewEl.textContent) stopTalk(); navViewEl.textContent = t; if (t === 'My Profile') profileLine(); else if (t && t !== 'My Calendar' && t !== 'My Projects') narrate(t); }   /* 6.344: desktops too */   /* 6.268: on a phone My Projects speaks its own summary */   /* 6.227: the calendar speaks for itself (below) */
   }
   /* 6.240: My Profile with a warning on its step cards (the insurance !) says the warning instead of the general line. Waits a moment so the profile has loaded */
   var profT = 0;
@@ -44175,7 +44195,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6343; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6344; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
