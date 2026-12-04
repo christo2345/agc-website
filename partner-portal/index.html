@@ -13580,7 +13580,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.342</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.343</span>
  </div>
 
  <div class="hero">
@@ -23370,6 +23370,9 @@ function renderDetails(opts){
    }
  });
 
+ // 6.343 (Chris, Dec 3 2026): Updates from AGC and the partner's own installation items, in one tab. Phones only (desktop unchanged).
+ try{ if(window.AGC_m343){ const s343=AGC_m343.section(p); if(s343) sections.push(s343); } }catch(e){}
+
  // Render nav: tab switchers + section buttons (all in one list, no pinned bottom)
  const nav=document.getElementById('detail-nav');
  // Build unified nav in user-defined order: Files, Scope, Schedule, Map, Shipping, Weather, Closeout
@@ -23383,6 +23386,8 @@ function renderDetails(opts){
     icon:'<span class="d-nav-icon">📁</span>'},
    {id:'nav-scope', label:'Scope', type:'section', sectionId:'scope',
     icon:'<span class="d-nav-icon">📋</span>'},
+   {id:'nav-updates', label:'Updates', type:'section', sectionId:'updates',
+    icon:'<span class="d-nav-icon">📨</span>'},
    {id:'nav-schedule', label:'Schedule', type:'section', sectionId:'schedule',
     icon:'<span class="d-nav-icon">📅</span>'},
    {id:'nav-map', label:'Map', type:'tab', tabId:'map',
@@ -30388,7 +30393,7 @@ function mdToHtml(s){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
   /* ── tab icons in Google's colours: blue, red, yellow, green, in a different order on each icon ── */
   var B='#4285F4',R='#EA4335',Y='#FBBC05',G='#34A853';
-  var ORD={'nav-layouts':[B,G,Y,R],'nav-scope':[G,B,R,Y],'nav-schedule':[B,R,Y,G],'nav-map':[R,Y,G,B],'nav-shipping':[Y,G,B,R],'nav-weather':[Y,R,B,G],'nav-closeout':[R,B,G,Y]};
+  var ORD={'nav-layouts':[B,G,Y,R],'nav-scope':[G,B,R,Y],'nav-updates':[Y,B,G,R],'nav-schedule':[B,R,Y,G],'nav-map':[R,Y,G,B],'nav-shipping':[Y,G,B,R],'nav-weather':[Y,R,B,G],'nav-closeout':[R,B,G,Y]};
   window.AGC_icoS=function(id,S){ var c=ORD[id]; if(!c) return S; var g='m323g-'+id, st='';
     c.forEach(function(col,i){ st+='<stop offset="'+(i*25)+'%" stop-color="'+col+'"/><stop offset="'+(i*25+25)+'%" stop-color="'+col+'"/>'; });
     return S.replace('fill="currentColor"','fill="url(#'+g+')"')+'<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">'+st+'</linearGradient></defs>'; };
@@ -30869,6 +30874,150 @@ function mdToHtml(s){
   setTimeout(scan,1500); setInterval(scan,30000);
 })();
 <\/script>
+<style id="m343css">
+/* PORTAL 6.343, phones only (Chris, Dec 3 2026: "installation items as well as updates ... only ones emailed through missive", "Only theirs"):
+   the job's Updates tab. "From AGC" is what the PM emailed this partner, one note at a time; "Your items" is the job's installation items
+   that are theirs, a short page at a time, tap one to see it whole. Nothing scrolls the page. Desktop and tablets are unchanged. */
+@media (max-width:700px){
+ #m343{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;box-sizing:border-box;font-family:'Wix Madefor Display',Arial,sans-serif;}
+ #m343 .m343-seg{display:flex;gap:4px;padding:4px;background:#131519;border:1px solid #2f343b;border-radius:14px;flex-shrink:0;}
+ #m343 .m343-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:34px;border:0;border-radius:10px;background:transparent;color:#cfd2d6;font:800 11px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s;}
+ #m343 .m343-seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px -4px rgba(0,0,0,.7);}
+ #m343 .m343-seg b{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#92C64B;color:#10200a;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;letter-spacing:0;}
+ #m343 .m343-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;}
+ #m343 .m343-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px;}
+ #m343 .m343-who{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+ #m343 .m343-av{width:30px;height:30px;border-radius:50%;background:#92C64B;color:#10200a;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+ #m343 .m343-who div{display:flex;flex-direction:column;gap:2px;min-width:0;}
+ #m343 .m343-who strong{color:#fff;font-size:13.5px;font-weight:800;}
+ #m343 .m343-who span{color:#aeb3b9;font-size:11px;font-weight:700;}
+ #m343 .m343-new{margin-left:auto;font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#92C64B;border:1px solid rgba(146,198,75,.5);border-radius:999px;padding:4px 8px;}
+ #m343 .m343-txt{flex:1;min-height:0;overflow:auto;color:#fff;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}
+ #m343 .m343-files{flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px;}
+ #m343 .m343-files span{font-size:11px;font-weight:800;color:#f0a500;background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.4);border-radius:999px;padding:4px 9px;}
+ #m343 .m343-pg{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+ #m343 .m343-pg button{width:40px;height:30px;border-radius:10px;border:1px solid #2f343b;background:#131519;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+ #m343 .m343-pg button:disabled{opacity:.3;}
+ #m343 .m343-pg span{color:#cfd2d6;font-size:11.5px;font-weight:800;letter-spacing:.06em;}
+ #m343 .m343-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;}
+ #m343 .m343-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#fff;font:inherit;}
+ #m343 .m343-it>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+ #m343 .m343-it strong{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ #m343 .m343-it small{font-size:11px;color:#aeb3b9;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ #m343 .m343-sz{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+ #m343 .m343-sz em{font-style:normal;font-size:11.5px;font-weight:800;color:#fff;white-space:nowrap;}
+ #m343 .m343-st{font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 7px;white-space:nowrap;}
+ #m343 .m343-one{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;padding:10px 12px;}
+ #m343 .m343-one h3{margin:0;color:#fff;font-size:15px;font-weight:900;line-height:1.3;}
+ #m343 .m343-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;align-content:start;}
+ #m343 .m343-grid div{display:flex;flex-direction:column;gap:2px;min-width:0;}
+ #m343 .m343-grid .w{grid-column:1/-1;}
+ #m343 .m343-grid i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#9ba0a6;}
+ #m343 .m343-grid b{font-size:12.5px;font-weight:700;color:#fff;line-height:1.35;word-break:break-word;white-space:pre-line;}
+ #m343 .m343-img{width:100%;max-height:120px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,.25);}
+ #m343 .m343-links{flex-shrink:0;display:flex;gap:6px;flex-wrap:wrap;}
+ #m343 .m343-links a{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#92C64B;text-decoration:none;background:rgba(146,198,75,.12);border:1px solid rgba(146,198,75,.45);border-radius:999px;padding:6px 11px;}
+ #m343 .m343-back{align-self:flex-start;flex-shrink:0;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:10px;border:1px solid #2f343b;background:#131519;color:#fff;font:800 11px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;}
+ #m343 .m343-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#cfd2d6;font-size:13.5px;font-weight:700;line-height:1.5;padding:20px;}
+ #m343 .m343-spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#92C64B;animation:m343spin .9s linear infinite;}
+ @keyframes m343spin{to{transform:rotate(360deg)}}
+ #m343 .m343-in{animation:m343in .35s ease both;}
+ @keyframes m343in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+</style>
+<script id="m343js">
+(function(){
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var FN='https://www.americangraphiccontractors.com/_functions';   /* the bridge adds the sign-in (and sends ?agcdev=1 to the test backend) */
+  var KEEP=10*60*1000, PER=5; function per(){ var h=window.innerHeight||700; PER=h<600?3:h<680?4:5; return PER; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function val(v){ if(v==null) return ''; if(Array.isArray(v)) return v.map(val).filter(Boolean).join(', '); if(typeof v==='object') return String(v.name||v.label||''); return String(v).trim(); }
+  function ups(p){ var u=p&&p.raw&&p.raw['AGC UPDATES']; return Array.isArray(u)?u.filter(function(x){ return x&&x.text; }):[]; }
+  function hasItems(p){ return !!(p&&p.raw&&p.raw['AGC HAS ITEMS']); }
+  function P(){ var w=window.parent; return w&&w!==window?w:null; }
+  function snd(n){ try{ var w=P(); if(w&&w.AGC_sound) w.AGC_sound(n); }catch(e){} }
+  function say(k,t){ try{ var w=P(); if(w&&w.AGC_narrate&&t) w.AGC_narrate(k+'#'+Date.now(),t); }catch(e){} }
+  var cache={}, ui={};
+  function load(p){
+    var c=cache[p.id]; if(c&&c.pending) return c.pending; if(c&&c.items&&Date.now()-c.t<KEEP) return Promise.resolve(c.items);
+    var pr=fetch(FN+'/getItems?projectId='+encodeURIComponent(p.id)).then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){ if(!d){ cache[p.id]={t:Date.now(),failed:true}; return null; } cache[p.id]={t:Date.now(),items:d.items||[]}; return cache[p.id].items; })
+      .catch(function(){ cache[p.id]={t:Date.now(),failed:true}; return null; });
+    cache[p.id]={t:Date.now(),pending:pr}; return pr;
+  }
+  function shown(p){ var el=document.getElementById('detail-content-panel'); var sel=null; try{ sel=_selected; }catch(e){} return !!(el&&el.getAttribute('data-sec')==='updates'&&sel&&sel.id===p.id); }
+  var CHEV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+  var CHEVR='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+  function pager(lbl,prev,next,canP,canN){ return '<div class="m343-pg"><button data-go="'+prev+'"'+(canP?'':' disabled')+' aria-label="Back">'+CHEV+'</button><span>'+lbl+'</span><button data-go="'+next+'"'+(canN?'':' disabled')+' aria-label="Next">'+CHEVR+'</button></div>'; }
+  function updHtml(U,s){
+    if(s.i>=U.length) s.i=0; var u=U[s.i], t=String(u.text||''), files=[];
+    t=t.replace(/^Files attached:\s*(.+)$/gim,function(m,f){ files=files.concat(f.split(/\s*,\s*/).filter(Boolean)); return ''; }).trim();
+    var from=String(u.from||'AGC');
+    return (U.length>1?pager((s.i+1)+' of '+U.length,'u-1','u+1',s.i>0,s.i<U.length-1):'')+'<div class="d-box m343-card m343-in"><div class="m343-who"><span class="m343-av">'+esc(from.charAt(0).toUpperCase())+'</span><div><strong>'+esc(from==='AGC'?'AGC':from+' at AGC')+'</strong><span>'+esc(u.when||'')+'</span></div>'+(s.i===0?'<span class="m343-new">Newest</span>':'')+'</div>'+
+      '<div class="m343-txt">'+esc(t)+'</div>'+(files.length?'<div class="m343-files">'+files.map(function(f){ return '<span>'+esc(f)+'</span>'; }).join('')+'</div>':'')+'</div>';
+  }
+  var STC={'TO DO':'#FBBC05','IN PROGRESS':'#34A853','COMPLETE':'#9aa0a6','ISSUES':'#f97316','PENDING':'#4285F4','CANCELLED':'#EA4335','GENERAL':'#a78bfa'};
+  function stChip(f){ var s=val(f.STATUS); if(!s) return ''; var c=STC[s.toUpperCase()]||'#9aa0a6'; return '<span class="m343-st" style="color:'+c+';border:1px solid '+c+'66;background:'+c+'1a;">'+esc(s)+'</span>'; }
+  function size(f){ var w=f['WIDTH (INCHES)'], h=f['HEIGHT (INCHES)']; if(!w&&!h) return ''; var n=function(x){ return x==null?'?':String(Math.round(+x*100)/100); }; return n(w)+' × '+n(h)+' in'; }
+  function sub(f){ return [val(f.STORE),val(f.LOCATION),val(f.SPACE),val(f['Install location inside store?'])].filter(Boolean).join(' · '); }
+  function itemsHtml(p,s){
+    var c=cache[p.id], items=c&&c.items;
+    if(!items) return !(c&&c.failed)?'<div class="d-box m343-empty"><div class="m343-spin"></div>Getting your items...</div>':'<div class="d-box m343-empty">Your items did not load. Tap Your items to try again.</div>';
+    if(!items.length) return '<div class="d-box m343-empty">No items on this job are assigned to you yet.<br>AGC will add them here.</div>';
+    if(s.open>=0&&items[s.open]) return oneHtml(items[s.open]);
+    per(); var pages=Math.ceil(items.length/PER); if(s.pg>=pages) s.pg=0; var a=s.pg*PER, list=items.slice(a,a+PER);
+    return (pages>1?pager((a+1)+'-'+Math.min(a+PER,items.length)+' of '+items.length,'p-1','p+1',s.pg>0,s.pg<pages-1):'')+'<div class="m343-list m343-in">'+list.map(function(it,k){ var f=it.fields||{}, q=f['QTY:'];
+      return '<button class="d-box m343-it" data-it="'+(a+k)+'"><div><strong>'+esc(val(f.ITEM)||'Item '+(a+k+1))+'</strong><small>'+esc(sub(f)||'Tap for details')+'</small></div><div class="m343-sz">'+(size(f)?'<em>'+esc(size(f))+(q&&+q!==1?' · x'+esc(q):'')+'</em>':(q?'<em>x'+esc(q)+'</em>':''))+stChip(f)+'</div></button>'; }).join('')+'</div>';
+  }
+  var ROWS=[['STORE','Store',1],['Store Address (from 🏪 STORES & LOCATIONS)','Address',1],['LOCATION','Location'],['SPACE','Space'],['Install location inside store?','Where in the store',1],
+    ['size','Size'],['FT2','Sq ft'],['QTY:','Qty'],['SETS','Sets'],['ID#','ID #'],['ID','ID'],['ROOM ID','Room'],['FLOOR','Floor'],['TYPE','Type'],['OPTION','Option'],['PART','Part'],['PAGE','Page'],['ZONE','Zone'],
+    ['WET / DRY APPLICATION','Application'],['PRIORITY DOOR','Priority door'],['INSTALL DATE','Install date'],['REVISIT DATE 1','Revisit 1'],['REVISIT DATE 2','Revisit 2'],['REVISIT DATE 3','Revisit 3'],
+    ['TV size','TV size'],['Mount','Mount'],['TV orientation','TV orientation'],['Install Height','Install height'],['Store access hours/day restrictions?','Store access',1],
+    ['SITE CONTACT','Site contact'],['PHONE NUMBER','Phone'],['TRACKING INFO','Tracking',1],['INSTALLERS NOTES','Your notes',1]];
+  function day(v){ var d=/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T12:00:00'):null; return d&&!isNaN(d)?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):v; }
+  function oneHtml(it){
+    var f=it.fields||{}, img=(Array.isArray(f.IMAGE)?f.IMAGE:[])[0], src=img&&((img.thumbnails&&img.thumbnails.large&&img.thumbnails.large.url)||img.url);
+    var cells=ROWS.map(function(r){ var v=r[0]==='size'?size(f):r[0]==='PRIORITY DOOR'?(f[r[0]]?'Yes':''):val(f[r[0]]); if(!v) return '';
+      if(/DATE/.test(r[0])) v=day(v); if(r[0]==='PHONE NUMBER') return '<div><i>'+r[1]+'</i><b><a href="tel:'+esc(v.replace(/[^\d+]/g,''))+'" style="color:#92C64B;text-decoration:none;">'+esc(v)+'</a></b></div>';
+      return '<div'+(r[2]?' class="w"':'')+'><i>'+r[1]+'</i><b>'+esc(v)+'</b></div>'; }).join('');
+    var links=[['MAP LINK','Map'],['VIDEO LINK','Video'],['PHOTO LINK','Photo']].filter(function(l){ return /^https?:\/\//i.test(val(f[l[0]])); })
+      .map(function(l){ return '<a href="'+esc(val(f[l[0]]))+'" target="_blank" rel="noopener">'+l[1]+'</a>'; }).join('');
+    return '<button class="m343-back" data-back="1">'+CHEV+'All items</button><div class="d-box m343-one m343-in"><h3>'+esc(val(f.ITEM)||'Item')+' '+stChip(f)+'</h3>'+
+      (src?'<img class="m343-img" src="'+esc(src)+'" alt="" loading="lazy">':'')+'<div class="m343-grid">'+(cells||'<div class="w"><b>No more details on this item.</b></div>')+'</div>'+(links?'<div class="m343-links">'+links+'</div>':'')+'</div>';
+  }
+  function render(p){
+    var el=document.getElementById('detail-content-panel'); if(!el) return;
+    var U=ups(p), hi=hasItems(p), s=ui[p.id]||(ui[p.id]={tab:U.length?'agc':'items',i:0,pg:0,open:-1});
+    if(!U.length) s.tab='items'; if(!hi) s.tab='agc';
+    var c=cache[p.id], n=c&&c.items?c.items.length:null;
+    var seg=U.length&&hi?'<div class="m343-seg"><button data-t="agc" class="'+(s.tab==='agc'?'on':'')+'">From AGC<b>'+U.length+'</b></button><button data-t="items" class="'+(s.tab==='items'?'on':'')+'">Your items'+(n!=null?'<b>'+n+'</b>':'')+'</button></div>':'';
+    el.innerHTML=_sectionHeader('Updates')+'<div id="m343">'+seg+'<div class="m343-body">'+(s.tab==='agc'?updHtml(U,s):itemsHtml(p,s))+'</div></div>';
+    var box=document.getElementById('m343'); if(!box) return;
+    box.onclick=function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
+      if(b.dataset.t){ var cf=cache[p.id]&&cache[p.id].failed; if(b.dataset.t==='items'&&cf) delete cache[p.id]; else if(b.dataset.t===s.tab) return; s.tab=b.dataset.t; s.open=-1; snd('pop'); render(p);
+        if(s.tab==='items') say('m343-items',itemsLine(p)); else say('m343-agc',updLine(U,0)); return; }
+      var g=b.dataset.go; if(g){ snd('pop');
+        if(g==='u-1'||g==='u+1'){ s.i=Math.max(0,Math.min(U.length-1,s.i+(g==='u+1'?1:-1))); render(p); say('m343-u',updLine(U,s.i)); }
+        else { s.pg+=g==='p+1'?1:-1; render(p); } return; }
+      if(b.dataset.it!=null){ s.open=+b.dataset.it; snd('pop'); render(p); var it=(cache[p.id].items||[])[s.open]; if(it) say('m343-it',oneLine(it)); return; }
+      if(b.dataset.back){ s.open=-1; snd('pop'); render(p); } };
+    if(s.tab==='items'&&!(c&&(c.items||c.pending||c.failed))) load(p).then(function(){ if(shown(p)) { render(p); if(ui[p.id].tab==='items') say('m343-items',itemsLine(p)); } });
+  }
+  function first(t,n){ t=String(t||'').replace(/^Files attached:.*$/gim,'').replace(/\s+/g,' ').trim(); if(t.length<=n) return t; var c=t.slice(0,n), k=Math.max(c.lastIndexOf('. '),c.lastIndexOf('? ')); return (k>60?c.slice(0,k+1):c.replace(/\s+\S*$/,'')+'...'); }
+  function updLine(U,i){ var u=U[i]; if(!u) return ''; var who=u.from&&u.from!=='AGC'?u.from:'AGC'; var d=String(u.when||'').replace(/,?\s*\d{4}/,'').replace(/\s+\d{1,2}:\d{2}\s*[AP]M$/i,'');
+    return (i===0?'The newest one, ':'')+'from '+who+(d?', '+d:'')+'. '+first(u.text,260); }
+  function itemsLine(p){ var c=cache[p.id], it=c&&c.items; if(!it) return ''; if(!it.length) return 'No items on this job are assigned to you yet.';
+    return 'You have '+it.length+' item'+(it.length===1?'':'s')+' on this job.'+(it.length>PER?' Use the arrows to page through them.':'')+' Tap one to see the size, where it goes and how to reach the store.'; }
+  function oneLine(it){ var f=it.fields||{}, b=[val(f.ITEM)||'This item']; if(size(f)) b.push(size(f).replace(' × ',' by ').replace(' in',' inches'));
+    if(sub(f)) b.push(sub(f).replace(/ · /g,', ')); if(val(f.STATUS)) b.push('Status: '+val(f.STATUS).toLowerCase()); return b.join('. ')+'.'; }
+  window.AGC_m343={
+    section:function(p){ if(!phone()||!p||(!ups(p).length&&!hasItems(p))) return null; return {id:'updates',label:'Updates',icon:'',render:function(){ render(p); }}; },
+    line:function(p){ var U=ups(p), hi=hasItems(p);
+      if(U.length) return 'Updates. AGC has sent you '+(U.length===1?'one note':U.length+' notes')+' about this job. '+updLine(U,0)+(hi?' Your items are on the second tab.':'');
+      return 'Updates. These are your items on this job.'; }
+  };
+})();
+<\/script>
 <script id="m262js">
 /* PORTAL 6.262, phones only (Chris: "Bottom icons need to shift to align with primary icons above them"): in the full-screen viewer,
    Close sits right under the menu button, Download under the sound button, and Print one step further left at the same spacing.
@@ -31122,6 +31271,7 @@ function mdToHtml(s){
           for(i=1;i<Math.min(7,d.time.length);i++){ var c=+d.weathercode[i]; if(c>=61) bad.push(new Date(d.time[i]+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})+' '+sky(c)); }
           return t2+(bad.length?' Watch for '+list(bad)+'.':' The week looks clear.')+wxJoke(W); } }catch(e){}
         return 'Weather. The forecast for the job is on screen, day by day and hour by hour.';
+      case 'nav-updates': return window.AGC_m343?AGC_m343.line(p):'';
       case 'nav-closeout':
         var dn=''; try{ var el=[].filter.call(document.querySelectorAll('#pane-photos *'),function(e){ return !e.children.length&&/^\s*\d+\s*\/\s*\d+\s*done\s*$/i.test(e.textContent); })[0]; if(el) dn=el.textContent.replace(/\s+/g,' ').trim(); }catch(e){}
         var m=dn.match(/(\d+)\s*\/\s*(\d+)/); if(m&&stores(p)&&+m[2]!==stores(p)) m=null;   /* still the last job's count */
@@ -31551,6 +31701,7 @@ function mdToHtml(s){
   var ICO={
     'nav-layouts':'<path d="M2 6.3A2.3 2.3 0 0 1 4.3 4h5l2.3 2.5h8.1A2.3 2.3 0 0 1 22 8.8v9a2.3 2.3 0 0 1-2.3 2.2H4.3A2.3 2.3 0 0 1 2 17.8z"/>',
     'nav-scope':'<rect x="4" y="3.4" width="16" height="18.6" rx="2.4"/><path fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.2 11h7.6M8.2 14.8h7.6M8.2 18.6h4.6"/><rect x="8" y="1.6" width="8" height="4.4" rx="1.4" stroke="#131519" stroke-width="1.6"/>',
+    'nav-updates':'<rect x="1.8" y="4.2" width="20.4" height="15.6" rx="2.6"/><path fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2.6 6.2 12 13l9.4-6.8"/>',
     'nav-schedule':'<rect x="2.4" y="4" width="19.2" height="17.8" rx="2.6"/><path fill="none" stroke="#131519" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2.4 9.4h19.2M7.2 13.6h.01M12 13.6h.01M16.8 13.6h.01M7.2 17.4h.01M12 17.4h.01"/><rect x="6.2" y="1.6" width="2.6" height="5" rx="1.2"/><rect x="15.2" y="1.6" width="2.6" height="5" rx="1.2"/>',
     'nav-map':'<path d="M12 1.6a7.7 7.7 0 0 0-7.7 7.7c0 5.7 7.7 13.1 7.7 13.1s7.7-7.4 7.7-13.1A7.7 7.7 0 0 0 12 1.6z"/><circle cx="12" cy="9.3" r="2.9" fill="#131519"/>',
     'nav-shipping':'<path d="M1.4 5.6A1.6 1.6 0 0 1 3 4h10.6a1.6 1.6 0 0 1 1.6 1.6V8h3.5a1.6 1.6 0 0 1 1.3.7l2.4 3.4c.2.3.3.6.3.9v3.5a1.6 1.6 0 0 1-1.6 1.6H3a1.6 1.6 0 0 1-1.6-1.6z"/><circle cx="6.6" cy="18.2" r="2.7" stroke="#131519" stroke-width="1.6"/><circle cx="17.4" cy="18.2" r="2.7" stroke="#131519" stroke-width="1.6"/>',
@@ -44024,7 +44175,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6342; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6343; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
