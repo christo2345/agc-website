@@ -13581,7 +13581,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.346</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.347</span>
  </div>
 
  <div class="hero">
@@ -30955,13 +30955,29 @@ function mdToHtml(s){
  @keyframes m343spin{to{transform:rotate(360deg)}}
  #m343 .m343-in{animation:m343in .35s ease both;}
  @keyframes m343in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+ /* 6.347: Installation items, at the top of Scope, open full screen */
+ #m347-row{margin:0 0 8px;}
+ #m347-row .m347-rh{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+   background:linear-gradient(160deg,rgba(146,198,75,.22),rgba(146,198,75,.08));border:1px solid rgba(146,198,75,.55);color:#fff;font:900 11.5px/1.2 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-align:left;}
+ #m347-row .m347-ri{width:26px;height:26px;border-radius:8px;background:#92C64B;color:#10200a;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+ #m347-row .m347-rt{flex:1;min-width:0;}
+ #m347-row b{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#92C64B;color:#10200a;font-size:11px;display:inline-flex;align-items:center;justify-content:center;letter-spacing:0;}
+ #m347-pop{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:stretch;justify-content:center;padding:8px;box-sizing:border-box;animation:m343in .25s ease both;}
+ #m347-pop .m347-card{flex:1;max-width:520px;min-height:0;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#2a2c31,#17181b);border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 60px -20px rgba(0,0,0,.8);}
+ #m347-pop .m347-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.08);}
+ #m347-pop .m347-ic{width:36px;height:36px;border-radius:11px;background:#92C64B;color:#10200a;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+ #m347-pop .m347-head div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-family:'Wix Madefor Display',Arial,sans-serif;}
+ #m347-pop .m347-head strong{color:#fff;font-size:16px;font-weight:900;}
+ #m347-pop .m347-head span{color:#aeb3b9;font-size:11.5px;font-weight:700;}
+ #m347-pop .m347-x{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:linear-gradient(160deg,#ef4444,#b91c1c);color:#fff;font-size:19px;line-height:1;cursor:pointer;flex-shrink:0;}
+ #m347-pop #m343{flex:1;min-height:0;}
 }
 </style>
 <script id="m343js">
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
   var FN='https://www.americangraphiccontractors.com/_functions';   /* the bridge adds the sign-in (and sends ?agcdev=1 to the test backend) */
-  var KEEP=10*60*1000, PER=5; function per(){ var h=window.innerHeight||700; PER=h<600?3:h<680?4:5; return PER; }
+  var KEEP=10*60*1000, PER=5; function per(){ var h=window.innerHeight||700; PER=document.getElementById('m347-pop')?Math.max(3,Math.floor((h-16-62-44-12)/70)):(h<600?3:h<680?4:5); return PER; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function val(v){ if(v==null) return ''; if(Array.isArray(v)) return v.map(val).filter(Boolean).join(', '); if(typeof v==='object') return String(v.name||v.label||''); return String(v).trim(); }
   function ups(p){ var u=p&&p.raw&&p.raw['AGC UPDATES']; return Array.isArray(u)?u.filter(function(x){ return x&&x.text; }):[]; }
@@ -30994,7 +31010,7 @@ function mdToHtml(s){
   function sub(f){ return [val(f.STORE),val(f.LOCATION),val(f.SPACE),val(f['Install location inside store?'])].filter(Boolean).join(' · '); }
   function itemsHtml(p,s){
     var c=cache[p.id], items=c&&c.items;
-    if(!items) return !(c&&c.failed)?'<div class="d-box m343-empty"><div class="m343-spin"></div>Getting your items...</div>':'<div class="d-box m343-empty">Your items did not load. Tap Your items to try again.</div>';
+    if(!items) return !(c&&c.failed)?'<div class="d-box m343-empty"><div class="m343-spin"></div>Getting your items...</div>':'<div class="d-box m343-empty">Your items did not load. Close this and tap Installation items to try again.</div>';
     if(!items.length) return '<div class="d-box m343-empty">No items on this job are assigned to you yet.<br>AGC will add them here.</div>';
     if(s.open>=0&&items[s.open]) return oneHtml(items[s.open]);
     per(); var pages=Math.ceil(items.length/PER); if(s.pg>=pages) s.pg=0; var a=s.pg*PER, list=items.slice(a,a+PER);
@@ -31019,7 +31035,7 @@ function mdToHtml(s){
   }
   function render(p){
     var el=document.getElementById('detail-content-panel'); if(!el) return;
-    var U=ups(p), hi=hasItems(p), s=ui[p.id]||(ui[p.id]={tab:U.length?'agc':'items',i:0,pg:0,open:-1});
+    var U=ups(p), hi=false, s=ui[p.id]||(ui[p.id]={tab:'agc',i:0,pg:0,open:-1});   /* 6.347: items live in Scope now */
     if(!U.length) s.tab='items'; if(!hi) s.tab='agc';
     var c=cache[p.id], n=c&&c.items?c.items.length:null;
     var seg=U.length&&hi?'<div class="m343-seg"><button data-t="agc" class="'+(s.tab==='agc'?'on':'')+'">From AGC<b>'+U.length+'</b></button><button data-t="items" class="'+(s.tab==='items'?'on':'')+'">Your items'+(n!=null?'<b>'+n+'</b>':'')+'</button></div>':'';
@@ -31042,10 +31058,48 @@ function mdToHtml(s){
     return 'You have '+it.length+' item'+(it.length===1?'':'s')+' on this job.'+(it.length>PER?' Use the arrows to page through them.':'')+' Tap one to see the size, where it goes and how to reach the store.'; }
   function oneLine(it){ var f=it.fields||{}, b=[val(f.ITEM)||'This item']; if(size(f)) b.push(size(f).replace(' × ',' by ').replace(' in',' inches'));
     if(sub(f)) b.push(sub(f).replace(/ · /g,', ')); if(val(f.STATUS)) b.push('Status: '+val(f.STATUS).toLowerCase()); return b.join('. ')+'.'; }
+  /* 6.347 (Chris: "installation items should be found in the scope section"): on a phone, Scope gets an Installation items row at
+     the top (with how many are theirs); a tap opens them full screen, a short page at a time, tap one to see it whole, X to close */
+  var IKEY='__m347';
+  function curP(){ try{ return _selected||null; }catch(e){ return null; } }
+  function itemsPop(p){
+    var o=document.getElementById('m347-pop');
+    if(!o){ o=document.createElement('div'); o.id='m347-pop'; document.body.appendChild(o);
+      o.addEventListener('click',function(e){ if(e.target===o) closeItems(); }); }
+    var s=ui[IKEY+p.id]||(ui[IKEY+p.id]={pg:0,open:-1});
+    var c=cache[p.id], n=c&&c.items?c.items.length:null;
+    o.innerHTML='<div class="m347-card"><div class="m347-head"><span class="m347-ic">'+BOX+'</span><div><strong>Installation items</strong><span>'+(n!=null?n+' on this job '+(n===1?'is':'are')+' yours':'Your items on this job')+'</span></div><button type="button" class="m347-x" data-x="1" aria-label="Close">×</button></div>'+
+      '<div id="m343" class="m347-in"><div class="m343-body">'+itemsHtml(p,s)+'</div></div></div>';
+    try{ var w=P(); if(w) w.document.documentElement.classList.add('agc-fqa-on'); }catch(e){}
+    var box=o.querySelector('#m343');
+    o.querySelector('.m347-card').onclick=function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
+      if(b.dataset.x){ closeItems(); return; }
+      var g=b.dataset.go; if(g==='p-1'||g==='p+1'){ snd('pop'); s.pg+=g==='p+1'?1:-1; itemsPop(p); return; }
+      if(b.dataset.it!=null){ s.open=+b.dataset.it; snd('pop'); itemsPop(p); var it=(cache[p.id].items||[])[s.open]; if(it) say('m343-it',oneLine(it)); return; }
+      if(b.dataset.back){ s.open=-1; snd('pop'); itemsPop(p); } };
+    if(!(c&&(c.items||c.pending||c.failed))) load(p).then(function(){ if(document.getElementById('m347-pop')&&curP()&&curP().id===p.id){ itemsPop(p); say('m343-items',itemsLine(p)); } });
+  }
+  function closeItems(){ var o=document.getElementById('m347-pop'); if(o) o.remove(); try{ var w=P(); if(w){ w.document.documentElement.classList.remove('agc-fqa-on'); if(w.AGC_stopTalk) w.AGC_stopTalk(); } }catch(e){} snd('pop'); }
+  var BOX='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>';
+  function scopeRow(){
+    if(!phone()) return;
+    var p=curP(), col=document.getElementById('agc-scope-col'), panel=document.getElementById('detail-content-panel');
+    if(!p||!col||!panel||panel.getAttribute('data-sec')!=='scope'||!hasItems(p)) return;
+    var row=document.getElementById('m347-row');
+    if(row&&row.parentNode===col&&row.dataset.p===p.id){ var c=cache[p.id], b=row.querySelector('b'); if(b&&c&&c.items&&b.textContent!==String(c.items.length)){ b.textContent=c.items.length; b.style.display=''; } return; }
+    if(row) row.remove();
+    row=document.createElement('div'); row.id='m347-row'; row.dataset.p=p.id;
+    row.innerHTML='<button type="button" class="m347-rh"><span class="m347-ri">'+BOX+'</span><span class="m347-rt">Installation items</span><b style="display:none"></b>'+CHEVR+'</button>';
+    col.insertBefore(row,col.firstChild);
+    row.firstChild.onclick=function(e){ e.stopPropagation(); snd('pop'); try{ var w=P(); if(w&&w.AGC_stopTalk) w.AGC_stopTalk(); }catch(x){} var q=curP(); if(!q) return; itemsPop(q);
+      var c=cache[q.id]; if(c&&c.items) say('m343-items',itemsLine(q)); };
+    var c=cache[p.id]; if(!(c&&(c.items||c.pending))) load(p).then(function(){ scopeRow(); });
+  }
+  setInterval(scopeRow,500);
   window.AGC_m343={
-    section:function(p){ if(!phone()||!p||(!ups(p).length&&!hasItems(p))) return null; return {id:'updates',label:'Updates',icon:'',render:function(){ render(p); }}; },
+    section:function(p){ if(!phone()||!p||!ups(p).length) return null; return {id:'updates',label:'Updates',icon:'',render:function(){ render(p); }}; },
     line:function(p){ var U=ups(p), hi=hasItems(p);
-      if(U.length) return 'Updates. AGC has sent you '+(U.length===1?'one note':U.length+' notes')+' about this job. '+updLine(U,0)+(hi?' Your items are on the second tab.':'');
+      if(U.length) return 'Updates. AGC has sent you '+(U.length===1?'one note':U.length+' notes')+' about this job. '+updLine(U,0);
       return 'Updates. These are your items on this job.'; }
   };
 })();
@@ -31465,12 +31519,13 @@ function mdToHtml(s){
   function check(){
     var par=P(); if(!par||!par.AGC_narrate) return;
     try{ if(par.AGC_viewNow&&par.AGC_viewNow()!=='My Projects'){ lastKey=''; lastJob=null; clearTimeout(t); inView=false; return; } }catch(e){}
-    var fresh=!inView; inView=true;   /* 6.344: a desktop opens the first job by itself, so the list summary leads that job's first line */
-    if(!jobOpen()){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } if(fresh) inView=false; listLine(par); return; }
+    /* 6.347 (Chris: "this message plays in the wrong place, i hear it after i open a job, it should only play in the main projects view
+       with project cards"): the summary is said only while the cards are on screen, and opening a job cuts it off */
+    if(!jobOpen()){ if(lastKey){ lastKey=''; lastJob=null; stop(par); } listLine(par); return; }
     var p; try{ p=(typeof _selected!=='undefined')?_selected:null; }catch(e){ p=null; } if(!p) return;
     var on=document.querySelector('#detail-nav>.d-nav-btn.active'); if(!on) return;
     var key=p.id+'|'+on.id; if(key===lastKey) return;
-    if(lastKey) stop(par);
+    if(lastKey||(listAt&&Date.now()-listAt<45000)) stop(par);
     lastKey=key; var nk='pj-'+key+'#'+(++seq);
     t=setTimeout(function(){
       try{ if(lastKey!==key) return;
@@ -31493,7 +31548,7 @@ function mdToHtml(s){
               par.AGC_narrate(nk+'-drive','From your address it is a '+clean(A.durStr).replace(/(\d)h /,'$1 hour ').replace(/(\d)m\b/,'$1 minute')+' drive'+(A.distKm?', '+A.distKm+' kilometres':'')+'.'+tl+(sw.text||'')+' '+driveJoke(A.durStr)); return; }
             if(++tries<50) setTimeout(drive,500); })(); }
         if(lastJob!==p.id){ lastJob=p.id; txt=intro(p)+' \u00b6 '+txt; }
-        if(fresh&&!phone()&&Date.now()-listAt>60000){ try{ if(typeof _allProjects!=='undefined'&&_allProjects&&_allProjects.length){ listAt=Date.now(); txt=summary().replace(/\s*Tap a card to open it\.$/,' The first one is open.')+' \u00b6 '+txt; } }catch(e){} }   /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
+        /* 6.272 (Chris: "status: need invoice, add short pause before saying files") */
         par.AGC_narrate(nk,txt);
       }catch(e){}
     },100);
@@ -43407,8 +43462,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
          ALFRED's welcome to finish (3 s after sign-in and 2 quiet seconds in a row), instead of being dropped */
       var w = narrWait[key];
       if (!gate.open || w) {
-        w = narrWait[key] = w || { n: 0, open: 0, quiet: 0 };
+        w = narrWait[key] = w || { n: 0, open: 0, quiet: 0, t0: Date.now() };
         if (++w.n > 60) return;
+        if (/^pjsum/.test(key) && stopAt > w.t0) { delete narrWait[key]; return; }   /* 6.347: the My Projects summary waiting for the welcome is dropped once a job opens */
         var later = function(){ setTimeout(function(){ narrate(key, text); }, 1000); };
         if (!gate.open) { later(); return; }
         if (!w.open) w.open = Date.now();
@@ -43430,7 +43486,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again.", "I know. Nobody grows up dreaming about tax forms. A few minutes, I promise.", "Think of it as the dentist appointment of the portal. Quick, mostly painless, and then you are done.", "Fill it in once and it is good for years. Best deal in this whole portal.", "Deep breath. It is one form, and I will be right here pretending it is fun.", "The I R S loves paperwork more than you love a good ladder. Let us get it over with."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here.", "One form. Just one. Pick yours and walk away a free person.", "If tax forms were vinyl, this would be the easy install."]}, quipN = 0, quipAt = {};
   /* 6.241 (Chris: "when closing or leaving a view make voice alfred stop talking and begin talking about the new view instead"):
      leaving a view, a step or a pop-up stops what he is saying at once (not while his chat is open: that is a conversation) */
-  function stopTalk(){ try { clearTimeout(narrT); clearTimeout(profT); if (document.querySelector('.alfc.open')) return; if (window.AGC_hush) AGC_hush(); } catch (e) {} }
+  var stopAt = 0;
+  function stopTalk(){ stopAt = Date.now(); try { clearTimeout(narrT); clearTimeout(profT); if (document.querySelector('.alfc.open')) return; if (window.AGC_hush) AGC_hush(); } catch (e) {} }
   window.AGC_stopTalk = stopTalk;
   window.AGC_viewNow = function(){ return navViewEl.textContent; };
   function quipKey(key, line){
@@ -44227,7 +44284,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6346; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6347; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

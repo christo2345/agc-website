@@ -341,11 +341,13 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.344**: desktop: ALFRED now narrates My Projects too (summary, each job, every tab), in desktop words. Phones unchanged.
 - **6.345**: desktop: reading the scope no longer folds the Scope sections shut; the view stays as it was. Phones unchanged.
 - **6.346**: phones: Risk check and Store sign-off fit the screen with no scrolling (short labels, one-row sign-off choices, signature box takes what is left); ALFRED button hidden while they are open.
+- **6.347**: My Projects summary only on the card list (a summary still waiting is dropped when a job opens; the 6.344 desktop lead-in removed). Phones: Installation items moved into Scope (row at the top, opens full screen); Updates tab = notes from AGC only.
 - **6.342**: personal links need their code (`&code=` from AGC INSTALLERS, the newest link). No code or a wrong code shows "This link is no longer working. Please use the latest link from AGC or contact your AGC project manager." with no sign-in fields and no name. Phones send the code to `partnerGate`.
 - **6.343**: phones: new Updates tab on a job (notes AGC emailed you, and your own installation items). Waits on the backend change in wix/pending.
 - **6.344**: desktop: ALFRED now narrates My Projects too (summary, each job, every tab), in desktop words. Phones unchanged.
 - **6.345**: desktop: reading the scope no longer folds the Scope sections shut; the view stays as it was. Phones unchanged.
 - **6.346**: phones: Risk check and Store sign-off fit the screen with no scrolling (short labels, one-row sign-off choices, signature box takes what is left); ALFRED button hidden while they are open.
+- **6.347**: My Projects summary only on the card list (a summary still waiting is dropped when a job opens; the 6.344 desktop lead-in removed). Phones: Installation items moved into Scope (row at the top, opens full screen); Updates tab = notes from AGC only.
     - A phone turned sideways gets a line saying to turn it upright (Wix keeps the page 320 px wide and magnifies it, so nothing fits). Fixing that for real needs a change on the Wix page, not in this file.
     Which rules a job gets is decided in Airtable by the automation "🧰 SUGGESTED EQUIPMENT ON NEW JOBS", not in the portal.
   - 6.160: trip numbers go by date. The scheduled date and every revisit date are sorted, oldest first, and numbered from
