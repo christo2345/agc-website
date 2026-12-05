@@ -785,6 +785,7 @@ html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
   .alfc-scrim{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.68);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility 0s .6s}
   html.alfc-open .alfc-scrim{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s ease,visibility 0s}
   html.alfc-open .alfc-fab{z-index:71}
+  @media (max-width:899px){ html.agc-fqa-on .alfc-fab{opacity:0!important;visibility:hidden!important;pointer-events:none!important} }   /* 6.346: off the risk check and sign-off buttons */
   .alfc-h{background:var(--sheen),var(--brushed);border-top-left-radius:inherit;border-top-right-radius:inherit;border-bottom:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.45)}
   .alfc-id span{color:rgba(255,255,255,.86)}
   .alfc-a,.alfc-c,.alfc-send{background:var(--sheen),var(--brushed);border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 4px 10px -4px rgba(0,0,0,.7)}
@@ -13580,7 +13581,7 @@ window.AGC_LOOK_FIELD = {
  <\!-- Version tag, pinned top-right of the page (below the cards on phones).
       To change the number, edit the text inside this pill. -->
  <div class="beta-strip">
-   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.345</span>
+   <span class="beta-pill" id="portal-version" title="AGC Partner Portal version">6.346</span>
  </div>
 
  <div class="hero">
@@ -28508,7 +28509,7 @@ function _fqaBar(storeId,safeId){
   chip('sign','✍️','Store sign-off',!!g,signLine)+
  '</div>';
 }
-function _fqaClose(){const o=document.getElementById('fqa-overlay');if(o)o.remove();}
+function _fqaClose(){const o=document.getElementById('fqa-overlay');if(o)o.remove();try{parent.document.documentElement.classList.remove('agc-fqa-on');}catch(e){}}
 // 6.105: no coloured glows (Chris: "i hate colors glows"). 6.104 (Chris: "both popups need more color, make brushed grey style"): the two pop-ups use the portal's brushed-grey
 // metal (same layers as the AGC 2027 look) with a colour per topic: amber risk check, green sign-off, a coloured stripe and
 // icon per question, dark wells for the fields, brushed buttons that light up in the topic colour when picked.
@@ -28605,6 +28606,26 @@ function _fqaCss(){
   '.fqa-tight .fqa-haz textarea{height:38px;min-height:38px}.fqa-tight .fqa-rgrid .q-ppe .fqa-opts{margin-top:5px}'+
   '.fqa-tight .fqa-sigwrap canvas{height:clamp(96px,calc(100dvh - 470px),160px)}.fqa-tight .fqa-foot{padding-top:8px}.fqa-tight .fqa-btn{padding:10px 8px}'+
  '}'+
+ '.fqa-qs{display:none}'+
+ /* 6.346: phones, everything on screen with no scrolling: short labels, the three sign-off choices in one row, one-line fields */
+ '@media (max-width:899px){'+
+  '.fqa-ql{display:none}.fqa-qs{display:inline}'+
+  '.fqa-rgrid .fqa-q{margin-top:6px;padding:7px 8px 7px 12px}.fqa-rgrid .fqa-qt{font-size:13px;gap:8px}'+
+  '.fqa-rgrid .fqa-opt{min-width:44px;padding:8px 9px}'+
+  '.fqa-rgrid .q-ppe .fqa-ppe{font-size:10.5px;line-height:1.3;margin:2px 0 0 34px}.fqa-rgrid .q-ppe .fqa-opts{margin-top:6px}.fqa-rgrid .q-ppe .fqa-opt{padding:7px 6px}'+
+  '.fqa-haz .fqa-lab{margin:8px 0 4px}.fqa-haz textarea{height:38px;min-height:38px;resize:none}'+
+  '.fqa-modes{flex-direction:row;gap:6px}'+
+  '.fqa-mode{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;font-size:11px;line-height:1.15;text-align:center;border-radius:11px}'+
+  '.fqa-mode .fqa-qi{width:26px;height:26px;font-size:14px}.fqa-mode .fqa-dot{display:none}'+
+  '.fqa-mode.on{background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.4),transparent 60%),linear-gradient(170deg,var(--qc),color-mix(in srgb,var(--qc) 70%,#000));color:#111;text-shadow:none}'+
+  '.fqa-lab{margin:8px 0 4px;font-size:11.5px}#fqa-issues,#fqa-reason{height:38px;min-height:38px;resize:none}'+
+  '.fqa-sigwrap canvas{height:84px}.fqa-note{display:none}'+
+  '.fqa-foot .fqa-btn.go{flex:1.6}'+
+  '#fqa-overlay:has(.fqa-tight){padding:4px}#fqa-overlay .fqa-card.fqa-tight{max-height:calc(100dvh - 8px)}'+
+  '.fqa-tight .fqa-rgrid .fqa-q{margin-top:4px;padding:5px 7px 5px 11px}.fqa-tight .fqa-rgrid .fqa-opt{padding:6px 8px}.fqa-tight .fqa-rgrid .fqa-qi{width:22px;height:22px;font-size:12px}'+
+  '.fqa-tight .fqa-haz textarea,.fqa-tight #fqa-issues,.fqa-tight #fqa-reason{height:32px;min-height:32px;padding:6px 10px}'+
+  '.fqa-tight .fqa-lab{margin:5px 0 3px}.fqa-tight .fqa-mode .fqa-qi{display:none}.fqa-tight .fqa-mode{padding:9px 3px}.fqa-tight .fqa-btn{padding:9px 8px}'+
+ '}'+
  '.fqa-btn.go{color:#111;border:1px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(0,0,0,.45);background:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.55),transparent 60%),linear-gradient(170deg,var(--c),var(--c2));box-shadow:0 14px 26px -10px rgba(0,0,0,.75),inset 0 2px 0 rgba(255,255,255,.5)}';
  document.head.appendChild(st);
 }
@@ -28618,6 +28639,7 @@ function _fqaShell(kind,icon,title,sub,body,foot){
   '<div class="fqa-body">'+body+'</div><div id="fqa-msg"></div><div class="fqa-foot">'+foot+'</div></div>';
  o.addEventListener('click',e=>{if(e.target===o)_fqaClose();});
  document.body.appendChild(o);
+ try{parent.document.documentElement.classList.add('agc-fqa-on');}catch(e){}
  _fqaFit();
  if(!window._fqaFitOn){window._fqaFitOn=1;window.addEventListener('resize',_fqaFit);}
  return o;
@@ -28626,15 +28648,25 @@ function _fqaFit(){
  const o=document.getElementById('fqa-overlay');if(!o)return;
  const c=o.querySelector('.fqa-card'),b=o.querySelector('.fqa-body');if(!c||!b)return;
  c.classList.remove('fqa-tight');
- if(window.innerWidth<900&&b.scrollHeight>b.clientHeight+1)c.classList.add('fqa-tight');
+ if(window.innerWidth>=900)return;
+ /* 6.346 (Chris: "risk check and signoff popups still make me scroll to see all elements, fix"): on a phone the signature box takes
+    whatever height is left, so the whole pop-up fits; tighter spacing only if even a small signature box would not fit */
+ const cv=document.getElementById('fqa-sig'),sig=cv&&cv.offsetParent?cv:null,keep=sig&&sig._inked?sig.toDataURL('image/png'):(window._fqaSigData||'');
+ if(sig)sig.style.height='84px';
+ if(b.scrollHeight>b.clientHeight+1){c.classList.add('fqa-tight');if(sig)sig.style.height='56px';}
+ if(sig){
+  const room=(window.innerHeight-(c.classList.contains('fqa-tight')?8:12))-c.getBoundingClientRect().height-(b.scrollHeight-b.clientHeight);
+  sig.style.height=Math.max(c.classList.contains('fqa-tight')?56:84,Math.min(230,parseFloat(sig.style.height)+Math.floor(room)-2))+'px';
+  _fqaSigInit(keep);
+ }
 }
 function _fqaMsg(t){const m=document.getElementById('fqa-msg');if(!m)return;m.style.display=t?'block':'none';m.innerHTML=t||'';_fqaFit();}
 const _FQA_RISK=[
- {k:'lift',q:'Using a lift, or a ladder over 6 ft?',i:'🪜',c:'#f97316'},
- {k:'height',q:'Working at height (over 6 ft / 2 m)?',i:'🧗',c:'#a855f7'},
- {k:'power',q:'Live power or electrical near the work area?',i:'⚡',c:'#eab308'},
- {k:'public',q:'Customers or the public near the work area?',i:'🚶',c:'#38bdf8'},
- {k:'ppe',q:'Wearing the PPE this job needs?',i:'🦺',c:'#92C64B',opts:['YES','NOT NEEDED','NO']}
+ {k:'lift',q:'Using a lift, or a ladder over 6 ft?',s:'Lift, or ladder over 6 ft?',i:'🪜',c:'#f97316'},
+ {k:'height',q:'Working at height (over 6 ft / 2 m)?',s:'Working over 6 ft / 2 m?',i:'🧗',c:'#a855f7'},
+ {k:'power',q:'Live power or electrical near the work area?',s:'Live power near the work?',i:'⚡',c:'#eab308'},
+ {k:'public',q:'Customers or the public near the work area?',s:'Public near the work area?',i:'🚶',c:'#38bdf8'},
+ {k:'ppe',q:'Wearing the PPE this job needs?',s:'Wearing this job\'s PPE?',i:'🦺',c:'#92C64B',opts:['YES','NOT NEEDED','NO']}
 ];
 function _fqaPick(btn,k){
  const row=btn.parentElement;
@@ -28663,10 +28695,10 @@ function _fqaOpen(kind,storeId,safeId){
   const body='<div class="fqa-rgrid">'+_FQA_RISK.map(it=>{
    const opts=it.opts||['YES','NO'];
    return '<div class="fqa-q q-'+it.k+'" style="--qc:'+it.c+';">'+
-    '<div class="fqa-qt"><span class="fqa-qi">'+it.i+'</span>'+it.q+'</div>'+
+    '<div class="fqa-qt"><span class="fqa-qi">'+it.i+'</span><span class="fqa-ql">'+it.q+'</span><span class="fqa-qs">'+(it.s||it.q)+'</span></div>'+
     (it.k==='ppe'&&ppe?'<div class="fqa-ppe">This job: '+esc(ppe)+'</div>':'')+
     '<div class="fqa-row fqa-opts" data-k="'+it.k+'" data-val="'+esc(r[it.k]||'')+'">'+
-     opts.map(o=>'<button type="button" data-v="'+o+'" onclick="_fqaPick(this,\''+it.k+'\')" class="fqa-opt'+(r[it.k]===o?' on'+(it.k==='ppe'&&o==='NO'?' bad':''):'')+'">'+(o==='NOT NEEDED'?'Not needed':o==='YES'?'Yes':'No')+'</button>').join('')+
+     opts.map(o=>'<button type="button" data-v="'+o+'" onclick="_fqaPick(this,\''+it.k+'\')" class="fqa-opt'+(r[it.k]===o?' on'+(it.k==='ppe'&&o==='NO'?' bad':''):'')+'">'+(o==='NOT NEEDED'?'<span class="fqa-ql">Not needed</span><span class="fqa-qs">N/A</span>':o==='YES'?'Yes':'No')+'</button>').join('')+
     '</div>'+
     '<div id="fqa-hint-'+it.k+'" class="fqa-hint"></div>'+
    '</div>';
@@ -28675,20 +28707,20 @@ function _fqaOpen(kind,storeId,safeId){
   '<textarea id="fqa-hazards" rows="2" class="fqa-in" placeholder="Wet floor, blocked exit, damaged wall...">'+esc(r.hazards||'')+'</textarea></div></div>';
   _fqaShell('risk','🦺','Risk check','Before you start at this store. Takes 20 seconds.',body,
    '<button type="button" onclick="_fqaClose()" class="fqa-btn ghost">Cancel</button>'+
-   '<button type="button" onclick="_fqaSaveRisk(\''+esc(storeId)+'\',\''+safeId+'\')" class="fqa-btn go">✅ Site is safe, start work</button>');
+   '<button type="button" onclick="_fqaSaveRisk(\''+esc(storeId)+'\',\''+safeId+'\')" class="fqa-btn go">✅ <span class="fqa-ql">Site is safe, start work</span><span class="fqa-qs">Safe, start work</span></button>');
   return;
  }
  // sign-off
  const g=s.sign||{};
  const today=new Date();const iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
  const mode=g.mode||'signed';
- const MODES=[['signed','The store manager signs now','✍️','#92C64B'],['away','The manager is not available','🚫','#f59e0b'],['later','Job not finished, more trips to come','🔁','#38bdf8']];
+ const MODES=[['signed','The store manager signs now','✍️','#92C64B','Manager signs'],['away','The manager is not available','🚫','#f59e0b','Not available'],['later','Job not finished, more trips to come','🔁','#38bdf8','More trips']];
  const body=
   '<div class="fqa-modes">'+
-   MODES.map(([m,t,i,c])=>
+   MODES.map(([m,t,i,c,sh])=>
     '<label class="fqa-mode'+(mode===m?' on':'')+'" style="--qc:'+c+';">'+
      '<input type="radio" name="fqa-mode" value="'+m+'" '+(mode===m?'checked':'')+' onchange="_fqaMode(this.value)">'+
-     '<span class="fqa-qi">'+i+'</span>'+t+'<span class="fqa-dot"></span></label>').join('')+
+     '<span class="fqa-qi">'+i+'</span><span class="fqa-ql">'+t+'</span><span class="fqa-qs">'+sh+'</span><span class="fqa-dot"></span></label>').join('')+
   '</div>'+
   '<div id="fqa-signed" style="display:'+(mode==='signed'?'block':'none')+';"><div class="fqa-sgrid"><div class="fqa-scol">'+
    lab('Store manager name')+'<input id="fqa-name" type="text" autocomplete="off" class="fqa-in" value="'+esc(g.name||'')+'" placeholder="First and last name">'+
@@ -28696,7 +28728,7 @@ function _fqaOpen(kind,storeId,safeId){
     '<div style="flex:1.3;min-width:0;">'+lab('Their role')+'<input id="fqa-role" type="text" autocomplete="off" class="fqa-in" value="'+esc(g.role||'Store Manager')+'"></div>'+
     '<div style="flex:1;min-width:0;">'+lab('Date')+'<input id="fqa-date" type="date" class="fqa-in" value="'+esc(g.date||iso)+'"></div>'+
    '</div>'+
-   lab('Any issues with the install? (leave empty if none)')+'<textarea id="fqa-issues" rows="2" class="fqa-in" placeholder="None">'+esc(g.issues||'')+'</textarea>'+
+   lab('<span class="fqa-ql">Any issues with the install? (leave empty if none)</span><span class="fqa-qs">Any install issues? (empty if none)</span>')+'<textarea id="fqa-issues" rows="2" class="fqa-in" placeholder="None">'+esc(g.issues||'')+'</textarea>'+
    '</div><div class="fqa-scol">'+
    '<div class="fqa-lab"><i></i>Signature<button type="button" class="fqa-clear" onclick="_fqaSigClear()">Clear</button></div>'+
    '<div class="fqa-sigwrap"><canvas id="fqa-sig"></canvas><div class="fqa-sigline"></div><div class="fqa-sigx">✕</div></div>'+
@@ -44195,7 +44227,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6345; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6346; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
