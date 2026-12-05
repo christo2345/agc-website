@@ -238,10 +238,50 @@ function cleanProject(rec, inst) {
   // Nov 23 2026 (Chris: "my name should never be mentioned"): a job Chris manages goes out with no PM name and no PM phone,
   // so the portal and Field Ops ALFRED say "your AGC project manager" and offer Call AGC instead.
   if (PM_FIELDS.some((k) => OWNER_NAME.test(JSON.stringify(out[k] == null ? '' : out[k])))) for (const k of PM_FIELDS) delete out[k];
+  const upd = pmUpdatesFor(f, me);   // Dec 3 2026: this installer's own "Updates from AGC" (the raw field never goes out)
+  if (upd.length) out['AGC UPDATES'] = upd;
+  out['AGC HAS ITEMS'] = linkIds(f['INSTALLATION ITEMS']).length > 0;   // yes / no only (a count would hint at other installers' items)
   return { id: rec.id, createdTime: rec.createdTime, fields: out };
 }
 const PM_FIELDS = ['AGC PROJECT MANAGER', 'AGC PROJECT MANAGER:', 'PM Name', 'PM Direct'];
 const OWNER_NAME = /maassen|\bchristian\b|\bchris\b/i;
+
+// ─── NEW JOBS ONLY AFTER THE REQUEST WENT OUT + "UPDATES FROM AGC" (Chris, Dec 3 2026: "go") ───
+// A job at NEW PROJECT / READY FOR ESTIMATE (PROJECT STATUS) or NEED QUOTE (INSTALLER STATUS) reaches an installer only once
+// AGC's PM has actually emailed that installer about it in Missive. The 📨 PM TO INSTALLER automation (hourly) writes one block per
+// PM email:  ### UPDATE n - <when> · <PM> to <company> ⟦m:<message id> i:<installer record id>⟧  then the PM's own words.
+// A job counts as sent to an installer when one block carries i:<their record id>. Each installer gets only their own blocks,
+// tags cut, the owner's name replaced, and (second lock) no sentence about money.
+const PM_LOG_FIELD = '📨 PM TO INSTALLER';
+const EARLY_PROJECT = /NEW PROJECT|READY FOR ESTIMATE/i;
+const EARLY_INSTALLER = /NEED QUOTE/i;
+function isEarly(f) { return EARLY_PROJECT.test(selName(f['PROJECT STATUS'])) || EARLY_INSTALLER.test(selName(f['INSTALLER STATUS'])); }
+function visibleTo(rec, inst) {
+  if (!rec || !inst || isHandsOff(rec)) return false;
+  const f = rec.fields || {};
+  return !isEarly(f) || String(f[PM_LOG_FIELD] || '').indexOf('i:' + inst.id) >= 0;
+}
+const MONEY_SENTENCE = /\$\s?\d|\d\s?\$|\b(budget|pric(e|es|ing)|cost|costs|quote(d)? (at|of))\b/i;
+function pmUpdatesFor(f, me) {
+  const raw = String((f && f[PM_LOG_FIELD]) || '');
+  if (!raw || !me) return [];
+  const out = [];
+  for (const block of raw.split(/^\s*#{1,6}\s*UPDATE\s+\d+\s*[-\u2013\u2014]\s*/m).slice(1)) {
+    const nl = block.indexOf('\n');
+    const head = nl >= 0 ? block.slice(0, nl) : block;
+    const tag = head.match(/\u27E6\s*m:\S+\s+i:(rec[A-Za-z0-9]{14,17})\s*\u27E7/);
+    if (!tag || tag[1] !== me) continue;
+    const parts = head.replace(/\u27E6[^\u27E7]*\u27E7/g, '').split(' \u00b7 ');
+    const when = String(parts[0] || '').replace(/\\/g, '').trim();
+    let from = String(parts[1] || '').replace(/\s+to\s+.*$/i, '').replace(/\\/g, '').trim();
+    if (!from || OWNER_NAME.test(from)) from = 'AGC';
+    const text = String(nl >= 0 ? block.slice(nl + 1) : '').replace(/\\([*_#>\[\]()`~-])/g, '$1').split('\n')
+      .map((l) => l.split(/(?<=[.!?])\s+/).filter((x) => !MONEY_SENTENCE.test(x)).join(' ').trimEnd())
+      .join('\n').replace(/\b(christian|chris)\s+maassen\b|\bmaassen\b|\bchristian\b|\bchris\b/gi, 'AGC').replace(/\n{3,}/g, '\n\n').trim();
+    if (text) out.push({ when, from, text });
+  }
+  return out.reverse();   // newest first
+}
 
 // ─── AIRTABLE HELPERS ────────────────────────────────────────────────────────
 async function airtableHeaders() {
@@ -366,7 +406,7 @@ export async function get_getProjects(request) {
     const ids = installerProjectIds(inst);
     if (!ids.length) return okJson({ records: [] }, request);
     const recs = await fetchByIds(PROJECTS_TABLE, ids.filter((id) => !HANDS_OFF_IDS.has(id)));
-    return okJson({ records: recs.filter((r) => !isHandsOff(r)).map((r) => cleanProject(r, inst)), linkedFieldName: 'AGC PROJECTS' }, request);
+    return okJson({ records: recs.filter((r) => visibleTo(r, inst)).map((r) => cleanProject(r, inst)), linkedFieldName: 'AGC PROJECTS' }, request);
   } catch (e) { console.error('getProjects', e); return serverErrorJson(null, request); }
 }
 
@@ -381,9 +421,53 @@ export async function get_getProject(request) {
     const r = await airtableGET('/' + BASE + '/' + PROJECTS_TABLE + '/' + id);
     if (r.status === 404) return notFoundJson('project not found', request);
     if (!r.ok) return serverErrorJson('airtable read failed', request);
-    if (isHandsOff(r.body)) return forbiddenJson(request);
+    if (!visibleTo(r.body, inst)) return forbiddenJson(request);
     return okJson(cleanProject(r.body, inst), request);
   } catch (e) { console.error('getProject', e); return serverErrorJson(null, request); }
+}
+
+// GET /_functions/getItems?projectId=recXXX   (Dec 3 2026, Chris: "Only theirs")
+// The job's INSTALLATION ITEMS that are this installer's: INSTALLER ASSIGNED names them, or nobody is assigned and they are the
+// job's only installer. Only the fields below; never prices, budgets, hours, the client, AGC's comments or internal notes.
+const ITEMS_TABLE = 'tblhu16nLPnZm4VaD';
+const ITEM_READABLE = ['ITEM', 'STATUS', 'PRIORITY DOOR', 'LOCATION', 'SPACE', 'Install location inside store?', 'WIDTH (INCHES)', 'HEIGHT (INCHES)', 'FT2',
+  'QTY:', 'SETS', 'PAGE', 'ID#', 'ID', 'ROOM ID', 'FLOOR', 'TYPE', 'OPTION', 'PART', 'ZONE', 'WET / DRY APPLICATION',
+  'INSTALL DATE', 'REVISIT DATE 1', 'REVISIT DATE 2', 'REVISIT DATE 3', 'TRACKING INFO', 'Store Address (from 🏪 STORES & LOCATIONS)',
+  'Store access hours/day restrictions?', 'SITE CONTACT', 'PHONE NUMBER', 'TV size', 'Mount', 'TV orientation', 'Install Height',
+  'PHOTO LINK', 'VIDEO LINK', 'MAP LINK', 'IMAGE', 'INSTALLER PHOTOS', 'INSTALLERS NOTES'];
+function cleanItem(rec, storeName) {
+  const f = (rec && rec.fields) || {};
+  const out = {};
+  for (const k of ITEM_READABLE) if (f[k] != null && f[k] !== '' && !(Array.isArray(f[k]) && !f[k].length)) out[k] = f[k];
+  const stores = linkIds(f['🏪 STORES & LOCATIONS']).map((id) => storeName.get(id)).filter(Boolean);
+  if (stores.length) out['STORE'] = stores;
+  for (const k of Object.keys(out)) if (typeof out[k] === 'string' && OWNER_NAME.test(out[k]) && /NOTES|CONTACT/.test(k)) delete out[k];
+  return { id: rec.id, fields: out };
+}
+export function options_getItems(request) { return preflight(request); }
+export async function get_getItems(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    const id = request.query && request.query.projectId;
+    if (!isRecordId(id)) return badRequestJson('invalid project id', request);
+    if (!(await ownsProject(inst, id))) return forbiddenJson(request);
+    const pr = await airtableGET('/' + BASE + '/' + PROJECTS_TABLE + '/' + id);
+    if (pr.status === 404) return notFoundJson('project not found', request);
+    if (!pr.ok) return serverErrorJson('airtable read failed', request);
+    if (!visibleTo(pr.body, inst)) return forbiddenJson(request);
+    const pf = pr.body.fields || {};
+    const shared = new Set([...linkIds(pf['INSTALLER(S)']), ...linkIds(pf['ADDITIONAL INSTALLER(S)'])]).size > 1;
+    const itemIds = linkIds(pf['INSTALLATION ITEMS']).slice(0, 600);
+    const recs = itemIds.length ? await fetchByIds(ITEMS_TABLE, itemIds) : [];
+    const mine = recs.filter((r) => { const a = linkIds((r.fields || {})['INSTALLER ASSIGNED']); return a.length ? a.indexOf(inst.id) >= 0 : !shared; });
+    const stIds = [...new Set([].concat(...mine.map((r) => linkIds((r.fields || {})['🏪 STORES & LOCATIONS']))))];
+    const stRecs = stIds.length ? await fetchByIds(STORES_TABLE, stIds) : [];
+    const storeName = new Map(stRecs.map((x) => [x.id, String((x.fields || {})['Store Name'] || '').trim()]));
+    const order = new Map(itemIds.map((x, i) => [x, i]));
+    const items = mine.sort((a, b) => (order.get(a.id) || 0) - (order.get(b.id) || 0)).map((r) => cleanItem(r, storeName));
+    return okJson({ projectId: id, items }, request);
+  } catch (e) { console.error('getItems', e); return serverErrorJson(null, request); }
 }
 
 // POST /_functions/patchProject   body: { id, fields }
@@ -502,7 +586,7 @@ export async function post_findProjectByAgcNum(request) {
     if (!/^[0-9]{3,7}$/.test(agcNum)) return badRequestJson('invalid agc number', request);
     const mine = installerProjectIds(inst);
     if (!mine.length) return notFoundJson('no project with that AGC #', request);
-    const recs = (await fetchByIds(PROJECTS_TABLE, mine.filter((id) => !HANDS_OFF_IDS.has(id)))).filter((r) => !isHandsOff(r));
+    const recs = (await fetchByIds(PROJECTS_TABLE, mine.filter((id) => !HANDS_OFF_IDS.has(id)))).filter((r) => visibleTo(r, inst));
     const hit = recs.find((r) => String((r.fields || {})['AGC #'] || '') === agcNum);
     if (!hit) return notFoundJson('no project with that AGC #', request);
     return okJson({ projectId: hit.id }, request);
@@ -669,8 +753,8 @@ export async function get_alfredAiContext(request) {
     const r = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id);
     if (!r.ok) return serverErrorJson('airtable read failed', request);
     const ids = installerProjectIds(inst).filter((id) => !HANDS_OFF_IDS.has(id));
-    const recs = ids.length ? await fetchByIds(PROJECTS_TABLE, ids) : [];
-    const projects = recs.filter((x) => !isHandsOff(x)).map((x) => aiProject(cleanProject(x, inst)));
+    const recs = (ids.length ? await fetchByIds(PROJECTS_TABLE, ids) : []).filter((x) => visibleTo(x, inst));
+    const projects = recs.map((x) => aiProject(cleanProject(x, inst)));
     // services go to the AI by name, never as record ids
     const sIds = [...new Set(projects.flatMap((p) => AI_SERVICE_FIELDS.flatMap((k) => linkIds(p.fields[k]))))];
     const sRecs = sIds.length ? await fetchByIds(SERVICES_TABLE, sIds) : [];
@@ -1007,3 +1091,41 @@ export async function get_partnerPortal(request) {
 // ═══════════════════════════════════════════════════════════════════════════
 // AGC-PORTAL-PART-END: in Wix, the LiveKit token endpoint (post_lkToken) and
 // the virtual office page (get_office) follow here, unchanged.
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🧾 ESTIMATE · has this estimate link been replaced? (Dec 4 2026, Chris)
+// GET /_functions/estimateLatest?n=<AGC #>&h=<check code from the link>
+// Called by the estimate page on GitHub Pages. Answers only when the check code belongs to a logged rev of that
+// project (🧾 ESTIMATE VERSIONS), and only ever returns the link of a NEWER rev that was SENT to the client (📨 SENT).
+// Read only. No names, prices or other projects come back; a wrong code just gets {replaced:false}.
+// ═══════════════════════════════════════════════════════════════════════════
+const EST_VERSIONS = 'tblmsDdI8voTJ06kY';
+const EV = { agc: 'fldq2HwJLEBalavKD', rev: 'fldsJ1tNL6bwUrssP', status: 'fldz6hsjntq5juYjF', sentAt: 'fldyhSpdhBwoXlQRw', link: 'fldNGhISSViVB9I3v', code: 'fldBjR9N31486laQ6' };
+export function options_estimateLatest() { return response({ status: 204, headers: OPEN_CORS }); }
+export async function get_estimateLatest(request) {
+  const q = (request && request.query) || {};
+  const n = String(q.n || '').replace(/\D/g, '').slice(0, 7);
+  const h = String(q.h || '').toUpperCase().trim();
+  const no = { replaced: false };
+  if (!n || !/^[0-9A-F]{4}-[0-9A-F]{4}$/.test(h)) return ok({ headers: OPEN_CORS, body: no });
+  try {
+    const formula = encodeURIComponent('{AGC #}&""="' + n + '"');
+    const url = '/' + BASE + '/' + EST_VERSIONS + '?pageSize=100&returnFieldsByFieldId=true&filterByFormula=' + formula +
+      ['agc', 'rev', 'status', 'sentAt', 'link', 'code'].map(k => '&fields%5B%5D=' + EV[k]).join('');
+    const r = await airtableGET(url);
+    if (!r.ok || !Array.isArray(r.body.records)) return ok({ headers: OPEN_CORS, body: no });
+    const recs = r.body.records.map(x => x.fields || {});
+    const mine = recs.find(f => String(f[EV.code] || '').toUpperCase() === h);
+    if (!mine) return ok({ headers: OPEN_CORS, body: no });
+    const myRev = Number(mine[EV.rev]) || 0;
+    const st = f => { const v = f[EV.status]; return String(v && v.name ? v.name : v || ''); };
+    const newer = recs.filter(f => (Number(f[EV.rev]) || 0) > myRev && /SENT/.test(st(f)) && /^https:\/\/christo2345\.github\.io\/agc-website\/estimate\/#d=/.test(String(f[EV.link] || '')))
+      .sort((a, b) => (Number(b[EV.rev]) || 0) - (Number(a[EV.rev]) || 0))[0];
+    if (!newer) return ok({ headers: OPEN_CORS, body: no });
+    let sent = '';
+    try { sent = new Date(newer[EV.sentAt]).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Edmonton' }); } catch (e) {}
+    return ok({ headers: OPEN_CORS, body: { replaced: true, rev: Number(newer[EV.rev]) || 0, sent, link: String(newer[EV.link]) } });
+  } catch (e) {
+    return ok({ headers: OPEN_CORS, body: no });
+  }
+}
