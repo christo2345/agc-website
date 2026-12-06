@@ -42,3 +42,10 @@ Set `const DEV_OPEN_UNTIL = '2026-12-06T23:00:00Z';` (a time an hour or two ahea
 - Check the scopes of the Airtable token in the Wix secret AIRTABLE_TOKEN (records + schema on the AGC base only).
 - Optional: create the Wix secret AGC_PORTAL_SESSION_KEY (a long random value). I can't type keys.
 - Payment runs: PARTNER ONBOARDING does not know about 🏦 BANKING CHANGED yet. The hold is Flavz's task until an agent checks the stamp.
+
+## Dec 6 2026, later: email to Flavz
+
+Chris: Flavz doesn't look at TASK LIST, send her an email (automatic, to her own address, as an exception to the click-to-send rule).
+New Airtable automation **🏦 BANKING CHANGED → email Flavz** (`wflsshsPImcYyDtbH`): when a TASK LIST row's TASK contains
+"🏦 BANKING CHANGED", Airtable emails flavz@abiggerbottom-line.com (sender name Team AGC) with the task details and its link.
+Saved switched OFF; Chris turns it on in Airtable. Live portal test (Chris, Test Testerson): the task was created at 1:42 PM MT.
