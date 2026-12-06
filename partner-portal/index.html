@@ -42643,6 +42643,25 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   setInterval(tick,200);
 })();
 <\/script>
+<script>
+/* PORTAL 6.349 (Dec 6 2026, Chris: "changed the account number in the portal but it didn't change in Airtable"): a bank number on file
+   shows masked (••••1234) and the save skips masked values on purpose, so editing the masked text saved nothing, silently. Now tapping a
+   masked bank number field empties it to type the FULL new number; leaving it empty puts the mask back (nothing changes). */
+(function(){
+  var IDS = { 'b-acct-ca': 1, 'b-transit': 1, 'b-institution': 1, 'b-routing': 1, 'b-acct-us': 1 };
+  document.addEventListener('focusin', function(e){
+    var el = e.target; if (!el || !IDS[el.id]) return;
+    if (String(el.value || '').indexOf('\u2022') < 0) return;
+    el.dataset.agcMask = el.value; el.dataset.agcPh = el.placeholder || '';
+    el.value = ''; el.placeholder = 'Type the full new number (on file: ' + el.dataset.agcMask + ')';
+  });
+  document.addEventListener('focusout', function(e){
+    var el = e.target; if (!el || !IDS[el.id] || !el.dataset.agcMask) return;
+    if (!String(el.value || '').trim()) el.value = el.dataset.agcMask;
+    el.placeholder = el.dataset.agcPh || ''; delete el.dataset.agcMask; delete el.dataset.agcPh;
+  });
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -44294,7 +44313,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6348; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6349; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

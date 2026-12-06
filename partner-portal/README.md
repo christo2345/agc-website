@@ -338,6 +338,10 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.341**: the flip has no coloured back: the card turns edge-on, then the real step view turns the rest of the way and grows from the card to full screen; Steps shrinks the real step onto its card and the card turns face-up.
 - **6.342**: fix for "This URL has expired." in Files: every Airtable file link is matched to its file and the newest link is used when a file is shown or opened; on-screen links older than 90 minutes are swapped; if the job data is over 90 minutes old it is fetched again first.
 - **6.343**: phones: new Updates tab on a job (notes AGC emailed you, and your own installation items). Waits on the backend change in wix/pending.
+- **6.349** (Dec 6 2026): a bank number on file shows masked (••••1234) and masked values are never saved, so editing the masked text
+  saved nothing without a word (Chris changed Test Testerson's account number and Airtable never got it). Tapping a masked bank
+  number field (account, transit, institution, ACH routing) now empties it with a hint to type the FULL new number; leaving it empty
+  puts the mask back and nothing changes. Profile page only.
 - **6.348** (Dec 6 2026, security fixes, Chris: "lets fix it all"): sign-in messages (with the typed password) go only to AGC's own
   website (www / bare americangraphiccontractors.com), never `'*'`, and the portal only listens to its own parent on that address, so a
   page that puts the portal inside itself gets nothing. "New partner? Set up your profile" is gone (public sign-up closed). The secure
