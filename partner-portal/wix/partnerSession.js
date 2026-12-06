@@ -21,7 +21,7 @@ export const INSTALLERS = 'tblMBJZ7INhXhjDAC';
 export const SESSION_DAYS = 1;
 // Nov 29 2026 (Chris): for mobile edits, a personal portal link opens without a password until this date (Pacific).
 // No installer has access before then. Set it to '' to switch this off at once.
-export const OPEN_WITHOUT_PASSWORD_UNTIL = '2027-01-04';
+export const OPEN_WITHOUT_PASSWORD_UNTIL = '';
 export const openWithoutPassword = () => !!OPEN_WITHOUT_PASSWORD_UNTIL && Date.now() < Date.parse(OPEN_WITHOUT_PASSWORD_UNTIL + 'T00:00:00-08:00');
 
 // Field IDs on AGC INSTALLERS (renaming a column changes nothing here)

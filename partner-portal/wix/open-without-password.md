@@ -1,4 +1,4 @@
-# Partner Portal: open without a password, for now (PUBLISHED Nov 29 2026 · ends by itself Jan 4 2027)
+# Partner Portal: open without a password (SWITCHED OFF Dec 6 2026, passwords are back · was published Nov 29 2026)
 
 Why: Mr Chris wants to make mobile edits with real data and no sign-in window. No installer has access yet, so for now a
 personal portal link (`/vendor-portal?id=rec...`) opens straight into that installer's real portal with no password.
@@ -84,3 +84,15 @@ Chris: lock the portal so old links stop working; passwords stay OFF (`OPEN_WITH
   link from AGC or contact your AGC project manager." with no sign-in fields and no name (`agc_partner_bad_link`).
 - The Cloudflare `agc-portal` worker needed no change: it already forwards the whole query string.
 - Live check (Test Testerson, desktop page and phone gate): new link with code opens; old link without code and a wrong code show the error.
+
+## Dec 6 2026: switched off, passwords are back (PUBLISHED Dec 6 2026)
+
+Chris: end the password-free opening of personal links now (instead of waiting for Jan 4 2027).
+- Wix `backend/partnerSession.js`: `OPEN_WITHOUT_PASSWORD_UNTIL = ''` (was `'2027-01-04'`). Only that line changed; saved and published from the Wix editor.
+  `openWithoutPassword()` is now false, so `partnerOpen` answers `{}` and every link-opened `open2` token stops working at once.
+- The link code check from Dec 3 is unchanged: a link still needs its `&code=`, and now also the password.
+- Before publishing: Site History showed nothing saved since the Dec 5 publish, and `/_functions/getItems` already answered 401 (live),
+  so the Dec 3 PM TO INSTALLER / getItems backend was already live and nothing else went out with this publish.
+- Live check (Test Testerson, desktop): the personal link with its code shows "Welcome back" and asks for the password.
+- Repo copy of `partnerSession.js` matches the live Wix file exactly (same SHA-256).
+- To turn it back on: put a date back in `OPEN_WITHOUT_PASSWORD_UNTIL` and Publish (the rest of the code above is still in place).
