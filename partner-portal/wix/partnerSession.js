@@ -4,18 +4,23 @@
 //
 //  One installer session = a signed token made at sign-in:
 //      base64url({ c: installerRecordId, x: expiresAt, f: passwordFingerprint }) . HMAC
-//  The HMAC key is derived from the AIRTABLE_TOKEN secret, so no extra secret
-//  is needed; rotating that token signs every installer out. The fingerprint
+//  The HMAC key is the Wix secret AGC_PORTAL_SESSION_KEY when it exists (Dec 6 2026),
+//  otherwise it is derived from the AIRTABLE_TOKEN secret; changing either signs every
+//  installer out. The fingerprint
 //  of the stored password rides in the token, so clearing or changing the
 //  password in Airtable ends every session for that installer.
 //  Nothing here is ever sent to the browser except the token itself.
+//  Dec 6 2026 (security fixes, Chris: "lets fix it all"): tokens carry the time they were made (i);
+//  signing out stamps 🔒 PORTAL SIGNED OUT AT and every older token stops working; staff
+//  sessions are view only (http-functions.js refuses their writes).
 // ─────────────────────────────────────────────────────────────────────────
 import crypto from 'crypto';
 import { getSecret } from 'wix-secrets-backend';
 import { fetch } from 'wix-fetch';
 
 export const AIRTABLE_SECRET_NAME = 'AIRTABLE_TOKEN';
-export const STAFF_SECRET_NAME = 'AGCPartnerPortalStaff';   // optional: staff password that opens any installer's portal
+export const STAFF_SECRET_NAME = 'AGCPartnerPortalStaff';   // optional: staff password that opens any installer's portal, VIEW ONLY (Dec 6 2026)
+export const SESSION_SECRET_NAME = 'AGC_PORTAL_SESSION_KEY';   // optional (Dec 6 2026): its own signing key; until it exists the key comes from AIRTABLE_TOKEN
 export const BASE = 'app7LeveIY3JoIqBp';
 export const INSTALLERS = 'tblMBJZ7INhXhjDAC';
 export const SESSION_DAYS = 1;
@@ -33,7 +38,10 @@ export const IF = {
   projects: 'fldOwk1SeW6c3SNTQ',       // AGC PROJECTS (installer = INSTALLER(S) on the project)
   extraProjects: 'fldQLlvtjUIBKvRnN',  // projects where they are an ADDITIONAL INSTALLER
   tempPassword: 'fldSkkuV12oeX0xBe',   // PORTAL TEMP PASSWORD (one-time code from AGC, Nov 20 2026)
-  tempRequested: 'fldZNyv4DwBaImmpW', portalCode: 'fld865OUvQ7ZhibTQ'   // TEMP PASSWORD REQUESTED (stamped by 'Email me my temporary password'; an Airtable automation emails the code, Nov 21 2026)
+  tempRequested: 'fldZNyv4DwBaImmpW', portalCode: 'fld865OUvQ7ZhibTQ',   // TEMP PASSWORD REQUESTED (stamped by 'Email me my temporary password'; an Airtable automation emails the code, Nov 21 2026)
+  signInFails: 'fldKtXN8ODoaLsOYl',    // 🔒 PORTAL SIGN-IN FAILS ('count|first try', Dec 6 2026: lockouts survive server restarts)
+  signedOutAt: 'fldebVXppJ2y3wAIV',    // 🔒 PORTAL SIGNED OUT AT (Dec 6 2026: sessions made before it stop working)
+  bankingChanged: 'fld589tFtZiTHywqZ'  // 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) (Dec 6 2026)
 };
 
 const AT = 'https://api.airtable.com/v0/';
@@ -83,9 +91,17 @@ export async function getInstallerRecord(id, freshRead) {
 }
 export function forgetInstaller(id) { installerById.delete(id); }
 
-let _signKey = null, _signFrom = '';
+let _signKey = null, _signFrom = '', _ownKey = null, _ownAt = 0;
+async function ownSessionKey() {
+  if (_ownKey === null || Date.now() - _ownAt > 300000) {
+    try { _ownKey = String(await getSecret(SESSION_SECRET_NAME) || '').trim(); } catch (e) { _ownKey = ''; }
+    _ownAt = Date.now();
+  }
+  return _ownKey;
+}
 async function signKey() {
-  const secret = await airtableKey();
+  const own = await ownSessionKey();
+  const secret = own.length >= 32 ? 'own|' + own : await airtableKey();
   if (!_signKey || _signFrom !== secret) {
     _signKey = crypto.createHash('sha256').update('agc-partner-portal-session|' + secret).digest();
     _signFrom = secret;
@@ -97,7 +113,7 @@ const unb64u = (s) => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'
 export const fingerprint = (stored) => crypto.createHash('sha256').update('pw|' + String(stored || '')).digest('hex').slice(0, 16);
 
 export async function makeToken(installerId, fp) {
-  const body = b64u(JSON.stringify({ c: installerId, x: Date.now() + SESSION_DAYS * 864e5, f: fp }));
+  const body = b64u(JSON.stringify({ c: installerId, x: Date.now() + SESSION_DAYS * 864e5, f: fp, i: Date.now() }));
   return body + '.' + b64u(crypto.createHmac('sha256', await signKey()).update(body).digest());
 }
 export async function readToken(token) {
@@ -117,6 +133,10 @@ export async function sessionInstaller(token) {
   if (!d) return null;
   const rec = await getInstallerRecord(d.c);
   if (!rec) return null;
+  rec.__issued = Number(d.i) || 0;
+  // Dec 6 2026: signed out (on any device) after this token was made = this token is over. Staff tokens are not the partner's.
+  const out = Date.parse((rec.fields && rec.fields[IF.signedOutAt]) || '');
+  if (out && !String(d.f || '').startsWith('staff:') && (Number(d.i) || 0) < out) return null;
   // Dec 3 2026: 'open2' = opened by a link with its right &code= ('open' tokens from links without a code no longer work)
   if (d.f === 'open2') { if (!openWithoutPassword()) return null; rec.__staff = false; return rec; }
   const staff = String(d.f || '').startsWith('staff:');

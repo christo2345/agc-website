@@ -8246,7 +8246,7 @@ setTimeout(function(){if(box.classList.contains('open'))return;tag.classList.add
       <button type="submit" class="agc-lock-go" id="agc-lock-go">Sign in</button>
       <button type="button" class="agc-lock-link" id="agc-lock-forgot">Forgotten your password?</button>
       <div class="agc-lock-hint" id="agc-lock-hint"></div>
-      <button type="button" class="agc-lock-link" id="agc-lock-new" hidden>New partner? Set up your profile</button>
+      <button type="button" class="agc-lock-link" id="agc-lock-new" hidden style="display:none!important">New partner? Set up your profile</button><!-- 6.348: public sign-up closed (Chris, Dec 6 2026) -->
       <button type="button" class="agc-lock-link" id="agc-lock-flip" hidden></button>
       <button type="button" class="agc-lock-dev" id="agc-lock-dev" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -8748,7 +8748,7 @@ window.AGC_LOOK_FIELD = {
      paints with no extra round-trip when the popup opens. Falls back
      gracefully if the CDN is unreachable (popup shows an error chip). -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" integrity="sha384-NZLkVuBRMEeB4VeZz27WwTRvlhec30biQ8Xx7zG7JJnkvEKRg5qi6BNbEXo9ydwv" crossorigin="anonymous"/>
 <style>
  :root{
    --green:#92C64B;
@@ -17266,14 +17266,14 @@ function showInvoiceSuccess(){
      the map; if either CDN script fails to load, the popup shows a
      graceful error chip instead of crashing. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer><\/script>
-<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" defer><\/script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" integrity="sha384-JP5UPxIO2Tm2o79Fb0tGYMa44jkWar53aBoCbd8ah0+LcCDoohTIYr+zIXyfGIJN" crossorigin="anonymous" defer><\/script>
 <\!-- Turf.js — used to union overlapping service-area zones (cities + radius +
      drawn shapes) into one continuous shape. Without it we'd be drawing
      overlapping circles on top of each other, which is what the user asked
      us to fix. The full Turf bundle (~430KB gzip) is overkill for just
      union+circle, but it caches after first load and keeps the code simple.
      defer so it doesn't block initial paint. -->
-<script src="https://unpkg.com/@turf/turf@7/turf.min.js" defer><\/script>
+<script src="https://unpkg.com/@turf/turf@7.5.1/turf.min.js" integrity="sha384-fGlxiSRJe28xk/Jqxiwk1lJzlwiZLAfpkOuvvnvBwtEyeDyoBW86I0nQK4OLmZ5M" crossorigin="anonymous" defer><\/script>
 
 <script>
 /* ────────────────────────────────────────────────────────────────────────────
@@ -19230,8 +19230,8 @@ function showInvoiceSuccess(){
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>AGC My Projects</title>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet"/>
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"><\/script>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" integrity="sha384-u+wVUwl2ZXoPOrUMU3wYTEFmS6t764q435vp50Tj0SzRboIuzorj6aGCzOsK/YyR" crossorigin="anonymous"/>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js" integrity="sha384-TmJWW+PnOuP/1K/pvN0A7ml6DLXEHNL/Wpxdbm6RiS8yBg3XWOiuWwk46Jf7F59u" crossorigin="anonymous"><\/script>
 <script id="m275map">
 /* PORTAL 6.275, phones only (Chris: "it reset again": twice in a row the page was killed 10 to 30 seconds after opening the map and its
    locations list, with nothing else touched). The phone map is flat (no tilt), so the 3D terrain data, the hillshade drawn from it and
@@ -19307,7 +19307,7 @@ function showInvoiceSuccess(){
 })();
 <\/script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"><\/script>
 <style>
  :root{--green:#92C64B;--orange:#f97316;--red:#ef4444;--blue:#3b82f6;--dark-1:#111;--dark-2:#111;--dark-3:#252525;--dark-4:#333;--sidebar-w:390px;--font:'Wix Madefor Display',Arial,sans-serif;}
  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -20204,6 +20204,7 @@ function _ensureHeic2any(){
    // jsdelivr mirrors npm directly. Path verified: this serves the
    // UMD build that exposes `heic2any` on the window object.
    s.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+   s.integrity='sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL'; s.crossOrigin='anonymous';   // 6.348: checked copy only
    s.onload=()=>{
      if(window.heic2any){
        console.log('AGC: heic2any loaded successfully');
@@ -41867,7 +41868,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   var CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', libP=null, docs={}, pre={}, hiP={}, bad={}, busy=false;
   function lib(){
     if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js'; return Promise.resolve(window.pdfjsLib); }
-    if (!libP) libP = new Promise(function(ok, no){ var sc = document.createElement('script'); sc.src = CDN + 'pdf.min.js';
+    if (!libP) libP = new Promise(function(ok, no){ var sc = document.createElement('script'); sc.src = CDN + 'pdf.min.js'; sc.integrity = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'; sc.crossOrigin = 'anonymous';
       sc.onload = function(){ if (window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js'; ok(pdfjsLib); } else no(new Error('no pdfjs')); };
       sc.onerror = function(){ libP = null; no(new Error('pdfjs load failed')); }; document.head.appendChild(sc); });
     return libP;
@@ -42661,7 +42662,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   /* Testing only: the portal opened with ?agcdev=1 talks to /_functions-dev (saved, unpublished backend). */
   var DEV = false; try { DEV = /[?&]agcdev=1(&|$)/.test(window.parent.location.search) || /[?&]agcdev=1(&|$)/.test(location.search); } catch (e) {}
   if (DEV) FN += '-dev';
-  var OPEN = /\/_functions(?:-dev)?\/(createInstaller|getInstallerSchema|getProjectInvoiceField)(?:\?|$)/;
+  var OPEN = /\/_functions(?:-dev)?\/(createInstaller)(?:\?|$)/;   /* 6.348: the schema and invoice-field calls now need the sign-in too */
   var PROJ = 'tblziZ2NmNH2m3HfJ', INST = 'tblMBJZ7INhXhjDAC', CLOSE = 'tblHPffa25hrjdf03', STORES = 'tblmO5352IqyYu7Pd';
   var _fetch = window.fetch.bind(window);
   var token = '', waiters = [], told = false;
@@ -42850,9 +42851,10 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     if (t === 'agc_partner_viewport_request') { setTimeout(function(){ try { fromHost({ type: 'agc_partner_viewport', height: window.innerHeight }); } catch (e) {} }, 0); return; }
     if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; soloCode = ''; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '') + (window.AGC_QUIET ? '&quiet=1' : '') + (window.AGC_FLAT ? '&flat=' + window.AGC_FLAT : '')); } catch (e) {} }
     if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
-    if (t === 'agc_partner_logout') { soloTok = ''; }
+    var outTok = '';
+    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; }   /* 6.348: the server signs out every device */
     if (t === 'agc_partner_ready') { if (soloBusy) return; soloBusy = true; }
-    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink; body.code = soloCode; body.token = soloTok || (gate && gate.token) || '';
+    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink; body.code = soloCode; body.token = outTok || soloTok || (gate && gate.token) || '';
     var dev = false; try { dev = /[?&]agcdev=1(&|$)/.test(location.search); } catch (e) {}
     fetch('https://www.americangraphiccontractors.com/_functions' + (dev ? '-dev' : '') + '/partnerGate', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function(r){ return r.json(); })
@@ -43002,9 +43004,15 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   }
   /* The Wix page is normally our parent; if Wix ever wraps the embed in a frame of its own, it is the top window. */
   var hostTop = null; try { if (host && window.top && window.top !== window && window.top !== host) hostTop = window.top; } catch (e) {}
+  /* PORTAL 6.348 (Dec 6 2026, security): sign-in messages (with the password typed) go ONLY to AGC's own website, never to a page
+     that has put the portal inside itself. A message to any other address is simply not delivered by the browser. */
+  var HOST_ORIGINS = ['https://www.americangraphiccontractors.com', 'https://americangraphiccontractors.com'];
+  window.AGC_HOST_ORIGINS = HOST_ORIGINS;
   function up(msg){
-    if (host) { try { host.postMessage(msg, '*'); } catch (e) {} }
-    if (hostTop) { try { hostTop.postMessage(msg, '*'); } catch (e) {} }
+    HOST_ORIGINS.forEach(function(o){
+      if (host) { try { host.postMessage(msg, o); } catch (e) {} }
+      if (hostTop) { try { hostTop.postMessage(msg, o); } catch (e) {} }
+    });
   }
   /* What has been heard from the Wix page so far (message types only, never contents): shown as a
      short reference under "We couldn't find your account" so a problem can be diagnosed from a screenshot. */
@@ -44125,7 +44133,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       if (m && typeof m === 'object') fromPage(src, m); else up(e.data);
       return;
     }
-    fromHost(e.data);     /* anything that is not one of our three pages is the Wix side */
+    /* PORTAL 6.348: the Wix side is only our own parent / top window, on AGC's own address. Anything else is ignored. */
+    if (!e.source || (e.source !== host && e.source !== hostTop) || HOST_ORIGINS.indexOf(e.origin) < 0) return;
+    fromHost(e.data);
   });
 
   /* Record id passed on the address, e.g. …?id=recXXXXXXXX — this file's own address first, then
@@ -44284,7 +44294,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6347; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6348; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

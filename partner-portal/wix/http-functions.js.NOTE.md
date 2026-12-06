@@ -6,3 +6,6 @@ Never paste this mirror over the whole Wix file: merge changes into it, or the L
 
 Dec 5 2026: published portal 6.343 backend (new jobs only after the PM TO INSTALLER request, AGC UPDATES, getItems, estimateLatest),
 merged into the live file with the LiveKit / ATLAS part kept.
+
+Dec 6 2026: published the security fixes (see security-fixes-dec6.md): dev guard (DEV_OPEN_UNTIL), staff view only, banking change alert,
+sign-up closed, closeouts filtered, schema / invoice-field need sign-in, partnerGate passes the link code + signs out everywhere.

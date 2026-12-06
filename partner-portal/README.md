@@ -338,6 +338,13 @@ Live: https://christo2345.github.io/agc-website/partner-portal/
 - **6.341**: the flip has no coloured back: the card turns edge-on, then the real step view turns the rest of the way and grows from the card to full screen; Steps shrinks the real step onto its card and the card turns face-up.
 - **6.342**: fix for "This URL has expired." in Files: every Airtable file link is matched to its file and the newest link is used when a file is shown or opened; on-screen links older than 90 minutes are swapped; if the job data is over 90 minutes old it is fetched again first.
 - **6.343**: phones: new Updates tab on a job (notes AGC emailed you, and your own installation items). Waits on the backend change in wix/pending.
+- **6.348** (Dec 6 2026, security fixes, Chris: "lets fix it all"): sign-in messages (with the typed password) go only to AGC's own
+  website (www / bare americangraphiccontractors.com), never `'*'`, and the portal only listens to its own parent on that address, so a
+  page that puts the portal inside itself gets nothing. "New partner? Set up your profile" is gone (public sign-up closed). The secure
+  bridge needs the sign-in for the schema and invoice-field calls too. Phone sign out sends the session to the server, which ends it on
+  every device. Outside scripts are pinned and checked (integrity hashes, verified against the CDNs): Turf 7.5.1 (was the floating `@7`),
+  Leaflet Draw, Mapbox GL 3.6.0, PDF.js 3.11.174 (also when loaded on demand) and heic2any 0.0.4. The PDF.js worker file is pinned by
+  version but cannot carry a hash. Wix side in `wix/security-fixes-dec6.md`.
 - **6.344**: desktop: ALFRED now narrates My Projects too (summary, each job, every tab), in desktop words. Phones unchanged.
 - **6.345**: desktop: reading the scope no longer folds the Scope sections shut; the view stays as it was. Phones unchanged.
 - **6.346**: phones: Risk check and Store sign-off fit the screen with no scrolling (short labels, one-row sign-off choices, signature box takes what is left); ALFRED button hidden while they are open.

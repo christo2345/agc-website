@@ -12,7 +12,7 @@
 //  page's memory only: a refresh or a new visit asks for the password again.
 //  (Nov 13 2026, security rebuild.)
 // ─────────────────────────────────────────────────────────────────────────
-import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen } from 'backend/partnerPortal.web';
+import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen, partnerLogout } from 'backend/partnerPortal.web';
 import wixLocation from 'wix-location-frontend';
 import wixWindowFrontend from 'wix-window-frontend';
 
@@ -100,8 +100,9 @@ $w.onReady(() => {
       }
       case 'agc_partner_login': {
         try {
-          const r = await partnerLogin({ partner: LINK, email: m.email || '', password: m.password || '' });
+          const r = await partnerLogin({ partner: LINK, code: CODE, email: m.email || '', password: m.password || '' });   // Dec 6 2026: + code
           if (r.token) signedIn(r);
+          else if (r.badLink) send({ type: 'agc_partner_bad_link' });
           else if (r.needsSetup && LINK) await askToSignIn();
           else send({ type: 'agc_partner_login_failed', error: r.error || 'Sign-in failed. Please try again.' });
         } catch (e) { send({ type: 'agc_partner_login_failed', error: friendly(e) }); }
@@ -110,8 +111,9 @@ $w.onReady(() => {
       // First visit: the temporary password from AGC, before they create their own (Nov 20 2026).
       case 'agc_partner_check_temp': {
         try {
-          const r = await partnerCheckTemp({ partner: LINK, temp: m.temp || '' });
+          const r = await partnerCheckTemp({ partner: LINK, code: CODE, temp: m.temp || '' });   // Dec 6 2026: + code
           if (r.ok) send({ type: 'agc_partner_temp_ok' });
+          else if (r.badLink) send({ type: 'agc_partner_bad_link' });
           else send({ type: 'agc_partner_login_failed', error: r.error || "That temporary password isn't right." });
         } catch (e) { send({ type: 'agc_partner_login_failed', error: friendly(e) }); }
         break;
@@ -119,36 +121,36 @@ $w.onReady(() => {
       // First visit: "Email me my temporary password" (Nov 21 2026). Only for this link's own record; the address is masked.
       case 'agc_partner_send_temp': {
         try {
-          const r = LINK ? await partnerSendTemp({ partner: LINK }) : { error: 'Open the personal portal link AGC sent you.' };
+          const r = LINK ? await partnerSendTemp({ partner: LINK, code: CODE }) : { error: 'Open the personal portal link AGC sent you.' };   // Dec 6 2026: + code
+          if (r.badLink) { send({ type: 'agc_partner_bad_link' }); break; }
           send({ type: 'agc_partner_temp_sent', message: r.message || '', error: r.error || '' });
         } catch (e) { send({ type: 'agc_partner_temp_sent', error: friendly(e) }); }
         break;
       }
       case 'agc_partner_create_password': {
         try {
-          const r = await partnerCreatePassword({ partner: LINK, password: m.password || '', temp: m.temp || '' });
+          const r = await partnerCreatePassword({ partner: LINK, code: CODE, password: m.password || '', temp: m.temp || '' });   // Dec 6 2026: + code
           if (r.token) signedIn(r);
+          else if (r.badLink) send({ type: 'agc_partner_bad_link' });
           else send({ type: 'agc_partner_login_failed', error: r.error || 'Could not save your password. Please try again.' });
         } catch (e) { send({ type: 'agc_partner_login_failed', error: friendly(e) }); }
         break;
       }
       case 'agc_partner_forgot_password': {
         try {
-          const r = await partnerForgotPassword({ partner: LINK, email: m.email || '' });
+          const r = await partnerForgotPassword({ partner: LINK, code: CODE, email: m.email || '' });   // Dec 6 2026: + code
           send({ type: 'agc_partner_forgot_sent', error: r.error || '' });
         } catch (e) { send({ type: 'agc_partner_forgot_sent', error: friendly(e) }); }
         break;
       }
-      case 'agc_partner_logout':
-        sessionToken = '';
+      case 'agc_partner_logout': {
+        // Dec 6 2026: signing out ends the session on every device (backend stamps 🔒 PORTAL SIGNED OUT AT).
+        const t = sessionToken; sessionToken = '';
+        if (t) { try { await partnerLogout({ token: t }); } catch (e) { /* this page has forgotten the session anyway */ } }
         break;
-      // A brand-new partner's profile was just created: keep the id on the address and ask them to create a password.
+      }
+      // Dec 6 2026 (Chris: public sign-up closed): a new record id from the portal no longer starts a profile here.
       case 'agc_recordId':
-        if (m.recordId && /^rec[A-Za-z0-9]{14}$/.test(m.recordId) && m.recordId !== LINK) {
-          LINK = m.recordId; CODE = '';
-          try { wixLocation.queryParams.add({ id: m.recordId }); } catch (e) { /* the address stays as it is */ }
-          if (!sessionToken) await askToSignIn('Your profile is started. Create a password to protect it.');
-        }
         break;
       case 'agc_partner_viewport_request':
         try {

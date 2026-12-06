@@ -33,7 +33,7 @@ import { OFFICE_HTML } from 'backend/officeHtml';
 import { sessionInstaller, installerProjectIds } from 'backend/partnerSession';
 import { rulesForPortal, writeLog, writeQA, aiEnabledFor } from 'backend/fieldOpsAlfred';   // FIELD OPS ALFRED steps 2 + 3 (Nov 23 2026)
 import { storeUpload } from 'backend/portalUploads';   // portal uploads into Airtable, not ImgBB (Nov 30 2026)
-import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen } from 'backend/partnerPortal.web';   // phone portal sign-in (Dec 1 2026, portal 6.296)
+import { partnerLookup, partnerLogin, partnerCheckTemp, partnerSendTemp, partnerCreatePassword, partnerForgotPassword, partnerInit, partnerOpen, partnerLogout } from 'backend/partnerPortal.web';   // phone portal sign-in (Dec 1 2026, portal 6.296; sign out everywhere Dec 6 2026)
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const BASE = 'app7LeveIY3JoIqBp';
@@ -111,6 +111,7 @@ function pickFields(fields, whitelist) {
 // ─── SESSION ─────────────────────────────────────────────────────────────────
 // The signed-in installer for this request (from "Authorization: Bearer …").
 async function signedIn(request) {
+  if (devBlocked(request)) return null;   // Dec 6 2026: unpublished code does not serve partners' data
   const h = (request && request.headers) || {};
   const raw = String(h.authorization || h.Authorization || '');
   const m = raw.match(/^Bearer\s+([A-Za-z0-9_\-.]{20,2000})$/);
@@ -132,6 +133,20 @@ function isHandsOff(rec) {
   return HANDS_OFF_AGC.has(n);
 }
 
+// ─── SAVED-BUT-UNPUBLISHED CODE (/_functions-dev) · Dec 6 2026 security fixes ─────────
+// Wix answers /_functions-dev/ for anyone, with the code that is saved but not yet published. The portal endpoints
+// below refuse those calls unless DEV_OPEN_UNTIL holds a time in the future (UTC, e.g. '2026-12-06T23:00:00Z').
+// Desk Alfred sets it in the SAVED copy while testing with ?agcdev=1 and puts it back to '' before publishing.
+const DEV_OPEN_UNTIL = '';
+function isDevCall(request) {
+  const u = String((request && (request.baseUrl || '')) || '') + ' ' + String((request && request.url) || '');
+  return /\/_functions-dev(\/|\b)/.test(u);
+}
+function devBlocked(request) { return isDevCall(request) && !(DEV_OPEN_UNTIL && Date.now() < Date.parse(DEV_OPEN_UNTIL)); }
+function devClosedJson(request) { return response({ status: 404, headers: corsFor(request), body: { error: 'not found' } }); }
+// Dec 6 2026 (Chris: staff access is view only): a staff session reads like the partner but can never change anything.
+function staffJson(request) { return response({ status: 403, headers: corsFor(request), body: { error: 'AGC staff access is view only. Nothing was changed.', staff: true } }); }
+
 // ─── WHAT AN INSTALLER MAY WRITE ─────────────────────────────────────────────
 const INSTALLER_WRITABLE = new Set([
   // Step 1 — Profile
@@ -150,15 +165,38 @@ const INSTALLER_WRITABLE = new Set([
   // Step 5 — Insurance + tax
   'INSURANCE STATUS', 'Liability Insurance Expiry Date', 'Amount Covered:',
   'Insurance Document PDF', 'US TAX FORMS',
-  // Step tracking + completion flags the form sets itself
-  'Steps Completed', 'COMPLETED EFT APPLICATION', 'LLC CONTRACT SIGNED?'
+  // Step tracking the form sets itself
+  'Steps Completed'
+  // Dec 6 2026: COMPLETED EFT APPLICATION and LLC CONTRACT SIGNED? are AGC's own ticks (legacy paperwork on file). The portal still
+  // reads them but can no longer set them. INSURANCE STATUS is still accepted, but the server works it out from the expiry date
+  // and the certificate on file (insuranceStatusFor below), so a partner cannot mark themselves insured.
 ]);
+// The readable list keeps showing AGC's two ticks to the portal.
+const AGC_TICKS = ['COMPLETED EFT APPLICATION', 'LLC CONTRACT SIGNED?'];
 const PROJECT_WRITABLE = new Set(['INSTALLER INVOICE', 'INVOICE', 'Invoice', 'SHIPMENT CONDITION', 'SHIPMENT NOTES', 'SHIPMENT PHOTOS']);
 const CLOSEOUT_WRITABLE = new Set(['RELATED PROJECT', 'STORE', 'INSTALLER', 'CLOSEOUT NOTES', 'CLOSEOUT PHOTOS', 'STATUS', 'SUBMITTED AT:']);
+// Dec 6 2026: a partner can only file a closeout (NEW SUBMISSION / SUBMITTED); REVIEWED is AGC's. What a closeout sends back:
+const CLOSEOUT_STATUS_OK = new Set(['NEW SUBMISSION', 'SUBMITTED']);
+const CLOSEOUT_READABLE = ['ID', 'RELATED PROJECT', 'AGC # (from RELATED PROJECT)', 'LAYOUTS & PLANS (from RELATED PROJECT)',
+  'IMPORTANT NOTES FOR INSTALLER (from RELATED PROJECT)', 'PROJECT SCOPE: (from RELATED PROJECT)', 'STORE', 'STATUS', 'CLOSEOUT NOTES',
+  'CLOSEOUT PHOTOS', 'SUBMITTED AT:', 'INSTALLER', 'STORES & LOCATIONS', 'PHOTO AGENT'];   // PHOTO AGENT: the photo review the portal shows the installer
+function cleanCloseout(rec, inst) {
+  const f = (rec && rec.fields) || {}, out = {};
+  for (const k of CLOSEOUT_READABLE) if (f[k] !== undefined) out[k] = f[k];
+  if (out['INSTALLER'] !== undefined) out['INSTALLER'] = linkIds(out['INSTALLER']).filter((x) => x === inst.id);   // never the other installers
+  return { id: rec.id, createdTime: rec.createdTime, fields: out };
+}
+// Mine = I filed it; a closeout nobody is named on counts for every installer on that job (older rows).
+function closeoutIsMine(rec, inst, projectId) {
+  const f = (rec && rec.fields) || {};
+  const who = linkIds(f['INSTALLER']);
+  if (who.length) return who.indexOf(inst.id) >= 0;
+  return !projectId || linkIds(f['RELATED PROJECT']).indexOf(projectId) >= 0;
+}
 
 // ─── WHAT AN INSTALLER MAY SEE (allow-lists: anything not named here stays out) ───
 // Installer record: what My Profile, Home and the sign-in screen show.
-const INSTALLER_READABLE = new Set([...INSTALLER_WRITABLE,
+const INSTALLER_READABLE = new Set([...INSTALLER_WRITABLE, ...AGC_TICKS,
   'SHIPPING TO:', 'STATE / PROVINCE', 'Country', 'SERVICE AREAS',
   'Added AGC to Insurance Policy', 'CONTRACT 2.0', 'VENDOR PORTAL URL',   // STEP 1: no partner STATUS, no INSURANCE AGENT AI text
   'SALUTATION',   // Mr / Miss for ALFRED (Nov 20 2026)
@@ -366,32 +404,113 @@ export async function post_patchInstaller(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);
     const body = await request.body.json();
     const fields = pickFields(body && body.fields, INSTALLER_WRITABLE);
     for (const k of Object.keys(fields)) if (isMasked(fields[k])) delete fields[k];   // never write the mask over the real number
     if (Object.keys(fields).length === 0) return okJson({ id: inst.id, fields: {}, unchanged: true }, request);
+    // Dec 6 2026: read the record as it is now, to see what this save changes (bank details, emails) and to work out INSURANCE STATUS.
+    const before = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id);
+    if (!before.ok) return serverErrorJson('airtable read failed', request);
+    const old = (before.body && before.body.fields) || {};
+    // INSURANCE STATUS: worked out on the server when the certificate or expiry changes, or when the page tries to change the status
+    // itself. A status sent back unchanged is left alone (so a status AGC set by hand is not touched by an ordinary save).
+    const insChanged = ['Liability Insurance Expiry Date', 'Insurance Document PDF'].some((k) => k in fields && plainVal(fields[k]) !== plainVal(old[k]));
+    const statusSent = Object.prototype.hasOwnProperty.call(fields, 'INSURANCE STATUS');
+    if (insChanged || (statusSent && selName(fields['INSURANCE STATUS']) !== selName(old['INSURANCE STATUS']))) fields['INSURANCE STATUS'] = insuranceStatusFor(Object.assign({}, old, fields));
+    else if (statusSent) delete fields['INSURANCE STATUS'];
+    const changed = bankingChanges(old, fields);
     const r = await airtablePATCH('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id, fields);
     if (!r.ok) {
       console.warn('patchInstaller airtable error', r.status);
       if (r.status >= 400 && r.status < 500) return response({ status: r.status, headers: corsFor(request), body: r.body });
       return serverErrorJson('airtable write failed', request);
     }
+    if (changed.length) { try { await flagBankingChange(inst.id, old, fields, changed); } catch (e) { console.error('banking change alert failed', e && e.message); } }
     return okJson({ id: r.body.id, fields: cleanInstaller(r.body.fields) }, request);
   } catch (e) { console.error('patchInstaller', e); return serverErrorJson(null, request); }
 }
 
-// POST /_functions/createInstaller  body: { fields }   (a brand-new partner from "Set up your profile")
-// Open on purpose (nobody has an account yet); only profile fields, never the password.
+// ─── INSURANCE STATUS, worked out on the server (Dec 6 2026) ─────────────────
+// No certificate or no expiry date = INCOMPLETE; expiry in the past = EXPIRED; within 30 days = EXPIRING SOON; else ACTIVE.
+// (N/A is AGC's own choice and is never set from the portal.)
+function insuranceStatusFor(f) {
+  const docs = Array.isArray(f['Insurance Document PDF']) ? f['Insurance Document PDF'].filter((a) => a && (a.id || a.url)) : [];
+  const exp = Date.parse(String(f['Liability Insurance Expiry Date'] || '').slice(0, 10) + 'T23:59:59Z');
+  if (!docs.length || !exp) return 'INCOMPLETE';
+  const days = (exp - Date.now()) / 864e5;
+  return days < 0 ? 'EXPIRED' : days <= 30 ? 'EXPIRING SOON' : 'ACTIVE';
+}
+
+// ─── BANK DETAILS OR EMAIL CHANGED IN THE PORTAL (Dec 6 2026, Chris: save + alert Flavz + hold pay) ─────────
+// A change to details that were ALREADY on file (first-time entries are onboarding, not a change) stamps
+// 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) and makes ONE task for Flavz while that stamp is set. Flavz phones the partner on the
+// number on file BEFORE the change, then clears the stamp. Account numbers are never written in the task (last 4 digits only).
+const BANK_NUMBER_FIELDS = ['ACCOUNT NUMBER:', 'TRANSIT NUMBER:', 'INSTITUTION NUMBER:', 'ACH ROUTING NUMBER:'];
+const BANK_OTHER_FIELDS = ['NAME OF BANK:', 'ACCOUNT NAME:', 'ACCOUNT TYPE:', 'BANK COUNTRY:', 'CURRENCY:', 'VOID CHECK:', 'EMAIL 1', 'ACCOUNTING EMAIL:'];
+const BANK_CHANGED_FIELD = 'fld589tFtZiTHywqZ';   // 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) on AGC INSTALLERS
+const TASKS_TABLE = 'tblnJd0q9GTsfYDyq';           // TASK LIST
+const FLAVZ_TEAM = 'rec09HebRDqqalgfo', FLAVZ_USER = 'usri9zn349bGTDTS7';
+const plainVal = (v) => {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map((x) => (x && typeof x === 'object') ? (x.id || x.url || x.name || '') : String(x)).filter(Boolean).sort().join(',');
+  if (typeof v === 'object') return String(v.name || v.id || '');
+  return String(v).replace(/\s+/g, ' ').trim().toLowerCase();
+};
+function bankingChanges(old, next) {
+  const out = [];
+  for (const k of BANK_NUMBER_FIELDS.concat(BANK_OTHER_FIELDS)) {
+    if (!Object.prototype.hasOwnProperty.call(next, k)) continue;
+    const a = plainVal(old[k]), b = plainVal(next[k]);
+    if (!a || a === b) continue;   // nothing on file before, or no real change
+    if (BANK_NUMBER_FIELDS.indexOf(k) >= 0 && a.replace(/\D/g, '') === b.replace(/\D/g, '')) continue;
+    out.push(k);
+  }
+  return out;
+}
+const last4 = (v) => { const d = String(v == null ? '' : v).replace(/\s+/g, ''); return d ? '••••' + d.slice(-4) : '(empty)'; };
+async function flagBankingChange(instId, old, next, changed) {
+  const cur = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId + '?returnFieldsByFieldId=true&fields%5B%5D=' + BANK_CHANGED_FIELD);
+  const pending = cur.ok && cur.body && cur.body.fields && cur.body.fields[BANK_CHANGED_FIELD];
+  const now = new Date().toISOString();
+  const headers = await airtableHeaders();
+  await fetch(AIRTABLE_API + '/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId, { method: 'PATCH', headers, body: JSON.stringify({ fields: { [BANK_CHANGED_FIELD]: now } }) });
+  if (pending) return;   // a task is already waiting for Flavz: she checks the details as they are when she calls
+  const who = [old['COMPANY'], [old['FIRST NAME'], old['LAST NAME']].filter(Boolean).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(' · ') || 'Installation partner';
+  const lines = changed.map((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0
+    ? '- **' + k.replace(/:$/, '') + '**: ' + last4(old[k]) + ' → ' + last4(next[k])
+    : (k === 'VOID CHECK:' ? '- **VOID CHECK**: a new file was uploaded'
+      : '- **' + k.replace(/:$/, '') + '**: ' + (plainVal(old[k]) || '(empty)') + ' → ' + (plainVal(next[k]) || '(empty)')));
+  const phoneBefore = String(old['PHONE'] || '').trim() || 'no phone on file: call the number from an earlier invoice or email signature';
+  const phoneNote = Object.prototype.hasOwnProperty.call(next, 'PHONE') && plainVal(next['PHONE']) !== plainVal(old['PHONE'])
+    ? '\n\n⚠️ The phone number was changed in the same save. Do NOT use the new number to verify.' : '';
+  const details = '**' + who + '** changed details that were already on file, in the Partner Portal (' + now.replace('T', ' ').slice(0, 16) + ' UTC):\n\n' +
+    lines.join('\n') + '\n\n**Before the next payment to this partner:** phone them on the number we had BEFORE this change: **' + phoneBefore + '**' +
+    ' and confirm they made it. Then clear 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) on their record and complete this task.' +
+    ' If they did not make the change: do not pay, set their portal password aside (clear PORTAL PASSWORD) and tell Chris.' + phoneNote;
+  const today = now.slice(0, 10);
+  const task = { fields: {
+    'fldXJVLGXZjvRMkLM': ('🏦 BANKING CHANGED · ' + who).slice(0, 200),
+    'fldGVwaKbbsAk4cea': details,
+    'fldg7azRhBZTsixKN': '🎯 TO DO',
+    'fldiQJqg0fyb2DAyM': '🔥🔥 ASAP',
+    'fldrlJJTHPXjANJkH': 'BANKING',
+    'fld0nYElmjeRIzPoa': today,
+    'flddIZv2nRPZpJyTe': today,
+    'fld1o6wbfTzMs4pnf': [FLAVZ_TEAM],
+    'fldudYmKtg4aOfCA9': [{ id: FLAVZ_USER }],
+    'fldsumEq0CP3ygPGu': true,
+    'fldj9vuceoZ1uY9Hk': [instId],
+    'fldsZl3j82mV91xAi': '🧑‍🔧 PARTNER PORTAL · banking change alert (Dec 6, 2026)'
+  } };
+  const r = await fetch(AIRTABLE_API + '/' + BASE + '/' + TASKS_TABLE, { method: 'POST', headers, body: JSON.stringify({ records: [task], typecast: true }) });
+  if (!r.ok) console.error('banking change task not created', r.status);
+}
+
+// POST /_functions/createInstaller
+// Dec 6 2026 (Chris: close public sign-up): new partners come in only through a personal link AGC sends. Nothing is created here.
 export async function post_createInstaller(request) {
-  try {
-    const body = await request.body.json();
-    const fields = pickFields(body && body.fields, INSTALLER_WRITABLE);
-    for (const k of Object.keys(fields)) if (isMasked(fields[k])) delete fields[k];
-    if (!isStr(fields['EMAIL 1'], 200) || !/@/.test(fields['EMAIL 1'])) return badRequestJson('an email address is needed', request);
-    const r = await airtablePOST('/' + BASE + '/' + INSTALLERS_TABLE, fields);
-    if (!r.ok) { console.warn('createInstaller airtable error', r.status); return serverErrorJson('airtable write failed', request); }
-    return createdJson({ id: r.body.id, fields: cleanInstaller(r.body.fields) }, request);
-  } catch (e) { console.error('createInstaller', e); return serverErrorJson(null, request); }
+  return response({ status: 403, headers: corsFor(request), body: { error: 'New partner profiles are set up by AGC. Please ask your AGC project manager for your personal portal link, or call 1 (877) 395-7435.', closed: true } });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -475,6 +594,7 @@ export async function post_patchProject(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.id)) return badRequestJson('invalid project id', request);
     if (!(await ownsProject(inst, body.id))) return forbiddenJson(request);
@@ -508,7 +628,9 @@ export async function get_getCloseouts(request) {
       if (Array.isArray(r.body.records)) all.push(...r.body.records);
       offset = r.body.offset || null;
     } while (offset);
-    return okJson({ records: all }, request);
+    // Dec 6 2026: only this job's closeouts that are this installer's, and only the fields above.
+    const mine = all.filter((x) => linkIds((x.fields || {})['RELATED PROJECT']).indexOf(projectId) >= 0 && closeoutIsMine(x, inst, projectId));
+    return okJson({ records: mine.map((x) => cleanCloseout(x, inst)) }, request);
   } catch (e) { console.error('getCloseouts', e); return serverErrorJson(null, request); }
 }
 
@@ -522,9 +644,11 @@ async function ownsCloseout(inst, closeoutId) {
   if (!isRecordId(closeoutId)) return false;
   const c = await closeoutProjects(closeoutId);
   if (!c) return false;
-  if (c.installers.indexOf(inst.id) >= 0) return true;
+  // Dec 6 2026: a closeout another installer filed is theirs, even on a shared job.
+  const who = linkIds(c.installers);
+  if (who.length) return who.indexOf(inst.id) >= 0;
   const mine = installerProjectIds(inst);
-  return c.projects.some((p) => mine.indexOf(p) >= 0);
+  return linkIds(c.projects).some((p) => mine.indexOf(p) >= 0);
 }
 
 // POST /_functions/upsertCloseout   body: { id?, fields }
@@ -532,11 +656,13 @@ export async function post_upsertCloseout(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     const fields = pickFields(body && body.fields, CLOSEOUT_WRITABLE);
     if (Object.keys(fields).length === 0) return badRequestJson('no writable fields', request);
     // The closeout is always this installer's, on one of this installer's projects.
     fields['INSTALLER'] = [inst.id];
+    if (fields['STATUS'] !== undefined && !CLOSEOUT_STATUS_OK.has(selName(fields['STATUS']))) fields['STATUS'] = 'SUBMITTED';   // Dec 6 2026: never REVIEWED from the portal
     if (fields['RELATED PROJECT'] !== undefined) {
       const rel = (Array.isArray(fields['RELATED PROJECT']) ? fields['RELATED PROJECT'] : [fields['RELATED PROJECT']]).map((x) => (x && x.id) || x);
       const mine = installerProjectIds(inst);
@@ -548,12 +674,12 @@ export async function post_upsertCloseout(request) {
       if (!(await ownsCloseout(inst, body.id))) return forbiddenJson(request);
       const r = await airtablePATCH('/' + BASE + '/' + CLOSEOUTS_TABLE + '/' + body.id, fields);
       if (!r.ok) { console.warn('upsertCloseout PATCH error', r.status); return serverErrorJson('airtable write failed', request); }
-      return okJson(r.body, request);
+      return okJson(cleanCloseout(r.body, inst), request);
     }
     if (fields['RELATED PROJECT'] === undefined) return badRequestJson('which project is this closeout for?', request);
     const r = await airtablePOST('/' + BASE + '/' + CLOSEOUTS_TABLE, fields);
     if (!r.ok) { console.warn('upsertCloseout POST error', r.status); return serverErrorJson('airtable write failed', request); }
-    return createdJson(r.body, request);
+    return createdJson(cleanCloseout(r.body, inst), request);
   } catch (e) { console.error('upsertCloseout', e); return serverErrorJson(null, request); }
 }
 
@@ -562,6 +688,7 @@ export async function post_deleteCloseout(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.id)) return badRequestJson('invalid closeout id', request);
     if (!(await ownsCloseout(inst, body.id))) return forbiddenJson(request);
@@ -607,6 +734,7 @@ async function invoiceField() {
 // GET /_functions/getProjectInvoiceField   → { fieldId, fieldName } of INVOICE FOR REVIEW
 export async function get_getProjectInvoiceField(request) {
   try {
+    if (!(await signedIn(request))) return authJson(request);   // Dec 6 2026: signed-in partners only
     const f = await invoiceField();
     if (!f) return notFoundJson('field not found', request);
     return okJson(f, request);
@@ -619,6 +747,7 @@ export async function post_uploadInvoiceAttachment(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.projectId)) return badRequestJson('invalid project id', request);
     if (!(await ownsProject(inst, body.projectId))) return forbiddenJson(request);
@@ -653,7 +782,18 @@ export async function post_getStoreNames(request) {
     const ids = (body && body.ids) || [];
     if (!Array.isArray(ids)) return badRequestJson('ids must be an array', request);
     if (ids.length > 200) return badRequestJson('too many ids (max 200)', request);
-    const clean = ids.filter(isRecordId);
+    let clean = ids.filter(isRecordId);
+    if (!clean.length) return okJson({ names: {} }, request);
+    // Dec 6 2026: only stores linked to this installer's own (visible) projects or their items.
+    const myIds = installerProjectIds(inst).filter((id) => !HANDS_OFF_IDS.has(id));
+    const myRecs = myIds.length ? (await fetchByIds(PROJECTS_TABLE, myIds)).filter((x) => visibleTo(x, inst)) : [];
+    const allowed = new Set((JSON.stringify(myRecs.map((x) => x.fields || {})).match(/rec[A-Za-z0-9]{14,17}/g) || []));
+    if (clean.some((id) => !allowed.has(id))) {
+      const itemIds = [...new Set([].concat(...myRecs.map((x) => linkIds((x.fields || {})['INSTALLATION ITEMS']))))].slice(0, 600);
+      const items = itemIds.length ? await fetchByIds(ITEMS_TABLE, itemIds) : [];
+      for (const it of items) for (const id of linkIds((it.fields || {})['🏪 STORES & LOCATIONS'])) allowed.add(id);
+    }
+    clean = clean.filter((id) => allowed.has(id));
     if (!clean.length) return okJson({ names: {} }, request);
     const recs = await fetchByIds(STORES_TABLE, clean);
     const out = {};
@@ -671,6 +811,7 @@ export async function post_getStoreNames(request) {
 // ═══════════════════════════════════════════════════════════════════════════
 export async function get_getInstallerSchema(request) {
   try {
+    if (!(await signedIn(request))) return authJson(request);   // Dec 6 2026: signed-in partners only
     const r = await airtableGET('/meta/bases/' + BASE + '/tables');
     if (!r.ok) return serverErrorJson('schema fetch failed', request);
     const inst = ((r.body && r.body.tables) || []).find((t) => t.id === INSTALLERS_TABLE);
@@ -734,6 +875,7 @@ export async function post_alfredLog(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return createdJson({ ok: true, skipped: 'staff' }, request);   // Dec 6 2026: staff questions are not logged as the partner's
     const body = await request.body.json().catch(() => ({}));
     const pid = isRecordId(body && body.projectId) && await ownsProject(inst, body.projectId) ? body.projectId : '';
     const r = await writeLog(inst, body, pid);
@@ -900,6 +1042,7 @@ export async function post_timeOffAdd(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     const from = body && String(body.from || ''), to = body && String(body.to || body.from || '');
     const kind = body && body.kind === 'unavailable' ? 'unavailable' : 'holiday';
@@ -928,6 +1071,7 @@ export async function post_timeOffDelete(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.id)) return badRequestJson('invalid id', request);
     const t = await timeOffRows(inst);
@@ -950,6 +1094,7 @@ export async function post_uploadFile(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isStr(body.data, 16 * 1024 * 1024)) return badRequestJson('missing data', request);
     const r = await storeUpload(inst.id, body.data, body.filename);
@@ -973,11 +1118,25 @@ function gateFriendly(e) {
   return msg || 'Something went wrong. Please try again.';
 }
 export function options_partnerGate(request) { return preflight(request); }
+// Dec 6 2026: at most 30 password / code tries per visitor (IP, counted only, never stored) every 15 minutes, on top of the per-account lock.
+const GATE_TRIES = new Map(), GATE_MAX = 30, GATE_WINDOW_MS = 15 * 60 * 1000;
+function gateLimited(request) {
+  const h = (request && request.headers) || {};
+  const ip = String(h['x-forwarded-for'] || h['X-Forwarded-For'] || 'anon').split(',')[0].trim();
+  const now = Date.now(), e = GATE_TRIES.get(ip);
+  if (GATE_TRIES.size > 5000) GATE_TRIES.clear();
+  if (!e || now - e.at > GATE_WINDOW_MS) { GATE_TRIES.set(ip, { n: 1, at: now }); return false; }
+  e.n += 1; return e.n > GATE_MAX;
+}
 export async function post_partnerGate(request) {
+  if (devBlocked(request)) return devClosedJson(request);   // Dec 6 2026
   const out = [];
   const send = (m) => out.push(m);
   let body = {};
   try { body = (await request.body.json()) || {}; } catch (e) { body = {}; }
+  if (/^agc_partner_(login|check_temp|create_password|send_temp|forgot_password)$/.test(String(body.type || '')) && gateLimited(request)) {
+    return okJson({ messages: [{ type: String(body.type) === 'agc_partner_send_temp' ? 'agc_partner_temp_sent' : String(body.type) === 'agc_partner_forgot_password' ? 'agc_partner_forgot_sent' : 'agc_partner_login_failed', error: 'Too many attempts. Please wait 15 minutes and try again.' }] }, request);
+  }
   let LINK = (String(body.partner || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
   let CODE = String(body.code || '').slice(0, 100);   // Dec 3 2026: the personal link's &code=
   let token = String(body.token || '').slice(0, 400);
@@ -1012,40 +1171,44 @@ export async function post_partnerGate(request) {
         break;
       }
       case 'agc_partner_login': {
-        const r = await partnerLogin({ partner: LINK, email: body.email || '', password: body.password || '' });
+        const r = await partnerLogin({ partner: LINK, code: CODE, email: body.email || '', password: body.password || '' });
         if (r.token) signedIn(r);
+        else if (r.badLink) send({ type: 'agc_partner_bad_link' });
         else if (r.needsSetup && LINK) await askToSignIn();
         else send({ type: 'agc_partner_login_failed', error: r.error || 'Sign-in failed. Please try again.' });
         break;
       }
       case 'agc_partner_check_temp': {
-        const r = await partnerCheckTemp({ partner: LINK, temp: body.temp || '' });
+        const r = await partnerCheckTemp({ partner: LINK, code: CODE, temp: body.temp || '' });
         if (r.ok) send({ type: 'agc_partner_temp_ok' });
+        else if (r.badLink) send({ type: 'agc_partner_bad_link' });
         else send({ type: 'agc_partner_login_failed', error: r.error || "That temporary password isn't right." });
         break;
       }
       case 'agc_partner_send_temp': {
-        const r = LINK ? await partnerSendTemp({ partner: LINK }) : { error: 'Open the personal portal link AGC sent you.' };
+        const r = LINK ? await partnerSendTemp({ partner: LINK, code: CODE }) : { error: 'Open the personal portal link AGC sent you.' };
+        if (r.badLink) { send({ type: 'agc_partner_bad_link' }); break; }
         send({ type: 'agc_partner_temp_sent', message: r.message || '', error: r.error || '' });
         break;
       }
       case 'agc_partner_create_password': {
-        const r = await partnerCreatePassword({ partner: LINK, password: body.password || '', temp: body.temp || '' });
+        const r = await partnerCreatePassword({ partner: LINK, code: CODE, password: body.password || '', temp: body.temp || '' });
         if (r.token) signedIn(r);
+        else if (r.badLink) send({ type: 'agc_partner_bad_link' });
         else send({ type: 'agc_partner_login_failed', error: r.error || 'Could not save your password. Please try again.' });
         break;
       }
       case 'agc_partner_forgot_password': {
-        const r = await partnerForgotPassword({ partner: LINK, email: body.email || '' });
+        const r = await partnerForgotPassword({ partner: LINK, code: CODE, email: body.email || '' });
         send({ type: 'agc_partner_forgot_sent', error: r.error || '' });
         break;
       }
-      case 'agc_recordId': {
-        const rid = String(body.recordId || '');
-        if (/^rec[A-Za-z0-9]{14}$/.test(rid) && rid !== LINK) { LINK = rid; CODE = ''; if (!token) await askToSignIn('Your profile is started. Create a password to protect it.'); }
+      // Dec 6 2026: public sign-up is closed, so a new record id from the page is ignored (it used to start a brand-new profile).
+      case 'agc_partner_logout': {
+        if (token) { try { await partnerLogout({ token }); } catch (e) { /* the page forgets the session anyway */ } }
         break;
       }
-      default: break;   // agc_partner_logout and anything else: nothing to do on the server
+      default: break;
     }
   } catch (e) {
     const t = String(body.type || '');
@@ -1078,6 +1241,7 @@ async function portalHtml() {
   return html;
 }
 export async function get_partnerPortal(request) {
+  if (devBlocked(request)) return response({ status: 404, headers: { 'Content-Type': 'text/plain' }, body: 'not found' });   // Dec 6 2026
   try {
     const html = await portalHtml();
     return response({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, body: html });

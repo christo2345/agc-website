@@ -24,7 +24,15 @@
 //      sends with every data call (backend/http-functions.js). It lasts at most
 //      1 day; clearing or changing the password ends it.
 //    • Optional staff access: a Wix secret named AGCPartnerPortalStaff; typing
-//      it as the password on any installer's link opens their portal.
+//      it as the password on any installer's link opens their portal, VIEW ONLY
+//      (Dec 6 2026: http-functions.js refuses every change from a staff session).
+//    • Dec 6 2026 security fixes (Chris: "lets fix it all"):
+//      - every call made from a personal link needs the link's own &code= (sign-in,
+//        temporary password, create password, forgotten password), not only opening it;
+//      - public sign-up is closed: new partners come in only through an AGC link;
+//      - wrong passwords / codes are counted on the partner's record (🔒 PORTAL SIGN-IN FAILS),
+//        so the 15 minute lock survives server restarts and holds on every Wix server;
+//      - signing out stamps 🔒 PORTAL SIGNED OUT AT: the session ends on every device.
 //  (Nov 13 2026: built from the reference in the AGC website repo, now sharing
 //  backend/partnerSession.js with http-functions.js.)
 // ─────────────────────────────────────────────────────────────────────────
@@ -32,7 +40,7 @@ import { Permissions, webMethod } from 'wix-web-module';
 import crypto from 'crypto';
 import {
   AIRTABLE_SECRET_NAME, BASE, INSTALLERS, IF, airtable, isRecId, pwOf, tempOf, firstNameOf, emailOf,
-  getInstallerRecord, forgetInstaller, makeToken, fingerprint, staffPassword, sessionInstaller, openWithoutPassword
+  getInstallerRecord, forgetInstaller, makeToken, fingerprint, staffPassword, sessionInstaller, openWithoutPassword, readToken
 } from 'backend/partnerSession';
 
 const UPDATES = 'tblpXDJaUe4DXyl0A';       // PORTAL UPDATES
@@ -82,6 +90,28 @@ async function passwordMatches(password, stored) {
 const fails = new Map();
 function locked(key) { const f = fails.get(key); return !!f && f.n >= MAX_FAILS && Date.now() - f.at < FAIL_WINDOW_MS; }
 function failed(key) { const f = fails.get(key); const fresh = !f || Date.now() - f.at > FAIL_WINDOW_MS; fails.set(key, { n: fresh ? 1 : f.n + 1, at: fresh ? Date.now() : f.at }); }
+// Dec 6 2026: the same count kept on the partner's own record (🔒 PORTAL SIGN-IN FAILS = 'count|first try'), so a restart or another
+// Wix server does not reset it. Wrong passwords, wrong temporary passwords and wrong link codes all count; 8 in 15 minutes = locked.
+function recFails(rec) {
+  const [n, at] = String((rec && rec.fields && rec.fields[IF.signInFails]) || '').split('|');
+  const t = Date.parse(at || ''); const c = parseInt(n, 10) || 0;
+  return (!t || Date.now() - t > FAIL_WINDOW_MS) ? { n: 0, at: 0 } : { n: c, at: t };
+}
+function recLocked(rec) { return recFails(rec).n >= MAX_FAILS; }
+async function recFailed(rec) {
+  if (!rec || !isRecId(rec.id)) return;
+  const f = recFails(rec), n = f.n + 1, at = f.at || Date.now();
+  const v = n + '|' + new Date(at).toISOString();
+  rec.fields = rec.fields || {}; rec.fields[IF.signInFails] = v;
+  try { await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.signInFails]: v } } }); } catch (e) { console.warn('sign-in fail count not saved', e && e.message); }
+  forgetInstaller(rec.id);
+}
+async function recSucceeded(rec) {
+  if (!rec || !rec.fields || !rec.fields[IF.signInFails]) return;
+  try { await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.signInFails]: '' } } }); } catch (e) { /* the count simply runs out after 15 minutes */ }
+  forgetInstaller(rec.id);
+}
+const TOO_MANY = 'Too many attempts. Please wait 15 minutes and try again.';
 
 async function installersByEmail(email) {
   const formula = `LOWER(TRIM({EMAIL 1}))="${quote(email)}"`;
@@ -91,23 +121,29 @@ async function installersByEmail(email) {
 }
 function initData(rec) {
   const out = { recordId: rec.id, firstName: firstNameOf(rec) };
-  if (rec.__staff) out.notice = 'AGC staff access: you are viewing ' + (firstNameOf(rec) || 'this installer') + "'s portal.";
+  if (rec.__staff) out.notice = 'AGC staff access, view only: you are viewing ' + (firstNameOf(rec) || 'this installer') + "'s portal. Changes are not saved.";
   return out;
 }
-// A profile made in the last 2 hours is a brand-new partner who just signed up here: no code to enter.
-function brandNew(rec) { const t = Date.parse((rec && rec.createdTime) || ''); return !!t && Date.now() - t < 2 * 3600 * 1000; }
-function needsTemp(rec) { return !pwOf(rec) && !brandNew(rec); }
+// Dec 6 2026 (Chris: close public sign-up): no more brand-new-partner shortcut. Without a password, the temporary password is always needed.
+function needsTemp(rec) { return !pwOf(rec); }
 // Is this the code AGC sent? (No code on file = cannot set up yet.)
 function tempOk(rec, temp) { const want = tempOf(rec), got = String(temp || '').trim(); return !!want && !!got && got.length <= MAX_PASSWORD && sameText(got.toUpperCase(), want.toUpperCase()); }
 // Dec 3 2026 (Chris): a personal link only works with its own code (AGC INSTALLERS fld865OUvQ7ZhibTQ = the &code= on the newest link).
 // No code or a wrong code: 'this link is no longer working', never the sign-in screen and never the partner's name.
 // A profile made in the last 2 hours (a brand-new partner who just signed up in the portal) has no link yet and needs no code.
+// Dec 6 2026: a link with no code is no longer let through for new profiles (public sign-up is closed).
 function linkCodeOk(rec, code) { const want = String((rec && rec.fields && rec.fields[IF.portalCode]) || '').trim(), got = String(code == null ? '' : code);
-  if (!got) return brandNew(rec); return !!want && got.length <= 100 && sameText(got, want); }
-async function linkCheck(partner, code) {
-  if (!isRecId(partner)) return null; const key = 'code|' + partner; if (locked(key)) return null;
-  const rec = await getInstallerRecord(partner, true); if (!rec) return null;
-  if (!linkCodeOk(rec, code)) { if (code) failed(key); return null; } return rec; }
+  return !!want && !!got && got.length <= 100 && sameText(got, want); }
+// The partner's record when the link's code is right and the link is not locked; else null. (Used by EVERY linked call since Dec 6 2026.)
+async function linkGate(partner, code) {
+  if (!isRecId(partner)) return {}; const key = 'code|' + partner; if (locked(key)) return { locked: true };
+  const rec = await getInstallerRecord(partner, true); if (!rec) return {};
+  if (recLocked(rec)) return { locked: true };
+  if (!linkCodeOk(rec, code)) { if (code) { failed(key); await recFailed(rec); } return {}; } return { rec }; }
+async function linkCheck(partner, code) { return (await linkGate(partner, code)).rec || null; }
+// For sign-in, temporary password and create password: the record, or the answer to send back.
+async function linkFor(partner, code) { const g = await linkGate(partner, code); return g.rec ? { rec: g.rec } : { answer: g.locked ? { error: TOO_MANY } : { badLink: true, error: BAD_LINK } }; }
+const BAD_LINK = 'This link is no longer working. Please use the latest link from AGC or contact your AGC project manager.';
 const NO_TEMP = "Your portal isn't ready yet. Ask your AGC project manager for your temporary password, or call 1 (877) 395-7435.";
 const BAD_TEMP = "That temporary password isn't right. Check the email from AGC and try again.";
 function maskEmail(e) {
@@ -138,45 +174,50 @@ export const partnerOpen = webMethod(Permissions.Anyone, async ({ partner, code 
 });
 
 // Sign in: password from a personal link, or email + password without one.
-export const partnerLogin = webMethod(Permissions.Anyone, async ({ partner, email, password } = {}) => {
+export const partnerLogin = webMethod(Permissions.Anyone, async ({ partner, code, email, password } = {}) => {
   try {
     const pw = String(password || ''), mail = normEmail(email), linked = isRecId(partner);
     if (!pw || (!linked && !mail)) return { error: linked ? 'Please enter your password.' : 'Please enter your email and password.' };
     if (pw.length > MAX_PASSWORD) return { error: 'That password is incorrect.' };
     const key = linked ? 'link|' + partner : 'mail|' + mail;
-    if (locked(key)) return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
+    if (locked(key)) return { error: TOO_MANY };
     const staff = await staffPassword();
     if (linked) {
-      const rec = await getInstallerRecord(partner, true);
-      if (!rec) return { error: 'This link does not match an AGC partner account.' };
+      const lk = await linkFor(partner, code);   // Dec 6 2026: the link's code is needed to sign in too
+      if (!lk.rec) return lk.answer;
+      const rec = lk.rec;
       if (staff && sameText(pw, staff)) { rec.__staff = true; return { token: await makeToken(rec.id, 'staff:' + fingerprint(staff)), ...initData(rec) }; }
       const stored = pwOf(rec);
       if (!stored) return { needsSetup: true };
-      if (!(await passwordMatches(pw, stored))) { failed(key); return { error: "That password isn't right. Please try again." }; }
+      if (!(await passwordMatches(pw, stored))) { failed(key); await recFailed(rec); return { error: "That password isn't right. Please try again." }; }
+      await recSucceeded(rec);
       return { token: await makeToken(rec.id, fingerprint(stored)), ...initData(rec) };
     }
     const matches = await installersByEmail(mail);
+    if (matches.some(recLocked)) return { error: TOO_MANY };
     for (const rec of matches) {
       const stored = pwOf(rec);
-      if (stored && await passwordMatches(pw, stored)) return { token: await makeToken(rec.id, fingerprint(stored)), ...initData(rec) };
+      if (stored && await passwordMatches(pw, stored)) { await recSucceeded(rec); return { token: await makeToken(rec.id, fingerprint(stored)), ...initData(rec) }; }
     }
     failed(key);
+    for (const rec of matches) await recFailed(rec);
     return { error: 'Email or password is incorrect.' };
   } catch (e) { return { error: explain(e) }; }
 });
 
 // First visit, step 1: the temporary password from AGC (only from the personal link, only when no password is set).
-export const partnerCheckTemp = webMethod(Permissions.Anyone, async ({ partner, temp } = {}) => {
+export const partnerCheckTemp = webMethod(Permissions.Anyone, async ({ partner, code, temp } = {}) => {
   try {
     if (!isRecId(partner)) return { error: 'Open the personal portal link AGC sent you.' };
     const key = 'link|' + partner;
-    if (locked(key)) return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
-    const rec = await getInstallerRecord(partner, true);
-    if (!rec) return { error: 'This link does not match an AGC partner account.' };
+    if (locked(key)) return { error: TOO_MANY };
+    const lk = await linkFor(partner, code);
+    if (!lk.rec) return lk.answer;
+    const rec = lk.rec;
     if (pwOf(rec)) return { error: 'A password is already set for this account. Sign in instead, or use "Forgotten your password?".' };
     if (!needsTemp(rec)) return { ok: true };
     if (!tempOf(rec)) return { error: NO_TEMP };
-    if (!tempOk(rec, temp)) { failed(key); return { error: BAD_TEMP }; }
+    if (!tempOk(rec, temp)) { failed(key); await recFailed(rec); return { error: BAD_TEMP }; }
     return { ok: true };
   } catch (e) { return { error: explain(e) }; }
 });
@@ -191,11 +232,12 @@ function waitText(ms) {
   const part = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   return m ? part(m, 'minute') + (r ? ' ' + part(r, 'second') : '') : part(r, 'second');
 }
-export const partnerSendTemp = webMethod(Permissions.Anyone, async ({ partner } = {}) => {
+export const partnerSendTemp = webMethod(Permissions.Anyone, async ({ partner, code } = {}) => {
   try {
     if (!isRecId(partner)) return { error: 'Open the personal portal link AGC sent you.' };
-    const rec = await getInstallerRecord(partner, true);
-    if (!rec) return { error: 'This link does not match an AGC partner account.' };
+    const lk = await linkFor(partner, code);
+    if (!lk.rec) return lk.answer;
+    const rec = lk.rec;
     if (pwOf(rec)) return { error: 'A password is already set for this account. Sign in instead, or use "Forgotten your password?".' };
     const mail = emailOf(rec);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return { error: "We don't have an email address for you yet. Call AGC at 1 (877) 395-7435 and we'll set you up." };
@@ -212,36 +254,38 @@ export const partnerSendTemp = webMethod(Permissions.Anyone, async ({ partner } 
 });
 
 // First visit, step 2: create a password (only from the personal link, only when none is set, only with AGC's temporary password).
-export const partnerCreatePassword = webMethod(Permissions.Anyone, async ({ partner, password, temp } = {}) => {
+export const partnerCreatePassword = webMethod(Permissions.Anyone, async ({ partner, code, password, temp } = {}) => {
   try {
     if (!isRecId(partner)) return { error: 'To create your password, open the personal portal link AGC sent you.' };
     const key = 'link|' + partner;
-    if (locked(key)) return { error: 'Too many attempts. Please wait 15 minutes and try again.' };
-    const rec = await getInstallerRecord(partner, true);
-    if (!rec) return { error: 'This link does not match an AGC partner account.' };
+    if (locked(key)) return { error: TOO_MANY };
+    const lk = await linkFor(partner, code);
+    if (!lk.rec) return lk.answer;
+    const rec = lk.rec;
     if (pwOf(rec)) { failed(key); return { error: 'A password is already set for this account. Sign in instead, or use "Forgotten your password?".' }; }
     if (needsTemp(rec)) {
       if (!tempOf(rec)) return { error: NO_TEMP };
-      if (!tempOk(rec, temp)) { failed(key); return { error: BAD_TEMP, needsTemp: true }; }
+      if (!tempOk(rec, temp)) { failed(key); await recFailed(rec); return { error: BAD_TEMP, needsTemp: true }; }
     }
     const pw = String(password || '');
     if (pw.trim().length < MIN_PASSWORD) return { error: 'Please use at least ' + MIN_PASSWORD + ' characters.' };
     if (pw.length > MAX_PASSWORD) return { error: 'Please use a shorter password.' };
     const stored = await hashPassword(pw);
-    await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.password]: stored, [IF.passwordSetOn]: new Date().toISOString(), [IF.tempPassword]: '' } } });   // the one-time code is used up
+    await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.password]: stored, [IF.passwordSetOn]: new Date().toISOString(), [IF.tempPassword]: '', [IF.signInFails]: '' } } });   // the one-time code is used up
     forgetInstaller(rec.id);
     return { token: await makeToken(rec.id, fingerprint(stored)), ...initData(rec) };
   } catch (e) { return { error: explain(e) }; }
 });
 
 // "Forgotten your password?": tell AGC (a row in PORTAL UPDATES). Always answers ok.
-export const partnerForgotPassword = webMethod(Permissions.Anyone, async ({ partner, email } = {}) => {
+export const partnerForgotPassword = webMethod(Permissions.Anyone, async ({ partner, code, email } = {}) => {
   try {
     const mail = normEmail(email), linked = isRecId(partner);
     const key = 'forgot|' + (linked ? partner : mail);
     if (locked(key)) return { ok: true };
     failed(key);
-    let rec = linked ? await getInstallerRecord(partner, true) : null;
+    let rec = linked ? await linkCheck(partner, code) : null;   // Dec 6 2026: a link only counts with its code
+    if (linked && !rec) return { ok: true };
     if (!rec && mail) rec = (await installersByEmail(mail))[0] || null;
     if (!rec) return { ok: true };
     const who = firstNameOf(rec) || 'Installer';
@@ -259,4 +303,18 @@ export const partnerInit = webMethod(Permissions.Anyone, async ({ token } = {}) 
     if (!rec) return { error: 'Your session has ended. Please sign in again.', auth: true };
     return initData(rec);
   } catch (e) { return { error: explain(e), auth: false }; }
+});
+
+// Dec 6 2026: "Sign out" ends the partner's session on EVERY device: 🔒 PORTAL SIGNED OUT AT = now, and every token made before
+// that stops working (partnerSession.js). A staff (view only) session signing out does not sign the partner out.
+export const partnerLogout = webMethod(Permissions.Anyone, async ({ token } = {}) => {
+  try {
+    const d = await readToken(token);
+    if (!d || String(d.f || '').startsWith('staff:')) return { ok: true };
+    const rec = await sessionInstaller(token);
+    if (!rec || rec.__staff) return { ok: true };
+    await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.signedOutAt]: new Date().toISOString() } } });
+    forgetInstaller(rec.id);
+    return { ok: true };
+  } catch (e) { return { ok: false, error: explain(e) }; }
 });
