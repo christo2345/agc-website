@@ -44315,6 +44315,38 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   }
   function fitHomeSoon(){ clearTimeout(fitT); fitT = setTimeout(fitHome, 60); }
 
+  /* 6.353 (Chris, Dec 7 on iPad: "scroll is still there"): typing in a box (the password, a profile field) makes iPad Safari
+     scroll the portal up to keep the box in view, even though the portal and its pages never scroll as a whole. When the
+     keyboard closes nothing scrolls it back, so the top bar stayed cut off and the page looked shifted. Once no box is being
+     typed in, the portal and its three pages are put back to the top. Only the page as a whole: lists and forms that scroll
+     inside themselves are left where they are. Phones (700 px or less) are left alone. */
+  (function(){
+    function typing(d){ try { var a = d.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); } catch (e) { return false; } }
+    function top0(d){
+      try {
+        var se = d.scrollingElement || d.documentElement;
+        if (se && (se.scrollTop || se.scrollLeft)) { se.scrollTop = 0; se.scrollLeft = 0; }
+        if (d.body && d.body.scrollTop) d.body.scrollTop = 0;
+      } catch (e) {}
+    }
+    function docs(){ var out = [document]; NAMES.forEach(function(n){ try { var f = frames[n]; if (f && f.contentDocument) out.push(f.contentDocument); } catch (e) {} }); return out; }
+    function settle(){
+      if (window.innerWidth <= 700) return;
+      var all = docs();
+      for (var i = 0; i < all.length; i++) if (typing(all[i])) return;   /* the keyboard may still be up */
+      all.forEach(top0);
+    }
+    function soon(){ setTimeout(settle, 120); setTimeout(settle, 600); }
+    document.addEventListener('focusout', soon, true);
+    window.addEventListener('resize', soon);
+    window.addEventListener('scroll', soon, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+    setInterval(function(){
+      docs().forEach(function(d){ try { if (!d.__agc6353) { d.__agc6353 = 1; d.addEventListener('focusout', soon, true); (d.defaultView || window).addEventListener('scroll', soon, { passive: true }); } } catch (e) {} });
+      settle();
+    }, 1000);
+  })();
+
   /* Run something once this page has finished loading (or after maxWait ms if that never comes). */
   function whenLoaded(fn, maxWait){
     var done = false;
@@ -44394,7 +44426,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6352; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6353; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
