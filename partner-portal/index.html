@@ -21479,7 +21479,7 @@ function _agcTimeOffCheck(){
    not fit is closed from the bottom up; opening one closes others to make room. A block too long to fit on its own is cut
    with a "See all" button (pop-up). Order: Graphic Location, Qty installers, Equipment to bring (or Reach, PPE), Lift. */
 (function(){ try{ const st=document.createElement('style'); st.textContent=
-  '.agc-scope-col{width:300px;flex-shrink:0;border-left:1px solid rgba(255,255,255,0.1);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:6px;}'+
+  '.agc-scope-col{width:300px;flex-shrink:0;border-left:1px solid rgba(255,255,255,0.1);overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:6px;}'+
   /* 6.159: the heading over the equipment blocks, with a count that can be read (black on solid amber) */
   '.agc-acc-group{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;padding:8px 2px 2px;color:#e0e0e0;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1px;}'+
   '.agc-acc-group b{min-width:14px;text-align:center;padding:2px 9px;border-radius:999px;background:#f0a500;color:#0a0a0a;font-size:13px;font-weight:900;letter-spacing:0;}'+
@@ -21505,7 +21505,7 @@ function _agcAcc(id,label,inner,count,cls){
  const flat=!inner;   /* nothing to open: a title only */
  /* 6.377 (Chris: "keep the sections collapsed on scope EXCEPT scope of work and important instructions, only expand when alfred is reading
     them"): on iPads every section beside Scope of Work starts closed; ALFRED opens the one he is reading, or a tap opens it */
- const tab377=!flat;   /* 6.388 (Chris: "I WANT THE CARD COLLAPSE FEATURE ON DESKTOP AS WELL IN PROJECT VIEW"): desktops start closed too, like iPads */
+ const tab377=!flat&&!!(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches);
  return '<div class="agc-acc'+(cls?' '+cls:'')+(flat?' flat':'')+(!flat&&(window._agcAccUser[id]===false||(tab377&&window._agcAccUser[id]!==true))?' shut':'')+'" data-acc="'+id+'" data-label="'+esc(label)+'">'+
    '<button type="button" class="agc-acc-h"'+(flat?'':' onclick="_agcAccToggle(\''+id+'\')" aria-expanded="true"')+'><span>'+esc(label)+(count?'<em>'+count+'</em>':'')+'</span>'+(flat?'':'<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i>')+'</button>'+
    (flat?'':'<div class="agc-acc-b">'+inner+'</div>')+'</div>';
@@ -21525,7 +21525,7 @@ function _agcAccFit(keep,fromClick){
  const mark=()=>secs.forEach(s=>s.querySelector('.agc-acc-h').setAttribute('aria-expanded',s.classList.contains('shut')?'false':'true'));
  secs.forEach(s=>{const b=s.querySelector('.agc-acc-b');b.style.maxHeight='';b.style.overflow='';const m=s.querySelector('.agc-acc-more');if(m)m.remove();});
  mark();
- return;   /* phone: the page scrolls as before · 6.365: iPads open / close like the phone · 6.388: desktops too (no more auto-opening what fits); the column scrolls */
+ if(window.innerWidth<=900||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))return;   /* phone: the page scrolls as before · 6.365: iPads open / close like the phone */
  const over=()=>col.scrollHeight>col.clientHeight+1;
  if(!fromClick)secs.forEach(s=>{if(window._agcAccUser[s.dataset.acc]!==false)s.classList.remove('shut');});   /* a fresh paint starts open, then closes what does not fit */
  if(!fromClick&&over())secs.forEach(s=>{if(s.classList.contains('eq'))s.classList.add('shut');});   /* the equipment blocks do not all fit open: show them all as titles (one click opens one) */
@@ -29664,6 +29664,44 @@ function mdToHtml(s){
  html:root body #detail-nav.pt-plate .pt-ind{border-radius:14px !important;}
 }
 </style>
+<style id="m389desk">
+/* PORTAL 6.389 (Chris: "I WANT THE CARD COLLAPSE FEATURE ON DESKTOP AS WELL IN PROJECT VIEW. LIKE WE HAVE ON IPHONE AND IPAD",
+   "I WAS REFERRING TO THE PROJECT CARDS IN THE LEFT SIDE BAR"): desktops get the iPad's card switch beside the search and the caret
+   on each compact card (compact by default, the switch remembers a choice). Same rules as the iPad block above. */
+@media (min-width:701px) and (pointer:fine){
+ html body .sb-toolbar{display:flex !important;flex-direction:row !important;align-items:center !important;gap:8px !important;}
+ html body .sb-toolbar .search-wrap{flex:1 1 auto !important;min-width:0 !important;}
+
+ html body .pj-view-toggle{display:flex;flex:0 0 auto;width:42px;height:42px;border-radius:10px;background:#1c1c1f;border:1px solid #3a3a40;color:#c0c0c0;
+   align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .16s,color .16s;-webkit-tap-highlight-color:transparent;}
+ html body .pj-view-toggle svg{width:22px;height:22px;display:block;}
+ html body .pj-view-toggle[aria-pressed="true"]{color:#92C64B;border-color:rgba(146,198,75,.55);}
+ html body .pj-view-toggle .vt-wide{display:none;}
+ html body.pt-tight .pj-view-toggle .vt-tight{display:none;}
+ html body.pt-tight .pj-view-toggle .vt-wide{display:block;}
+ html body .p-item{position:relative;}
+ html body .p-caret{position:absolute;top:50%;right:10px;margin-top:-14px;width:28px;height:28px;border-radius:8px;z-index:4;padding:0;
+   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;align-items:center;justify-content:center;cursor:pointer;
+   transition:color .16s,background .16s,border-color .16s;-webkit-tap-highlight-color:transparent;}
+ html body .p-caret svg{width:16px;height:16px;display:block;transition:transform .3s cubic-bezier(.22,.61,.36,1);}
+ html body.pt-tight .p-caret{display:flex;}
+ html body.pt-tight .p-item.is-open .p-caret{top:8px;margin-top:0;color:#92C64B;border-color:rgba(146,198,75,.6);background:rgba(146,198,75,.12);}
+ html body.pt-tight .p-item.is-open .p-caret svg{transform:rotate(180deg);}
+ html body.pt-tight .p-item.is-open .p-content{padding-right:48px !important;}
+ /* compact card: a slim status stripe, a small picture, the title on one line and the date */
+ html body.pt-tight .p-item:not(.is-open){flex-direction:row !important;align-items:stretch !important;margin-bottom:6px !important;border-radius:10px !important;}
+ html body.pt-tight .p-item:not(.is-open) > div:nth-child(2){flex:1 1 auto;min-width:0;width:auto !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-thumb,html body.pt-tight .p-item:not(.is-open) .p-thumb img,html body.pt-tight .p-item:not(.is-open) .p-thumb-ph{width:48px !important;min-width:48px !important;height:48px !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-content{padding:7px 46px 7px 12px !important;justify-content:center !important;min-width:0;}
+ html body.pt-tight .p-item:not(.is-open) .p-title{display:block !important;margin-bottom:2px !important;font-size:12.5px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;-webkit-line-clamp:unset !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-date{font-size:11.5px !important;font-weight:600 !important;color:#9a9a9a !important;margin:0 !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-right,html body.pt-tight .p-item:not(.is-open) .p-warn-strip{display:none !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-status-bar{order:-1;width:6px !important;min-width:6px !important;padding:0 !important;gap:0 !important;font-size:0 !important;border-radius:0 !important;border-top:0 !important;}
+ html body.pt-tight .p-item:not(.is-open) .p-status-bar > *{display:none !important;}
+ /* a warning on a compact card shows as a red dot before its title */
+ html body.pt-tight .p-item:not(.is-open):has(.p-warn-strip:not(:empty)) .p-title::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:middle;box-shadow:0 0 6px rgba(239,68,68,.7);}
+}
+</style>
 <script id="m253js">
 /* PORTAL 6.253: the card view switch (phones only, see the 6.253 styles). Same behaviour as the Mimuro partner portals:
    • the button beside the search switches EVERY card between the full card and a compact one-line card;
@@ -29677,6 +29715,7 @@ function mdToHtml(s){
   if(!vt) return;
   var KEY='agc_partner_cards_compact', B=document.body;
   try{ if(localStorage.getItem(KEY)==='1') B.classList.add('pt-tight'); }catch(e){}
+  try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:fine)').matches&&localStorage.getItem(KEY)===null) B.classList.add('pt-tight'); }catch(e){}   /* 6.389: desktops start compact, like iPads */
   vt.setAttribute('aria-pressed',String(B.classList.contains('pt-tight')));
   var smooth=!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches;
   function cards(){ return document.querySelectorAll('#project-list .p-item[data-id]'); }
@@ -31693,7 +31732,7 @@ function mdToHtml(s){
      piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
      Changing tab or job stops it. With the voice off or blocked nothing opens. */
   function txtOf(el){ return clean((el&&el.textContent)||''); }
-  function setOpen(el,on){ if(!el) return; /* 6.365: iPads like phones · 6.388: desktops too */ if(!on&&/^L:(notes|scope)$/.test((el.getAttribute&&el.getAttribute('data-fold'))||'')) return; /* 6.373 (Chris: "IMPORTANT NOTES AND SCOPE STILL COLLAPSE. THEY SHOULD NEVER") + 6.375 (Chris: "scope is forgetting to collapse the fields after reading them, do this for all of them except scope and important notes"): every section the voice read closes again when he moves on, phones and iPads, except Important Notes and Scope of Work, which stay open */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ if(!on&&/^L:(notes|scope)$/.test((el.getAttribute&&el.getAttribute('data-fold'))||'')) return; /* 6.373 (Chris: "IMPORTANT NOTES AND SCOPE STILL COLLAPSE. THEY SHOULD NEVER") + 6.375 (Chris: "scope is forgetting to collapse the fields after reading them, do this for all of them except scope and important notes"): every section the voice read closes again when he moves on, phones and iPads, except Important Notes and Scope of Work, which stay open */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
      rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
@@ -31760,7 +31799,7 @@ function mdToHtml(s){
     function show(k){
       var el=k>=0?find(items[k]):null;
       if(k!==cur){ if(curEl&&curEl!==el) setOpen(curEl,false); if(cur>=0){ var o=find(items[cur]); if(o&&o!==el) setOpen(o,false); } cur=k; curEl=el; if(el) setOpen(el,true); return; }
-      if(el&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
+      if(el&&(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
     }
     /* 6.323 (Chris: "scope: when tapping on and off the tabs stop existing audio and switch to the newly selected tab information"): a tap
        on a section's heading stops what he is saying; if the tap opened that section he reads just that one, from the top */
@@ -32213,7 +32252,7 @@ function mdToHtml(s){
      body and its rounded edge are the same ones Files, Scope, Shipping... use; its title bar gets the same bar as theirs, and what was
      under it in the card is hidden while Weather is open */
   /* 6.373: Important Notes and Scope of Work are always open on iPads, whatever was tapped or remembered before */
-  function scopeOpen(){ if(window.matchMedia&&matchMedia('(max-width:700px)').matches) return;   /* 6.388: desktops too */ [].forEach.call(document.querySelectorAll('#detail-content-panel .agc-fold[data-fold="L:notes"], #detail-content-panel .agc-fold[data-fold="L:scope"]'),function(f){
+  function scopeOpen(){ if(!ipad()) return; [].forEach.call(document.querySelectorAll('#detail-content-panel .agc-fold[data-fold="L:notes"], #detail-content-panel .agc-fold[data-fold="L:scope"]'),function(f){
       if(f.classList.contains('shut')){ f.classList.remove('shut'); var h=f.querySelector('.agc-fold-h,.agc-acc-h'); if(h) h.setAttribute('aria-expanded','true'); } });
     try{ if(window._agcAccUser){ if(window._agcAccUser['L:notes']===false) window._agcAccUser['L:notes']=true; if(window._agcAccUser['L:scope']===false) window._agcAccUser['L:scope']=true; } }catch(e){} }
   function wxUnder(c,on){ if(!c) return; [].forEach.call(c.children,function(ch){ if(on){ if(ch.style.visibility!=='hidden'){ ch.style.visibility='hidden'; ch.__m366=1; } } else if(ch.__m366){ ch.style.visibility=''; ch.__m366=0; } }); }
@@ -44870,7 +44909,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6388; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6389; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
