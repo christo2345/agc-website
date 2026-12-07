@@ -7954,7 +7954,7 @@ function tick(t){var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
     else if(!RM&&t>holdUntil&&!drag&&!(HOV&&chips.matches(':hover')))setPos(pos+SPEED*dt)}
   /* 6.287 (Chris: "is there any elements we can turn off in the mobile code"): on phones the suggestion chips' drift stops running 60 times
      a second while the chat is closed (it had nothing to move); it checks again every 0.4 s and drifts as before once the chat opens */
-  if(!box.classList.contains('open')&&window.matchMedia&&matchMedia('(max-width:700px)').matches){last=0;setTimeout(function(){requestAnimationFrame(tick)},400);return}
+  if(!box.classList.contains('open')&&window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){last=0;setTimeout(function(){requestAnimationFrame(tick)},400);return}   /* 6.384: iPads too: the closed chat no longer redraws 60 times a second */
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function nudge(dir){hold(3200);var by=dir*Math.max(140,chips.clientWidth*.6);
@@ -44861,7 +44861,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6383; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6384; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
