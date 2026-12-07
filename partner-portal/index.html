@@ -30527,7 +30527,9 @@ function mdToHtml(s){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
   var DONE=/^(NEED COMPLETION PHOTOS|NEED NEW PHOTOS|NEED INVOICE|NEED REVISED INVOICE|INVOICE RECEIVED|INVOICE PAID|NO CHARGE|PROJECT COMPLETE|INVOICE NEVER RECEIVED)$/;
   /* 6.322: only a job whose materials were going to the installer or the job site counts as shipped (not N/A, not applicable, not a pickup) */
-  window.AGC_jobDone=function(p){ try{ var to=String(p&&p.shippingTo||'').trim(); if(to&&!/lead\s*install|job\s*site/i.test(to)) return false; return !!(p&&p.statusRaw&&DONE.test(_cleanStatus(p.statusRaw))); }catch(e){ return false; } };
+  /* 6.374 (Chris: "INVOICE RECEIVED statuses still say not shipped yet"): a finished job counts as received whatever the Shipping To
+     field says (the 6.322 'only lead installer / job site' rule left jobs shipped to a store or a named address on "not shipped yet") */
+  window.AGC_jobDone=function(p){ try{ return !!(p&&p.statusRaw&&DONE.test(_cleanStatus(p.statusRaw))); }catch(e){ return false; } };
   /* ── status bar ── */
   var last='';
   function bar(){
@@ -30584,14 +30586,6 @@ function mdToHtml(s){
   setInterval(function(){ try{ wxFit(); }catch(e){} },400);
 })();
 <\/script>
-<style id="m369css">
-/* PORTAL 6.369, iPads (Chris on Weather: "STILL ... THE HEADER STILL DOESNT MATCH"): the hourly graph at the bottom was cut off; the top
-   part (big icon, temperature, the six tiles) is drawn at 80 % so the whole view, graph included, fits the card */
-@media (min-width:701px) and (pointer:coarse){
- #wx-fullscreen .m-wx-top{zoom:.8;}
- #wx-fullscreen .m-wx-hourly #wx-graph-scroll ~ *{display:none !important;}
-}
-</style>
 <style id="m368css">
 /* PORTAL 6.368 (Chris: "when tapping on my projects the spinning wheel and loading projects is too small, it should be like the one we
    created with the snake tail"): iPads get the phone's loading screen, the big green comet whose tail tapers to a point, on true black */
@@ -32146,6 +32140,14 @@ function mdToHtml(s){
     if(hd){ var qb=null; [].forEach.call(hd.children,function(ch){ if(ch.tagName==='BUTTON') qb=ch; }); var pl=document.getElementById('agc-wx-place');
       if(qb&&pl){ var sp=pl.children[1]; if(sp&&sp.tagName==='SPAN'&&sp.style.display!=='none') sp.style.display='none';
         qb.style.setProperty('margin-left','auto','important'); qb.style.setProperty('flex-shrink','0','important'); pl.appendChild(qb); } }
+    /* 6.374 (Chris: "elements are cropped at bottom with scroll ... the hours are missing"): the whole weather view, hours included, is
+       drawn as large as fits the card: measured at full size, then scaled down just enough (once per size, so it never flickers) */
+    try{ var fc=document.getElementById('wx-fs-content'), inn=fc&&fc.firstElementChild, hrl=w.querySelector('.m-wx-hourly');
+      if(fc&&inn){ if(hrl){ hrl.style.setProperty('flex','0 0 auto','important'); hrl.style.setProperty('overflow','visible','important'); }
+        var key=Math.round(fc.clientHeight)+'x'+Math.round(fc.clientWidth)+'|'+inn.children.length+'|'+(document.getElementById('wx-graph-scroll')?1:0);
+        if(inn.__m374!==key){ inn.style.zoom='1'; inn.style.setProperty('height','auto','important'); inn.style.setProperty('min-height','0','important');
+          var need=inn.scrollHeight, have=fc.clientHeight-2, z=need>have&&have>100?Math.max(.55,have/need):1;
+          inn.style.zoom=String(Math.round(z*1000)/1000); fc.style.setProperty('overflow','hidden','important'); inn.__m374=key; } } }catch(e){}
     wxUnder(c,true); }
   /* 6.367 (Chris's iPad report: killed with the map on in 3D) / 6.369 (Chris: "map in ipad is insanely glitchy"): on iPads the map is flat
      like the phone. 6.367 flattened it every 0.4 s, which fought the map's own moves (fly to the job, fit the pins) and made it jump.
@@ -44761,7 +44763,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6373; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6374; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
