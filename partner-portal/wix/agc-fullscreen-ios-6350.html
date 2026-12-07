@@ -1,0 +1,29 @@
+
+<!-- 6.350 (Dec 7 2026, Chris's iPad: "dead white space that scrolls into view"): on iPhone / iPad Safari the Wix page
+     behind the full-screen portal could still scroll (mostly after the keyboard closed), sliding the portal up and showing
+     a white strip under it. iOS only: the page behind is pinned, painted black, and put back to the top once the keyboard is gone. -->
+<style>
+html.agc-fs-on,html.agc-fs-on body{background:#000 !important;overscroll-behavior:none !important}
+@supports (-webkit-touch-callout:none){
+  html.agc-fs-on body{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;bottom:0 !important;width:100% !important;height:100% !important;margin:0 !important}
+}
+</style>
+<script>
+(function(){
+  if (window.__agcFsIOS) return; window.__agcFsIOS = true;
+  var iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!iOS) return;
+  function kbOpen(){ var v = window.visualViewport; return !!(v && v.height < window.innerHeight * 0.8); }
+  function home(){
+    if (!document.documentElement.classList.contains('agc-fs-on') || kbOpen()) return;
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
+    if (document.body && document.body.scrollTop) document.body.scrollTop = 0;
+  }
+  function soon(){ setTimeout(home, 80); setTimeout(home, 450); }
+  ['focusout', 'orientationchange', 'resize', 'pageshow'].forEach(function(e){ window.addEventListener(e, soon, { passive: true }); });
+  window.addEventListener('scroll', soon, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+  setInterval(home, 2000);
+})();
+</script>
