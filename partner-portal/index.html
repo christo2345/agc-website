@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
+   the map still drew at 1590x1038): on iPads every drawing surface on the page (the map, the stars, PDF pages, charts) is made at 1.5x instead
+   of 2x, a little under half the memory each. Text and pictures on the page itself stay full sharpness. */
+try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}</script>
 <script>/* 6.370: what the last page left behind, read before anything else on this page clears it (see the sign-in return) */ try{ window.__agcBye0=sessionStorage.getItem('agc_bye'); window.__agcBeat0=+sessionStorage.getItem('agc_beat')||0; }catch(e){}</script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -8828,6 +8832,7 @@ window.AGC_LOOK_FIELD = {
 <\!-- AGC Partner Portal Intro — build 2026-05-09-v70 (weather alert rows now clickable — uses same agc_go_to_projects + agc_open_project message pair as the calendar popup so clicking a warning navigates to the project that triggered it; cursor:pointer, role="button", keyboard Enter/Space support, data-pid + data-title attributes carry the routing info) -->
 <html lang="en">
 <head>
+<script>/* 6.380: the 1.5x drawing cap for iPads (each view is its own page) */ try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>AGC Partner Portal — Welcome</title>
@@ -19321,6 +19326,7 @@ function showInvoiceSuccess(){
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" integrity="sha384-u+wVUwl2ZXoPOrUMU3wYTEFmS6t764q435vp50Tj0SzRboIuzorj6aGCzOsK/YyR" crossorigin="anonymous"/>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js" integrity="sha384-TmJWW+PnOuP/1K/pvN0A7ml6DLXEHNL/Wpxdbm6RiS8yBg3XWOiuWwk46Jf7F59u" crossorigin="anonymous"><\/script>
+<script>/* 6.380: the 1.5x drawing cap for iPads, inside the projects view itself (each view is its own page) */ try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
 <script id="m275map">
 /* PORTAL 6.275, phones only (Chris: "it reset again": twice in a row the page was killed 10 to 30 seconds after opening the map and its
    locations list, with nothing else touched). The phone map is flat (no tilt), so the 3D terrain data, the hillshade drawn from it and
@@ -19343,7 +19349,7 @@ function showInvoiceSuccess(){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0,trackResize:false});
     /* 6.377 (Chris's iPad: reset again 18 s after the map opened, 5.5 MP of drawing surfaces held): on iPads the map draws at 1.5x instead
        of 2x, about half the graphics memory for the same map; the dark map pictures still come sharp */
-    try{ if(matchMedia('(min-width:701px) and (pointer:coarse)').matches) o.pixelRatio=Math.min(1.5,window.devicePixelRatio||1); }catch(e){}
+    try{ if(matchMedia('(min-width:701px) and (pointer:coarse)').matches) o.pixelRatio=Math.min(1.5,window.devicePixelRatio||1); }catch(e){}   /* 6.380: the page-wide 1.5x above is what does it */
     /* 6.294 (the reports: the resets keep coming on the map once it zooms to street level): on phones the same dark map comes as finished
        pictures from Mapbox (its tiles service for that very style), which the phone only shows, instead of street, building and label data
        it had to build into a picture itself with its own helper and graphics memory. It looks the same; markers, route, popup, directions
@@ -44833,7 +44839,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6379; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6380; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
