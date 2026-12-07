@@ -19110,11 +19110,11 @@ function showInvoiceSuccess(){
 <style id="m323hcss">
 /* PORTAL 6.323, phones only (Chris: "add a warning message to iPhone users about the known issues and the recommended actions"): one line
    of plain text under the My Portal card, laid over the empty space so nothing on the screen moves; tapping it opens the details. */
-@media (max-width:700px){
+@media (max-width:700px), (min-width:701px) and (pointer:coarse){   /* 6.387 (Chris: "add the same warning for ipad basically all ios"): iPads too */
  #m323-ios{position:absolute;left:0;right:0;z-index:60;/* 6.324: above the page's beta strip, which sat over it and took the tap */margin:0 auto;display:block;width:max-content;max-width:calc(100% - 24px);text-align:center;font:700 11.5px/1.3 'Wix Madefor Display',Arial,sans-serif;color:#9aa0a8;letter-spacing:.02em;background:none;border:0;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
  #m323-ios u{color:#92C64B;text-decoration:underline;text-underline-offset:2px;}
  #m323-iosbk{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
- #m323-iosbk .m323-card{position:relative;width:100%;max-height:100%;overflow:hidden;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
+ #m323-iosbk .m323-card{position:relative;width:100%;max-width:520px;max-height:100%;overflow:hidden;box-sizing:border-box;padding:20px 18px 18px;border-radius:16px;color:#d6d6d6;font:500 14.5px/1.5 'Wix Madefor Display',Arial,sans-serif;
    background:linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 45%),repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%);
    border:1px solid rgba(255,255,255,.26);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);}
  #m323-iosbk h3{margin:0 44px 10px 0;font:900 16px/1.25 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
@@ -19125,19 +19125,20 @@ function showInvoiceSuccess(){
 </style>
 <script id="m323hjs">
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), UA=navigator.userAgent||'';
-  var IOS=/iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/[?&]ios=1\b/.test(String((window.parent&&window.parent.location&&window.parent.location.search)||'')+location.search);
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px), (min-width:701px) and (pointer:coarse)'), UA=navigator.userAgent||'';
+  var IOS=/iPhone|iPod|iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||/[?&]ios=1\b/.test(String((window.parent&&window.parent.location&&window.parent.location.search)||'')+location.search);
   if(!IOS) return;
-  var SAY='Heads up for iPhones. On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account. To fix it, update your iPhone in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your phone. If it still happens, close the apps you are not using and open the portal again.'+' '+['For the record, our Samsung users have never once brought this up.','Funny, the Samsung phones never complain about this.','The Samsung crowd is being very smug about this, by the way.','Not a single Samsung has asked for this note. Just saying.'][Math.floor(Math.random()*4)];
+  var PAD=!(window.matchMedia&&matchMedia('(max-width:700px)').matches), DEV=PAD?'iPad':'iPhone';   /* 6.387: the words say iPad on an iPad */
+  var SAY='Heads up for '+DEV+'s. On some '+DEV+'s the portal can restart by itself after a few minutes. It comes from older Apple software, not from your '+DEV+' or your account. To fix it, update your '+DEV+' in Settings, General, Software Update, to iOS 27 or newer. Update Chrome or Safari in the App Store too, then restart your '+DEV+'. If it still happens, close the apps you are not using and open the portal again.'+' '+['For the record, our Samsung users have never once brought this up.','Funny, the Samsung '+(PAD?'tablets':'phones')+' never complain about this.','The Samsung crowd is being very smug about this, by the way.','Not a single Samsung has asked for this note. Just saying.'][Math.floor(Math.random()*4)];
   function open(){ shut(); var bk=document.createElement('div'); bk.id='m323-iosbk';
-    bk.innerHTML='<div class="m323-card" role="dialog" aria-modal="true" aria-label="iPhone known issue"><button type="button" class="m323-x" aria-label="Close">✕</button>'+
-      '<h3>iPhone known issue</h3>'+
-      '<p>On some iPhones the portal can restart by itself after a few minutes. It comes from older iPhone software, not from your phone or your account.</p>'+
+    bk.innerHTML='<div class="m323-card" role="dialog" aria-modal="true" aria-label="'+DEV+' known issue"><button type="button" class="m323-x" aria-label="Close">✕</button>'+
+      '<h3>'+DEV+' known issue</h3>'+
+      '<p>On some '+DEV+'s the portal can restart by itself after a few minutes. It comes from older Apple software, not from your '+DEV+' or your account.</p>'+
       '<h4>How to fix it</h4><ol>'+
-      '<li>Update your iPhone: open Settings, then General, then Software Update, and install iOS 27 or newer.</li>'+
+      '<li>Update your '+DEV+': open Settings, then General, then Software Update, and install iOS 27 or newer.</li>'+
       '<li>Update Chrome or Safari from the App Store.</li>'+
-      '<li>Restart your iPhone after updating.</li></ol>'+
-      '<h4>Still happening?</h4><p>Close the apps you are not using, then open the portal again. If it keeps restarting, call or email AGC and tell us which iPhone you have.</p></div>';
+      '<li>Restart your '+DEV+' after updating.</li></ol>'+
+      '<h4>Still happening?</h4><p>Close the apps you are not using, then open the portal again. If it keeps restarting, call or email AGC and tell us which '+DEV+' you have.</p></div>';
     bk.addEventListener('click',function(e){ if(e.target===bk||(e.target.closest&&e.target.closest('.m323-x'))) shut(); });
     document.body.appendChild(bk);
     var c=bk.querySelector('.m323-card'), fs=14.5; for(var i=0;i<10&&c.scrollHeight>c.clientHeight+1;i++){ fs-=.5; c.style.fontSize=fs+'px'; }
@@ -19146,8 +19147,9 @@ function showInvoiceSuccess(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
   function place(){ var b=document.getElementById('m323-ios'); if(!(MQ&&MQ.matches)){ if(b) b.remove(); return; }
     var c=document.querySelector('.cards'); if(!c||!c.getClientRects().length){ if(b) b.style.display='none'; return; }
-    if(!b){ b=document.createElement('button'); b.type='button'; b.id='m323-ios'; b.innerHTML='iPhone? <u>Tap here if the portal restarts</u>'; b.addEventListener('click',open); document.body.appendChild(b); }
-    b.style.display=''; var t=Math.round(c.getBoundingClientRect().bottom+(window.scrollY||0)+8)+'px'; if(b.style.top!==t) b.style.top=t; }
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='m323-ios'; b.innerHTML=DEV+'? <u>Tap here if the portal restarts</u>'; b.addEventListener('click',open); document.body.appendChild(b); }
+    b.style.display=''; var cr=c.getBoundingClientRect(), y=cr.bottom+8; if(y+(b.offsetHeight||24)>window.innerHeight-4&&cr.top-(b.offsetHeight||24)-10>0) y=cr.top-(b.offsetHeight||24)-10;   /* 6.387: an iPad whose cards reach the bottom gets it in the gap above them */
+    var t=Math.round(y+(window.scrollY||0))+'px'; if(b.style.top!==t) b.style.top=t; }
   setInterval(function(){ try{ place(); }catch(e){} },700); window.addEventListener('resize',function(){ try{ place(); }catch(e){} });
 })();
 <\/script>
@@ -44868,7 +44870,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6386; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6387; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
