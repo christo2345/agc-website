@@ -1,0 +1,22 @@
+
+<!-- 6.354 (Dec 7 2026, Chris: "353 is not loading"): browsers keep their saved copy of the portal for up to 10 minutes, even on
+     a refresh. The Wix page now asks GitHub which version is newest (never saved) and puts that number on the portal box's
+     address (?v=6354), so the newest copy always loads. Vendor Portal desktop box only (the phone box already fetches it fresh). -->
+<script>
+(function(){
+  if (window.__agcFresh) return; window.__agcFresh = true;
+  var BASE = 'christo2345.github.io/agc-website/partner-portal/';
+  function box(){ var fs = document.querySelectorAll('iframe'); for (var i = 0; i < fs.length; i++) if ((fs[i].src || '').indexOf(BASE) > -1) return fs[i]; return null; }
+  var tries = 0;
+  function go(v){
+    var f = box();
+    if (!f) { if (++tries < 40) setTimeout(function(){ go(v); }, 250); return; }
+    try { var u = new URL(f.src); if (u.searchParams.get('v') === String(v)) return; u.searchParams.set('v', String(v)); f.src = u.toString(); } catch (e) {}
+  }
+  if (!window.fetch) return;
+  fetch('https://' + BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ if (d && d.v) go(d.v); })
+    .catch(function(){});
+})();
+</script>
