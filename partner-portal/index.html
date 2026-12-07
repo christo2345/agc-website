@@ -31628,7 +31628,7 @@ function mdToHtml(s){
      piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
      Changing tab or job stops it. With the voice off or blocked nothing opens. */
   function txtOf(el){ return clean((el&&el.textContent)||''); }
-  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ if(!on&&!phone()) return; /* 6.373 (Chris: "IMPORTANT NOTES AND SCOPE STILL COLLAPSE. THEY SHOULD NEVER"): on iPads the voice opens, never closes */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
      rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
@@ -32117,14 +32117,24 @@ function mdToHtml(s){
      Weather no longer brings its own dark card. On iPads it is see-through and sits inside the section card, so the card, its brushed
      body and its rounded edge are the same ones Files, Scope, Shipping... use; its title bar gets the same bar as theirs, and what was
      under it in the card is hidden while Weather is open */
+  /* 6.373: Important Notes and Scope of Work are always open on iPads, whatever was tapped or remembered before */
+  function scopeOpen(){ if(!ipad()) return; [].forEach.call(document.querySelectorAll('#detail-content-panel .agc-fold[data-fold="L:notes"], #detail-content-panel .agc-fold[data-fold="L:scope"]'),function(f){
+      if(f.classList.contains('shut')){ f.classList.remove('shut'); var h=f.querySelector('.agc-fold-h,.agc-acc-h'); if(h) h.setAttribute('aria-expanded','true'); } });
+    try{ if(window._agcAccUser){ if(window._agcAccUser['L:notes']===false) window._agcAccUser['L:notes']=true; if(window._agcAccUser['L:scope']===false) window._agcAccUser['L:scope']=true; } }catch(e){} }
   function wxUnder(c,on){ if(!c) return; [].forEach.call(c.children,function(ch){ if(on){ if(ch.style.visibility!=='hidden'){ ch.style.visibility='hidden'; ch.__m366=1; } } else if(ch.__m366){ ch.style.visibility=''; ch.__m366=0; } }); }
   function wxPlace(){ if(!ipad()) return; var w=document.getElementById('wx-fullscreen'); var c=document.getElementById('detail-content-panel');
-    if(!w||w.style.display==='none'||getComputedStyle(w).display==='none'){ wxUnder(c,false); return; }
-    if(!c) return; var r=c.getBoundingClientRect(); if(r.width<100||r.height<100) return;
+    if(!w||w.style.display==='none'||getComputedStyle(w).display==='none'){ wxUnder(c,false); wxUnder(document.getElementById('pane-map'),false); return; }
+    /* 6.373: opened from Map, the section card is the map's pane (the details panel is hidden then): Weather covers whichever is showing */
+    var r=c?c.getBoundingClientRect():{width:0,height:0}; if(r.width<100||r.height<100){ var pm=document.getElementById('pane-map'); if(pm){ var rm=pm.getBoundingClientRect(); if(rm.width>=100&&rm.height>=100){ c=pm; r=rm; } } }
+    if(!c||r.width<100||r.height<100) return;
     var set=function(k,v){ if(w.style.getPropertyValue(k)!==v||w.style.getPropertyPriority(k)!=='important') w.style.setProperty(k,v,'important'); };
     set('left',Math.round(r.left)+'px'); set('top',Math.round(r.top)+'px'); set('width',Math.round(r.width)+'px'); set('height',Math.round(r.height)+'px');
     set('right','auto'); set('bottom','auto'); set('border-radius','0px');
-    set('background','transparent'); set('border','0'); set('box-shadow','none'); set('backdrop-filter','none'); set('-webkit-backdrop-filter','none');
+    /* 6.373 (Chris: "it's now a half section popup again"): see-through let the section under it (the map and its panel) show, so it
+       looked like a popup half over a section. It now carries the card's own brushed body, so it reads as the card itself. */
+    var cardEl=c, bgI='', bgC=''; for(var hop=0;hop<5&&cardEl;hop++){ var cs0=getComputedStyle(cardEl); if(cs0.backgroundImage&&cs0.backgroundImage!=='none'){ bgI=cs0.backgroundImage; bgC=cs0.backgroundColor; break; } cardEl=cardEl.parentElement; }
+    try{ if(cardEl){ var cr=cardEl.getBoundingClientRect(); if(Math.abs(cr.top-r.top)<4&&Math.abs(cr.right-r.right)<4) set('border-radius',getComputedStyle(cardEl).borderRadius||'0px'); } }catch(e){}
+    set('background-image',bgI||'linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%)'); set('background-color',bgC||'#26272b'); set('border','0'); set('box-shadow','none'); set('backdrop-filter','none'); set('-webkit-backdrop-filter','none');
     var cv=document.getElementById('wx-popup-canvas'); if(cv&&cv.style.display!=='none') cv.style.setProperty('display','none','important');
     var sh=c.querySelector('.agc-sechead'), t=document.getElementById('wx-status-slot'), hd=null; [].forEach.call(w.children,function(ch){ if(t&&ch.contains(t)) hd=ch; });
     if(hd){ var cs=sh?getComputedStyle(sh):{}, bg=(cs.backgroundImage&&cs.backgroundImage!=='none')?cs.backgroundImage:'linear-gradient(rgba(24, 24, 28, 0.92) 0%, rgba(10, 10, 12, 0.95) 100%)';
@@ -32148,7 +32158,7 @@ function mdToHtml(s){
     ['easeTo','flyTo','jumpTo'].forEach(function(k){ try{ var f=M[k].bind(M); M[k]=function(o,ev){ if(o){ o=Object.assign({},o); if('pitch' in o) o.pitch=0; if('bearing' in o) o.bearing=0; } return f(o,ev); }; }catch(e){} });
     try{ M.dragRotate.disable(); }catch(e){} try{ M.touchZoomRotate.disableRotation(); }catch(e){} try{ M.touchPitch&&M.touchPitch.disable(); }catch(e){}
     try{ if(M.loaded()) noHill(); }catch(e){} try{ M.once('load',noHill); M.once('idle',function(){ noHill(); try{ if(M.getPitch()||M.getBearing()) M.jumpTo({pitch:0,bearing:0}); }catch(e){} }); }catch(e){} }
-  setInterval(function(){ [tick,rainbow,wxPlace,flatMap].forEach(function(f){ try{ f(); }catch(e){} }); },400);
+  setInterval(function(){ [tick,rainbow,wxPlace,flatMap,scopeOpen].forEach(function(f){ try{ f(); }catch(e){} }); },400);
   document.addEventListener('click',function(){ setTimeout(wxPlace,30); setTimeout(wxPlace,250); },true);
 })();
 <\/script>
@@ -44002,7 +44012,10 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       try { hook('portal', window); var mc = document.getElementsByTagName('canvas'), mpx = 0; for (var q = 0; q < mc.length; q++) mpx += (mc[q].width || 0) * (mc[q].height || 0);
         out.push('portal: ' + document.getElementsByTagName('*').length + ' nodes, ' + mc.length + ' canvas ' + (mpx/1e6).toFixed(1) + 'MP, sound ' + ((window.AGC_soundOn && AGC_soundOn()) ? 'on' : 'off') + (window.AGC_loopMode ? ' (music ' + window.AGC_loopMode + ')' : '') + ', rAF ' + (rafN.portal || 0)); rafN.portal = 0; } catch (e) {}
       try { sessionStorage.setItem('agc_mem', hms(Date.now()) + ' ' + out.join(' | ')); } catch (e) {} }
-    setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} sample(); }, 5000);
+    setInterval(function(){ try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {} sample();
+      /* 6.373 (Chris: "I can't get back to the portal page to give you the code"): a copy of the record is kept for the whole browser,
+         not just this tab, so a new tab or a fresh start still shows what happened before the white screen */
+      try { localStorage.setItem('agc_lastrec', JSON.stringify({ t: Date.now(), v: window.AGC_VERSION_LABEL || '', crumbs: sessionStorage.getItem('agc_crumbs') || '[]', mem: sessionStorage.getItem('agc_mem') || '', loads: sessionStorage.getItem('agc_loadlog') || '[]' })); } catch (e) {} }, 5000);
     try { sessionStorage.setItem('agc_hb', String(Date.now())); } catch (e) {}
     var sayBye = function(ev){ return function(e){ try { if (!sessionStorage.getItem('agc_bye')) sessionStorage.setItem('agc_bye', ev + ' at ' + hms(Date.now()) + (e && e.persisted ? ' (kept)' : '')); } catch (x) {} }; };
     window.addEventListener('pagehide', sayBye('closed/navigated away (pagehide)'));
@@ -44090,7 +44103,11 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   /* 6.273: the previous page's last 25 moments, under the load list */
   (function(){ var o = window.AGC_pageLog; window.AGC_pageLog = function(){ var r = o(), p = [];
     try { p = JSON.parse(sessionStorage.getItem('agc_crumbs_prev') || '[]'); } catch (e) {}
-    return r + (p.length ? '\n\nBEFORE THE LAST RESET (what happened, oldest first)\n' + p.join('\n') : ''); }; })();
+    var lr = ''; try { var o2 = JSON.parse(localStorage.getItem('agc_lastrec_prev') || 'null'); if (o2) { var cc = []; try { cc = JSON.parse(o2.crumbs || '[]'); } catch (x) {}
+      lr = '\n\nLAST VISIT BEFORE THIS ONE (any tab, saved ' + new Date(o2.t).toLocaleTimeString() + ', version ' + o2.v + ')\nHOLDING: ' + (o2.mem || '-') + '\nWHAT HAPPENED:\n' + cc.join('\n'); } } catch (x) {}
+    return r + (p.length ? '\n\nBEFORE THE LAST RESET (what happened, oldest first)\n' + p.join('\n') : '') + lr; }; })();
+  /* 6.373: at the start of each visit the last visit's record (from any tab) is set aside for the report */
+  try { if (!sessionStorage.getItem('agc_rec_moved')) { var lr0 = localStorage.getItem('agc_lastrec'); if (lr0) localStorage.setItem('agc_lastrec_prev', lr0); sessionStorage.setItem('agc_rec_moved', '1'); } } catch (e) {}
   function navSoundWatch(win){
     var d = win.document;
     d.addEventListener('click', function(e){ try { if (e.target && e.target.closest && e.target.closest('#portal-version')) { var n = Date.now(); vlN = (n - vlT < 1500) ? vlN + 1 : 1; vlT = n; if (vlN >= 3) { vlN = 0; window.AGC_voiceLogShow(); } } } catch (x) {} }, true);
@@ -44744,7 +44761,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6372; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6373; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
