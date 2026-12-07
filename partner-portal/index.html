@@ -25762,9 +25762,9 @@ function _stopWxCanvas(canvas){
 }
 
 // Public wrappers
-function startWeatherAnimation(code){ if(window.matchMedia&&matchMedia('(max-width:700px)').matches){ const nb=document.querySelector('#detail-nav .d-nav-btn.active'); if((typeof _currentTab!=='undefined'&&_currentTab!=='map')||(nb&&nb.id!=='nav-map')) return; } _animateWxCanvas(document.getElementById('wx-canvas'),code);}
+function startWeatherAnimation(code){ if(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){ const nb=document.querySelector('#detail-nav .d-nav-btn.active'); if((typeof _currentTab!=='undefined'&&_currentTab!=='map')||(nb&&nb.id!=='nav-map')) return; } _animateWxCanvas(document.getElementById('wx-canvas'),code);}
 function stopWeatherAnimation(){_stopWxCanvas(document.getElementById('wx-canvas'));}
-function startPopupWeatherAnim(code){_animateWxCanvas(document.getElementById('wx-popup-canvas'),code);}
+function startPopupWeatherAnim(code){ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches) return;   /* 6.367: no full-card rain / snow drawing on iPads (memory) */ _animateWxCanvas(document.getElementById('wx-popup-canvas'),code);}
 function stopPopupWeatherAnim(){_stopWxCanvas(document.getElementById('wx-popup-canvas'));}
 
 // ─── LAYOUTS VIEWER ────────────────────────────────────────────────────────
@@ -31329,7 +31329,7 @@ function mdToHtml(s){
    the map, its markers, the route pulse and the weather drawing over it are shut down and let go of. Open Map again and it is
    built fresh, fitted to the job as before. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)');   /* 6.367: iPads too (the iPad report: killed 20 s after leaving Map, the map still running in 3D) */
   function phone(){ return !!(MQ&&MQ.matches); }
   function M(){ try{ return (typeof _map!=='undefined')?_map:null; }catch(e){ return null; } }
   function onScreen(){ var el=document.getElementById('map'); if(!el||!el.getClientRects().length) return false;
@@ -32086,12 +32086,30 @@ function mdToHtml(s){
   /* 6.360 (Chris: "weather why is the format different than the rest of the views, fix"): Weather opens as its own layer; on iPads it
      is laid exactly over the section card (same place and size as Files, Schedule, Map...), under the slider menu, not at the desktop's
      fixed spot that covered half the menu */
-  function wxPlace(){ if(!ipad()) return; var w=document.getElementById('wx-fullscreen'); if(!w||w.style.display==='none') return;
-    var c=document.getElementById('detail-content-panel'); if(!c) return; var r=c.getBoundingClientRect(); if(r.width<100||r.height<100) return;
+  /* 6.366 (Chris: "weather view is fucked, its like you layed the container over the other one. make it match the others perfectly"):
+     Weather no longer brings its own dark card. On iPads it is see-through and sits inside the section card, so the card, its brushed
+     body and its rounded edge are the same ones Files, Scope, Shipping... use; its title bar gets the same bar as theirs, and what was
+     under it in the card is hidden while Weather is open */
+  function wxUnder(c,on){ if(!c) return; [].forEach.call(c.children,function(ch){ if(on){ if(ch.style.visibility!=='hidden'){ ch.style.visibility='hidden'; ch.__m366=1; } } else if(ch.__m366){ ch.style.visibility=''; ch.__m366=0; } }); }
+  function wxPlace(){ if(!ipad()) return; var w=document.getElementById('wx-fullscreen'); var c=document.getElementById('detail-content-panel');
+    if(!w||w.style.display==='none'||getComputedStyle(w).display==='none'){ wxUnder(c,false); return; }
+    if(!c) return; var r=c.getBoundingClientRect(); if(r.width<100||r.height<100) return;
     var set=function(k,v){ if(w.style.getPropertyValue(k)!==v||w.style.getPropertyPriority(k)!=='important') w.style.setProperty(k,v,'important'); };
     set('left',Math.round(r.left)+'px'); set('top',Math.round(r.top)+'px'); set('width',Math.round(r.width)+'px'); set('height',Math.round(r.height)+'px');
-    set('right','auto'); set('bottom','auto'); set('border-radius',getComputedStyle(c).borderRadius||'20px'); }
-  setInterval(function(){ tick(); rainbow(); wxPlace(); },400);
+    set('right','auto'); set('bottom','auto'); set('border-radius','0px');
+    set('background','transparent'); set('border','0'); set('box-shadow','none'); set('backdrop-filter','none'); set('-webkit-backdrop-filter','none');
+    var cv=document.getElementById('wx-popup-canvas'); if(cv&&cv.style.display!=='none') cv.style.setProperty('display','none','important');
+    var sh=c.querySelector('.agc-sechead'), t=document.getElementById('wx-status-slot'), hd=null; [].forEach.call(w.children,function(ch){ if(t&&ch.contains(t)) hd=ch; });
+    if(hd){ var cs=sh?getComputedStyle(sh):{}, bg=(cs.backgroundImage&&cs.backgroundImage!=='none')?cs.backgroundImage:'linear-gradient(rgba(24, 24, 28, 0.92) 0%, rgba(10, 10, 12, 0.95) 100%)';
+      if(hd.style.backgroundImage!==bg) hd.style.setProperty('background-image',bg,'important');
+      var hh=((sh&&sh.offsetHeight)||51)+'px'; if(hd.style.height!==hh){ hd.style.setProperty('height',hh,'important'); hd.style.setProperty('box-sizing','border-box','important'); }
+      if(cs.borderBottom&&hd.style.borderBottom!==cs.borderBottom) hd.style.setProperty('border-bottom',cs.borderBottom,'important'); }
+    wxUnder(c,true); }
+  /* 6.367 (Chris's iPad report: killed with the map on in 3D): on iPads the map is flat like the phone, no 3D ground or hill shading */
+  function flatMap(){ if(!ipad()) return; var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; } if(!M) return;
+    try{ if(M.getTerrain&&M.getTerrain()) M.setTerrain(null); }catch(e){} try{ if(M.getLayer&&M.getLayer('hillshading')) M.removeLayer('hillshading'); }catch(e){}
+    try{ if(M.getPitch&&M.getPitch()) M.setPitch(0); }catch(e){} if(!M.__m367){ M.__m367=1; try{ M.touchPitch&&M.touchPitch.disable(); }catch(e){} try{ M.on('style.load',flatMap); M.on('load',flatMap); }catch(e){} } }
+  setInterval(function(){ tick(); rainbow(); wxPlace(); flatMap(); },400);
   document.addEventListener('click',function(){ setTimeout(wxPlace,30); setTimeout(wxPlace,250); },true);
 })();
 <\/script>
@@ -44676,7 +44694,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6365; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6367; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
