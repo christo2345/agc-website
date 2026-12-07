@@ -22620,13 +22620,13 @@ function showTab(t){
 // ── PDF.js thumbnail renderer ──────────────────────────────────────────
 /* 6.266 (Chris: "why is site surveys pdf in an installation project (19194), remove it"): the same SITE-SURVEYS form is attached to
    almost every job in Airtable; on a phone Files shows it only on a site survey job (the job's name, scope or service type says survey) */
-function _agcSurveyJob(p){ try{ if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)) return true;
+function _agcSurveyJob(p){ try{ if(!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches)) return true;   /* 6.375: iPads too */
   return /survey/i.test([p.title,p.scope,p.raw&&p.raw['SERVICE TYPE']].filter(Boolean).join(' ')); }catch(e){ return true; } }
 async function renderPdfThumb(url, canvasEl){
  /* 6.256 (the report: killed after 28 minutes on My Projects with only 5.3 MP of pictures): every preview used to load the whole PDF
     and never close it, so each project opened kept another copy (the 9.3 MB site survey is on every project). On phones the PDF is
     now closed as soon as its preview is drawn; the drawn preview stays exactly the same. */
- const _agcPh=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+ const _agcPh=!!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches);   /* 6.375 (iPad reset report: 10 PDFs open of 10 read): iPads close each PDF too */
  let pdf=null;
  try{
    if(typeof pdfjsLib==='undefined'){console.warn('PDF.js not loaded');return;}
@@ -23329,6 +23329,21 @@ function renderDetails(opts){
    render(){
      const safeDate=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});}catch(e){return d;}};
      const hasTracking=p.trackNum&&String(p.trackNum).trim();
+     /* 6.375 (Chris: "shipping, shipped to sometimes has duplicate information as an address"): SHIPPING TO and SHIPPING ADDRESS are
+        merged line by line; a line that repeats (or is already inside) another one is shown once. */
+     const _nz=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+     const shipLines=(()=>{
+       const raw=[].concat(String(p.shippingTo||'').split(/\n+/),String(p.shipAddr||'').split(/\n+/)).map(x=>String(x).trim().replace(/[,\s]+$/,'')).filter(Boolean);
+       const out=[];
+       raw.forEach(l=>{const k=_nz(l); if(!k) return;
+         if(out.some(o=>_nz(o).indexOf(k)>=0)) return;
+         for(let i=out.length-1;i>=0;i--){ if(k.indexOf(_nz(out[i]))>=0) out.splice(i,1); }
+         out.push(l);});
+       return out;
+     })();
+     const shipHtml=shipLines.map(esc).join('<br>');
+     const shipToDup=!!p.shippingTo&&!!p.shipAddr&&(_nz(p.shipAddr).indexOf(_nz(p.shippingTo))>=0);
+     const shipAddrDup=!!p.shippingTo&&!!p.shipAddr&&!shipToDup&&(_nz(p.shippingTo).indexOf(_nz(p.shipAddr))>=0);
      const header=_sectionHeader('Shipping');
      let body;
      /* 6.321 (Chris: "shipping: if the project is complete auto make the project shipped even if there's no information in it"), phones */
@@ -23338,7 +23353,7 @@ function renderDetails(opts){
            '<svg viewBox="0 0 24 24" fill="none" stroke="#92C64B" stroke-width="1.6" style="width:64px;height:64px;"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><polyline points="5 9.5 7.5 12 12 7" stroke-width="2"/></svg>'+
            '<div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.3px;">Graphics received</div>'+
            '<div style="font-size:14px;color:#909090;max-width:420px;line-height:1.55;">This project is complete, so its graphics were received. No tracking details were saved for this shipment.</div>'+
-           ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipped To</div><div class="d-val" style="font-size:13px;">'+esc(String(p.shippingTo||''))+(p.shipAddr?'<br>'+esc(String(p.shipAddr)):'')+'</div></div>':'')+
+           ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipped To</div><div class="d-val" style="font-size:13px;">'+shipHtml+'</div></div>':'')+
          '</div>';
      } else
      if(!hasTracking){
@@ -23348,7 +23363,7 @@ function renderDetails(opts){
            '<div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:-0.3px;">This project has not yet been shipped</div>'+
            '<div style="font-size:14px;color:#909090;max-width:420px;line-height:1.55;">Tracking information will appear here once your project ships. Check back later.</div>'+
            /* 6.156: where it will be shipped is already known before it ships */
-           ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipping To</div><div class="d-val" style="font-size:14px;line-height:1.45;">'+[p.shippingTo,p.shipAddr].filter(Boolean).map(esc).join('<br>')+'</div></div>':'')+
+           ((p.shippingTo||p.shipAddr)?'<div class="d-box" style="padding:10px 14px;max-width:460px;"><div class="d-label" style="font-size:9px;">Shipping To</div><div class="d-val" style="font-size:14px;line-height:1.45;">'+shipHtml+'</div></div>':'')+
          '</div>';
      } else {
        // LEFT COLUMN — all shipping fields stacked, compact so everything
@@ -23432,8 +23447,8 @@ function renderDetails(opts){
        const leftCol=
          '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;">'+
            (p.shippingCo?field('Shipping Company',p.shippingCo):'')+
-           (p.shippingTo?field('Shipping To',p.shippingTo):'')+
-           (p.shipAddr?field('Shipping Address',p.shipAddr):'')+   /* 6.156 */
+           (p.shippingTo&&!shipToDup?field('Shipping To',p.shippingTo):'')+
+           (p.shipAddr&&!shipAddrDup?field('Shipping Address',p.shipAddr):'')+   /* 6.156; 6.375 a repeat is shown once */
            (p.dateShipped?field('Date Shipped',safeDate(p.dateShipped)):'')+
            (p.pkgs?field('Number of Packages',p.pkgs,{big:true}):'')+
            '<div style="display:flex;flex-direction:column;gap:3px;"><div class="d-label" style="font-size:9px;">Tracking Number(s)</div><div class="d-box" style="padding:10px 11px;display:flex;flex-direction:column;gap:6px;">'+trackingRowsHtml+'</div></div>'+
@@ -29421,7 +29436,7 @@ function mdToHtml(s){
   var PH=window.matchMedia&&matchMedia('(max-width:700px)');
   function shown(el){
     if(!el.isConnected||!el.getClientRects().length) return false;
-    if(!(PH&&PH.matches)) return true;
+    if(!((PH&&PH.matches)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))) return true;   /* 6.375 (iPad reset report: 194 pictures, 70 MP, on My Projects): iPads too, not phones only */
     var r=el.getBoundingClientRect(), W=window.innerWidth||360, H=window.innerHeight||600;
     if(r.bottom<-H||r.top>2*H||r.right<-W/2||r.left>W*1.5) return false;
     try{ if(getComputedStyle(el).visibility==='hidden') return false; }catch(x){}
@@ -30587,6 +30602,19 @@ function mdToHtml(s){
 })();
 <\/script>
 <style id="m368css">
+/* PORTAL 6.375 (Chris: "weather is much better, but some stuff is hard to read, colors in some cases need to be more contrasting"):
+   on iPads the dim greys and the dark blue in the Weather view are lifted so they read on the dark card, and the 9 to 10 px labels
+   are made a little bigger (the view is zoomed to fit, so they were ending up around 7 px) */
+@media (min-width:701px) and (pointer:coarse){
+ #wx-fs-content [style*="color:#6b6b6b"],#wx-fs-content [style*="color: rgb(107, 107, 107)"],#wx-fs-content [style*="color:#444"],#wx-fs-content [style*="color:#555"]{color:#d2d2d2 !important;}
+ #wx-fs-content [style*="color:#c0c0c0"]{color:#ececec !important;}
+ #wx-fs-content [style*="color:#3b82f6"]{color:#8ec5ff !important;}
+ #wx-fs-content [style*="color:#60a5fa"]{color:#a5d2ff !important;}
+ #wx-fs-content [style*="color:#fca5a5"]{color:#ffc4c4 !important;}
+ #wx-fs-content [style*="font-size:9px"]{font-size:11px !important;}
+ #wx-fs-content [style*="font-size:10px"]{font-size:12px !important;}
+ #wx-fs-content [style*="font-size:11px"]{font-size:12.5px !important;}
+}
 /* PORTAL 6.368 (Chris: "when tapping on my projects the spinning wheel and loading projects is too small, it should be like the one we
    created with the snake tail"): iPads get the phone's loading screen, the big green comet whose tail tapers to a point, on true black */
 @media (min-width:701px) and (pointer:coarse){
@@ -31575,6 +31603,7 @@ function mdToHtml(s){
         if(window.AGC_jobDone&&AGC_jobDone(p)) return 'Shipping. The graphics were received'+(clean(p.trackNum)&&clean(p.shippingCo)?', they came by '+clean(p.shippingCo):'')+'. This job is complete.';
         if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
+        { var _z=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');}; if(to&&ad){ if(_z(ad).indexOf(_z(to))>=0) to=''; else if(_z(to).indexOf(_z(ad))>=0) ad=''; } }   /* 6.375: no repeated address read aloud */
         /* 6.271 (Chris: "shipping: lead installers address should be said: the address we have on file for you below") */
         if(/lead\s*install/i.test(p.shippingTo||'')) return 'Shipping. Not shipped yet. It is going to the address we have on file for you, shown below. Tracking shows up here once it leaves.';
         return 'Shipping. Not shipped yet.'+(to||ad?' It is going to '+(to&&ad?to+': '+ad:to||ad)+'.':'')+' Tracking shows up here once it leaves.';
@@ -31622,7 +31651,7 @@ function mdToHtml(s){
      piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
      Changing tab or job stops it. With the voice off or blocked nothing opens. */
   function txtOf(el){ return clean((el&&el.textContent)||''); }
-  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ if(!on&&!phone()) return; /* 6.373 (Chris: "IMPORTANT NOTES AND SCOPE STILL COLLAPSE. THEY SHOULD NEVER"): on iPads the voice opens, never closes */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ if(!on&&/^L:(notes|scope)$/.test((el.getAttribute&&el.getAttribute('data-fold'))||'')) return; /* 6.373 (Chris: "IMPORTANT NOTES AND SCOPE STILL COLLAPSE. THEY SHOULD NEVER") + 6.375 (Chris: "scope is forgetting to collapse the fields after reading them, do this for all of them except scope and important notes"): every section the voice read closes again when he moves on, phones and iPads, except Important Notes and Scope of Work, which stay open */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
      rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
@@ -44763,7 +44792,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6374; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6375; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
