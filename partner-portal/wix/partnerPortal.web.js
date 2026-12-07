@@ -126,6 +126,14 @@ function initData(rec) {
 }
 // Dec 6 2026 (Chris: close public sign-up): no more brand-new-partner shortcut. Without a password, the temporary password is always needed.
 function needsTemp(rec) { return !pwOf(rec); }
+// Dec 7 2026 (security audit fix 4, Chris: temp passwords only): an unused temporary password stops working 30 days after it was made
+// (TEMP PASSWORD ISSUED ON; empty = Dec 7 2026, the day this started). 'Email me my temporary password' then makes a fresh one and
+// emails it. Personal link codes do not expire.
+const TEMP_DAYS = 30, TEMP_CLOCK_START = Date.parse('2026-12-07T12:00:00-06:00');
+const OLD_TEMP = 'That temporary password has expired (they last 30 days). Press "Email me my temporary password" and we will email you a new one.';
+function tempIssuedAt(rec) { return Date.parse(String((rec && rec.fields && rec.fields[IF.tempIssuedOn]) || '')) || TEMP_CLOCK_START; }
+function tempExpired(rec) { return !!tempOf(rec) && Date.now() - tempIssuedAt(rec) > TEMP_DAYS * 864e5; }
+function freshTemp() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; const s = Array.from(crypto.randomBytes(7), (x) => A[x % A.length]).join(''); return s.slice(0, 3) + '-' + s.slice(3); }
 // Is this the code AGC sent? (No code on file = cannot set up yet.)
 function tempOk(rec, temp) { const want = tempOf(rec), got = String(temp || '').trim(); return !!want && !!got && got.length <= MAX_PASSWORD && sameText(got.toUpperCase(), want.toUpperCase()); }
 // Dec 3 2026 (Chris): a personal link only works with its own code (AGC INSTALLERS fld865OUvQ7ZhibTQ = the &code= on the newest link).
@@ -217,6 +225,7 @@ export const partnerCheckTemp = webMethod(Permissions.Anyone, async ({ partner, 
     if (pwOf(rec)) return { error: 'A password is already set for this account. Sign in instead, or use "Forgotten your password?".' };
     if (!needsTemp(rec)) return { ok: true };
     if (!tempOf(rec)) return { error: NO_TEMP };
+    if (tempExpired(rec)) return { error: OLD_TEMP, tempExpired: true };   // Dec 7 2026
     if (!tempOk(rec, temp)) { failed(key); await recFailed(rec); return { error: BAD_TEMP }; }
     return { ok: true };
   } catch (e) { return { error: explain(e) }; }
@@ -243,6 +252,12 @@ export const partnerSendTemp = webMethod(Permissions.Anyone, async ({ partner, c
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return { error: "We don't have an email address for you yet. Call AGC at 1 (877) 395-7435 and we'll set you up." };
     if (!tempOf(rec)) return { error: 'Your temporary password is being made. Try again in a minute.' };
     const sent = 'We emailed your temporary password to ' + maskEmail(mail) + '. It can take a minute or two, so check your junk folder too.';
+    if (tempExpired(rec)) {   // Dec 7 2026: the old code is past 30 days: make a fresh one, stamp it, and the email automation sends it
+      const now = new Date().toISOString();
+      await airtable(`${BASE}/${INSTALLERS}/${rec.id}`, { method: 'PATCH', body: { fields: { [IF.tempPassword]: freshTemp(), [IF.tempIssuedOn]: now, [IF.tempRequested]: now } } });
+      forgetInstaller(rec.id);
+      return { ok: true, message: 'Your old temporary password had expired, so we made a new one and emailed it to ' + maskEmail(mail) + '. It can take a minute or two, so check your junk folder too.' };
+    }
     const last = Date.parse((rec.fields && rec.fields[IF.tempRequested]) || '');
     if (last && Date.now() - last < SEND_GAP_MS) {   // inside the limit: nothing is sent this time
       return { ok: true, already: true, message: 'We already emailed your temporary password to ' + maskEmail(mail) + '. Check your inbox and junk folder. You can ask for another email in ' + waitText(SEND_GAP_MS - (Date.now() - last)) + '.' };
@@ -265,6 +280,7 @@ export const partnerCreatePassword = webMethod(Permissions.Anyone, async ({ part
     if (pwOf(rec)) { failed(key); return { error: 'A password is already set for this account. Sign in instead, or use "Forgotten your password?".' }; }
     if (needsTemp(rec)) {
       if (!tempOf(rec)) return { error: NO_TEMP };
+      if (tempExpired(rec)) return { error: OLD_TEMP, tempExpired: true, needsTemp: true };   // Dec 7 2026
       if (!tempOk(rec, temp)) { failed(key); await recFailed(rec); return { error: BAD_TEMP, needsTemp: true }; }
     }
     const pw = String(password || '');

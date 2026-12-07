@@ -14,3 +14,6 @@ Dec 7 2026: published the security audit fixes (desk Alfred): VOID CHECK: goes o
 picture; the stand-in is dropped on save), post_alfredAsk 10-per-hour limit for which=client too, and canWriteProject() (ownsProject +
 visibleTo(), so hands-off by id or AGC # and unsent new jobs) on post_patchProject, post_uploadInvoiceAttachment and post_upsertCloseout.
 Cloudflare agc-speech: origins limited to AGC's own (no *.wixsite.com / *.filesusr.com), deployed as version 824954bb.
+Dec 7 2026 (fix 4, Chris: temp passwords only): AGC INSTALLERS has TEMP PASSWORD ISSUED ON (fldK4jjx2xsAMlXsO). partnerPortal.web.js refuses a
+temporary password 30 days after it (empty = Dec 7 2026); "Email me my temporary password" then writes a fresh code + stamps and the email
+automation sends it. The two temp-password automations stamp the date too. Link codes do not expire. Test accounts stay as they are (Chris).

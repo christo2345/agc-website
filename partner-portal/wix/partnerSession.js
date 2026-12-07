@@ -38,6 +38,7 @@ export const IF = {
   projects: 'fldOwk1SeW6c3SNTQ',       // AGC PROJECTS (installer = INSTALLER(S) on the project)
   extraProjects: 'fldQLlvtjUIBKvRnN',  // projects where they are an ADDITIONAL INSTALLER
   tempPassword: 'fldSkkuV12oeX0xBe',   // PORTAL TEMP PASSWORD (one-time code from AGC, Nov 20 2026)
+  tempIssuedOn: 'fldK4jjx2xsAMlXsO',   // TEMP PASSWORD ISSUED ON (Dec 7 2026: temporary passwords last 30 days)
   tempRequested: 'fldZNyv4DwBaImmpW', portalCode: 'fld865OUvQ7ZhibTQ',   // TEMP PASSWORD REQUESTED (stamped by 'Email me my temporary password'; an Airtable automation emails the code, Nov 21 2026)
   signInFails: 'fldKtXN8ODoaLsOYl',    // 🔒 PORTAL SIGN-IN FAILS ('count|first try', Dec 6 2026: lockouts survive server restarts)
   signedOutAt: 'fldebVXppJ2y3wAIV',    // 🔒 PORTAL SIGNED OUT AT (Dec 6 2026: sessions made before it stop working)
