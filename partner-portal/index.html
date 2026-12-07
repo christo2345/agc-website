@@ -43197,6 +43197,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     frames[name].__agcLoad = true;
     frames[name].addEventListener('load', function(){
       if (!started[name]) return;                     /* 6.201: the blank page a let-go view is left with */
+      /* 6.364 (Chris: "ipad is still resetting to a white screen", tab named "srcdoc"): if a view ever ends up on anything but its own
+         page (white, another address, or empty), it is built again on the spot instead of staying white. At most 3 times a minute. */
+      try { var vw = frames[name].contentWindow, vh = '', vb = 1; try { vh = String(vw.location.href); vb = (vw.document.body && vw.document.body.children.length) || 0; } catch (x) { vh = 'other'; }
+        if (vh !== 'about:srcdoc' || !vb) { var hz = (frames[name].__heal || []).filter(function(t){ return Date.now() - t < 60000; });
+          if (hz.length < 3) { hz.push(Date.now()); frames[name].__heal = hz; try { if (window.AGC_crumb) AGC_crumb('VIEW ' + name + ' WENT WHITE (' + vh.slice(0, 60) + ', ' + vb + ' items), built again'); } catch (x) {}
+            ready[name] = false; frames[name].srcdoc = buildPage(name); prime(name); return; } } } catch (e) {}
       ready[name] = true;
       try { gateWatch(frames[name].contentWindow); } catch (e) {}     /* activity inside the page keeps the sign-in alive */
       try { navSoundWatch(frames[name].contentWindow); } catch (e) {}     /* with sound on, buttons inside the page make the website's sounds */
@@ -43950,7 +43956,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      the screen or address bar changing size, ALFRED starting to talk, the page being frozen or restored. Written as they happen,
      so a page that dies suddenly still leaves them behind; the report shows the previous page's list under BEFORE THE LAST RESET. */
   (function(){ try {
-    if (!(window.matchMedia && window.matchMedia('(max-width: 700px)').matches)) return;
+    if (!(window.matchMedia && window.matchMedia('(max-width: 700px), (pointer:coarse)').matches)) return;   /* 6.364: iPads too */
     var prev = sessionStorage.getItem('agc_crumbs') || '';
     if (prev) sessionStorage.setItem('agc_crumbs_prev', prev);
     sessionStorage.removeItem('agc_crumbs');
@@ -44666,7 +44672,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6363; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6364; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
