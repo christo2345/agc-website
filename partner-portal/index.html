@@ -43260,7 +43260,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      Vendor Portal page code makes), and its answers come back exactly as the Wix page's would. Inside Wix (desktop, and phones until
      the Vendor Portal page sends them here) nothing changes. */
   var SOLO = false, soloLink = '', soloCode = '', soloTok = '', soloBusy = false;
-  try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)) || /^portal\.americangraphiccontractors\.com$|^agc-portal-etm\.pages\.dev$|\.agc-portal-etm\.pages\.dev$/.test(location.hostname));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io"). 6.298: Wix blocks inline code on /_functions pages, so phones get the portal at portal.americangraphiccontractors.com (Cloudflare Pages agc-portal) */
+  try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px), (min-width:701px) and (pointer:coarse)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)) || /^portal\.americangraphiccontractors\.com$|^agc-portal-etm\.pages\.dev$|\.agc-portal-etm\.pages\.dev$/.test(location.hostname));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io"). 6.298: Wix blocks inline code on /_functions pages, so phones get the portal at portal.americangraphiccontractors.com (Cloudflare Pages agc-portal) */
     soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0];
     /* 6.342: the personal link's code (&code=) goes to the server with every sign-in message; no code or a wrong one = 'link no longer working' */
     try { soloCode = String(new URLSearchParams(location.search).get('code') || '').slice(0, 100); } catch (e) {} } catch (e) {}
@@ -43438,6 +43438,11 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       if (hostTop) { try { hostTop.postMessage(msg, o); } catch (e) {} }
     });
   }
+  /* PORTAL 6.383 (Chris's iPad kept being shut down by Chrome, on every view, with the portal itself holding little): like phones since
+     6.296, an iPad now asks the Wix page to open the portal as its own page (portal.americangraphiccontractors.com), so the whole Wix site
+     engine is no longer in the iPad's memory with it. Sign-in goes to AGC's backend exactly as on phones. Desktop is unchanged. */
+  try { if (!SOLO && host && window.matchMedia && matchMedia('(min-width:701px) and (pointer:coarse)').matches && !/[?&]nosolo=1(&|$)/.test(location.search)) {
+    up({ type: 'agc_partner_go_solo' }); setTimeout(function(){ up({ type: 'agc_partner_go_solo' }); }, 1500); setTimeout(function(){ up({ type: 'agc_partner_go_solo' }); }, 4000); } } catch (e) {}
   /* What has been heard from the Wix page so far (message types only, never contents): shown as a
      short reference under "We couldn't find your account" so a problem can be diagnosed from a screenshot. */
   var heard = { n: 0, types: [] };
@@ -44856,7 +44861,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6382; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6383; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

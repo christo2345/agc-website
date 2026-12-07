@@ -57,7 +57,7 @@ $w.onReady(() => {
   const html = findPortal();
   if (!html) { console.error('AGC Partner Portal: no HTML embed found (set the HTML box ID to "html3").'); return; }
   const send = (msg) => html.postMessage(msg);
-  let starting = false, keysSent = false;
+  let starting = false, keysSent = false, goneSolo = false;
 
   async function askToSignIn(message) {
     let who = {};
@@ -78,6 +78,12 @@ $w.onReady(() => {
   html.onMessage(async (event) => {
     const m = event.data || {};
     switch (m.type) {
+      // Dec 7 2026 (portal 6.383): an iPad asks to open the portal as its own page, like phones (the Wix page stays out of its memory)
+      case 'agc_partner_go_solo': {
+        if (goneSolo) return; goneSolo = true;
+        try { wixLocation.to(PHONE_PORTAL + (LINK ? '?id=' + LINK + (CODE ? '&code=' + encodeURIComponent(CODE) : '') : '')); } catch (e) { goneSolo = false; }
+        break;
+      }
       case 'agc_partner_ready': {
         if (MAPBOX_PUBLIC_KEY && !keysSent) { keysSent = true; send({ type: 'agc_keys', keys: { mapbox: MAPBOX_PUBLIC_KEY } }); }
         if (starting) return;
