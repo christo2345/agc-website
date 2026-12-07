@@ -44319,21 +44319,61 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      page is laid out at least FIT_H px tall (the desktop height everything is designed for) and then shrunk to the height the
      screen really has, so a page fits the screen instead of scrolling, whatever the browser's bars leave. The menu bar is not
      shrunk. Phones and desktop are left alone. Lists that are longer than any screen still scroll inside themselves. */
-  var FIT_H = 700, fitV = '';
+  var FIT_H = 700, fitV = '', fitNeed = {}, fitKey = {};
+  /* 6.356 (Chris: "check to see how home page was done, that one works"): Home measures itself and zooms out until all of it is on
+     screen. My Profile now does the same: if anything in the step on screen still has to scroll, the page is laid out taller and
+     shrunk again until it fits (never below 60 %). Starts again from the screen height whenever the step or part changes.
+     Also on bigger touch screens (iPad Pro), not only 701-1199 px. */
+  function profOverflow(d){
+    var worst = 1;
+    try {
+      var els = d.querySelectorAll('.main-content *, .sidebar *, .sidebar');
+      for (var k = 0; k < els.length; k++) {
+        var e = els[k]; if (e.tagName === 'TEXTAREA' || e.tagName === 'SELECT') continue;
+        var ch = e.clientHeight; if (ch < 60 || e.scrollHeight <= ch + 4) continue;
+        var oy = (d.defaultView.getComputedStyle(e).overflowY || '');
+        if (!/auto|scroll/.test(oy)) continue;
+        if (!e.getClientRects().length) continue;
+        worst = Math.max(worst, e.scrollHeight / ch);
+      }
+    } catch (e) {}
+    return worst;
+  }
+  function profKey(d){ try { var a = d.querySelector('.step-btn.active'), st = d.getElementById('part-stage'); return (a ? a.getAttribute('data-step') : '0') + '/' + (st ? st.getAttribute('data-part') : '') + '/' + (d.body.className.indexOf('m-open') > -1 ? 'o' : ''); } catch (e) { return ''; } }
   function fitViews(){
     try {
-      var W = window.innerWidth, on = W > 700 && W < 1200, key = '';
+      var W = window.innerWidth, touch = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+      var on = W > 700 && (W < 1200 || touch), key = '';
       NAMES.forEach(function(n){
         var f = frames[n]; if (!f) return;
-        f.style.removeProperty('transform'); f.style.removeProperty('transform-origin'); f.style.removeProperty('width'); f.style.removeProperty('height');
-        if (!on) return;
-        var h = f.getBoundingClientRect().height;
-        if (!h || h >= FIT_H) return;
-        var z = h / FIT_H;
-        f.style.setProperty('width', (W / z) + 'px', 'important');
-        f.style.setProperty('height', FIT_H + 'px', 'important');
-        f.style.setProperty('transform-origin', '0 0', 'important');
-        f.style.setProperty('transform', 'scale(' + z.toFixed(4) + ')', 'important');
+        function clear(){ if (f.style.getPropertyValue('transform')) { f.style.removeProperty('transform'); f.style.removeProperty('transform-origin'); f.style.removeProperty('width'); f.style.removeProperty('height'); } }
+        if (!on) { fitNeed[n] = 0; clear(); return; }
+        /* the height the page really has: the portal's height (window, capped by what the Wix page reports) under the menu bar */
+        var cap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--agc-cap')) || 0;
+        var H = cap > 200 ? Math.min(window.innerHeight, cap) : window.innerHeight;
+        var h = H - f.getBoundingClientRect().top; if (!(h > 100)) return;
+        var L = Math.max(FIT_H, h);
+        if (n === 'profile') {
+          var d = null; try { d = f.contentDocument; } catch (e) {}
+          var pk = d ? profKey(d) : '';
+          if (pk !== fitKey[n]) { fitKey[n] = pk; fitNeed[n] = 0; }
+          L = Math.max(L, fitNeed[n] || 0);
+        }
+        L = Math.min(L, h / 0.6);
+        var z = h / L;
+        if (z < 0.999) {
+          var T = 'scale(' + z.toFixed(4) + ')', Wd = Math.round(W / z) + 'px', Hd = Math.round(L) + 'px';
+          if (f.style.getPropertyValue('transform') !== T || f.style.getPropertyValue('width') !== Wd || f.style.getPropertyValue('height') !== Hd) {
+            f.style.setProperty('width', Wd, 'important');
+            f.style.setProperty('height', Hd, 'important');
+            f.style.setProperty('transform-origin', '0 0', 'important');
+            f.style.setProperty('transform', T, 'important');
+          }
+        } else clear();
+        if (n === 'profile' && d) {
+          var r = profOverflow(d);
+          if (r > 1.01 && L < h / 0.6 - 1) { fitNeed[n] = Math.min(h / 0.6, L * r + 8); setTimeout(fitViews, 80); }
+        }
         key += n + z.toFixed(3);
       });
       if (key !== fitV) { fitV = key; fitHomeSoon(); }
@@ -44341,7 +44381,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   }
   window.addEventListener('resize', function(){ setTimeout(fitViews, 60); setTimeout(fitViews, 400); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function(){ setTimeout(fitViews, 120); });
-  setInterval(fitViews, 1500); setTimeout(fitViews, 300);
+  setInterval(fitViews, 700); setTimeout(fitViews, 300);
 
   /* 6.353 (Chris, Dec 7 on iPad: "scroll is still there"): typing in a box (the password, a profile field) makes iPad Safari
      scroll the portal up to keep the box in view, even though the portal and its pages never scroll as a whole. When the
@@ -44454,7 +44494,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6355; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6356; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
