@@ -29408,7 +29408,7 @@ function mdToHtml(s){
    a project that is not shown) is let go of, and put back the moment it is on screen again (from the phone's cache, same full quality).
    What is on screen is never touched, so nothing looks or works differently. */
 (function(){
-  if(!(window.matchMedia&&matchMedia('(max-width:1199px)').matches))return;
+  if(!(window.matchMedia&&matchMedia('(max-width:1199px), (pointer:coarse)').matches))return;   /* 6.362: every iPad, also when the page is scaled to fit */
   var BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   /* 6.252 (the report again: 6.251 still killed holding 125 pictures, 44.8 MP, all of them drawn): on phones a picture counts as on
      screen only when it is within about one screen of what is visible. The project cards scrolled far off, the panes slid aside and
@@ -31778,7 +31778,7 @@ function mdToHtml(s){
    downloads and compares the whole project list. On a phone it now runs every 2 minutes instead of every 30 seconds, and not while
    My Projects is hidden behind another view. Opening a job, coming back to the tab and the first load still refresh straight away. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), last=0;
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)'), last=0;   /* 6.362: iPads too */
   if(typeof window.refreshProjectsInBackground!=='function') return;
   var rf=window.refreshProjectsInBackground;
   window.refreshProjectsInBackground=function(){
@@ -31801,7 +31801,7 @@ function mdToHtml(s){
    • the store name search runs only when a job has a store whose name is not known yet;
    • the reset recorder notes each refresh starting and finishing, so a report shows if one was running when the page died. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'); function phone(){ return !!(MQ&&MQ.matches); }
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)'); /* 6.362: iPads too */ function phone(){ return !!(MQ&&MQ.matches); }
   var cr=function(t){ try{ if(parent.AGC_crumb) parent.AGC_crumb(t); }catch(e){} };
   if(typeof window.startPolling==='function'){ var sp=window.startPolling; window.startPolling=function(){ if(phone()){ try{ window.stopPolling(); }catch(e){} return; } return sp.apply(this,arguments); }; }
   if(phone()){ try{ window.stopPolling(); }catch(e){} }
@@ -31870,7 +31870,7 @@ function mdToHtml(s){
    every picture in My Projects is shown from a sharp phone-size copy (1600 px on its long side, about 1.9 MP) made on the phone
    from the original. The Download button still gives the original file, untouched. Desktop and tablets are unchanged. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)');   /* 6.362: iPads too */
   function phone(){ return !!(MQ&&MQ.matches); }
   var MAX=1600, BIG=2600000;                     /* pictures over about 2.6 MP get a phone-size copy */
   var made={}, order=[], busy={};
@@ -44666,7 +44666,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6361; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6362; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
