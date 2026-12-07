@@ -43400,6 +43400,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      in the last 5 minutes (AGC_IDLE_MS). Sign out, the 5 minute idle sign-out and an ended session (401) still forget it. */
   var SESS_KEY = 'agc_portal_sess', sessSavedAt = 0;
   function sessSave(force){
+    return;   /* 6.358: nothing is kept for after a refresh (see below) */
     if (!gate.open || !gate.token || !recordId) return;
     var now = Date.now(); if (!force && now - sessSavedAt < 10000) return; sessSavedAt = now;
     try { sessionStorage.setItem(SESS_KEY, JSON.stringify({ t: gate.token, r: recordId, n: gate.name || '', a: lastActive, p: gate.typed ? 1 : 0 })); } catch (e) {}
@@ -44541,6 +44542,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   askHost();
   /* 6.178: back in after a reload of this tab (see SESS_KEY) */
   (function(){ try {
+    /* 6.358 (Chris, Dec 7: "357 doesnt log me out when i hit refresh, fix"): a refresh always ends the visit; the sign-in screen comes
+       back. The 6.178 return after a reload is switched off and nothing is kept for it any more. */
+    sessionStorage.removeItem(SESS_KEY); return;
     var sv = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
     if (!sv || typeof sv.t !== 'string' || !sv.t || !RID_FULL.test(String(sv.r || '')) || !(Date.now() - (+sv.a || 0) < AGC_IDLE_MS)) { sessionStorage.removeItem(SESS_KEY); return; }
     gate.token = sv.t; gate.name = String(sv.n || ''); recordId = sv.r; gate.answered = true; gate.resumed = true; lastActive = Date.now(); gate.typed = !!sv.p; gate.sent = !!sv.p;
@@ -44599,7 +44603,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6357; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6358; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
