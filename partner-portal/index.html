@@ -30583,6 +30583,17 @@ function mdToHtml(s){
   setInterval(function(){ try{ wxFit(); }catch(e){} },400);
 })();
 <\/script>
+<style id="m368css">
+/* PORTAL 6.368 (Chris: "when tapping on my projects the spinning wheel and loading projects is too small, it should be like the one we
+   created with the snake tail"): iPads get the phone's loading screen, the big green comet whose tail tapers to a point, on true black */
+@media (min-width:701px) and (pointer:coarse){
+ #m252-load{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#000;transition:opacity .4s ease;}
+ #m252-load.go{opacity:0;pointer-events:none;}
+ #m252-load .m252-wheel{width:150px;height:150px;animation:spin 1.25s linear infinite;}
+ #m252-load .m252-wheel svg{width:100%;height:100%;display:block;}
+ #m252-load .m252-say{font:800 16px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
+}
+</style>
 <style id="m323css">
 /* PORTAL 6.323, phones only (Chris, Dec 2). */
 @media (max-width:700px){
@@ -31980,7 +31991,7 @@ function mdToHtml(s){
   function phone(){return !!(MQ&&MQ.matches)}
 
   /* ── the big wheel, until the first few projects are on the list ── */
-  if(phone()){
+  if(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches)){   /* 6.368: iPads too */
     var ld=document.createElement('div'); ld.id='m252-load'; ld.setAttribute('aria-label','Loading your projects');
     ld.innerHTML='<div class="m252-wheel">'+(window.AGC_wheelSvg?AGC_wheelSvg():'')+'</div><div class="m252-say">Loading your projects</div>';
     (document.body||document.documentElement).appendChild(ld);
@@ -44694,7 +44705,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6367; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6368; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
