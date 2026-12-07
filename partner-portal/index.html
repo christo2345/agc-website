@@ -32132,13 +32132,15 @@ function mdToHtml(s){
   var IP=window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)');
   function ipad(){ return !!(IP&&IP.matches); }
   try{ if(ipad()&&localStorage.getItem('agc_partner_cards_compact')===null){ document.body.classList.add('pt-tight'); var vt=document.getElementById('pj-view-toggle'); if(vt) vt.setAttribute('aria-pressed','true'); } }catch(e){}
-  function PAD(){ var p={top:56,bottom:56,left:56,right:56};
+  function PAD(){ var p={top:56,bottom:56,left:56,right:56}, PIN=34;
     try{ var mp=document.getElementById('map'); if(!mp) return p; var R=mp.getBoundingClientRect(); if(R.width<80||R.height<80) return p;
+      /* 6.379: half of the biggest pin on the map (the house and store icons are about 64 px), so a pin never reaches the popup's edge */
+      [].forEach.call(mp.querySelectorAll('.mapboxgl-marker'),function(mk){ var q=mk.getBoundingClientRect(); if(q.width&&q.width<160) PIN=Math.max(PIN,Math.round(Math.max(q.width,q.height)/2)); });
       /* 6.372 (Chris: "the icons are covering the site popup ... centered in available space and not conflicting with any popups"): the
          cards inside the overlay (the site popup) and any map popup are measured one by one, not the overlay box around them */
       [].forEach.call(document.querySelectorAll('#map-overlay > *, #map-overlay .map-card, #map-container > div, #map .mapboxgl-popup'),function(o){
         if(!o.getClientRects().length||o.id==='map') return; var r=o.getBoundingClientRect(); if(r.width<20||r.height<20||r.width>R.width*.8) return;
-        var cx=r.left+r.width/2, cy=r.top+r.height/2, G=44;
+        var cx=r.left+r.width/2, cy=r.top+r.height/2, G=PIN+28;
         /* 6.377 (Chris: "the icons still touch and overlap the floating overlay ... center them in visible map space between the left edge
            of the popup and the left edge of the map"): the site popup (anything in the map's overlay) always takes its whole side, so the
            pins are centred in the map left of it, with a whole icon of room (G) from its edge. Other small pieces take the cheaper side. */
@@ -32148,20 +32150,25 @@ function mdToHtml(s){
       if(p.top+p.bottom>R.height-60){ var k=(R.height-60)/(p.top+p.bottom); p.top=Math.floor(p.top*k); p.bottom=Math.floor(p.bottom*k); }
       if(p.left+p.right>R.width-60){ var k2=(R.width-60)/(p.left+p.right); p.left=Math.floor(p.left*k2); p.right=Math.floor(p.right*k2); }
     }catch(e){} return p; }
-  var lastW=0,lastH=0,lastPad='';
+  var lastW=0,lastH=0,lastPad='', fitPad='';
+  function sigOf(p){ p=p||{}; return Math.round(p.top/8)+'|'+Math.round(p.bottom/8)+'|'+Math.round(p.left/8)+'|'+Math.round(p.right/8); }
   function tick(){
     var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; }
     if(!M||!ipad()) return;
     if(!M.__m356){ M.__m356=1; var fb=M.fitBounds.bind(M);
-      M.fitBounds=function(b,o){ if(ipad()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; } return fb(b,o); };
+      M.fitBounds=function(b,o){ if(ipad()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; fitPad=sigOf(o.padding); } return fb(b,o); };
       /* 6.377: a move that centres on one pin (the job, the installer) uses the same free space, not the desktop's 380 px on the right */
       ['easeTo','flyTo'].forEach(function(k){ try{ var g=M[k].bind(M); M[k]=function(o,ev){ if(ipad()&&o&&o.padding){ o=Object.assign({},o); o.padding=PAD(); } return g(o,ev); }; }catch(e){} });
       try{ if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
     var mp=document.getElementById('map'); if(!mp) return; var w=mp.clientWidth,h=mp.clientHeight;
     if(w&&h&&(w!==lastW||h!==lastH)){ lastW=w; lastH=h; try{ M.resize(); if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
     /* 6.372: a popup opening, closing or changing size refits the pins and lines into the space left free */
-    var pd=PAD(), sig=pd.top+'|'+pd.bottom+'|'+pd.left+'|'+pd.right;
-    if(sig!==lastPad){ var first=!lastPad; lastPad=sig; if(!first&&window._savedMapBounds){ try{ if(!M.isMoving||!M.isMoving()) M.fitBounds(window._savedMapBounds,{duration:500}); }catch(e){} } }
+    /* 6.379 (Chris's iPad photo: the pins sat in the middle of the whole map, under the site popup): the pins were fitted before the popup
+       had opened, and the refit for the popup was dropped for good when the map happened to be moving at that moment. Now, whenever the
+       space the pins were last fitted into is not the space free now (popup opened, closed or resized), they are fitted again as soon
+       as the map is still. */
+    var pd=PAD(), sig=sigOf(pd); lastPad=sig;
+    if(window._savedMapBounds&&fitPad&&sig!==fitPad){ try{ if(!M.isMoving||!M.isMoving()) M.fitBounds(window._savedMapBounds,{duration:450}); }catch(e){} }
   }
   /* the slider's icons in the phone's colours (a rainbow from left to right, the green is AGC green) */
   var RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'];
@@ -44826,7 +44833,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6378; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6379; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
