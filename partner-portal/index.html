@@ -23332,7 +23332,7 @@ function renderDetails(opts){
      const header=_sectionHeader('Shipping');
      let body;
      /* 6.321 (Chris: "shipping: if the project is complete auto make the project shipped even if there's no information in it"), phones */
-     if(!hasTracking&&window.AGC_jobDone&&AGC_jobDone(p)&&window.matchMedia&&matchMedia('(max-width:700px)').matches){
+     if(!hasTracking&&window.AGC_jobDone&&AGC_jobDone(p)){   /* 6.372 (Chris: "I see projects that are invoiced and shipping saying it's not shipped yet"): every device, not phones only */
        body=
          '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 20px;text-align:center;">'+
            '<svg viewBox="0 0 24 24" fill="none" stroke="#92C64B" stroke-width="1.6" style="width:64px;height:64px;"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><polyline points="5 9.5 7.5 12 12 7" stroke-width="2"/></svg>'+
@@ -30854,7 +30854,7 @@ function mdToHtml(s){
       window.__m324still=1; try{ window.navCarousel(dir); }catch(e){} window.__m324still=0; setTimeout(function(){ busy=false; },300); }
     if(out) out.onfinish=next; else next(); }
   var sx=0, sy=0, st0=0, one=false;
-  document.addEventListener('touchstart',function(e){ if(!phone()) return; var lb=e.target&&e.target.closest&&e.target.closest('#lightbox'); if(!lb){ one=false; return; } one=e.touches.length===1&&!zoomed(lb); if(!one) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; st0=Date.now(); },{passive:true,capture:true});
+  document.addEventListener('touchstart',function(e){ if(!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.372: iPads swipe too */ var lb=e.target&&e.target.closest&&e.target.closest('#lightbox'); if(!lb){ one=false; return; } one=e.touches.length===1&&!zoomed(lb); if(!one) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; st0=Date.now(); },{passive:true,capture:true});
   document.addEventListener('touchmove',function(e){ if(e.touches.length>1) one=false; },{passive:true,capture:true});
   document.addEventListener('touchend',function(e){ if(!one) return; one=false; var t=e.changedTouches&&e.changedTouches[0]; if(!t) return; var dx=t.clientX-sx, dy=t.clientY-sy;
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st0<700){ var lb=document.getElementById('lightbox'); if(lb&&!zoomed(lb)) lbGo(dx<0?1:-1); } },{passive:true,capture:true});
@@ -31897,6 +31897,8 @@ function mdToHtml(s){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)');   /* 6.362: iPads too */
   function phone(){ return !!(MQ&&MQ.matches); }
   var MAX=1600, BIG=2600000;                     /* pictures over about 2.6 MP get a phone-size copy */
+  /* 6.372 (Chris: "some attachments load all blurry" on the iPad): an iPad's bigger, sharper screen gets a bigger copy (2600 px) */
+  if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches){ MAX=2600; BIG=5000000; }
   var made={}, order=[], busy={};
   function inUse(u){ var im=document.images; for(var i=0;i<im.length;i++){ if(im[i].src===u||im[i].getAttribute('data-agc-src')===u) return true; } return false; }
   function keep(url,small){ made[url]=small; order.push(url);
@@ -32081,7 +32083,9 @@ function mdToHtml(s){
   try{ if(ipad()&&localStorage.getItem('agc_partner_cards_compact')===null){ document.body.classList.add('pt-tight'); var vt=document.getElementById('pj-view-toggle'); if(vt) vt.setAttribute('aria-pressed','true'); } }catch(e){}
   function PAD(){ var p={top:56,bottom:56,left:56,right:56};
     try{ var mp=document.getElementById('map'); if(!mp) return p; var R=mp.getBoundingClientRect(); if(R.width<80||R.height<80) return p;
-      [].forEach.call(document.querySelectorAll('#map-overlay, #map-container > div'),function(o){
+      /* 6.372 (Chris: "the icons are covering the site popup ... centered in available space and not conflicting with any popups"): the
+         cards inside the overlay (the site popup) and any map popup are measured one by one, not the overlay box around them */
+      [].forEach.call(document.querySelectorAll('#map-overlay > *, #map-overlay .map-card, #map-container > div, #map .mapboxgl-popup'),function(o){
         if(!o.getClientRects().length||o.id==='map') return; var r=o.getBoundingClientRect(); if(r.width<20||r.height<20||r.width>R.width*.8) return;
         var cx=r.left+r.width/2, cy=r.top+r.height/2;
         if(r.height>R.height*.45){ if(cx>R.left+R.width/2) p.right=Math.max(p.right,Math.round(R.right-r.left+24)); else p.left=Math.max(p.left,Math.round(r.right-R.left+24)); }
@@ -32089,7 +32093,7 @@ function mdToHtml(s){
       if(p.top+p.bottom>R.height-60){ var k=(R.height-60)/(p.top+p.bottom); p.top=Math.floor(p.top*k); p.bottom=Math.floor(p.bottom*k); }
       if(p.left+p.right>R.width-60){ var k2=(R.width-60)/(p.left+p.right); p.left=Math.floor(p.left*k2); p.right=Math.floor(p.right*k2); }
     }catch(e){} return p; }
-  var lastW=0,lastH=0;
+  var lastW=0,lastH=0,lastPad='';
   function tick(){
     var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; }
     if(!M||!ipad()) return;
@@ -32098,6 +32102,9 @@ function mdToHtml(s){
       try{ if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
     var mp=document.getElementById('map'); if(!mp) return; var w=mp.clientWidth,h=mp.clientHeight;
     if(w&&h&&(w!==lastW||h!==lastH)){ lastW=w; lastH=h; try{ M.resize(); if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
+    /* 6.372: a popup opening, closing or changing size refits the pins and lines into the space left free */
+    var pd=PAD(), sig=pd.top+'|'+pd.bottom+'|'+pd.left+'|'+pd.right;
+    if(sig!==lastPad){ var first=!lastPad; lastPad=sig; if(!first&&window._savedMapBounds){ try{ if(!M.isMoving||!M.isMoving()) M.fitBounds(window._savedMapBounds,{duration:500}); }catch(e){} } }
   }
   /* the slider's icons in the phone's colours (a rainbow from left to right, the green is AGC green) */
   var RB=['#EF4444','#F97316','#FACC15','#92C64B','#3B82F6','#6366F1','#A855F7'];
@@ -44737,7 +44744,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6371; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6372; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
