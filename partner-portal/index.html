@@ -1226,6 +1226,16 @@ body{background:transparent!important}
   .cal-fs-body{background:linear-gradient(180deg,#232327 0%,#1a1a1e 100%)!important;padding:16px 22px 22px!important}
 }
 
+
+/* ═══ PORTAL 6.350 (Chris, Dec 7 iPad photos: Contract, Banking and Tax Forms showed blank white squares) ═══
+   A finished step's icon was pushed to brightness 2.6, which turned the whole icon plate white (on iPad, and
+   on any screen without a mouse hovering). It now goes grey with the white symbol still readable. */
+html:root body .tool-btn.step.done:not(:hover) .tool-btn-icon svg{filter:saturate(0) brightness(1.25) drop-shadow(0 2px 4px rgba(0,0,0,.4))!important}
+/* iPad landscape: a strip kept free under Home's cards so the ALFRED button no longer sits on Tax Forms */
+@media (min-width:901px) and (max-width:1199px){
+  html:root body .shell{padding-bottom:64px!important;box-sizing:border-box!important}
+}
+
 </style>
 
 <!-- ═══════════ AGC 2027 LOOK · MY PROJECTS ═══════════ -->
@@ -1570,6 +1580,40 @@ body{background:transparent!important}
    cards take the space it used (the column is a flex stack, so they stretch). ── */
 #step-complete-banner,#step-complete-banner.visible{display:none!important}
 
+
+/* ═══ PORTAL 6.350 · iPAD / TABLET (Chris, Dec 7: "ipad has lots of issues, far too much areas that make me scroll") ═══
+   701-1199 px wide is a tablet (iPad portrait and landscape). The phone extras that only have looks on a phone
+   (the "i" about button, the loose "!" under Insurance) are hidden; the progress card is slimmer; the Basic Info
+   part tabs keep their names; in portrait the step list becomes a narrow rail so the form gets the width. */
+@media (min-width:701px){html:root body #m-about-btn,html:root body .step-btn .m230-warn{display:none!important}}   /* phone-only extras, on desktop too */
+@media (min-width:701px) and (max-width:1199px){
+  html:root body .progress-strip{height:64px!important;padding-top:10px!important}
+  html:root body .page-shell{height:calc(100vh - 64px)!important}
+  html:root body .progress-bar-outer{height:22px!important}
+  html:root body .progress-pct{font-size:26px!important}
+  html:root body .s1-parts-nav{gap:4px!important;padding:4px!important}
+  html:root body .s1-part-tab{padding:7px 8px!important;gap:6px!important;min-width:0!important}
+  html:root body .tax-form-description,html:root body .tax-form-title .m230-fw{display:none!important}
+  html:root body .tax-complete-btn,html:root body .tax-help-btn{font-size:11px!important;letter-spacing:.05em!important;padding:8px 6px!important;width:100%!important;max-width:none!important;white-space:normal!important;box-sizing:border-box!important}
+  html:root body .m230-who{font-size:13px!important;line-height:1.3!important}
+  html:root body .s1-part-tab .s1-part-name{font-size:11.5px!important;letter-spacing:.04em!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+}
+@media (min-width:701px) and (max-width:1199px) and (max-height:820px){
+  html:root body .sidebar-inner{gap:10px!important;padding:10px!important}
+  html:root body .step-sublabel{display:none!important}
+  html:root body #part-1 .portal-panel{padding:8px 16px!important}
+  html:root body #part-1 .part-body > div:first-child{padding:10px 16px!important}
+  html:root body #part-1 .p1-social-row{padding:8px 16px!important}
+}
+@media (min-width:701px) and (max-width:900px){
+  html:root body{--sidebar-w:96px!important}
+  html:root body aside.sidebar{width:96px!important;min-width:96px!important;flex:0 0 96px!important}
+  html:root body .sidebar-inner{padding:10px 8px!important;gap:10px!important}
+  html:root body .step-label-wrap > div:not(.step-icon-wrap){display:none!important}
+  html:root body .step-pill{justify-content:center!important;padding:8px 4px!important}
+  html:root body .s1-part-tab .s1-part-name{display:inline!important}
+}
+
 </style>
 <style id="agc-m162">
 /* PORTAL 6.173: the view's name in the top bar, phones only (the router writes it) */
@@ -1616,6 +1660,13 @@ body{background:transparent!important}
 #agc-nav,.alfc-root,canvas.agc-space{transition:opacity .25s ease;}
 html.agc-blackout body{background:#000 !important;}
 html.agc-blackout #agc-nav,html.agc-blackout .alfc-root,html.agc-blackout canvas.agc-space{opacity:0 !important;pointer-events:none !important;}
+</style>
+<style id="agc-m6350">/* PORTAL 6.350 · iPad / tablet: ALFRED's button is smaller and tucked into the corner, without the
+   "Ask ALFRED" label, so it covers less of the page */
+@media (min-width:701px) and (max-width:1199px){
+  :root{--alfc-s:50px!important;--alfc-r:max(12px,env(safe-area-inset-right))!important;--alfc-b:calc(max(12px,env(safe-area-inset-bottom)) + 100vh - var(--agc-h))!important}
+  html body .alfc-tag{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -44313,7 +44364,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6349; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6350; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
