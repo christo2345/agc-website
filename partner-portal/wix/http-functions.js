@@ -121,6 +121,13 @@ async function signedIn(request) {
 async function ownsProject(inst, projectId) {
   return isRecordId(projectId) && !HANDS_OFF_IDS.has(projectId) && installerProjectIds(inst).indexOf(projectId) >= 0;
 }
+// Dec 7 2026 (security audit): every write on a job uses the same gate as the reads: the installer's own job, visibleTo() (not
+// hands-off by record id or AGC #, not a new job AGC's PM has not sent them yet).
+async function canWriteProject(inst, projectId) {
+  if (!(await ownsProject(inst, projectId))) return false;
+  const r = await airtableGET('/' + BASE + '/' + PROJECTS_TABLE + '/' + projectId);
+  return !!(r && r.ok && r.body && visibleTo(r.body, inst));
+}
 // STEP 1 (Chris, Nov 20 2026): the four hands-off projects never reach any portal (by record id, and by AGC # as a second check).
 const HANDS_OFF_IDS = new Set(['recLQXSTZshZiSTkf', 'recQMIMQCdHZTQuQw', 'rec2Rb4zGnPjsqk0D', 'recqnnavmbIOU8K8Y']);   // 17329, 17334, 19043, 19072
 const HANDS_OFF_AGC = new Set(['17329', '17334', '19043', '19072']);
@@ -239,12 +246,18 @@ const PROJECT_READABLE = new Set([
 const MASKED_INSTALLER_FIELDS = ['ACCOUNT NUMBER:', 'TRANSIT NUMBER:', 'INSTITUTION NUMBER:', 'ACH ROUTING NUMBER:'];
 const mask = (v) => { const s = String(v == null ? '' : v).replace(/\s+/g, ''); return s ? '••••' + s.slice(-4) : ''; };
 const isMasked = (v) => typeof v === 'string' && v.indexOf('•') >= 0;
+// Dec 7 2026 (security audit): the void check picture shows the full account number, which defeats the ••••1234 mask. The portal only
+// learns "on file: yes / no": yes = one stand-in entry with no link and no picture (so the Banking step still counts it as uploaded),
+// no = empty. The stand-in is never written back to Airtable (post_patchInstaller drops it).
+const VOID_ON_FILE = 'agc:void-check-on-file';
+const voidOnFile = (v) => (Array.isArray(v) && v.length ? [{ id: 'onfile', url: VOID_ON_FILE, filename: 'Void check on file' }] : []);
 
 function cleanInstaller(fields) {
   const out = {};
   for (const k of Object.keys(fields || {})) {
     if (!INSTALLER_READABLE.has(k)) continue;
     out[k] = MASKED_INSTALLER_FIELDS.indexOf(k) >= 0 ? mask(fields[k]) : fields[k];
+    if (k === 'VOID CHECK:') out[k] = voidOnFile(fields[k]);   // Dec 7 2026: on file yes / no only, never the picture
     if (k === '🤝 MISSING') out[k] = String(fields[k] || '').split(' \u00b7 ').filter((x) => x.trim() && !/duplicate/i.test(x)).join(' \u00b7 ');   // 6.156: never 'possible duplicate of <another partner>'
     if ((k === 'AGC PROJECTS 3' || k === 'AGC PROJECTS 4') && Array.isArray(out[k])) out[k] = out[k].filter((x) => !HANDS_OFF_IDS.has(typeof x === 'string' ? x : (x && x.id)));   // STEP 1
   }
@@ -408,6 +421,7 @@ export async function post_patchInstaller(request) {
     const body = await request.body.json();
     const fields = pickFields(body && body.fields, INSTALLER_WRITABLE);
     for (const k of Object.keys(fields)) if (isMasked(fields[k])) delete fields[k];   // never write the mask over the real number
+    if (fields['VOID CHECK:'] !== undefined && JSON.stringify(fields['VOID CHECK:']).indexOf(VOID_ON_FILE) >= 0) delete fields['VOID CHECK:'];   // Dec 7 2026: the stand-in never goes back
     if (Object.keys(fields).length === 0) return okJson({ id: inst.id, fields: {}, unchanged: true }, request);
     // Dec 6 2026: read the record as it is now, to see what this save changes (bank details, emails) and to work out INSURANCE STATUS.
     const before = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id);
@@ -597,7 +611,7 @@ export async function post_patchProject(request) {
     if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.id)) return badRequestJson('invalid project id', request);
-    if (!(await ownsProject(inst, body.id))) return forbiddenJson(request);
+    if (!(await canWriteProject(inst, body.id))) return forbiddenJson(request);   // Dec 7 2026: same gate as the reads
     const fields = pickFields(body.fields, PROJECT_WRITABLE);
     if (Object.keys(fields).length === 0) return badRequestJson('no writable fields', request);
     const r = await airtablePATCH('/' + BASE + '/' + PROJECTS_TABLE + '/' + body.id, fields);
@@ -667,11 +681,13 @@ export async function post_upsertCloseout(request) {
       const rel = (Array.isArray(fields['RELATED PROJECT']) ? fields['RELATED PROJECT'] : [fields['RELATED PROJECT']]).map((x) => (x && x.id) || x);
       const mine = installerProjectIds(inst);
       if (!rel.length || rel.some((p) => mine.indexOf(p) < 0)) return forbiddenJson(request);
+      for (const p of rel) if (!(await canWriteProject(inst, p))) return forbiddenJson(request);   // Dec 7 2026: same gate as the reads
       fields['RELATED PROJECT'] = rel;
     }
     if (body && body.id) {
       if (!isRecordId(body.id)) return badRequestJson('invalid closeout id', request);
       if (!(await ownsCloseout(inst, body.id))) return forbiddenJson(request);
+      { const c = await closeoutProjects(body.id); for (const p of linkIds(c && c.projects)) if (!(await canWriteProject(inst, p))) return forbiddenJson(request); }   // Dec 7 2026
       const r = await airtablePATCH('/' + BASE + '/' + CLOSEOUTS_TABLE + '/' + body.id, fields);
       if (!r.ok) { console.warn('upsertCloseout PATCH error', r.status); return serverErrorJson('airtable write failed', request); }
       return okJson(cleanCloseout(r.body, inst), request);
@@ -750,7 +766,7 @@ export async function post_uploadInvoiceAttachment(request) {
     if (inst.__staff) return staffJson(request);   // Dec 6 2026: staff access is view only
     const body = await request.body.json();
     if (!body || !isRecordId(body.projectId)) return badRequestJson('invalid project id', request);
-    if (!(await ownsProject(inst, body.projectId))) return forbiddenJson(request);
+    if (!(await canWriteProject(inst, body.projectId))) return forbiddenJson(request);   // Dec 7 2026: same gate as the reads
     if (!isStr(body.file, 16 * 1024 * 1024)) return badRequestJson('missing file', request);
     if (!isStr(body.contentType, 200)) return badRequestJson('invalid contentType', request);
     if (!isStr(body.filename, 300)) return badRequestJson('invalid filename', request);
@@ -854,7 +870,7 @@ export async function post_alfredAsk(request) {
     const which = ({ webchat: 'Webchat ALFRED', client: 'ALFRED for Clients' })[String((body && body.which) || '')];
     const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!which || !q || (q.match(/https?:\/\//g) || []).length > 2) return badRequestJson('not logged', request);
-    if (which === 'Webchat ALFRED' && askLimited(request)) return response({ status: 429, headers: corsFor(request), body: { error: 'Too many questions logged, try later.' } });
+    if (askLimited(request)) return response({ status: 429, headers: corsFor(request), body: { error: 'Too many questions logged, try later.' } });
     const r = await writeQA(which, { q, a: String((body && body.a) || '').slice(0, 2000),
       details: ['asked ' + new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
         body.scope ? 'scope ' + String(body.scope).slice(0, 30) : '', body.page ? 'page ' + String(body.page).slice(0, 60) : '',

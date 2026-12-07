@@ -9,3 +9,8 @@ merged into the live file with the LiveKit / ATLAS part kept.
 
 Dec 6 2026: published the security fixes (see security-fixes-dec6.md): dev guard (DEV_OPEN_UNTIL), staff view only, banking change alert,
 sign-up closed, closeouts filtered, schema / invoice-field need sign-in, partnerGate passes the link code + signs out everywhere.
+
+Dec 7 2026: published the security audit fixes (desk Alfred): VOID CHECK: goes out as "on file: yes / no" only (a stand-in entry, never the
+picture; the stand-in is dropped on save), post_alfredAsk 10-per-hour limit for which=client too, and canWriteProject() (ownsProject +
+visibleTo(), so hands-off by id or AGC # and unsent new jobs) on post_patchProject, post_uploadInvoiceAttachment and post_upsertCloseout.
+Cloudflare agc-speech: origins limited to AGC's own (no *.wixsite.com / *.filesusr.com), deployed as version 824954bb.

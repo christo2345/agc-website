@@ -2,7 +2,9 @@
    Cloudflare Worker "agc-speech", with a Workers AI binding named AI. No key: it runs on AGC's own Cloudflare account.
    The phone records a short WAV (16 kHz mono) and posts it here; Whisper turns it into text; the text goes back to the chat.
    Only AGC's own pages may call it. Nothing is stored: the audio is used for this one answer and dropped. */
-const OK = /^https:\/\/(christo2345\.github\.io|portal\.americangraphiccontractors\.com|(www\.)?americangraphiccontractors\.com|[a-z0-9-]+\.wixsite\.com|[a-z0-9-]+\.filesusr\.com)$/;
+// Dec 7 2026 (security audit): AGC's own origins only. The *.wixsite.com and *.filesusr.com patterns are gone (any free Wix site could
+// have used this Whisper on AGC's Cloudflare bill); only AGC's own Wix frame hosts stay.
+const OK = /^https:\/\/(christo2345\.github\.io|portal\.americangraphiccontractors\.com|(www\.)?americangraphiccontractors\.com|(www-)?americangraphiccontractors-com\.filesusr\.com)$/;
 const LANGS = { en: 'en', fr: 'fr', es: 'es' };
 const MAX_BYTES = 2500000; // about 75 seconds of 16 kHz mono WAV
 
