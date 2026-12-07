@@ -1704,6 +1704,12 @@ html,body{overscroll-behavior:none!important}
   :root{--alfc-s:50px!important;--alfc-r:max(12px,env(safe-area-inset-right))!important;--alfc-b:calc(max(12px,env(safe-area-inset-bottom)) + 100vh - var(--agc-h))!important}
   html body .alfc-tag{display:none!important}
 }
+/* 6.385 (Chris: "move the chat icon to the corner where it was before. its floating too high ipad landscape"): an iPad opens the
+   portal as its own page now (6.383), where 100vh is taller than the screen, so the 'Wix frame' lift pushed ALFRED's button up.
+   On its own page the button sits in the corner again */
+html.agc-solo-tab{--alfc-b:max(12px,env(safe-area-inset-bottom))!important}
+@media (min-width:1200px){html.agc-solo-tab{--alfc-b:max(22px,env(safe-area-inset-bottom))!important}}
+html.agc-solo-tab .agc-lock{padding-bottom:clamp(12px,3vh,32px)!important}
 </style>
 </head>
 <body>
@@ -43280,6 +43286,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
             function(){ if (t === 'agc_partner_ready') soloBusy = false; });
   }
   if (SOLO) host = { postMessage: function(msg){ soloSend(msg); } };
+  try { if (SOLO && !matchMedia('(max-width:700px)').matches) document.documentElement.classList.add('agc-solo-tab'); } catch (e) {}   /* 6.385: iPads on their own page: ALFRED's button back in the corner */
   NAMES.forEach(function(n){ frames[n] = document.getElementById('agc-view-' + n); });
 
   function text(id){ var el = document.getElementById(id); return el ? el.textContent : ''; }
@@ -44861,7 +44868,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6384; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6385; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
