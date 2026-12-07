@@ -1017,6 +1017,8 @@ html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
   .agc-nav-budget[hidden]{display:none}
   .agc-nav-budget-top{font-size:9.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#9b9ca2}
   .agc-nav-budget-bill:not(:empty)::before{content:"\00B7";margin:0 6px}
+  #agc-nav-budget-label:empty + .agc-nav-budget-bill::before{content:none}   /* 6.359: just the billing, no dot */
+  .agc-nav-budget-amt b{display:none}   /* 6.359: no currency */
   /* the figure is white; only the "$" is green, half size, set against the top of the figure; then a small currency code */
   .agc-nav-budget-amt{font-size:24px;font-weight:900;letter-spacing:-.5px;color:#fff}
   .agc-nav-budget-amt i{font-style:normal;font-size:50%;font-weight:800;color:#92C64B;vertical-align:top;display:inline-block;margin:1px 2px 0 0}
@@ -14637,7 +14639,8 @@ try{
 }catch(_e){}
 // The currency an installer is paid in, from the country on their own record
 // (Airtable Installers → Country): Canada → CAD, USA → USD, Mexico → MXN. '' when unknown.
-function agcCurrencyFor(f){
+function agcCurrencyFor(f){ return '';   /* 6.359 (Chris: "remove the currency from the entire portal, it will be obvious to all partners which currency they charge") */
+
   let c=f&&(f['Country']||f['COUNTRY']||f['Country:']||'');
   if(c&&typeof c==='object')c=c.name||'';
   c=String(c||'').toUpperCase();
@@ -24592,7 +24595,8 @@ const toLngLat=c=>c?[c[1],c[0]]:null;
 var _installerCurrency='';   // var: the sidebar can render before this line has run
 // The currency an installer is paid in, from the country on their own record
 // (Airtable Installers → Country): Canada → CAD, USA → USD, Mexico → MXN. '' when unknown.
-function agcCurrencyFor(f){
+function agcCurrencyFor(f){ return '';   /* 6.359 (Chris: "remove the currency from the entire portal, it will be obvious to all partners which currency they charge") */
+
   let c=f&&(f['Country']||f['COUNTRY']||f['Country:']||'');
   if(c&&typeof c==='object')c=c.name||'';
   c=String(c||'').toUpperCase();
@@ -29602,7 +29606,7 @@ function mdToHtml(s){
  @keyframes ptTxt{from{opacity:0}to{opacity:1}}
   html:root body #detail-nav.pt-plate{margin:8px 10px 6px !important;}
  html:root body #detail-nav.pt-plate>.d-nav-btn{height:40px !important;min-height:40px !important;font-size:12px !important;}
- html:root body #detail-nav.pt-plate .pt-ico svg{width:22px;height:22px;}
+ html:root body #detail-nav.pt-plate .pt-ico svg{width:22px;height:22px;opacity:1 !important;filter:none !important;}   /* 6.359: full colour, like the phone */
  html:root body #detail-nav.pt-plate .pt-txt{font-size:12px !important;}
 }
 </style>
@@ -29726,6 +29730,34 @@ function mdToHtml(s){
  #lightbox #lb-filename{display:none !important;}
  #lightbox>div:first-child{justify-content:flex-end !important;}
 }
+@media (min-width:701px) and (pointer:coarse){   /* 6.359: the same file buttons and full screen viewer on iPads */
+ .m258-tools{position:absolute;top:8px;right:8px;z-index:6;display:flex;gap:8px;}
+ .m258-tools button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+ .m258-tools button:active{background:#fff;color:#131519;border-color:#fff;}
+ .m258-tools svg{width:18px;height:18px;display:block;}
+ #lightbox #lb-body.m258-on{position:relative;padding:0 !important;display:block !important;overflow:hidden !important;}
+ .m258-pages{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 0 70px;box-sizing:border-box;}
+ .m258-pg{margin:0 auto 10px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.5);position:relative;}
+ .m258-pg canvas{display:block;width:100%;height:100%;}
+ .m258-pg .m258-n{position:absolute;left:6px;bottom:6px;font:800 10px/1 'Wix Madefor Display',Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:999px;}
+ #lightbox{background:#0d0d0f !important;}
+ .m258-zoom{position:absolute;left:12px;bottom:14px;z-index:3;display:flex;gap:8px;}
+ .m258-zoom button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,22,.85);color:#fff;font:800 22px/1 Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;}
+ .m258-zoom button:active{background:#fff;color:#131519;}
+ .m258-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c0c0c0;font:700 13px/1.4 'Wix Madefor Display',Arial,sans-serif;text-align:center;padding:20px;}
+ /* the viewer's top bar fits a phone: the buttons show their icons, the file name takes the rest */
+ #lightbox>div:first-child{padding:10px 12px !important;gap:8px;}
+ /* (Chris: "PRINT DOWNLOAD CLOSE. THESE NEED TO BE SIMPLE ICONS") plain white icons, no boxes */
+ #lightbox>div:first-child>div:last-child{gap:4px !important;}
+ #lightbox>div:first-child>div:last-child>*{width:40px !important;height:40px !important;padding:0 !important;font-size:0 !important;gap:0 !important;justify-content:center !important;align-items:center !important;
+   background:transparent !important;border:0 !important;box-shadow:none !important;color:#fff !important;border-radius:50% !important;-webkit-tap-highlight-color:transparent;}
+ #lightbox>div:first-child>div:last-child>*:active{background:rgba(255,255,255,.14) !important;}
+ #lightbox>div:first-child>div:last-child svg{width:22px !important;height:22px !important;stroke:#fff !important;}
+ #lb-filename{max-width:none !important;flex:1;min-width:0;font-size:12px !important;}
+ /* 6.261 (Chris: "The image name still shows in full screen"): no file name in the full-screen viewer either; its icons sit on the right */
+ #lightbox #lb-filename{display:none !important;}
+ #lightbox>div:first-child{justify-content:flex-end !important;}
+}
 </style>
 <script id="m258js">
 /* PORTAL 6.258, phones only. A PDF in Files used to sit in a frame: an iPhone shows a PDF in a frame at full size, so it was cut off,
@@ -29736,8 +29768,8 @@ function mdToHtml(s){
      are drawn, and the PDF is closed again when the viewer closes. The viewer's Download button gives the original file.
    Desktop keeps its own viewer. */
 (function(){
-  var MQ=window.matchMedia&&matchMedia('(max-width:700px)');
-  function phone(){ return !!(MQ&&MQ.matches); }
+  var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), IPQ=window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)');
+  function phone(){ return !!((MQ&&MQ.matches)||(IPQ&&IPQ.matches)); }   /* 6.359: iPads too (Chris: "files im missing the full screen and download icons") */
   function isPdf(name,url){ return /\.pdf$/i.test(name||'')||/\.pdf(\?|$)/i.test(url||''); }
   var CMAP='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
   function lib(){ if(typeof pdfjsLib==='undefined') return null; try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){} return pdfjsLib; }
@@ -43573,11 +43605,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var on = current === 'projects' && gate.open, t = on ? navJobName : '', b = on && t ? navBudget : null;
     if (t) { navJobEl.textContent = t; navJobEl.title = t; } else navJobEl.removeAttribute('title');
     navJobEl.classList.toggle('on', !!t);
+    setTimeout(fitNavJob, 0); setTimeout(fitNavJob, 400);
     navBudEl.hidden = !b;
     if (!b) return;
     navBudAmt.textContent = ''; navBudAmt.classList.toggle('wait', !!b.awaiting);
     navBudAmt.classList.toggle('words', !b.awaiting && !/\d/.test(b.amount));        /* "HOURLY PLUS COSTS" rather than a figure */
-    document.getElementById('agc-nav-budget-label').textContent = b.awaiting ? 'Status' : 'Project Budget';
+    document.getElementById('agc-nav-budget-label').textContent = b.awaiting ? 'Status' : '';   /* 6.359: no "Project Budget" words, the billing stays */
     document.getElementById('agc-nav-budget-bill').textContent = b.awaiting ? '' : b.billing;
     if (b.awaiting) {                                   /* on a phone there is only room for "Awaiting" */
       navBudAmt.appendChild(document.createTextNode('Awaiting'));
@@ -43591,6 +43624,21 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     navBudAmt.appendChild(document.createTextNode(m ? m[2] + (m[3].trim() ? ' ' + m[3].trim() : '') : b.amount));
     if (m && b.currency) { var cur = document.createElement('b'); cur.textContent = b.currency; navBudAmt.appendChild(cur); }     /* CAD / USD / MXN */
   }
+  /* 6.359 (Chris: "project name in header... change text size to fit entire title"): the job name gets smaller until all of it fits
+     (down to 12 px; only then is it cut off) */
+  function fitNavJob(){
+    try { var el = navJobEl; ['font-size','white-space','line-height','display','-webkit-line-clamp','-webkit-box-orient'].forEach(function(k){ el.style.removeProperty(k); });
+      if (!el.textContent) return;
+      var fs = parseFloat(getComputedStyle(el).fontSize) || 25, n = 0;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > 14 && n++ < 40) { fs -= 1; el.style.fontSize = fs + 'px'; }
+      if (el.scrollWidth > el.clientWidth + 1) {       /* still too long on one line: two lines, smaller until both fit */
+        el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.12'; el.style.display = '-webkit-box'; el.style.setProperty('-webkit-line-clamp', '2'); el.style.setProperty('-webkit-box-orient', 'vertical');
+        fs = Math.min(fs + 4, 20); el.style.fontSize = fs + 'px'; n = 0;
+        while ((el.scrollHeight > el.clientHeight + 1) && fs > 11 && n++ < 40) { fs -= 1; el.style.fontSize = fs + 'px'; }
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('resize', function(){ setTimeout(fitNavJob, 80); });
   function navJob(name, budget, id){
     navJobId = /^rec[A-Za-z0-9]{14}$/.test(String(id || '')) ? String(id) : '';
     var clean = function(v, n){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
@@ -44603,7 +44651,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6358; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6359; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
