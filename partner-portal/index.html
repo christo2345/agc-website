@@ -44286,7 +44286,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       if (turnEl) turnEl.style.display = (on && !turnOff) ? 'flex' : 'none';
     } catch (e) {}
   }
-  function setCap(h){ h = Math.round(+h || 0); if (h > 0) turnHint(h <= 260 && window.innerWidth <= 400); if (h > 200) { document.documentElement.style.setProperty('--agc-cap', h + 'px'); setTimeout(gateFit, 0); } }   /* the sign-in card refits too */
+  function setCap(h){ h = Math.round(+h || 0); if (h > 0) turnHint(h <= 260 && window.innerWidth <= 400); if (h > 200) { document.documentElement.style.setProperty('--agc-cap', h + 'px'); setTimeout(gateFit, 0); try { setTimeout(fitViews, 50); } catch (e) {} } }   /* the sign-in card refits too */
   if (host) { try { setCap(screen.availHeight || 900); } catch (e) {} }      /* opened on its own, the page is already exactly one window tall */
   var capT = 0;
   function askCap(){ if (host) up({ type: 'agc_partner_viewport_request' }); }
@@ -44314,6 +44314,34 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     } catch (e) {}
   }
   function fitHomeSoon(){ clearTimeout(fitT); fitT = setTimeout(fitHome, 60); }
+
+  /* 6.355 (Chris, Dec 7 on iPad: "the file needs to stretch or flex fit to the screen size"): on a tablet (701-1199 px wide) each
+     page is laid out at least FIT_H px tall (the desktop height everything is designed for) and then shrunk to the height the
+     screen really has, so a page fits the screen instead of scrolling, whatever the browser's bars leave. The menu bar is not
+     shrunk. Phones and desktop are left alone. Lists that are longer than any screen still scroll inside themselves. */
+  var FIT_H = 700, fitV = '';
+  function fitViews(){
+    try {
+      var W = window.innerWidth, on = W > 700 && W < 1200, key = '';
+      NAMES.forEach(function(n){
+        var f = frames[n]; if (!f) return;
+        f.style.removeProperty('transform'); f.style.removeProperty('transform-origin'); f.style.removeProperty('width'); f.style.removeProperty('height');
+        if (!on) return;
+        var h = f.getBoundingClientRect().height;
+        if (!h || h >= FIT_H) return;
+        var z = h / FIT_H;
+        f.style.setProperty('width', (W / z) + 'px', 'important');
+        f.style.setProperty('height', FIT_H + 'px', 'important');
+        f.style.setProperty('transform-origin', '0 0', 'important');
+        f.style.setProperty('transform', 'scale(' + z.toFixed(4) + ')', 'important');
+        key += n + z.toFixed(3);
+      });
+      if (key !== fitV) { fitV = key; fitHomeSoon(); }
+    } catch (e) {}
+  }
+  window.addEventListener('resize', function(){ setTimeout(fitViews, 60); setTimeout(fitViews, 400); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function(){ setTimeout(fitViews, 120); });
+  setInterval(fitViews, 1500); setTimeout(fitViews, 300);
 
   /* 6.353 (Chris, Dec 7 on iPad: "scroll is still there"): typing in a box (the password, a profile field) makes iPad Safari
      scroll the portal up to keep the box in view, even though the portal and its pages never scroll as a whole. When the
@@ -44426,7 +44454,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6354; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6355; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
