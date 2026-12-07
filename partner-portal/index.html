@@ -30120,7 +30120,7 @@ function mdToHtml(s){
 
   /* ── Scope: every section starts closed, each time a job's Scope is drawn ── */
   function scope(){
-    if(!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return;   /* 6.365: iPads too */
+    if(!phone()) return;   /* 6.371 (Chris: "SCOPE, IMPORTANT NOTES AND SCOPE SHOULD ALWAYS LOAD EXPANDED, NEVER COLLAPSED"): iPads start open */
     var p=document.getElementById('detail-content-panel'); if(!p||p.getAttribute('data-sec')!=='scope') return;
     var col=document.getElementById('agc-scope-col');
     [].forEach.call(p.querySelectorAll('.agc-acc:not(.flat), .agc-fold'),function(s){
@@ -44672,7 +44672,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
        active in the last 5 minutes. A refresh by hand (the page says goodbye first) still always ends the visit (6.358). */
     var bye0 = window.__agcBye0, beat0 = window.__agcBeat0 || 0;
     var killed = !bye0 && beat0 && (Date.now() - beat0 < AGC_IDLE_MS);
+    /* 6.371 (Chris: "it just reset again with a white screen ... I can't get back to the portal page"): 6.370 brought the visit back on the
+       last view (My Projects, the heavy one), so a page that had just been shut down for memory went straight back into the same state
+       and was shut down again, over and over. Now it comes back on Home only, and never twice within 3 minutes. */
+    var kr0 = +sessionStorage.getItem('agc_killback') || 0; if (killed && Date.now() - kr0 < 180000) killed = false;
     if (!killed) { sessionStorage.removeItem(SESS_KEY); return; }
+    try { sessionStorage.setItem('agc_killback', String(Date.now())); } catch (x) {}
     try { if (window.AGC_crumb) AGC_crumb('back in after the browser shut the page down (no sign-in needed)'); } catch (x) {}
     var sv = JSON.parse(sessionStorage.getItem(SESS_KEY) || 'null');
     if (!sv || typeof sv.t !== 'string' || !sv.t || !RID_FULL.test(String(sv.r || '')) || !(Date.now() - (+sv.a || 0) < AGC_IDLE_MS)) { sessionStorage.removeItem(SESS_KEY); return; }
@@ -44684,7 +44689,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     try { sessionStorage.setItem('agc_restore', String(Date.now())); } catch (e) {}
     var lastView = ''; try { lastView = sessionStorage.getItem('agc_portal_view') || ''; } catch (e) {}
     try { sessionStorage.setItem('agc_restore_view', lastView); } catch (e) {}   /* 6.242: My Profile only goes back to its last step when the reload came back onto My Profile */
-    if (lastView && lastView !== 'home' && NAMES.indexOf(lastView) >= 0) setTimeout(function(){ try { showInstant(lastView); } catch (e) {} }, 250);
+    /* 6.371: no jump back to the last view after the browser shut the page down (see above) */
   } catch (e) {} })();
   /* 6.178 (Chris, Nov 29: "add a short audio welcome message and let them know they can use the chat in the bottom right"): once per
      visit, when the sound comes on and someone is signed in, ALFRED says hello in his own voice and points to his chat button. */
@@ -44732,7 +44737,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6370; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6371; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
