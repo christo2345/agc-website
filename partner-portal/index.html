@@ -29823,7 +29823,7 @@ function mdToHtml(s){
  #lightbox #lb-filename{display:none !important;}
  #lightbox>div:first-child{justify-content:flex-end !important;}
 }
-@media (min-width:701px) and (pointer:coarse){   /* 6.359: the same file buttons and full screen viewer on iPads */
+@media (min-width:701px){   /* 6.359: the same file buttons and full screen viewer on iPads · 6.390 (Chris: "theres no fullscreen or download icons like in ipad and iphone"): desktops too */
  .m258-tools{position:absolute;top:8px;right:8px;z-index:6;display:flex;gap:8px;}
  .m258-tools button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
  .m258-tools button:active{background:#fff;color:#131519;border-color:#fff;}
@@ -29862,7 +29862,7 @@ function mdToHtml(s){
    Desktop keeps its own viewer. */
 (function(){
   var MQ=window.matchMedia&&matchMedia('(max-width:700px)'), IPQ=window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)');
-  function phone(){ return !!((MQ&&MQ.matches)||(IPQ&&IPQ.matches)); }   /* 6.359: iPads too (Chris: "files im missing the full screen and download icons") */
+  function phone(){ return true; }   /* 6.359: iPads too (Chris: "files im missing the full screen and download icons") · 6.390: desktops too */
   function isPdf(name,url){ return /\.pdf$/i.test(name||'')||/\.pdf(\?|$)/i.test(url||''); }
   var CMAP='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/';
   function lib(){ if(typeof pdfjsLib==='undefined') return null; try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){} return pdfjsLib; }
@@ -31512,7 +31512,7 @@ function mdToHtml(s){
   var DPAR=null;
   function desk(t){ return String(t||'')
       .replace(' Swipe the picture to flip through them.',' Use the arrows or the strip on the right to flip through them.')
-      .replace(' The corner buttons open it full screen or save it to your phone.',' The corner button opens it full screen.')
+      .replace(' The corner buttons open it full screen or save it to your phone.',' The corner buttons open it full screen or download it.')
       .replace(' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.',' Click a location for its drive time, parking and directions. Drag to move the map, scroll to zoom.')
       .replace('Tap Get Directions to start navigating.','Click Get Directions to open Google Maps.')
       .replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click').replace(/\bTapping\b/g,'Clicking').replace(/\btapping\b/g,'clicking'); }
@@ -44909,7 +44909,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6389; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6390; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
