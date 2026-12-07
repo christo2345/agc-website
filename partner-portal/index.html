@@ -32129,11 +32129,11 @@ function mdToHtml(s){
     if(!c||r.width<100||r.height<100) return;
     var set=function(k,v){ if(w.style.getPropertyValue(k)!==v||w.style.getPropertyPriority(k)!=='important') w.style.setProperty(k,v,'important'); };
     set('left',Math.round(r.left)+'px'); set('top',Math.round(r.top)+'px'); set('width',Math.round(r.width)+'px'); set('height',Math.round(r.height)+'px');
-    set('right','auto'); set('bottom','auto'); set('border-radius','0px');
+    set('right','auto'); set('bottom','auto');
     /* 6.373 (Chris: "it's now a half section popup again"): see-through let the section under it (the map and its panel) show, so it
        looked like a popup half over a section. It now carries the card's own brushed body, so it reads as the card itself. */
     var cardEl=c, bgI='', bgC=''; for(var hop=0;hop<5&&cardEl;hop++){ var cs0=getComputedStyle(cardEl); if(cs0.backgroundImage&&cs0.backgroundImage!=='none'){ bgI=cs0.backgroundImage; bgC=cs0.backgroundColor; break; } cardEl=cardEl.parentElement; }
-    try{ if(cardEl){ var cr=cardEl.getBoundingClientRect(); if(Math.abs(cr.top-r.top)<4&&Math.abs(cr.right-r.right)<4) set('border-radius',getComputedStyle(cardEl).borderRadius||'0px'); } }catch(e){}
+    try{ if(cardEl){ var cr=cardEl.getBoundingClientRect(); set('border-radius',(Math.abs(cr.top-r.top)<4&&Math.abs(cr.right-r.right)<4)?(getComputedStyle(cardEl).borderRadius||'0px'):'0px'); } else set('border-radius','0px'); }catch(e){}
     set('background-image',bgI||'linear-gradient(180deg,#35373c 0%,#27282c 50%,#1c1d20 100%)'); set('background-color',bgC||'#26272b'); set('border','0'); set('box-shadow','none'); set('backdrop-filter','none'); set('-webkit-backdrop-filter','none');
     var cv=document.getElementById('wx-popup-canvas'); if(cv&&cv.style.display!=='none') cv.style.setProperty('display','none','important');
     var sh=c.querySelector('.agc-sechead'), t=document.getElementById('wx-status-slot'), hd=null; [].forEach.call(w.children,function(ch){ if(t&&ch.contains(t)) hd=ch; });
