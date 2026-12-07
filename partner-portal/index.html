@@ -30583,6 +30583,14 @@ function mdToHtml(s){
   setInterval(function(){ try{ wxFit(); }catch(e){} },400);
 })();
 <\/script>
+<style id="m369css">
+/* PORTAL 6.369, iPads (Chris on Weather: "STILL ... THE HEADER STILL DOESNT MATCH"): the hourly graph at the bottom was cut off; the top
+   part (big icon, temperature, the six tiles) is drawn at 80 % so the whole view, graph included, fits the card */
+@media (min-width:701px) and (pointer:coarse){
+ #wx-fullscreen .m-wx-top{zoom:.8;}
+ #wx-fullscreen .m-wx-hourly #wx-graph-scroll ~ *{display:none !important;}
+}
+</style>
 <style id="m368css">
 /* PORTAL 6.368 (Chris: "when tapping on my projects the spinning wheel and loading projects is too small, it should be like the one we
    created with the snake tail"): iPads get the phone's loading screen, the big green comet whose tail tapers to a point, on true black */
@@ -30642,7 +30650,7 @@ function mdToHtml(s){
     var hx=a0+SW; s+='<circle cx="'+pt(hx,Ro-T/2).split(',')[0]+'" cy="'+pt(hx,Ro-T/2).split(',')[1]+'" r="'+(T/2).toFixed(2)+'" fill="#92C64B"/>';
     return '<svg viewBox="0 0 120 120" aria-hidden="true">'+s+'</svg>'; };
   /* ── Weather: the hourly graph gives up height until the whole view fits the screen ── */
-  function wxFill(){ if(!phone()) return; var w=document.getElementById('wx-fullscreen'); if(!w||w.style.display==='none'||!w.getClientRects().length) return;
+  function wxFill(){ if(!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return;   /* 6.369: iPads too */ var w=document.getElementById('wx-fullscreen'); if(!w||w.style.display==='none'||!w.getClientRects().length) return;
     var c=document.getElementById('wx-fs-content'); if(!c) return; var o=c.scrollHeight-c.clientHeight; if(o<=1) return;
     /* first the date row gets slimmer, then the hourly graph (its box and its drawing together) gives up exactly what is still over */
     var hd=w.querySelector(':scope>#m321-status-wx+div'); if(hd&&!hd.__m323){ hd.__m323=1; hd.style.paddingTop='6px'; hd.style.paddingBottom='6px'; return; }
@@ -32115,12 +32123,24 @@ function mdToHtml(s){
       if(hd.style.backgroundImage!==bg) hd.style.setProperty('background-image',bg,'important');
       var hh=((sh&&sh.offsetHeight)||51)+'px'; if(hd.style.height!==hh){ hd.style.setProperty('height',hh,'important'); hd.style.setProperty('box-sizing','border-box','important'); }
       if(cs.borderBottom&&hd.style.borderBottom!==cs.borderBottom) hd.style.setProperty('border-bottom',cs.borderBottom,'important'); }
+    /* 6.369 (Chris: "THE HEADER STILL DOESNT MATCH THE OTHER VIEWS"): the title bar holds only the status pill, at the same spot as on
+       every other section; the legend button moves down into the 'Weather for' line, in place of the 'Forecast: Open-Meteo' note */
+    if(hd){ var qb=null; [].forEach.call(hd.children,function(ch){ if(ch.tagName==='BUTTON') qb=ch; }); var pl=document.getElementById('agc-wx-place');
+      if(qb&&pl){ var sp=pl.children[1]; if(sp&&sp.tagName==='SPAN'&&sp.style.display!=='none') sp.style.display='none';
+        qb.style.setProperty('margin-left','auto','important'); qb.style.setProperty('flex-shrink','0','important'); pl.appendChild(qb); } }
     wxUnder(c,true); }
-  /* 6.367 (Chris's iPad report: killed with the map on in 3D): on iPads the map is flat like the phone, no 3D ground or hill shading */
-  function flatMap(){ if(!ipad()) return; var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; } if(!M) return;
-    try{ if(M.getTerrain&&M.getTerrain()) M.setTerrain(null); }catch(e){} try{ if(M.getLayer&&M.getLayer('hillshading')) M.removeLayer('hillshading'); }catch(e){}
-    try{ if(M.getPitch&&M.getPitch()) M.setPitch(0); }catch(e){} if(!M.__m367){ M.__m367=1; try{ M.touchPitch&&M.touchPitch.disable(); }catch(e){} try{ M.on('style.load',flatMap); M.on('load',flatMap); }catch(e){} } }
-  setInterval(function(){ tick(); rainbow(); wxPlace(); flatMap(); },400);
+  /* 6.367 (Chris's iPad report: killed with the map on in 3D) / 6.369 (Chris: "map in ipad is insanely glitchy"): on iPads the map is flat
+     like the phone. 6.367 flattened it every 0.4 s, which fought the map's own moves (fly to the job, fit the pins) and made it jump.
+     Now each map is set up once: 3D ground can never be turned on, moves are made flat and facing north, tilting and turning by touch
+     are off, and nothing is changed again while it moves */
+  function flatMap(){ if(!ipad()) return; var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; } if(!M||M.__m369) return; M.__m369=1;
+    try{ var st=M.setTerrain.bind(M); M.setTerrain=function(){ return st(null); }; if(M.getTerrain&&M.getTerrain()) st(null); }catch(e){}
+    var noHill=function(){ try{ if(M.getLayer&&M.getLayer('hillshading')) M.removeLayer('hillshading'); }catch(e){} try{ if(M.getTerrain&&M.getTerrain()) M.setTerrain(null); }catch(e){} };
+    try{ var al=M.addLayer.bind(M); M.addLayer=function(l,b){ if(l&&l.id==='hillshading') return M; return al(l,b); }; }catch(e){}
+    ['easeTo','flyTo','jumpTo'].forEach(function(k){ try{ var f=M[k].bind(M); M[k]=function(o,ev){ if(o){ o=Object.assign({},o); if('pitch' in o) o.pitch=0; if('bearing' in o) o.bearing=0; } return f(o,ev); }; }catch(e){} });
+    try{ M.dragRotate.disable(); }catch(e){} try{ M.touchZoomRotate.disableRotation(); }catch(e){} try{ M.touchPitch&&M.touchPitch.disable(); }catch(e){}
+    try{ if(M.loaded()) noHill(); }catch(e){} try{ M.once('load',noHill); M.once('idle',function(){ noHill(); try{ if(M.getPitch()||M.getBearing()) M.jumpTo({pitch:0,bearing:0}); }catch(e){} }); }catch(e){} }
+  setInterval(function(){ [tick,rainbow,wxPlace,flatMap].forEach(function(f){ try{ f(); }catch(e){} }); },400);
   document.addEventListener('click',function(){ setTimeout(wxPlace,30); setTimeout(wxPlace,250); },true);
 })();
 <\/script>
@@ -44705,7 +44725,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6368; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6369; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
