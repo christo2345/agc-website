@@ -44426,7 +44426,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6353; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6354; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -44454,6 +44454,17 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       /* 6.246 (Chris: "it should never reload unless the person reloads the page manually themselves"): a newer version is only noted;
          the page is never reloaded for it. The partner gets it the next time they open or reload the portal themselves. */
       if (!v || v <= AGC_BUILD) return;
+      /* 6.354 (Chris, Dec 7: "353 is not loading" on his iPad): the browser kept handing out its saved copy of the old version even
+         when he reloaded. So when this copy was only just opened or reloaded (the first 8 seconds) and a newer version is out, the
+         fresh copy is fetched once, straight away, at its own address (?v=<build>) so no saved copy can stand in for it. Never later
+         in a visit: someone who is working is not interrupted. The sign-in stays (same tab). */
+      try {
+        if (performance.now() < 8000 && sessionStorage.getItem('agc_fresh_try') !== String(v)) {
+          sessionStorage.setItem('agc_fresh_try', String(v));
+          if (window.AGC_bye) window.AGC_bye('ver');
+          var u = new URL(location.href); u.searchParams.set('v', String(v)); location.replace(u.toString()); return;
+        }
+      } catch (e) {}
       try { var L = JSON.parse(sessionStorage.getItem('agc_loadlog') || '[]'); L.push('newer version ' + v + ' is out (not reloaded)'); sessionStorage.setItem('agc_loadlog', JSON.stringify(L.slice(-10))); } catch (e) {}
     }).catch(function(){});
   })();
