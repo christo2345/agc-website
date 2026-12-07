@@ -8336,7 +8336,11 @@ setTimeout(function(){if(box.classList.contains('open'))return;tag.classList.add
         Developer bypass
       </button>
     </div>
-    <div class="agc-lock-ver" id="agc-lock-ver"></div>
+    <div class="agc-lock-ver" id="agc-lock-ver"></div><script>/* 6.365 (Chris: "i cant get you the triple tap info because it stayed white"): the sign-in screen's version number opens the
+   same report (3 taps), so the record of what happened before the white screen can be read after reloading, without signing in */
+(function(){ var n=0,t=0,el=document.getElementById('agc-lock-ver'); if(!el) return; el.style.pointerEvents='auto'; el.style.cursor='pointer'; el.style.padding='10px';
+  el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); var now=Date.now(); n=(now-t<1500)?n+1:1; t=now; if(n>=3){ n=0; try{ window.AGC_voiceLogShow&&AGC_voiceLogShow(); }catch(x){} } },true); })();
+</script>
   </form>
 </div>
 
@@ -21500,7 +21504,7 @@ function _agcAccFit(keep,fromClick){
  const mark=()=>secs.forEach(s=>s.querySelector('.agc-acc-h').setAttribute('aria-expanded',s.classList.contains('shut')?'false':'true'));
  secs.forEach(s=>{const b=s.querySelector('.agc-acc-b');b.style.maxHeight='';b.style.overflow='';const m=s.querySelector('.agc-acc-more');if(m)m.remove();});
  mark();
- if(window.innerWidth<=900)return;   /* phone: the page scrolls as before */
+ if(window.innerWidth<=900||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))return;   /* phone: the page scrolls as before · 6.365: iPads open / close like the phone */
  const over=()=>col.scrollHeight>col.clientHeight+1;
  if(!fromClick)secs.forEach(s=>{if(window._agcAccUser[s.dataset.acc]!==false)s.classList.remove('shut');});   /* a fresh paint starts open, then closes what does not fit */
  if(!fromClick&&over())secs.forEach(s=>{if(s.classList.contains('eq'))s.classList.add('shut');});   /* the equipment blocks do not all fit open: show them all as titles (one click opens one) */
@@ -30115,7 +30119,7 @@ function mdToHtml(s){
 
   /* ── Scope: every section starts closed, each time a job's Scope is drawn ── */
   function scope(){
-    if(!phone()) return;
+    if(!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return;   /* 6.365: iPads too */
     var p=document.getElementById('detail-content-panel'); if(!p||p.getAttribute('data-sec')!=='scope') return;
     var col=document.getElementById('agc-scope-col');
     [].forEach.call(p.querySelectorAll('.agc-acc:not(.flat), .agc-fold'),function(s){
@@ -30182,7 +30186,7 @@ function mdToHtml(s){
     if(!phone()) return cm.apply(this,arguments);
     var r=cm.apply(this,arguments); var o=document.getElementById('map-overlay'); if(o&&o.querySelector('.map-card')){ o.style.display=''; window.__m259MapOpen=false; dressPopup(); } return r; }; }
 
-  function tick(){ if(!phone()) return; scope(); patchMap(); }
+  function tick(){ scope(); if(!phone()) return; patchMap(); }   /* 6.365: scope() runs on iPads too (it checks for itself) */
   setInterval(tick,300);
   document.addEventListener('click',function(){ setTimeout(tick,60); setTimeout(tick,400); },true);
 })();
@@ -31604,7 +31608,7 @@ function mdToHtml(s){
      piece of equipment). The section being read opens and comes into view; when he finishes it, it closes and the next one opens.
      Changing tab or job stops it. With the voice off or blocked nothing opens. */
   function txtOf(el){ return clean((el&&el.textContent)||''); }
-  function setOpen(el,on){ if(!el||!phone()) return; /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
+  function setOpen(el,on){ if(!el||!(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))) return; /* 6.365: iPads like phones */ /* 6.345 (Chris: "this all sucks... it should stay there"): on a desktop the Scope sections are never opened or closed by the voice */ el.classList.toggle('shut',!on); var h=el.querySelector('.agc-acc-h'); if(h) h.setAttribute('aria-expanded',on?'true':'false');
     if(on){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} } }
   /* 6.324 (Chris: "alfred voice needs to be more casual in the scope. the scope can be very detailed and long so a shorter version with
      rounded numbers and instructions would be better"): sizes rounded and said in plain words, formal phrases made casual, and a long
@@ -31671,7 +31675,7 @@ function mdToHtml(s){
     function show(k){
       var el=k>=0?find(items[k]):null;
       if(k!==cur){ if(curEl&&curEl!==el) setOpen(curEl,false); if(cur>=0){ var o=find(items[cur]); if(o&&o!==el) setOpen(o,false); } cur=k; curEl=el; if(el) setOpen(el,true); return; }
-      if(el&&phone()&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
+      if(el&&(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches))&&(el!==curEl||el.classList.contains('shut'))){ curEl=el; el.classList.remove('shut'); var hh=el.querySelector('.agc-acc-h'); if(hh) hh.setAttribute('aria-expanded','true'); }
     }
     /* 6.323 (Chris: "scope: when tapping on and off the tabs stop existing audio and switch to the newly selected tab information"): a tap
        on a section's heading stops what he is saying; if the tap opened that section he reads just that one, from the top */
@@ -44672,7 +44676,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6364; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6365; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
