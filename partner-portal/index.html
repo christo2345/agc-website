@@ -4,7 +4,7 @@
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
    the map still drew at 1590x1038): on iPads every drawing surface on the page (the map, the stars, PDF pages, charts) is made at 1.5x instead
    of 2x, a little under half the memory each. Text and pictures on the page itself stay full sharpness. */
-try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}</script>
+try{ if(false&&window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}</script>
 <script>/* 6.370: what the last page left behind, read before anything else on this page clears it (see the sign-in return) */ try{ window.__agcBye0=sessionStorage.getItem('agc_bye'); window.__agcBeat0=+sessionStorage.getItem('agc_beat')||0; }catch(e){}</script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -6200,7 +6200,7 @@ var KEY='agcSound',on=false,ctx=null,master,music,fx,verb,delay,started=false,ti
 /* PORTAL 6.198 (Chris, Nov 29: "switch it to a short recorded loop PREFERRED", for the iPhone shutting the page down): on phones the
    music is a 48 second recorded loop of the same ambient (partner-portal/audio/ambient.m4a, made from the same chords and sparkles)
    played from a file, instead of a dozen tones built live; the room echo for the button sounds is 0.9 s instead of 6 s. */
-var PH=!!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches),loopEl=null,loopSrc=null;   /* 6.376 (iPad still shut down by Chrome with little held): iPads get the phone's recorded music loop and 0.9 s echo too */
+var PH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),loopEl=null,loopSrc=null;   /* 6.376 (iPad still shut down by Chrome with little held): iPads get the phone's recorded music loop and 0.9 s echo too */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
 var LOOP_URLS=['https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/audio/ambient.m4a','https://christo2345.github.io/agc-website/partner-portal/audio/ambient.m4a'];
 /* 6.202 (Chris: "MAKE THE MUSIC FULL CONTINUOUS"): a file set to repeat on its own leaves a small gap on iPhones each time it starts
    over. Now the loop is decoded once and each pass is started 2 s before the last one ends, the two crossfading, so it never stops.
@@ -7845,7 +7845,7 @@ wrap.innerHTML='<div class="alfc-scrim" aria-hidden="true"></div><button type="b
  '<div class="alfc-k"><a class="alfc-a" href="tel:+18773957435">Call AGC</a><a class="alfc-a" href="mailto:projects@americangraphiccontractors.com">Email AGC</a></div></section>';
 document.body.appendChild(wrap);
 /* a quiet starfield behind the conversation and ALFRED, like the hero's: drawn only while the chat is open */
-(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:700px), (pointer:coarse)').matches);   /* 6.198: still on phones */   /* 6.376: iPads like phones (memory) */
+(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:700px)').matches);   /* 6.198: still on phones */   /* 6.376: iPads like phones (memory) */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
 if(!box)return;var sky=document.createElement('canvas');sky.className='alfc-sky';sky.setAttribute('aria-hidden','true');box.insertBefore(sky,box.firstChild);
   var x=sky.getContext&&sky.getContext('2d');if(!x)return;var W=0,H=0,D=1,S=[],raf=0,last=0;
   function seed(){var r={width:box.offsetWidth,height:box.offsetHeight};if(!r.width)return;W=r.width;H=r.height;D=Math.min(window.devicePixelRatio||1,1.5);sky.width=Math.round(W*D);sky.height=Math.round(H*D);
@@ -7960,7 +7960,7 @@ function tick(t){var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
     else if(!RM&&t>holdUntil&&!drag&&!(HOV&&chips.matches(':hover')))setPos(pos+SPEED*dt)}
   /* 6.287 (Chris: "is there any elements we can turn off in the mobile code"): on phones the suggestion chips' drift stops running 60 times
      a second while the chat is closed (it had nothing to move); it checks again every 0.4 s and drifts as before once the chat opens */
-  if(!box.classList.contains('open')&&window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){last=0;setTimeout(function(){requestAnimationFrame(tick)},400);return}   /* 6.384: iPads too: the closed chat no longer redraws 60 times a second */
+  if(!box.classList.contains('open')&&window.matchMedia&&matchMedia('(max-width:700px)').matches){last=0;setTimeout(function(){requestAnimationFrame(tick)},400);return}   /* 6.384: iPads too: the closed chat no longer redraws 60 times a second */
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 function nudge(dir){hold(3200);var by=dir*Math.max(140,chips.clientWidth*.6);
@@ -8651,7 +8651,7 @@ window.AGC_LOOK_FIELD = {
   var x = c.getContext('2d');
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* PORTAL 6.198 (Chris, Nov 29: "WE DONT NEED THE STAR ANIMATION AT ALL ... ON MOBILE"): phones get the still sky, drawn once */
-  if (window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches) rm = true;   /* 6.376: iPads like phones (memory) */
+  if (window.matchMedia && matchMedia('(max-width:700px)').matches) rm = true;   /* 6.376: iPads like phones (memory) */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
   var W = 0, H = 0, D = 1, stars = [], shoot = null, nextShoot = 0, last = 0, raf = 0, active = true;
 
   /* a fixed "random" sequence, so every page lays out the same stars */
@@ -8838,7 +8838,7 @@ window.AGC_LOOK_FIELD = {
 <\!-- AGC Partner Portal Intro — build 2026-05-09-v70 (weather alert rows now clickable — uses same agc_go_to_projects + agc_open_project message pair as the calendar popup so clicking a warning navigates to the project that triggered it; cursor:pointer, role="button", keyboard Enter/Space support, data-pid + data-title attributes carry the routing info) -->
 <html lang="en">
 <head>
-<script>/* 6.380: the 1.5x drawing cap for iPads (each view is its own page) */ try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
+<script>/* 6.380: the 1.5x drawing cap for iPads (each view is its own page) */ try{ if(false&&window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>AGC Partner Portal — Welcome</title>
@@ -19335,7 +19335,7 @@ function showInvoiceSuccess(){
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" integrity="sha384-u+wVUwl2ZXoPOrUMU3wYTEFmS6t764q435vp50Tj0SzRboIuzorj6aGCzOsK/YyR" crossorigin="anonymous"/>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js" integrity="sha384-TmJWW+PnOuP/1K/pvN0A7ml6DLXEHNL/Wpxdbm6RiS8yBg3XWOiuWwk46Jf7F59u" crossorigin="anonymous"><\/script>
-<script>/* 6.380: the 1.5x drawing cap for iPads, inside the projects view itself (each view is its own page) */ try{ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
+<script>/* 6.380: the 1.5x drawing cap for iPads, inside the projects view itself (each view is its own page) */ try{ if(false&&window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches&&(window.devicePixelRatio||1)>1.5) Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return 1.5; }}); }catch(e){}<\/script>
 <script id="m275map">
 /* PORTAL 6.275, phones only (Chris: "it reset again": twice in a row the page was killed 10 to 30 seconds after opening the map and its
    locations list, with nothing else touched). The phone map is flat (no tilt), so the 3D terrain data, the hillshade drawn from it and
@@ -19358,7 +19358,7 @@ function showInvoiceSuccess(){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0,trackResize:false});
     /* 6.377 (Chris's iPad: reset again 18 s after the map opened, 5.5 MP of drawing surfaces held): on iPads the map draws at 1.5x instead
        of 2x, about half the graphics memory for the same map; the dark map pictures still come sharp */
-    try{ if(matchMedia('(min-width:701px) and (pointer:coarse)').matches) o.pixelRatio=Math.min(1.5,window.devicePixelRatio||1); }catch(e){}   /* 6.380: the page-wide 1.5x above is what does it */
+    try{ if(false&&matchMedia('(min-width:701px) and (pointer:coarse)').matches) o.pixelRatio=Math.min(1.5,window.devicePixelRatio||1); }catch(e){}   /* 6.380: the page-wide 1.5x above is what does it */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
     /* 6.294 (the reports: the resets keep coming on the map once it zooms to street level): on phones the same dark map comes as finished
        pictures from Mapbox (its tiles service for that very style), which the phone only shows, instead of street, building and label data
        it had to build into a picture itself with its own helper and graphics memory. It looks the same; markers, route, popup, directions
@@ -25442,7 +25442,7 @@ function startRoutePulse(coords){
  bindRouteRedraw();
  /* 6.288 (Chris chose: turn off the moving route dot on phones): the route line is drawn as before, without the glowing dot running
     along it every frame. Desktop keeps it. */
- if(window.matchMedia&&matchMedia('(max-width:700px), (min-width:701px) and (pointer:coarse)').matches) return;   /* 6.382: iPads too (memory) */
+ if(window.matchMedia&&matchMedia('(max-width:700px)').matches) return;   /* 6.382: iPads too (memory) */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
 
  // Fixed-size outer container — anchor:'center' stays stable
  const dotWrap=document.createElement('div');
@@ -25732,7 +25732,7 @@ function _animateWxCanvas(canvas, code){
   if(isClear||isCloud||(!isSnow&&!isRain&&!isStorm))return;
   /* 6.288 (Chris chose: turn off the snow and rain effect on phones): no falling snow or rain drawn over the map or Weather on a phone;
      the forecast itself is unchanged. Desktop keeps it. */
-  if(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){ try{ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); }catch(_e){} return; }   /* 6.376: iPads like phones (memory) */
+  if(window.matchMedia&&matchMedia('(max-width:700px)').matches){ try{ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); }catch(_e){} return; }   /* 6.376: iPads like phones (memory) */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
 
   const particles=[];
   const count=isStorm?300:isSnow?250:200;
@@ -25801,7 +25801,7 @@ function _stopWxCanvas(canvas){
 // Public wrappers
 function startWeatherAnimation(code){ if(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){ const nb=document.querySelector('#detail-nav .d-nav-btn.active'); if((typeof _currentTab!=='undefined'&&_currentTab!=='map')||(nb&&nb.id!=='nav-map')) return; } _animateWxCanvas(document.getElementById('wx-canvas'),code);}
 function stopWeatherAnimation(){_stopWxCanvas(document.getElementById('wx-canvas'));}
-function startPopupWeatherAnim(code){ if(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches) return;   /* 6.367: no full-card rain / snow drawing on iPads (memory) */ _animateWxCanvas(document.getElementById('wx-popup-canvas'),code);}
+function startPopupWeatherAnim(code){ if(false) return;   /* 6.367: no full-card rain / snow drawing on iPads (memory) */ _animateWxCanvas(document.getElementById('wx-popup-canvas'),code);}   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
 function stopPopupWeatherAnim(){_stopWxCanvas(document.getElementById('wx-popup-canvas'));}
 
 // ─── LAYOUTS VIEWER ────────────────────────────────────────────────────────
@@ -29665,6 +29665,14 @@ function mdToHtml(s){
  html:root body #detail-nav.pt-plate .pt-ind{border-radius:14px !important;}
 }
 </style>
+<style id="m392thumb">
+/* PORTAL 6.392 (Chris: "review collapsed project cards in portrait view, the images arent loading to proper size"): on iPads a compact
+   card is taller than the phone's, but its picture stayed a 48 px square in the corner of the box. The picture now fills its box. */
+@media (min-width:701px) and (pointer:coarse){
+ html body.pt-tight #project-list .p-item:not(.is-open) .p-thumb{width:72px !important;min-width:72px !important;height:auto !important;align-self:stretch !important;overflow:hidden !important;position:relative !important;}
+ html body.pt-tight #project-list .p-item:not(.is-open) .p-thumb img,html body.pt-tight #project-list .p-item:not(.is-open) .p-thumb .p-thumb-ph{position:absolute !important;inset:0 !important;width:100% !important;min-width:0 !important;height:100% !important;object-fit:cover !important;}
+}
+</style>
 <style id="m389desk">
 /* PORTAL 6.389 (Chris: "I WANT THE CARD COLLAPSE FEATURE ON DESKTOP AS WELL IN PROJECT VIEW. LIKE WE HAVE ON IPHONE AND IPAD",
    "I WAS REFERRING TO THE PROJECT CARDS IN THE LEFT SIDE BAR"): desktops get the iPad's card switch beside the search and the caret
@@ -30250,7 +30258,7 @@ function mdToHtml(s){
     try{ if(window._savedMapBounds) setTimeout(function(){ try{ M.resize(); M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} },60); }catch(e){}
   }
   /* the self-spinning, tilting fly-around fights a finger on a phone: off on phones */
-  if(typeof window.startHelicopter==='function'){ var sh=window.startHelicopter; window.startHelicopter=function(){ if(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches)) return; return sh.apply(this,arguments); }; }   /* 6.377: off on iPads too (Chris's iPad reset with the map on: the spin keeps loading map pieces) */
+  if(typeof window.startHelicopter==='function'){ var sh=window.startHelicopter; window.startHelicopter=function(){ if(phone()) return; return sh.apply(this,arguments); }; }   /* 6.377: off on iPads too (Chris's iPad reset with the map on: the spin keeps loading map pieces) */   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
   /* the popup: a small "locations" button until it is opened */
   var lastJob=null;
   function mapOpen(){ try{ var id=(typeof _selected!=='undefined'&&_selected)?_selected.id:null; if(id!==lastJob){ lastJob=id; window.__m259MapOpen=false; } }catch(e){} return !!window.__m259MapOpen; }
@@ -43374,7 +43382,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     }
     if (window.AGC_LITE && window.AGC_LITE_RX) html = html.replace(window.AGC_LITE_RX, '');   /* 6.303 lite test: the look sheets too */
     /* 6.317: phones never get the frosted-glass blur in any view (it made the iPhone shut the page down); desktop keeps it */
-    if (typeof PHONE_LAZY !== 'undefined' && PHONE_LAZY) { var nbz = html.lastIndexOf('</body>'); if (nbz > -1) html = html.slice(0, nbz) + '<style data-agc-noblur>*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}</style>' + html.slice(nbz); }
+    if (typeof PHONE_LAZY !== 'undefined' && PHONE_LAZY && !(window.matchMedia && matchMedia('(min-width:701px)').matches)) { var nbz = html.lastIndexOf('</body>'); if (nbz > -1) html = html.slice(0, nbz) + '<style data-agc-noblur>*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}</style>' + html.slice(nbz); }   /* 6.392 (Chris: iOS 27 fixed the iPad resets, "turn those back on"): back on for iPads */
     /* 6.315 TEST ONLY (flat=1): no frosted-glass blur and no drawn backgrounds, in every view */
     if (window.AGC_FLAT && window.AGC_FLAT_CSS) { var fz = html.lastIndexOf('</body>'); if (fz > -1) html = html.slice(0, fz) + '<style data-agc-flat>' + window.AGC_FLAT_CSS + '</style>' + html.slice(fz); }
     /* 6.311 TEST ONLY (the link with bare=1, phones on the portal page): My Projects without the map, the weather animation and the PDF
@@ -44910,7 +44918,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6391; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6392; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
