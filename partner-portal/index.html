@@ -22812,7 +22812,9 @@ function renderDetails(opts){
  });
 
  // 2. Scope
- if(p.notes||p.scope||p.reach||p.ppe||p.graphLoc||p.crew) sections.push({id:'scope',label:'Scope',
+ /* 6.361 (Chris, Dec 7: "i need the fields to show and just temp fill with details to follow"): Scope is on every job; an empty
+    Important Notes or Scope of Work says "Details to follow." */
+ sections.push({id:'scope',label:'Scope',
    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
    render(){
      /* PORTAL 6.156 (Chris, Nov 24 2026): the right column. "Equipment to bring" is AGC's approved list for this job and takes
@@ -22836,8 +22838,8 @@ function renderDetails(opts){
        '<div style="display:flex;flex:1;min-height:0;overflow:hidden;">'+
          // LEFT: notes + scope (scrollable, takes most space)
          '<div style="flex:1;min-width:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;"'+(hasRight?'':'')+'>'+
-           (p.notes&&p.notes.trim()?'<div class="agc-fold'+(window._agcAccUser['L:notes']===false?' shut':'')+'" data-fold="L:notes" style="display:flex;flex-direction:column;gap:8px;"><div class="d-label agc-fold-h" onclick="_agcFold(this)" title="Click to close or open" style="font-size:11px;">Important Notes<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i></div><div class="d-notes" style="padding:18px;"><div class="d-notes-text" style="font-size:18px;line-height:1.6;display:block;-webkit-line-clamp:unset;color:#e8e8e8;white-space:normal;">'+mdToHtml(p.notes)+'</div></div></div>':'')+
-           (p.scope&&p.scope.trim()?'<div class="agc-fold'+(window._agcAccUser['L:scope']===false?' shut':'')+'" data-fold="L:scope" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;"><div class="d-label agc-fold-h" onclick="_agcFold(this)" title="Click to close or open" style="font-size:11px;">Scope of Work<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i></div><div class="d-notes" style="padding:18px;flex:1;min-height:0;overflow-y:auto;"><div class="d-notes-text" style="font-size:18px;line-height:1.6;display:block;-webkit-line-clamp:unset;color:#e8e8e8;white-space:normal;">'+mdToHtml(p.scope)+'</div></div></div>':'')+
+           (true?'<div class="agc-fold'+(window._agcAccUser['L:notes']===false?' shut':'')+'" data-fold="L:notes" style="display:flex;flex-direction:column;gap:8px;"><div class="d-label agc-fold-h" onclick="_agcFold(this)" title="Click to close or open" style="font-size:11px;">Important Notes<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i></div><div class="d-notes" style="padding:18px;"><div class="d-notes-text" style="font-size:18px;line-height:1.6;display:block;-webkit-line-clamp:unset;color:#e8e8e8;white-space:normal;">'+(p.notes&&p.notes.trim()?mdToHtml(p.notes):'<span style="color:#9a9a9a;font-style:italic;">Details to follow.</span>')+'</div></div></div>':'')+
+           (true?'<div class="agc-fold'+(window._agcAccUser['L:scope']===false?' shut':'')+'" data-fold="L:scope" style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;"><div class="d-label agc-fold-h" onclick="_agcFold(this)" title="Click to close or open" style="font-size:11px;">Scope of Work<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i></div><div class="d-notes" style="padding:18px;flex:1;min-height:0;overflow-y:auto;"><div class="d-notes-text" style="font-size:18px;line-height:1.6;display:block;-webkit-line-clamp:unset;color:#e8e8e8;white-space:normal;">'+(p.scope&&p.scope.trim()?mdToHtml(p.scope):'<span style="color:#9a9a9a;font-style:italic;">Details to follow.</span>')+'</div></div></div>':'')+
          '</div>'+
          // RIGHT (6.158): graphic location and qty first, then equipment (or reach and PPE), then the lift. Never scrolls on desktop.
          (hasRight?
@@ -44664,7 +44666,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6360; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6361; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
