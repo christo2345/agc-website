@@ -43173,7 +43173,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   /* PORTAL 6.201 (Chris, Nov 29: the iPhone still shuts the page down after about a minute, in Safari too): on phones My Projects and
      My Profile are only loaded when they are opened, and a view that has been left for 30 seconds is let go of (it loads again, fresh,
      the next time it is opened). Home always stays. Nothing looks different. */
-  var PHONE_LAZY = !!(window.matchMedia && matchMedia('(max-width:700px)').matches);
+  var PHONE_LAZY = !!(window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches);   /* 6.363 (Chris: "ipad still resets but to a white screen after a couple mins"): iPads too, like the phone fix (one view loaded, no frosted-glass blur) */
   var unloadT = {};
   function unloadSoon(){
     if (!PHONE_LAZY) return;
@@ -44666,7 +44666,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6362; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6363; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
