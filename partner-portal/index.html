@@ -6190,7 +6190,7 @@ var KEY='agcSound',on=false,ctx=null,master,music,fx,verb,delay,started=false,ti
 /* PORTAL 6.198 (Chris, Nov 29: "switch it to a short recorded loop PREFERRED", for the iPhone shutting the page down): on phones the
    music is a 48 second recorded loop of the same ambient (partner-portal/audio/ambient.m4a, made from the same chords and sparkles)
    played from a file, instead of a dozen tones built live; the room echo for the button sounds is 0.9 s instead of 6 s. */
-var PH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),loopEl=null,loopSrc=null;
+var PH=!!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches),loopEl=null,loopSrc=null;   /* 6.376 (iPad still shut down by Chrome with little held): iPads get the phone's recorded music loop and 0.9 s echo too */
 var LOOP_URLS=['https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/partner-portal/audio/ambient.m4a','https://christo2345.github.io/agc-website/partner-portal/audio/ambient.m4a'];
 /* 6.202 (Chris: "MAKE THE MUSIC FULL CONTINUOUS"): a file set to repeat on its own leaves a small gap on iPhones each time it starts
    over. Now the loop is decoded once and each pass is started 2 s before the last one ends, the two crossfading, so it never stops.
@@ -6374,7 +6374,7 @@ function chatEl(){return document.querySelector('.alfc')}
    needed. A line cut short (changing view stops him) kept its sound in the browser for good, and so did a second half still on its
    way; the player kept the last line loaded after it ended. Now: the sound of a line is thrown away when he stops or finishes, the
    player is emptied, and a second half that arrives after he was stopped is dropped. What he says and when does not change. */
-var vURLs=[],VPH=!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+var vURLs=[],VPH=!!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches);   /* 6.376: iPads let go of each spoken line's audio too */
 function vKeep(u){vURLs.push(u);return u}
 window.AGC_voiceHeld=function(){return {held:vURLs.length,src:(vo&&vo.src||'').slice(0,10)}};
 function vRelease(){if(!VPH)return;var l=vURLs;vURLs=[];l.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});try{if(vo&&vo.src&&vo.src.indexOf('blob:')===0){vo.pause();vo.src=SIL;try{vo.load()}catch(e){}}}catch(e){}}
@@ -7835,7 +7835,7 @@ wrap.innerHTML='<div class="alfc-scrim" aria-hidden="true"></div><button type="b
  '<div class="alfc-k"><a class="alfc-a" href="tel:+18773957435">Call AGC</a><a class="alfc-a" href="mailto:projects@americangraphiccontractors.com">Email AGC</a></div></section>';
 document.body.appendChild(wrap);
 /* a quiet starfield behind the conversation and ALFRED, like the hero's: drawn only while the chat is open */
-(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:700px)').matches);   /* 6.198: still on phones */
+(function(){var box=wrap.querySelector('.alfc'),RM=window.matchMedia&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:700px), (pointer:coarse)').matches);   /* 6.198: still on phones */   /* 6.376: iPads like phones (memory) */
 if(!box)return;var sky=document.createElement('canvas');sky.className='alfc-sky';sky.setAttribute('aria-hidden','true');box.insertBefore(sky,box.firstChild);
   var x=sky.getContext&&sky.getContext('2d');if(!x)return;var W=0,H=0,D=1,S=[],raf=0,last=0;
   function seed(){var r={width:box.offsetWidth,height:box.offsetHeight};if(!r.width)return;W=r.width;H=r.height;D=Math.min(window.devicePixelRatio||1,1.5);sky.width=Math.round(W*D);sky.height=Math.round(H*D);
@@ -8641,7 +8641,7 @@ window.AGC_LOOK_FIELD = {
   var x = c.getContext('2d');
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* PORTAL 6.198 (Chris, Nov 29: "WE DONT NEED THE STAR ANIMATION AT ALL ... ON MOBILE"): phones get the still sky, drawn once */
-  if (window.matchMedia && matchMedia('(max-width:700px)').matches) rm = true;
+  if (window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches) rm = true;   /* 6.376: iPads like phones (memory) */
   var W = 0, H = 0, D = 1, stars = [], shoot = null, nextShoot = 0, last = 0, raf = 0, active = true;
 
   /* a fixed "random" sequence, so every page lays out the same stars */
@@ -19327,7 +19327,7 @@ function showInvoiceSuccess(){
    the 3D building shapes are never seen there, but they still filled the phone's graphics memory, along with 4x edge smoothing on a 3x
    screen. On phones the map is made without them. It looks the same. Desktop is unchanged. */
 (function(){
-  if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches)||!window.mapboxgl||!mapboxgl.Map||mapboxgl.Map.__m275) return;
+  if(!(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches)||!window.mapboxgl||!mapboxgl.Map||mapboxgl.Map.__m275) return;   /* 6.376: iPads like phones (memory) */
   /* 6.276 (Chris: "the portal reset again", the third time on the map): the map frame draws at 2x on a 3x screen (more than half the map's
      drawing memory), and the map's own events go into the reset recorder: loaded, moving and to what zoom, tile errors, and whether the
      phone took its graphics away; while a map is up, a sign of life every second, so the report shows to the second when the page died */
@@ -25711,7 +25711,7 @@ function _animateWxCanvas(canvas, code){
   if(isClear||isCloud||(!isSnow&&!isRain&&!isStorm))return;
   /* 6.288 (Chris chose: turn off the snow and rain effect on phones): no falling snow or rain drawn over the map or Weather on a phone;
      the forecast itself is unchanged. Desktop keeps it. */
-  if(window.matchMedia&&matchMedia('(max-width:700px)').matches){ try{ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); }catch(_e){} return; }
+  if(window.matchMedia&&matchMedia('(max-width:700px), (pointer:coarse)').matches){ try{ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); }catch(_e){} return; }   /* 6.376: iPads like phones (memory) */
 
   const particles=[];
   const count=isStorm?300:isSnow?250:200;
@@ -43312,7 +43312,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         try { var pv = frames.home.contentDocument.getElementById('portal-version'); if (pv && window.AGC_VERSION_LABEL) pv.textContent = window.AGC_VERSION_LABEL; } catch (e) {} }   /* 6.191 */
       var q = waiting[name] || []; waiting[name] = [];
       q.forEach(function(msg){ post(name, msg); });
-      setTimeout(function(){ try { if (name !== current && window.matchMedia && matchMedia('(max-width:700px)').matches) frames[name].style.display = 'none'; } catch (e) {} }, 2500);   /* 6.196 */
+      setTimeout(function(){ try { if (name !== current && window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches) frames[name].style.display = 'none'; } catch (e) {} }, 2500);   /* 6.196 */   /* 6.376: iPads like phones (memory) */
     });
     frames[name].srcdoc = buildPage(name);
     prime(name);
@@ -44377,7 +44377,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     NAMES.forEach(function(n){ frames[n].classList.toggle('is-active', n === name); post(n, { type: 'agc_view', active: n === name }); });
     unloadSoon();
     clearTimeout(show.__hideT);
-    show.__hideT = setTimeout(function(){ try { if (!(window.matchMedia && matchMedia('(max-width:700px)').matches)) return;
+    show.__hideT = setTimeout(function(){ try { if (!(window.matchMedia && matchMedia('(max-width:700px), (pointer:coarse)').matches)) return;   /* 6.376: iPads like phones (memory) */
       NAMES.forEach(function(n){ if (n !== current && ready[n] && !frames[n].classList.contains('is-active')) frames[n].style.display = 'none'; }); } catch (e) {} }, 700);
     if (name === 'home') {
       /* Home fades itself out before it navigates; bring it back. */
@@ -44792,7 +44792,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6375; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6376; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
