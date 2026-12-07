@@ -19148,7 +19148,8 @@ function showInvoiceSuccess(){
   function place(){ var b=document.getElementById('m323-ios'); if(!(MQ&&MQ.matches)){ if(b) b.remove(); return; }
     var c=document.querySelector('.cards'); if(!c||!c.getClientRects().length){ if(b) b.style.display='none'; return; }
     if(!b){ b=document.createElement('button'); b.type='button'; b.id='m323-ios'; b.innerHTML=DEV+'? <u>Tap here if the portal restarts</u>'; b.addEventListener('click',open); document.body.appendChild(b); }
-    b.style.display=''; var cr=c.getBoundingClientRect(), y=cr.bottom+8; if(y+(b.offsetHeight||24)>window.innerHeight-4&&cr.top-(b.offsetHeight||24)-10>0) y=cr.top-(b.offsetHeight||24)-10;   /* 6.387: an iPad whose cards reach the bottom gets it in the gap above them */
+    b.style.display=''; var cr=c.getBoundingClientRect(), bot=cr.bottom; try{ var kb=0; [].forEach.call(c.children,function(k){ var r=k.getBoundingClientRect(); if(r.height&&r.bottom>kb) kb=r.bottom; }); if(kb) bot=kb; }catch(e){}   /* 6.391 (Chris: "put it under the 2 main cards like on phones. i hate it at the top"): under the cards themselves, not their box */
+    var bh=b.offsetHeight||24, y=bot+8; if(y+bh>window.innerHeight-2) y=Math.max(bot-bh-2,window.innerHeight-bh-2);   /* no room below: it sits on the cards' bottom edge, never at the top */
     var t=Math.round(y+(window.scrollY||0))+'px'; if(b.style.top!==t) b.style.top=t; }
   setInterval(function(){ try{ place(); }catch(e){} },700); window.addEventListener('resize',function(){ try{ place(); }catch(e){} });
 })();
@@ -44909,7 +44910,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6390; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6391; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
