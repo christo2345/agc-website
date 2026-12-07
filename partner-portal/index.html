@@ -25433,7 +25433,7 @@ function startRoutePulse(coords){
  bindRouteRedraw();
  /* 6.288 (Chris chose: turn off the moving route dot on phones): the route line is drawn as before, without the glowing dot running
     along it every frame. Desktop keeps it. */
- if(window.matchMedia&&matchMedia('(max-width:700px)').matches) return;
+ if(window.matchMedia&&matchMedia('(max-width:700px), (min-width:701px) and (pointer:coarse)').matches) return;   /* 6.382: iPads too (memory) */
 
  // Fixed-size outer container — anchor:'center' stays stable
  const dotWrap=document.createElement('div');
@@ -30651,6 +30651,12 @@ function mdToHtml(s){
  html body #m252-load .m252-wheel{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
  html body #m252-load .m252-say{will-change:opacity;transform:translateZ(0);transition:opacity .35s ease;}
  html body #m252-load.go .m252-say{opacity:0;}
+ /* 6.381 (Chris: "dont show those elements until the card is transitioned to the full screen view then fade it in quickly"): the comet
+    and the words stay hidden while My Projects is still growing / fading in over the home screen, then fade in over 0.2 s */
+ html body #m252-load .m252-wheel{opacity:0;transition:opacity .2s ease-out;}
+ html body #m252-load .m252-say{opacity:0;transition:opacity .2s ease-out;}
+ html body #m252-load.in .m252-wheel, html body #m252-load.in .m252-say{opacity:1;}
+ html body #m252-load.in.go .m252-say{opacity:0;transition:opacity .35s ease;}
 }
 </style>
 <style id="m323css">
@@ -32058,6 +32064,11 @@ function mdToHtml(s){
     ld.innerHTML='<div class="m252-wheel">'+(window.AGC_wheelSvg?AGC_wheelSvg():'')+'</div><div class="m252-say">Loading your projects</div>';
     (document.body||document.documentElement).appendChild(ld);
     var t0=Date.now();
+    /* 6.381: the comet and words appear only once this view is fully on screen (the portal's view switch has finished: this page's frame
+       is the active one and fully opaque), checked every 50 ms, at most 1.6 s */
+    (function waitIn(){ var ok=false; try{ var fe=window.frameElement; if(!fe) ok=true; else { var cs=parent.getComputedStyle(fe);
+        ok=fe.classList.contains('is-active')&&cs.visibility!=='hidden'&&cs.display!=='none'&&parseFloat(cs.opacity)>=0.99; } }catch(e){ ok=true; }
+      if(ok||Date.now()-t0>1600){ setTimeout(function(){ ld.classList.add('in'); },ok?40:0); return; } setTimeout(waitIn,50); })();
     function cards(){ var l=document.getElementById('project-list'); if(!l) return 0; var n=0;
       for(var i=0;i<l.children.length;i++){ var c=l.children[i]; if(c.id==='sidebar-loading-more'||c.classList.contains('center-state')) continue; if(c.offsetHeight>0) n++; } return n; }
     function busy(){ var b=!!window._sidebarStillFetching; try{ if(typeof _loading!=='undefined'&&_loading) b=true; }catch(e){} return b; }
@@ -32157,12 +32168,18 @@ function mdToHtml(s){
       if(p.left+p.right>R.width-60){ var k2=(R.width-60)/(p.left+p.right); p.left=Math.floor(p.left*k2); p.right=Math.floor(p.right*k2); }
     }catch(e){} return p; }
   var lastW=0,lastH=0,lastPad='', fitPad='';
-  function sigOf(p){ p=p||{}; return Math.round(p.top/8)+'|'+Math.round(p.bottom/8)+'|'+Math.round(p.left/8)+'|'+Math.round(p.right/8); }
+  function sigOf(p){ p=p||{}; return Math.round(p.top/8)+'|'+Math.round(p.bottom/8)+'|'+Math.round(p.left/8)+'|'+Math.round(p.right/8)+'|'+rk(); }
+  /* 6.382 (Chris: "the green line now goes off screen. everything needs to be visible"): the fit takes in the whole route line too, not only
+     the pins, and is done again when the road route arrives (it comes a moment after the straight line) */
+  function route(){ try{ var pc=(typeof _pulseCoords!=='undefined')?_pulseCoords:null; return pc&&pc.length>1?pc:null; }catch(e){ return null; } }
+  function rk(){ var pc=route(); if(!pc) return '0'; var a=pc[0], z=pc[pc.length-1]; return pc.length+':'+(+a[0]).toFixed(3)+','+(+z[1]).toFixed(3); }
+  function withRoute(b){ var pc=route(); if(!pc||!window.mapboxgl||!b) return b; try{ var bb=mapboxgl.LngLatBounds.convert(b); bb=new mapboxgl.LngLatBounds(bb.getSouthWest(),bb.getNorthEast());
+      pc.forEach(function(c){ var ll=toLngLat(c); if(ll&&isFinite(ll[0])&&isFinite(ll[1])) bb.extend(ll); }); return bb; }catch(e){ return b; } }
   function tick(){
     var M; try{ M=(typeof _map!=='undefined')?_map:null; }catch(e){ M=null; }
     if(!M||!ipad()) return;
     if(!M.__m356){ M.__m356=1; var fb=M.fitBounds.bind(M);
-      M.fitBounds=function(b,o){ if(ipad()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; fitPad=sigOf(o.padding); } return fb(b,o); };
+      M.fitBounds=function(b,o){ if(ipad()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; b=withRoute(b); fitPad=sigOf(o.padding); } return fb(b,o); };
       /* 6.377: a move that centres on one pin (the job, the installer) uses the same free space, not the desktop's 380 px on the right */
       ['easeTo','flyTo'].forEach(function(k){ try{ var g=M[k].bind(M); M[k]=function(o,ev){ if(ipad()&&o&&o.padding){ o=Object.assign({},o); o.padding=PAD(); } return g(o,ev); }; }catch(e){} });
       try{ if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
@@ -44839,7 +44856,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6380; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6382; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
