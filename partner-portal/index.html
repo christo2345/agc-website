@@ -1438,6 +1438,28 @@ body{background:transparent!important}
   #wx-fullscreen{top:var(--cg)!important}
 }
 
+
+/* ═══ PORTAL 6.352 · MY PROJECTS ON iPAD LIKE DESKTOP (Chris, Dec 7: "my projects card views, i hate it on ipad, it should be
+   similar to desktop") ═══ 701-1199 px now uses the desktop layout (list, menu, job side by side, first job open) instead of
+   one screen at a time. The columns are narrower so the job keeps most of the width; in portrait the menu is icons only. */
+@media (min-width:701px) and (max-width:1199px){
+  html:root body .sidebar{width:290px!important;min-width:0!important;max-width:none!important;flex:0 0 290px!important}
+  html:root body #m-navcol{width:176px!important;min-width:0!important;flex:0 0 176px!important}
+  html:root body #detail-nav{width:auto!important;align-self:stretch!important}
+  html:root body .p-item .p-thumb{width:76px!important;min-width:76px!important;flex:0 0 76px!important;height:auto!important;min-height:84px!important}
+  html:root body .p-item .p-content{padding-left:12px!important;padding-right:12px!important;min-width:0!important}
+  html:root body .p-item .p-title{font-size:13px!important;white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+  html:root body .p-item .p-date,html:root body .p-item .p-amount{font-size:14px!important;white-space:nowrap!important}
+  html:root body .p-item .p-meta-row{gap:8px!important}
+  html:root body .d-nav-btn{font-size:14px!important;letter-spacing:.06em!important;padding-left:10px!important;padding-right:8px!important}
+}
+@media (min-width:701px) and (max-width:900px){
+  html:root body .sidebar{width:256px!important;flex:0 0 256px!important}
+  html:root body .p-item .p-thumb{width:60px!important;min-width:60px!important;flex:0 0 60px!important}
+  html:root body #m-navcol{width:66px!important;flex:0 0 66px!important}
+  html:root body .d-nav-btn{font-size:0!important;letter-spacing:0!important;justify-content:center!important;padding:12px 0!important;gap:0!important}
+  html:root body .d-nav-btn .d-nav-icon{font-size:22px!important;margin:0!important}
+}
 </style>
 
 <!-- My Profile keeps the look layer it already has; only the shared tokens are added to it. -->
@@ -19960,7 +19982,7 @@ function showInvoiceSuccess(){
 /* TABLET MODE for My Projects (an iPad or a narrow window: 701 to 1199 px wide). The three desktop columns do not fit, so it is
    one screen at a time here too: the project cards across the full width, then the job with its menu and its sections laid
    out as on desktop. */
-@media (min-width:701px) and (max-width:1199px){
+@media (min-width:701px) and (max-width:700px){   /* 6.352: tablet mode off, iPad uses the desktop layout */
  body:not(.m-open) .main{display:none !important;}
  body.m-open .sidebar{display:none !important;}
  body:not(.m-open) .sidebar{width:100% !important;border-right:0 !important;}
@@ -21124,7 +21146,7 @@ async function refreshProjectsInBackground(cacheKey){
        const updated=fresh.find(p=>p.id===_selected.id);
        /* 6.244 (Chris: "my projects view just reset on its own again after 1 min"): on a phone or tablet the open project is not
           redrawn by the background refresh (its tabs, scroll and pop-ups were lost); it shows the new data the next time it is opened */
-       if(updated){_selected=updated;if(!(window.matchMedia&&matchMedia('(max-width:1199px)').matches))renderDetails({silent:true});}
+       if(updated){_selected=updated;if(!(window.matchMedia&&matchMedia('(max-width:700px)').matches))renderDetails({silent:true});}
      }
      // Then run idempotent auto-select. Cases handled inside:
      //   • Nothing selected yet → pick first (e.g. cache was empty,
@@ -21211,7 +21233,7 @@ function getProjectsInSidebarOrder(){
 }
 
 function autoSelectFirst(){
- if(window.matchMedia&&window.matchMedia('(max-width:1199px)').matches)return;   /* 6.162: phone and tablet = the list first, nothing opened for them */
+ if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches)return;   /* 6.162: phone and tablet = the list first, nothing opened for them */
  // Idempotent — safe to call multiple times. Internal gating prevents
  // overriding a user-initiated selection. Selects the first project card
  // in the rendered sidebar DOM IFF one of these is true:
@@ -21860,7 +21882,7 @@ window.addEventListener('resize',()=>{requestAnimationFrame(fitHeaderTitle);});
  const tell=()=>{
    let name='', budget=null, id='';
    try{
-     if(_selected&&!(window.matchMedia&&window.matchMedia('(max-width:1199px)').matches&&!document.body.classList.contains('m-open'))){   /* 6.162: on a phone or tablet only while the job is open */
+     if(_selected&&!(window.matchMedia&&window.matchMedia('(max-width:700px)').matches&&!document.body.classList.contains('m-open'))){   /* 6.162: on a phone or tablet only while the job is open */
        name=(el.textContent||'').trim(); id=String(_selected.id||'');   // id: so ALFRED knows which project is on screen
        if(_isAwaitingApprovalStatus(_selected.statusRaw)) budget={awaiting:true};
        else if(_selected.amount) budget={amount:String(_selected.amount),billing:String(_selected.billing||''),currency:_selected.shared?'':_installerCurrency};
@@ -29313,7 +29335,7 @@ function mdToHtml(s){
 /* PHONE MODE for My Projects: list first, a tap opens the job full width with a back bar; the sections are a strip to swipe. */
 (function(){
  try{
-  const mq=window.matchMedia('(max-width:700px)'), one=window.matchMedia('(max-width:1199px)');   /* phone; and "one screen at a time" (phone + tablet) */
+  const mq=window.matchMedia('(max-width:700px)'), one=window.matchMedia('(max-width:700px)');   /* phone; and "one screen at a time" (phone + tablet) */
   const dp=document.getElementById('detail-panel'), nav=document.getElementById('detail-nav');
   if(!dp||!nav||document.getElementById('m-back'))return;
   nav.parentElement.id='m-navcol';
@@ -44372,7 +44394,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6351; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6352; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
