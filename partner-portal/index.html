@@ -19341,6 +19341,9 @@ function showInvoiceSuccess(){
   var O=mapboxgl.Map;
   var M=function(opts){
     var o=Object.assign({},opts||{},{antialias:false,maxTileCacheSize:24,fadeDuration:0,trackResize:false});
+    /* 6.377 (Chris's iPad: reset again 18 s after the map opened, 5.5 MP of drawing surfaces held): on iPads the map draws at 1.5x instead
+       of 2x, about half the graphics memory for the same map; the dark map pictures still come sharp */
+    try{ if(matchMedia('(min-width:701px) and (pointer:coarse)').matches) o.pixelRatio=Math.min(1.5,window.devicePixelRatio||1); }catch(e){}
     /* 6.294 (the reports: the resets keep coming on the map once it zooms to street level): on phones the same dark map comes as finished
        pictures from Mapbox (its tiles service for that very style), which the phone only shows, instead of street, building and label data
        it had to build into a picture itself with its own helper and graphics memory. It looks the same; markers, route, popup, directions
@@ -21486,7 +21489,10 @@ function _agcTimeOffCheck(){
 window._agcAccUser=window._agcAccUser||{};   /* what the installer opened or closed by hand, kept while the portal is open */
 function _agcAcc(id,label,inner,count,cls){
  const flat=!inner;   /* nothing to open: a title only */
- return '<div class="agc-acc'+(cls?' '+cls:'')+(flat?' flat':'')+(!flat&&window._agcAccUser[id]===false?' shut':'')+'" data-acc="'+id+'" data-label="'+esc(label)+'">'+
+ /* 6.377 (Chris: "keep the sections collapsed on scope EXCEPT scope of work and important instructions, only expand when alfred is reading
+    them"): on iPads every section beside Scope of Work starts closed; ALFRED opens the one he is reading, or a tap opens it */
+ const tab377=!flat&&!!(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches);
+ return '<div class="agc-acc'+(cls?' '+cls:'')+(flat?' flat':'')+(!flat&&(window._agcAccUser[id]===false||(tab377&&window._agcAccUser[id]!==true))?' shut':'')+'" data-acc="'+id+'" data-label="'+esc(label)+'">'+
    '<button type="button" class="agc-acc-h"'+(flat?'':' onclick="_agcAccToggle(\''+id+'\')" aria-expanded="true"')+'><span>'+esc(label)+(count?'<em>'+count+'</em>':'')+'</span>'+(flat?'':'<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></i>')+'</button>'+
    (flat?'':'<div class="agc-acc-b">'+inner+'</div>')+'</div>';
 }
@@ -29635,6 +29641,14 @@ function mdToHtml(s){
  html:root body .agc-sechead > div, html:root body #map-section-header > .hdr-status-slot, html:root body #closeout-section-header > .hdr-status-slot, html:root body #wx-status-slot{margin-left:auto !important;}
  html:root body #detail-nav.pt-plate .pt-txt{font-size:12px !important;}
 }
+/* 6.377 (Chris: "the colored menu icons in my projects view need to be larger, also make the text pill wider"): iPad held sideways */
+@media (min-width:701px) and (pointer:coarse) and (orientation:landscape){
+ html:root body #detail-nav.pt-plate>.d-nav-btn{height:48px !important;min-height:48px !important;}
+ html:root body #detail-nav.pt-plate .pt-ico svg{width:30px !important;height:30px !important;}
+ html:root body #detail-nav.pt-plate>.d-nav-btn.active{padding:0 34px !important;min-width:150px !important;}
+ html:root body #detail-nav.pt-plate .pt-txt{font-size:13.5px !important;letter-spacing:.11em !important;}
+ html:root body #detail-nav.pt-plate .pt-ind{border-radius:14px !important;}
+}
 </style>
 <script id="m253js">
 /* PORTAL 6.253: the card view switch (phones only, see the 6.253 styles). Same behaviour as the Mimuro partner portals:
@@ -30182,7 +30196,7 @@ function mdToHtml(s){
     try{ if(window._savedMapBounds) setTimeout(function(){ try{ M.resize(); M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} },60); }catch(e){}
   }
   /* the self-spinning, tilting fly-around fights a finger on a phone: off on phones */
-  if(typeof window.startHelicopter==='function'){ var sh=window.startHelicopter; window.startHelicopter=function(){ if(phone()) return; return sh.apply(this,arguments); }; }
+  if(typeof window.startHelicopter==='function'){ var sh=window.startHelicopter; window.startHelicopter=function(){ if(phone()||(window.matchMedia&&matchMedia('(min-width:701px) and (pointer:coarse)').matches)) return; return sh.apply(this,arguments); }; }   /* 6.377: off on iPads too (Chris's iPad reset with the map on: the spin keeps loading map pieces) */
   /* the popup: a small "locations" button until it is opened */
   var lastJob=null;
   function mapOpen(){ try{ var id=(typeof _selected!=='undefined'&&_selected)?_selected.id:null; if(id!==lastJob){ lastJob=id; window.__m259MapOpen=false; } }catch(e){} return !!window.__m259MapOpen; }
@@ -32110,9 +32124,13 @@ function mdToHtml(s){
          cards inside the overlay (the site popup) and any map popup are measured one by one, not the overlay box around them */
       [].forEach.call(document.querySelectorAll('#map-overlay > *, #map-overlay .map-card, #map-container > div, #map .mapboxgl-popup'),function(o){
         if(!o.getClientRects().length||o.id==='map') return; var r=o.getBoundingClientRect(); if(r.width<20||r.height<20||r.width>R.width*.8) return;
-        var cx=r.left+r.width/2, cy=r.top+r.height/2;
-        if(r.height>R.height*.45){ if(cx>R.left+R.width/2) p.right=Math.max(p.right,Math.round(R.right-r.left+24)); else p.left=Math.max(p.left,Math.round(r.right-R.left+24)); }
-        else if(cy<R.top+R.height/2) p.top=Math.max(p.top,Math.round(r.bottom-R.top+24)); else p.bottom=Math.max(p.bottom,Math.round(R.bottom-r.top+24)); });
+        var cx=r.left+r.width/2, cy=r.top+r.height/2, G=44;
+        /* 6.377 (Chris: "the icons still touch and overlap the floating overlay ... center them in visible map space between the left edge
+           of the popup and the left edge of the map"): the site popup (anything in the map's overlay) always takes its whole side, so the
+           pins are centred in the map left of it, with a whole icon of room (G) from its edge. Other small pieces take the cheaper side. */
+        var side=o.closest&&o.closest('#map-overlay')?true:(r.height>R.height*.45?true:(r.width>R.width*.45?false:(Math.min(R.right-r.left,r.right-R.left)<Math.min(R.bottom-r.top,r.bottom-R.top))));
+        if(side){ if(cx>R.left+R.width/2) p.right=Math.max(p.right,Math.round(R.right-r.left+G)); else p.left=Math.max(p.left,Math.round(r.right-R.left+G)); }
+        else if(cy<R.top+R.height/2) p.top=Math.max(p.top,Math.round(r.bottom-R.top+G)); else p.bottom=Math.max(p.bottom,Math.round(R.bottom-r.top+G)); });
       if(p.top+p.bottom>R.height-60){ var k=(R.height-60)/(p.top+p.bottom); p.top=Math.floor(p.top*k); p.bottom=Math.floor(p.bottom*k); }
       if(p.left+p.right>R.width-60){ var k2=(R.width-60)/(p.left+p.right); p.left=Math.floor(p.left*k2); p.right=Math.floor(p.right*k2); }
     }catch(e){} return p; }
@@ -32122,6 +32140,8 @@ function mdToHtml(s){
     if(!M||!ipad()) return;
     if(!M.__m356){ M.__m356=1; var fb=M.fitBounds.bind(M);
       M.fitBounds=function(b,o){ if(ipad()){ o=Object.assign({},o||{}); o.padding=PAD(); if(!o.maxZoom||o.maxZoom>14) o.maxZoom=14; } return fb(b,o); };
+      /* 6.377: a move that centres on one pin (the job, the installer) uses the same free space, not the desktop's 380 px on the right */
+      ['easeTo','flyTo'].forEach(function(k){ try{ var g=M[k].bind(M); M[k]=function(o,ev){ if(ipad()&&o&&o.padding){ o=Object.assign({},o); o.padding=PAD(); } return g(o,ev); }; }catch(e){} });
       try{ if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
     var mp=document.getElementById('map'); if(!mp) return; var w=mp.clientWidth,h=mp.clientHeight;
     if(w&&h&&(w!==lastW||h!==lastH)){ lastW=w; lastH=h; try{ M.resize(); if(window._savedMapBounds) M.fitBounds(window._savedMapBounds,{duration:0}); }catch(e){} }
@@ -44792,7 +44812,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6376; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6377; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
