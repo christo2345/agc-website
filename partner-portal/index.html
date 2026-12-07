@@ -30638,6 +30638,14 @@ function mdToHtml(s){
  #m252-load .m252-wheel svg{width:100%;height:100%;display:block;}
  #m252-load .m252-say{font:800 16px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b9098;}
 }
+/* 6.378: the comet spins on its own graphics layer (drawn once, then only turned), so it keeps a steady speed while the page builds the
+   cards; the screen fades on its own layer too, slower and eased, with the words fading a beat ahead of the wheel */
+@media (max-width:700px), (min-width:701px) and (pointer:coarse){
+ html body #m252-load{will-change:opacity;transform:translateZ(0);contain:strict;transition:opacity .6s cubic-bezier(.4,0,.2,1) !important;}
+ html body #m252-load .m252-wheel{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+ html body #m252-load .m252-say{will-change:opacity;transform:translateZ(0);transition:opacity .35s ease;}
+ html body #m252-load.go .m252-say{opacity:0;}
+}
 </style>
 <style id="m323css">
 /* PORTAL 6.323, phones only (Chris, Dec 2). */
@@ -32051,9 +32059,15 @@ function mdToHtml(s){
     var iv=setInterval(function(){
       var n=cards(), b=busy(); if(b) saw=true;
       /* gone once three projects are on the list, or the list is complete (fewer than three, or none), or after 30 s at most */
-      if(n>=3||(n>0&&!b)||(saw&&!b)||Date.now()-t0>30000){
-        clearInterval(iv); ld.classList.add('go'); setTimeout(function(){ if(ld.parentNode) ld.parentNode.removeChild(ld); },450); }
+      if(n>=3||(n>0&&!b)||(saw&&!b)||Date.now()-t0>30000){ clearInterval(iv); fade(); }
     },150);
+    /* 6.378 (Chris: "loading your projects spinning wheel and text struggle during transition on project view load ... needs to be super
+       smooth"): the wheel no longer fades out while the cards are still being drawn. Once the list is ready it waits for the page to go
+       quiet (the cards drawn, the pictures placed), stays up at least 0.9 s in all, then fades over 0.6 s on its own graphics layer */
+    function fade(){ var go=function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        ld.classList.add('go'); setTimeout(function(){ if(ld.parentNode) ld.parentNode.removeChild(ld); },700); }); }); };
+      var wait=Math.max(0,900-(Date.now()-t0));
+      setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:900}); else setTimeout(go,250); },wait); }
   }
 
   /* ── the tab plate ── */
@@ -44812,7 +44826,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6377; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6378; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
