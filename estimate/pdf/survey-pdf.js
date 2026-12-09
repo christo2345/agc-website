@@ -1,5 +1,5 @@
 // AGC PDF engine: estimate, project brief and SITE SURVEY (Nov 27, 2026). Pure JS, no libraries. Fonts + mark load from this folder.
-// makeSurvey(D, fetchFn, photos) -> {bytes, name, pages}. Used inline by the Airtable automation '📐 SITE SURVEY PDF · build'.
+// makeSurvey(D, fetchFn, photos) -> {bytes, name, pages}. makeCreditApp(D, fetchFn) -> the client portal's signed credit application (Dec 9, 2026). Used inline by the Airtable automation '📐 SITE SURVEY PDF · build'.
 const AGC_PDF = (() => {
 const M = {"400":{"w":[195,222,352,660,660,756,677,222,316,316,412,660,222,334,222,484,646,456,598,599,646,592,622,594,624,622,222,222,660,660,660,561,1057,727,666,739,741,603,578,797,742,247,645,687,564,900,738,852,644,852,687,679,625,722,711,1052,668,647,609,313,484,313,660,500,584,550,633,545,633,601,380,633,584,214,214,547,214,921,584,614,633,633,364,514,392,582,537,772,508,537,488,389,214,389,660,0,660,0,222,0,362,1000,0,0,584,0,0,318,1235,0,0,0,0,222,222,362,362,354,500,1000,584,883,0,318,1033,0,0,0,195,222,660,660,632,660,214,596,584,852,458,502,660,334,526,584,448,660,428,405,584,660,624,222,584,366,506,502,939,980,977,561,727,727,727,727,727,727,1043,739,603,603,603,603,247,247,247,247,741,738,852,852,852,852,852,660,852,722,722,722,722,647,644,622,550,550,550,550,550,550,963,545,601,601,601,601,214,214,214,214,614,584,614,614,614,614,614,660,614,582,582,582,582,537,633,537],"asc":1008,"dsc":-252,"bbox":[-176,-255,1190,967],"cap":715},"700":{"w":[195,261,429,704,660,802,706,262,343,343,441,660,262,336,262,505,655,487,598,622,667,613,636,603,644,636,262,262,660,660,660,576,1024,771,675,752,755,619,592,810,753,277,676,738,576,917,758,864,657,864,708,699,648,740,759,1072,723,711,644,327,505,327,660,500,600,574,651,567,651,610,411,651,600,249,249,605,249,918,600,636,651,651,398,541,420,598,591,826,573,591,519,393,237,393,660,0,660,0,262,0,451,1000,0,0,600,0,0,365,1220,0,0,0,0,262,262,451,451,354,500,1000,600,917,0,365,1029,0,0,0,195,261,660,660,587,660,237,577,600,852,476,592,660,336,528,600,477,660,397,400,600,660,650,262,600,365,526,592,944,976,979,576,771,771,771,771,771,771,1079,752,619,619,619,619,277,277,277,277,755,758,864,864,864,864,864,660,864,740,740,740,740,711,657,648,574,574,574,574,574,574,968,567,610,610,610,610,249,249,249,249,636,600,636,636,636,636,636,660,641,598,598,598,598,591,651,591],"asc":1008,"dsc":-252,"bbox":[-219,-261,1175,988],"cap":715},"800":{"w":[195,286,478,732,660,831,725,288,360,360,459,660,288,338,288,519,660,506,598,637,681,627,645,608,656,645,288,288,660,660,660,586,1003,799,680,761,764,629,601,819,760,296,696,771,584,928,770,872,666,872,722,711,662,752,789,1084,758,752,666,336,519,336,660,500,611,590,663,581,663,616,430,663,611,271,271,642,271,916,611,650,663,663,419,558,438,609,625,860,614,625,539,396,252,396,660,0,660,0,288,0,507,1000,0,0,611,0,0,395,1211,0,0,0,0,288,288,507,507,354,500,1000,611,939,0,395,1027,0,0,0,195,286,660,660,558,660,252,565,611,852,487,649,660,338,530,611,495,660,377,397,611,660,667,288,611,365,538,649,948,973,980,586,799,799,799,799,799,799,1102,761,629,629,629,629,296,296,296,296,764,770,872,872,872,872,872,660,872,752,752,752,752,752,666,664,590,590,590,590,590,590,972,581,616,616,616,616,271,271,271,271,650,611,650,650,650,650,650,660,658,609,609,609,609,625,663,625],"asc":1008,"dsc":-252,"bbox":[-246,-265,1166,1002],"cap":715}};
 const ASSET = 'https://christo2345.github.io/agc-website/estimate/pdf/';
@@ -662,6 +662,95 @@ function buildSurvey(D, A) {
   lay.pl.forEach(q => q.b.draw(pages[q.p], q.y));
   return pages;
 }
+// ---- CREDIT APPLICATION (Dec 9, 2026): the client portal's signed credit application, same look as the site survey ----
+// D = {co, submitted: ISO date-time, signer, email, sections: [{title, note, kv: [[label, value]]}], agreement: [text], sig: {name, title, at}}
+function buildCreditApp(D, A) {
+  const X0 = 52.8, CW = 710.4, GAP = 14, MARGIN = 52.8, TBC = 'Not given';
+  const at = String(D.submitted || ''), day = at.slice(0, 10), hm = at.slice(11, 16);
+  const addr = '#30 N Gould St Ste R, Sheridan, WY 82801, USA';
+  const addrW = width(addr, 400, 12.5, 0.2), coW17 = width('AMERICAN GRAPHIC CONTRACTORS LLC', 800, 17, 0.68);
+  const coS = 17 * addrW / coW17, wordH = coS * 1.2 + 5 + 12.5 * 1.2, brandH = Math.max(58, wordH);
+  const dl = [['Company', clean(D.co) || TBC], ['Submitted', day ? fdate(day) + (hm ? ', ' + hm + ' UTC' : '') : TBC], ['Signed by', clean(D.signer) || TBC]];
+  const HX = 11.52, HW = PW - 23.04, L0 = HX + 41.28, R0 = HX + HW - 41.28, brandW = 72 + addrW, rowH = 14 * LHN;
+  const room = R0 - L0 - brandW - 28 - 14 - width('SUBMITTED', 700, 11, 0.55);
+  dl.forEach(r => { while (r[1].length > 4 && width(r[1], 700, 14, 0) > room) r[1] = r[1].slice(0, -2).trim() + '…'; });
+  const ddW = Math.max(...dl.map(r => width(r[1], 700, 14, 0)));
+  const TITLE = 'CREDIT APPLICATION', tW30 = width(TITLE, 800, 30, 3.6);
+  const tS = Math.min(30, 30 * (R0 - L0 - brandW - 28) / tW30);
+  const docH = tS * LHN + 8 + dl.length * rowH + (dl.length - 1) * 3, innerH = Math.max(brandH, docH), HH = 40 + innerH;
+  const drawHeader = pg => {
+    pg.clip(HX, HX, HW, HH, 10); pg.fill(HX, HX, HW, HH, 0, C.d1); pg.fill(HX, HX + HH - 4, HW, 4, 0, C.green); pg.unclip();
+    const top = HX + 20, by = top + (innerH - brandH) / 2; pg.image(L0, by + (brandH - 58) / 2, 58, 58);
+    const wy = by + (brandH - wordH) / 2;
+    pg.text('AMERICAN GRAPHIC CONTRACTORS LLC', L0 + 72, wy, 800, coS, C.white, coS * 0.04, coS * 1.2);
+    pg.text(addr, L0 + 72, wy + coS * 1.2 + 5, 400, 12.5, 'dcdcdc', 0.2, 15);
+    const dy = top + (innerH - docH) / 2;
+    pg.text(TITLE, R0 - width(TITLE, 800, tS, tS * 0.12), dy, 800, tS, C.white, tS * 0.12, tS * LHN);
+    dl.forEach((r, i) => { const y = dy + tS * LHN + 8 + i * (rowH + 3), t = r[0].toUpperCase();
+      pg.text(t, R0 - ddW - 14 - width(t, 700, 11, 0.55), y + 3, 700, 11, 'c8c8c8', 0.55, 11 * LHN);
+      pg.text(r[1], R0 - width(r[1], 700, 14, 0), y, 700, 14, C.white, 0, rowH); });
+  };
+  const FH = 12 * 2 + 12 * LHN, EM = 'accounting@americangraphiccontractors.com';
+  const foot = para({runs: [{t: 'americangraphiccontractors.com', f: 700, c: C.green}, {t: '  ·  ' + EM + '  ·  1 (877) 395-7435', f: 400, c: 'e6e6e6'}], s: 12, ls: 0.15, nowrap: true});
+  const drawFooter = pg => { pg.fill(0, PH - FH, PW, FH, 0, C.d1); const x = (PW - foot.w) / 2, y = PH - FH + 12; foot.draw(pg, x, y, foot.w);
+    const w1 = foot.lines[0].segs[0].w; pg.link(x, y, w1, 15.1, 'https://americangraphiccontractors.com');
+    pg.link(x + w1 + width('  ·  ', 400, 12, 0.15), y, width(EM, 400, 12, 0.15), 15.1, 'mailto:' + EM); };
+  const P1_TOP = HX + HH + 18, TOP = MARGIN, BOT = PH - MARGIN, BOT_LAST = PH - FH - 16;
+  const blocks = [];
+  const band = (title, note, sec) => { const nm = para({text: title, f: 800, s: 14, c: C.white, lh: 19, w: CW - 30});
+    const ds = note ? para({text: clean(note), f: 400, s: 12.5, c: 'e6e6e6', lh: 17, w: CW - 30}) : null; const h = 9 + nm.h + (ds ? 2 + ds.h : 0) + 9;
+    return {band: true, keep: true, gap: true, sec: sec, h: h, draw(pg, y) { pg.fill(X0, y, CW, h, 0, '262626'); pg.fill(X0, y, 5, h, 0, C.green); nm.draw(pg, X0 + 16, y + 9); if (ds) ds.draw(pg, X0 + 16, y + 9 + nm.h + 2); }}; };
+  const contBand = sec => { const nm = para({text: sec + ' (CONTINUED)', f: 800, s: 12.5, c: C.white, lh: 17, w: CW - 30}), h = 7 + nm.h + 7;
+    return {h: h, draw(pg, y) { pg.fill(X0, y, CW, h, 0, '262626'); pg.fill(X0, y, 5, h, 0, C.green); nm.draw(pg, X0 + 16, y + 7); }}; };
+  const LW = 215, VX = 239.33, VW = CW - VX - 12;
+  const kv = (k, v, sec) => { const vv = clean(v); const kp = para({text: k, f: 700, s: 13.5, c: C.ink, lh: 19, w: LW}), vp = para({text: vv || TBC, f: 400, s: 13.5, c: vv ? C.ink : C.ink3, lh: 19, w: VW});
+    const h = 10 + Math.max(kp.h, vp.h) + 10 + 1;
+    return {sec: sec, h: h, draw(pg, y) { pg.fill(X0, y + h - 1, CW, 1, 0, C.line); kp.draw(pg, X0 + 12, y + 10); vp.draw(pg, X0 + VX, y + 10); }}; };
+  const endPad = sec => ({sec: sec, end: true, h: 12, draw(pg, y) { pg.fill(X0, y + 11, CW, 1, 0, C.line); }});
+  // confidential line under the header
+  { const p = para({runs: [{t: 'Confidential. ', f: 800, c: C.gdark}, {t: 'Read only by AGC accounting, used only to set credit terms, never shared or sold.', f: 400, c: C.ink2}], s: 12.5, lh: 17, w: CW});
+    blocks.push({h: p.h + 4, draw(pg, y) { p.draw(pg, X0, y); }}); }
+  (D.sections || []).forEach(s => { blocks.push(band(s.title, s.note, s.title)); (s.kv || []).forEach(r => blocks.push(kv(r[0], r[1], s.title))); blocks.push(endPad(s.title)); });
+  // agreement + signature
+  { const sec = 'AGREEMENT AND SIGNATURE'; blocks.push(band(sec, 'Signed electronically in the AGC client portal', sec));
+    (D.agreement || []).forEach((t, i) => { const p = para({text: clean(t), f: 400, s: 13.5, c: C.ink, lh: 19, w: CW - 44}), h = (i ? 6 : 12) + p.h;
+      blocks.push({sec: sec, h: h, draw(pg, y) { const cy = y + (i ? 6 : 12); pg.circle(X0 + 22, cy + 9.5, 2.6, C.green); p.draw(pg, X0 + 32, cy); }}); });
+    const sg = D.sig || {}, nm = para({text: clean(sg.name) || TBC, f: 800, s: 22, c: C.ink, lh: 28, w: CW - 30});
+    const meta = para({text: [clean(sg.title), clean(D.email), day ? 'signed ' + fdate(day) + (hm ? ' at ' + hm + ' UTC' : '') : ''].filter(Boolean).join('  ·  '), f: 400, s: 12.5, c: C.ink3, lh: 17, w: CW - 30});
+    const h = 16 + 12 + nm.h + 4 + meta.h + 12;
+    blocks.push({sec: sec, h: h, draw(pg, y) { const by = y + 16; pg.fill(X0, by, CW, h - 16, 12, C.soft); pg.stroke(X0, by, CW, h - 16, 12, C.line, 1);
+      lbl('Typed signature', CW - 30).draw(pg, X0 + 15, by + 10); nm.draw(pg, X0 + 15, by + 26); meta.draw(pg, X0 + 15, by + 26 + nm.h + 4); }});
+    blocks.push(endPad(sec)); }
+  blocks.forEach((b, i) => { if (!b.band) return; let h = 0; for (let j = i; j < blocks.length && (j === i || !blocks[j].band) && !(j > i && blocks[j].gap); j++) h += blocks[j].h; b.sh = h; });
+  const layout = forced => { const pl = []; let p = 0, y = P1_TOP, has = false;
+    const brk = b => { p++; y = TOP; has = false; if (b.sec && !b.band) { const cb = contBand(b.sec); pl.push({b: cb, p: p, y: y}); y += cb.h; has = true; } };
+    blocks.forEach((b, i) => { let keepH = 0; for (let j = i; blocks[j].keep && blocks[j + 1]; j++) keepH += blocks[j + 1].h;
+      const g = has && b.gap ? GAP : 0;
+      if (b.band && has && b.sh <= 200 && y + GAP + b.sh > BOT && !forced.has(i)) brk(b);
+      if (b.end && has && y + b.h > BOT) return;
+      if (forced.has(i) || (has && y + g + b.h + keepH > BOT)) brk(b);
+      if (has && b.gap) y += GAP;
+      pl.push({b: b, p: p, y: y, i: i}); y += b.h; has = true; });
+    return {pl: pl, n: p + 1, endY: y}; };
+  const forced = new Set(); let lay = layout(forced);
+  for (let guard = 0; guard < 50 && lay.endY > BOT_LAST; guard++) {
+    const last = lay.pl.filter(q => q.p === lay.n - 1 && q.i != null);
+    let j = last.findIndex(q => q.y + q.b.h > BOT_LAST - 0.01); if (j < 0) break;
+    while (j > 0 && last[j - 1].b.keep) j--;
+    if (j === 0) break; forced.add(last[j].i); lay = layout(forced); }
+  const pages = []; for (let i = 0; i < lay.n; i++) pages.push(new Page());
+  drawHeader(pages[0]); drawFooter(pages[pages.length - 1]);
+  lay.pl.forEach(q => q.b.draw(pages[q.p], q.y));
+  return pages;
+}
+const creditName = D => 'AGC CREDIT APPLICATION - ' + (clean(D.co) || 'CLIENT').replace(/[^A-Za-z0-9 .&,'-]/g, '').slice(0, 60) + ' - ' + String(D.submitted || '').slice(0, 10) + '.pdf';
+async function makeCreditApp(D, fetchFn) {
+  const get = async f => { const r = await fetchFn(ASSET + f); if (!r.ok) throw new Error('could not load ' + f + ' (' + r.status + ')'); return new Uint8Array(await r.arrayBuffer()); };
+  const [a, b, c, mark] = await Promise.all([get('wmd-400.ttf'), get('wmd-700.ttf'), get('wmd-800.ttf'), get('agc-mark-dark.jpg')]);
+  const A = {fonts: {400: a, 700: b, 800: c}, mark: mark, markW: 232, markH: 232};
+  const pages = buildCreditApp(D, A), name = creditName(D);
+  return {bytes: file(pages, A, name.replace(/\.pdf$/, '')), name: name, pages: pages.length};
+}
 const surveyName = D => D.fn ? String(D.fn) : 'AGC ' + D.n + ' - SITE SURVEY.pdf';
 // photos: [{data: Uint8Array (baseline JPEG), w, h, cap}] -> embedded as /Ph1, /Ph2...
 async function makeSurvey(D, fetchFn, photos) {
@@ -728,7 +817,7 @@ async function makeBrief(D, fetchFn) {
   const pages = buildBrief(D, A), name = briefName(D);
   return {bytes: file(pages, A, name.replace(/\.pdf$/, '')), name: name, pages: pages.length};
 }
-return {make, fromLink, fileName, build, file, makeBrief, parseAssist, briefName, makeSurvey, buildSurvey, surveyName, inch};
+return {make, fromLink, fileName, build, file, makeBrief, parseAssist, briefName, makeSurvey, buildSurvey, surveyName, inch, makeCreditApp, buildCreditApp, creditName};
 })();
 
 if (typeof module !== 'undefined') module.exports = AGC_PDF;
