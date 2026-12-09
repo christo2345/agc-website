@@ -78,7 +78,8 @@ h1 .dot{color:var(--green)}
 .load{text-align:center;color:var(--t3);padding:40px 0}
 .preview{position:fixed;left:0;right:0;bottom:0;background:#f59e0b;color:#111;font:700 12px/1.4 Arial;text-align:center;padding:6px 10px;z-index:10}
 @media (max-width:640px){.wrap{padding:16px 12px 34px}.card{padding:24px 16px 20px;border-radius:18px}.grid{grid-template-columns:1fr}.f input,.f select{font-size:16px}
-  .brand b{font-size:11px;letter-spacing:1.4px}.top{margin-bottom:16px}}
+  .brand b{font-size:11px;letter-spacing:1.4px}.brand img{width:38px;height:39px}.top{margin-bottom:16px;flex-wrap:wrap;row-gap:10px}.chip{font-size:10.5px;padding:6px 11px}}
+body.demo .wrap{padding-bottom:64px}
 </style>
 </head>
 <body>
@@ -162,10 +163,10 @@ h1 .dot{color:var(--green)}
       const w = document.querySelector('.f[data-k="' + k + '"]'), el = w.querySelector('input,select'); let v = String(el.value || '').trim(), err = '';
       if (o.req && !v) err = 'Needed';
       else if (v && o.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) err = 'Check this email';
-      else if (v && o.tel && !/^[+()\d .-]{7,20}$/.test(v)) err = 'Check this phone number';
+      else if (v && o.tel && !(/^[+()\d .-]{10,20}$/.test(v) && /^1?\d{10}$/.test(v.replace(/\D/g, '')))) err = 'A 10 digit phone number, please';
       else if (v && o.num && !/^\d{1,3}$/.test(v)) err = 'Years as a number';
       else if (v && o.money) { const n = Number(v.replace(/[$,\s]/g, '')); if (!isFinite(n) || n <= 0 || n > 10000000) err = 'A dollar amount, e.g. 10000'; else v = String(Math.round(n)); }
-      if (!err && v && !o.tel && !o.money && looksSensitive(v)) err = 'Please leave out long account or ID numbers';
+      if (!err && v && !o.tel && !o.money && looksSensitive(o.email ? v.split('@')[0] : v)) err = 'Please leave out long account or ID numbers';
       w.classList.toggle('bad', !!err); w.querySelector('.err').textContent = err;
       if (err) { ok = false; if (!first) first = el; }
       ans[k] = v;
@@ -180,19 +181,23 @@ h1 .dot{color:var(--green)}
   const inFrame = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
   const DEMO = !inFrame || /[?&]demo=1\b/.test(location.search);
   const PARENTS = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.wixsite\.com$|^https:\/\/editor\.wix\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
-  const pending = new Map(); let seq = 0, inited = false, openedAt = 0;
-  const post = m => { try { window.parent.postMessage(m, '*'); } catch (e) {} };
+  const pending = new Map(); let seq = 0, inited = false, openedAt = 0, parentOrigin = '';
+  // the ready ping carries nothing; answers are only ever posted to the Wix origin that sent the init
+  const post = (m, target) => { try { window.parent.postMessage(m, target || '*'); } catch (e) {} };
   window.addEventListener('message', e => {
     if (!PARENTS.test(e.origin)) return;
     let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (_) { return; } }
     if (!m || typeof m !== 'object') return;
-    if (m.type === 'agc_credit_init') { if (!inited) { inited = true; show(m); } }
+    if (e.source !== window.parent) return;
+    if (m.type === 'agc_credit_init') { if (!inited) { inited = true; parentOrigin = e.origin; show(m); } }
+    if (e.origin !== parentOrigin) return;
     if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   const request = payload => DEMO ? demoSubmit(payload) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
     setTimeout(() => { if (pending.delete(requestId)) reject(new Error('This is taking too long. Please try again in a minute.')); }, 60000);
-    post(Object.assign({ type: 'agc_credit_submit', requestId }, payload));
+    if (!parentOrigin) { pending.delete(requestId); return reject(new Error('This page could not connect. Please refresh.')); }
+    post(Object.assign({ type: 'agc_credit_submit', requestId }, payload), parentOrigin);
   });
 
   function show(d) {
@@ -246,7 +251,7 @@ h1 .dot{color:var(--green)}
     return { ok: true, status: 'Submitted', previewPdf, pdfName };
   }
   if (DEMO) {
-    document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW ONLY · AGC credit application v' + VERSION + ' on the test client · nothing is sent or saved</div>');
+    document.body.classList.add('demo'); document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW ONLY · AGC credit application v' + VERSION + ' on the test client · nothing is sent or saved</div>');
     inited = true;
     show({ status: 'Not started', linked: true, company: "Test Testerson's Signs & Graphics", prefill: { legal: "Test Testerson's Signs & Graphics", address: '12345 The Moon, Crater, Universe',
       phone: '(123) 456-7890', apName: 'Test Testerson', apEmail: 'misterdecals@gmail.com', apPhone: '(123) 456-7890', invEmail: 'misterdecals@gmail.com', signer: 'Test Testerson', email: 'misterdecals@gmail.com' } });

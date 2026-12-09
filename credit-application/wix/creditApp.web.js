@@ -11,7 +11,7 @@
 //  Where it goes (Chris, Dec 9): answers + signed PDF → the private 🔒 AGC CREDIT FILES base (Chris + Flavz only), one row per
 //  application, with the A/R record ID. Status (💳 CREDIT APP STATUS), submitted date / by and the log → the company's 💰 A/R record.
 //  Guardrails: no bank account, SIN / SSN or card numbers (refused here as well as on the page); honeypot; 15 s minimum; per company
-//  3 a day and 10 minutes apart; site-wide 30 an hour; Approved companies cannot resubmit; every submission and refusal logged.
+//  3 a day and 10 minutes apart; site-wide 20 an hour, unmatched 5 an hour and 15 a day (counted in the private base); Approved companies cannot resubmit; every submission and refusal logged.
 //  Nothing is emailed: Chris and Flavz see the new row in their private base.
 // ─────────────────────────────────────────────────────────────────────────
 import { Permissions, webMethod } from 'wix-web-module';
@@ -29,8 +29,8 @@ const FILES_PDF_FIELD = ''; // fldXXXXXXXXXXXXXX  (SIGNED PDF)
 const CR = { status: 'fldPn9MYp19xHZmt8', submitted: 'fldIFHY32rbmzYvpe', by: 'fldQ0HIhkBSHJUorJ', log: 'fldajEnwhAWGPxmuN',
   name: 'fldPNmlpJptovkXfR', limit: 'fldgGPHgWlQhr2RDQ', terms: 'fldLC8jAwy1Bh7vK1' };
 const CR_STATUSES = ['Not started', 'Submitted', 'Approved'];
-const CR_MAX_PER_DAY = 3, CR_GAP_MS = 10 * 60 * 1000, CR_MIN_FILL_MS = 15000, SITE_MAX_PER_HOUR = 30;
-const siteSends = [];               // this server instance: timestamps of accepted sends (site-wide flood guard)
+const CR_MAX_PER_DAY = 3, CR_GAP_MS = 10 * 60 * 1000, CR_MIN_FILL_MS = 15000;
+const SITE_MAX_PER_HOUR = 20, UNMATCHED_MAX_PER_HOUR = 5, UNMATCHED_MAX_PER_DAY = 15;   // counted from the private base, so they survive server restarts
 const refusedAt = new Map();        // company (or email) → last refused-attempt log time, so spam cannot flood the log
 
 let _key = '', _keyAt = 0;
@@ -79,13 +79,13 @@ function cleanAnswers(answers) {
     let err = '';
     if (req && !v) err = 'missing';
     else if (v && kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) err = 'email';
-    else if (v && kind === 'tel' && !/^[+()\d .-]{7,20}$/.test(v)) err = 'phone';
+    else if (v && kind === 'tel' && !(/^[+()\d .-]{10,20}$/.test(v) && /^1?\d{10}$/.test(v.replace(/\D/g, '')))) err = 'phone';
     else if (v && kind === 'years' && !/^\d{1,3}$/.test(v)) err = 'years';
     else if (v && kind === 'type' && !TYPES.includes(v)) err = 'type';
     else if (v && kind === 'yesno' && !['Yes', 'No'].includes(v)) err = 'yes/no';
     else if (v && kind === 'money') { const n = Number(v.replace(/[$,\s]/g, '')); if (!isFinite(n) || n <= 0 || n > 10000000) err = 'amount'; else v = String(Math.round(n)); }
     else if (v && kind === 'name' && v.split(' ').length < 2) err = 'full name';
-    if (!err && v && kind !== 'tel' && kind !== 'money' && kind !== 'email' && sensitive(v)) err = 'sensitive number';
+    if (!err && v && kind !== 'tel' && kind !== 'money' && sensitive(kind === 'email' ? v.split('@')[0] : v)) err = 'sensitive number';
     if (err) bad.push(label + ' (' + err + ')'); a[k] = v;
   });
   return { a, bad };
@@ -160,8 +160,13 @@ async function submit(clientId, { answers, hp, openedMs }) {
   if (rec && statusOf(rec) === 'Approved') throw userError('Your company is already approved. To change your limit or terms, email accounting@americangraphiccontractors.com.');
   if (hp) await refuse(rec, key, 'spam check', who, 'Could not send. Please try again.');
   if (!(Number(openedMs) >= CR_MIN_FILL_MS)) await refuse(rec, key, 'sent too fast', who, 'That was quick. Please check your answers, then send again.');
-  const now = Date.now(); while (siteSends.length && now - siteSends[0] > 3600000) siteSends.shift();
-  if (siteSends.length >= SITE_MAX_PER_HOUR) await refuse(rec, key, 'site-wide hourly limit', who, 'We are getting a lot of applications right now. Please try again in an hour, or email accounting@americangraphiccontractors.com.');
+  const now = Date.now();
+  const busy = 'We are getting a lot of applications right now. Please try again later, or email accounting@americangraphiccontractors.com.';
+  const recent = await airtable(`${FILES_BASE}/${FILES_TABLE}?pageSize=100&fields%5B%5D=SUBMITTED&fields%5B%5D=MATCH&filterByFormula=${encodeURIComponent("IS_AFTER({SUBMITTED}, DATEADD(NOW(), -1, 'days'))")}`);
+  const rows = (recent.records || []).map(r => ({ t: Date.parse(r.fields.SUBMITTED), un: statusName(r.fields.MATCH) === 'UNMATCHED' }));
+  const lastHour = rows.filter(r => now - r.t < 3600000);
+  if (lastHour.length >= SITE_MAX_PER_HOUR) await refuse(rec, key, 'site-wide hourly limit', who, busy);
+  if (!rec && (lastHour.filter(r => r.un).length >= UNMATCHED_MAX_PER_HOUR || rows.filter(r => r.un).length >= UNMATCHED_MAX_PER_DAY)) await refuse(rec, key, 'unmatched limit', who, busy);
   if (rec) {
     const sent = logLines(rec).filter(l => / · SUBMITTED by /.test(l)).map(l => Date.parse(l.slice(0, 20))).filter(t => isFinite(t));
     if (sent.filter(t => now - t < 86400000).length >= CR_MAX_PER_DAY) await refuse(rec, key, 'daily limit', who, 'This application was already sent ' + CR_MAX_PER_DAY + ' times today. Please try again tomorrow, or email accounting@americangraphiccontractors.com.');
@@ -181,7 +186,6 @@ async function submit(clientId, { answers, hp, openedMs }) {
   const rowId = row.records && row.records[0] && row.records[0].id;
   await airtable(`${FILES_BASE}/${rowId}/${FILES_PDF_FIELD}/uploadAttachment`, { method: 'POST', host: AT_CONTENT,
     body: { contentType: 'application/pdf', file: Buffer.from(pdf.bytes).toString('base64'), filename: pdf.name } });
-  siteSends.push(now);
   // 2) the company's A/R record: status + who + when + log (no answers here)
   if (rec) await logTo(rec, 'SUBMITTED by ' + who + ' · signed as ' + a.signer + ', ' + a.title + ' · requested ' + money(a.limit) + ' · private credit file ' + rowId, {
     [CR.status]: 'Submitted', [CR.submitted]: iso, [CR.by]: a.signer + ' <' + a.email + '>' });
