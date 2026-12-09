@@ -709,7 +709,7 @@ function buildCreditApp(D, A) {
     return {sec: sec, h: h, draw(pg, y) { pg.fill(X0, y + h - 1, CW, 1, 0, C.line); kp.draw(pg, X0 + 12, y + 10); vp.draw(pg, X0 + VX, y + 10); }}; };
   const endPad = sec => ({sec: sec, end: true, h: 12, draw(pg, y) { pg.fill(X0, y + 11, CW, 1, 0, C.line); }});
   // confidential line under the header
-  { const p = para({runs: [{t: 'Confidential. ', f: 800, c: C.gdark}, {t: 'Read only by AGC accounting, used only to set credit terms, never shared or sold.', f: 400, c: C.ink2}], s: 12.5, lh: 17, w: CW});
+  { const p = para({runs: [{t: 'Confidential. ', f: 800, c: C.gdark}, {t: 'Kept in a private AGC credit file only AGC\'s managing partner and accounting lead can open. Used only to set credit terms, never shared or sold.', f: 400, c: C.ink2}], s: 12.5, lh: 17, w: CW});
     blocks.push({h: p.h + 4, draw(pg, y) { p.draw(pg, X0, y); }}); }
   (D.sections || []).forEach(s => { blocks.push(band(s.title, s.note, s.title)); (s.kv || []).forEach(r => blocks.push(kv(r[0], r[1], s.title))); blocks.push(endPad(s.title)); });
   // agreement + signature

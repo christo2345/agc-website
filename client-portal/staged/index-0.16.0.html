@@ -15707,7 +15707,7 @@ function boot(){
    from 💳 CREDIT APP STATUS on the company's 💰 A/R record, read through the contact's LINKED COMPANY) and opens
    the branded application, pre-filled with what AGC already knows.
    Guardrails (Chris, Dec 9): only what is needed (never bank account, SIN / SSN or card numbers); answers and the
-   signed PDF go only to the company's A/R record; opens only inside the signed-in portal; spam / rate limits;
+   signed PDF go only to a private AGC credit base shared with Chris + Flavz (status stays on the A/R record); opens only inside the signed-in portal; spam / rate limits;
    every submission logged; an honest security note. The backend (clientPortal.web.js 0.16.0) enforces the same
    rules again, so nothing here is trusted on its own.
    Page → Velo: agc_client_request getCreditApp {} | submitCreditApp {answers, hp, openedMs}
@@ -15834,7 +15834,7 @@ function boot(){
     '<ul class="cr-agree">' + AGREE.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
     '<label class="cr-ok"><input type="checkbox" id="cr-agree"> <span>I agree, and I am allowed to sign for this company. Typing my name above is my signature.</span></label>' +
     '<input class="cr-hp" type="text" id="cr-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-    '<div class="cr-sec-note">' + shield + '<div><b>How we handle this.</b> Your application is sent over an encrypted (HTTPS) connection and saved only on your company\'s account at AGC. AGC accounting reads it, and we use it only to set your credit terms. We never share or sell it. We never ask for bank account, card, Social Security or Social Insurance numbers, so please don\'t type them here.</div></div>' +
+    '<div class="cr-sec-note">' + shield + '<div><b>How we handle this.</b> Your application is sent over an encrypted (HTTPS) connection. Your answers and signed copy are kept in a private AGC credit file that only AGC\'s managing partner and accounting lead can open, and we use them only to set your credit terms. We never share or sell them. We never ask for bank account, card, Social Security or Social Insurance numbers, so please don\'t type them here.</div></div>' +
     '<div class="cr-msg" id="cr-msg" role="alert"></div>' +
     '<button class="btn-primary" type="button" id="cr-send">Sign and send application</button>';
 
@@ -15892,7 +15892,7 @@ function boot(){
         State.account.steps.credit = true; renderAccount();
         $('cr-sub').textContent = '';
         $('cr-body').innerHTML = '<div class="cr-done"><h3>Application received</h3><p>Thanks, ' + esc(ans.signer.split(' ')[0]) + '. AGC accounting will review it and confirm your credit limit and terms in writing.</p>' +
-          '<p>Your signed copy is saved on your company\'s account with AGC.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '" style="color:var(--green);font-weight:800">Preview only: open the signed PDF</a></p>' : '') + '</div>';
+          '<p>Your signed copy is saved in your private AGC credit file.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '" style="color:var(--green);font-weight:800">Preview only: open the signed PDF</a></p>' : '') + '</div>';
       } catch (e) {
         $('cr-msg').textContent = e.message || 'Could not send. Please try again.';
         b.disabled = false; b.textContent = 'Sign and send application';
