@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AGC Credit Application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!--
+  AGC CREDIT APPLICATION · v1.0.0 (Dec 9, 2026, desk Alfred 4.3)
+  Standalone page (NOT part of the client portal, Chris Dec 9). Loaded by the Wix page /credit-application in one full screen
+  HTML box (same sizing as the portals: the box fills the screen, this page scrolls inside it, so every screen size works).
+  Page ⇄ Wix page code (credit-application.page.js) ⇄ backend/creditApp.web.js:
+    page → Wix  {type:'agc_credit_ready'}                                   (repeated until init)
+                {type:'agc_credit_submit', requestId, answers, hp, openedMs}
+    Wix → page  {type:'agc_credit_init', status, prefill, company, submittedLabel, limit, terms, linked, error}
+                {type:'agc_credit_result', requestId, ok, status, error}
+  Guardrails (Chris, Dec 9): only what is needed (no bank account, SIN / SSN or card numbers; refused here AND on the server); answers
+  + the signed PDF go only to the private 🔒 AGC CREDIT FILES base (Chris + Flavz), the status to the company's 💰 A/R record; spam and
+  rate limits; every submission logged; an honest security note. Opened outside Wix (or with ?demo=1) it runs as a preview: nothing is sent.
+-->
+<style>
+:root{--green:#92C64B;--green-hi:#b4dd72;--red:#ef4444;--amber:#f59e0b;--t1:#fff;--t2:#c0c0c0;--t3:#8a8a92;--t4:#5e5e66;--line:rgba(255,255,255,.14);
+  --font:'Wix Madefor Display',Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:var(--t1);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,rgba(146,198,75,.14),transparent 60%),#000}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand img{width:44px;height:45px;display:block}
+.brand b{font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;line-height:1.25}
+.brand b span{display:block;color:var(--t3);font-weight:700;letter-spacing:1.2px;font-size:11px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:1px;border:1px solid var(--c);color:var(--c);
+  background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.card{background:linear-gradient(160deg,rgba(28,28,34,.97),rgba(14,14,18,.97));border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:34px 34px 28px;
+  box-shadow:0 28px 72px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08)}
+h1{margin:0 0 6px;font-size:clamp(26px,4.6vw,40px);font-weight:800;letter-spacing:-1px;line-height:1.08}
+h1 .dot{color:var(--green)}
+.sub{margin:0 0 6px;color:var(--t2);font-size:15.5px;line-height:1.55}
+.sec{margin:24px 0 4px;font-size:12px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:var(--green)}
+.note{font-size:12.5px;color:var(--t3);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label{font-size:12px;font-weight:700;color:var(--t2)}
+.f label b{color:var(--green)}
+.f input,.f select{font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:12px;min-width:0;outline:none;width:100%}
+.f select option{color:#000}
+.f input:focus,.f select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(146,198,75,.2)}
+.f.bad input,.f.bad select{border-color:var(--red)}
+.err{font-size:11.5px;color:#fca5a5}
+.agree{margin:12px 0 4px;padding:0;list-style:none;font-size:13.5px;color:var(--t2);line-height:1.5}
+.agree li{position:relative;padding-left:16px;margin:4px 0}
+.agree li:before{content:'';position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.ok{display:flex;gap:10px;align-items:flex-start;margin:10px 0 2px;font-size:13.5px;line-height:1.45;cursor:pointer}
+.ok input{width:20px;height:20px;accent-color:#92C64B;flex:none;margin-top:1px}
+.secnote{display:flex;gap:12px;align-items:flex-start;margin:18px 0 14px;padding:13px 15px;border-radius:14px;background:rgba(146,198,75,.07);border:1px solid rgba(146,198,75,.28);
+  font-size:12.5px;color:var(--t2);line-height:1.55}
+.secnote svg{flex:none;width:20px;height:20px;color:var(--green);margin-top:1px}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.msg{font-size:13px;color:#fca5a5;text-align:center;min-height:18px;margin:6px 0}
+.btn{width:100%;border:0;border-radius:999px;padding:18px 20px;font:inherit;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:var(--green);cursor:pointer}
+.btn:hover{background:var(--green-hi)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.done{text-align:center;padding:16px 0 6px}
+.done h2{font-size:24px;font-weight:900;text-transform:uppercase;margin:10px 0 8px}
+.done p{color:var(--t2);font-size:15px;line-height:1.6;max-width:540px;margin:0 auto 8px}
+.done a{color:var(--green);font-weight:800}
+.limit{font-size:38px;font-weight:900;color:var(--green);margin:6px 0 2px}
+.foot{text-align:center;margin-top:26px;color:var(--t3);font-size:13px;line-height:1.7}
+.foot b{color:#fff;font-size:18px;letter-spacing:-.4px}
+.foot b span{color:var(--t4)}
+.foot b span i{color:var(--green);font-style:normal}
+.foot a{color:var(--t2)}
+.load{text-align:center;color:var(--t3);padding:40px 0}
+.preview{position:fixed;left:0;right:0;bottom:0;background:#f59e0b;color:#111;font:700 12px/1.4 Arial;text-align:center;padding:6px 10px;z-index:10}
+@media (max-width:640px){.wrap{padding:16px 12px 34px}.card{padding:24px 16px 20px;border-radius:18px}.grid{grid-template-columns:1fr}.f input,.f select{font-size:16px}
+  .brand b{font-size:11px;letter-spacing:1.4px}.top{margin-bottom:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="https://www.americangraphiccontractors.com" target="_top" rel="noopener">
+      <img src="https://static.wixstatic.com/media/5dd3dc_40827cf919964c68927194f4c4de0976~mv2.png" alt="AGC">
+      <b>American Graphic Contractors<span>Client credit application</span></b>
+    </a>
+    <div id="chip"></div>
+  </div>
+  <div class="card">
+    <h1 id="h1">Credit Application<span class="dot">.</span></h1>
+    <p class="sub" id="sub">Loading…</p>
+    <div id="body"><div class="load">One moment…</div></div>
+  </div>
+  <div class="foot"><b>One Partner. <span>Every Location<i>.</i></span></b><br>
+    Questions? <a href="mailto:accounting@americangraphiccontractors.com">accounting@americangraphiccontractors.com</a> · <a href="tel:+18773957435">1 (877) 395-7435</a></div>
+</div>
+<script>
+(function () {
+  const VERSION = '1.0.0';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const STATUS = {
+    'Not started': { color: '#8a8a92', chip: 'NOT STARTED' },
+    'Submitted':   { color: '#f59e0b', chip: 'SUBMITTED · IN REVIEW' },
+    'Approved':    { color: '#92C64B', chip: 'APPROVED' }
+  };
+  const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
+  const F = [
+    { sec: 'Company', note: 'Who AGC is extending credit to', rows: [
+      ['legal', 'Legal company name', { req: 1, max: 120 }], ['dba', 'Trade name (DBA)', { max: 120, ph: 'If different' }],
+      ['type', 'Business type', { req: 1, sel: TYPES }], ['years', 'Years in business', { req: 1, num: 1, max: 3, ph: 'e.g. 6' }],
+      ['address', 'Business address', { req: 1, max: 240, wide: 1 }], ['phone', 'Main phone', { req: 1, tel: 1, max: 30 }],
+      ['website', 'Website', { max: 120, ph: 'Optional' }]] },
+    { sec: 'Accounts payable', note: 'Where invoices and statements go', rows: [
+      ['apName', 'A/P contact name', { req: 1, max: 80 }], ['apEmail', 'A/P email', { req: 1, email: 1, max: 120 }],
+      ['apPhone', 'A/P phone', { tel: 1, max: 30, ph: 'Optional' }], ['invEmail', 'Send invoices to', { req: 1, email: 1, max: 120 }],
+      ['po', 'Do you need a PO number on invoices?', { req: 1, sel: ['Yes', 'No'] }]] },
+    { sec: 'Credit requested', rows: [
+      ['limit', 'Credit limit requested ($)', { req: 1, money: 1, max: 12, ph: 'e.g. 10000' }],
+      ['monthly', 'Expected monthly spend with AGC ($)', { money: 1, max: 12, ph: 'Optional' }]] },
+    { sec: 'Trade references', note: 'Two or three suppliers who give you credit today', rows: [
+      ['r1co', 'Reference 1 · company', { req: 1, max: 100 }], ['r1ct', 'Contact name, email or phone', { req: 1, max: 160 }],
+      ['r2co', 'Reference 2 · company', { req: 1, max: 100 }], ['r2ct', 'Contact name, email or phone', { req: 1, max: 160 }],
+      ['r3co', 'Reference 3 · company', { max: 100, ph: 'Optional' }], ['r3ct', 'Contact name, email or phone', { max: 160, ph: 'Optional' }]] },
+    { sec: 'Bank reference', note: 'Bank name and a contact only. We never ask for account numbers.', rows: [
+      ['bank', 'Bank name', { req: 1, max: 100 }], ['branch', 'Branch city', { max: 80, ph: 'Optional' }],
+      ['bankPhone', 'Bank contact phone', { tel: 1, max: 30, ph: 'Optional' }]] },
+    { sec: 'Sign', note: 'You are signing for the company', rows: [
+      ['signer', 'Your full name', { req: 1, max: 80 }], ['title', 'Your title', { req: 1, max: 80, ph: 'e.g. Owner, Controller' }],
+      ['email', 'Your email', { req: 1, email: 1, max: 120, wide: 1, ph: 'We confirm your terms here' }]] }
+  ];
+  const AGREE = ['The information above is accurate and complete.',
+    'AGC may contact the references above, only to set credit terms for this account.',
+    'AGC confirms the approved credit limit and payment terms in writing. Until then, the current terms apply.'];
+  const PHONE_RX = /(?<![\d])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?!\d)/g;
+  const looksSensitive = v => /\b\d{3}[ -]\d{2}[ -]\d{4}\b/.test(v) || /(?:\d[ -]?){9,}/.test(String(v).replace(PHONE_RX, ' '));
+  const shield = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></svg>';
+  const NOTE = '<div class="secnote">' + shield + '<div><b>How we handle this.</b> Your application is sent over an encrypted (HTTPS) connection. Your answers and signed copy are kept in a private AGC credit file that only AGC\'s managing partner and accounting lead can open, and we use them only to set your credit terms. We never share or sell them. We never ask for bank account, card, Social Security or Social Insurance numbers, so please don\'t type them here.</div></div>';
+
+  const field = (k, label, o, v) => {
+    const id = 'f-' + k, val = v == null ? '' : String(v);
+    const input = o.sel ? '<select id="' + id + '" name="' + k + '"><option value="">Choose…</option>' + o.sel.map(x => '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>'
+      : '<input id="' + id + '" name="' + k + '" maxlength="' + (o.max || 120) + '" type="' + (o.email ? 'email' : o.tel ? 'tel' : 'text') + '"' + (o.num || o.money ? ' inputmode="numeric"' : '') +
+        ' autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(o.ph || '') + '">';
+    return '<div class="f' + (o.wide ? ' wide' : '') + '" data-k="' + k + '"><label for="' + id + '">' + esc(label) + (o.req ? ' <b>*</b>' : '') + '</label>' + input + '<div class="err"></div></div>';
+  };
+  const form = pre => F.map(s => '<div class="sec">' + esc(s.sec) + '</div>' + (s.note ? '<p class="note">' + esc(s.note) + '</p>' : '') +
+      '<div class="grid">' + s.rows.map(r => field(r[0], r[1], r[2], pre[r[0]])).join('') + '</div>').join('') +
+    '<ul class="agree">' + AGREE.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+    '<label class="ok"><input type="checkbox" id="agree"> <span>I agree, and I am allowed to sign for this company. Typing my name above is my signature.</span></label>' +
+    '<input class="hp" type="text" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' + NOTE +
+    '<div class="msg" id="msg" role="alert"></div><button class="btn" type="button" id="send">Sign and send application</button>';
+  const chip = s => { const x = STATUS[s] || STATUS['Not started']; $('chip').innerHTML = '<span class="chip" style="--c:' + x.color + '"><i></i>' + x.chip + '</span>'; };
+
+  function check() {
+    let ok = true, first = null; const ans = {};
+    F.forEach(s => s.rows.forEach(([k, , o]) => {
+      const w = document.querySelector('.f[data-k="' + k + '"]'), el = w.querySelector('input,select'); let v = String(el.value || '').trim(), err = '';
+      if (o.req && !v) err = 'Needed';
+      else if (v && o.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) err = 'Check this email';
+      else if (v && o.tel && !/^[+()\d .-]{7,20}$/.test(v)) err = 'Check this phone number';
+      else if (v && o.num && !/^\d{1,3}$/.test(v)) err = 'Years as a number';
+      else if (v && o.money) { const n = Number(v.replace(/[$,\s]/g, '')); if (!isFinite(n) || n <= 0 || n > 10000000) err = 'A dollar amount, e.g. 10000'; else v = String(Math.round(n)); }
+      if (!err && v && !o.tel && !o.money && looksSensitive(v)) err = 'Please leave out long account or ID numbers';
+      w.classList.toggle('bad', !!err); w.querySelector('.err').textContent = err;
+      if (err) { ok = false; if (!first) first = el; }
+      ans[k] = v;
+    }));
+    if (ok && ans.signer.split(/\s+/).length < 2) { ok = false; $('msg').textContent = 'Please type your first and last name to sign.'; }
+    if (ok && !$('agree').checked) { ok = false; $('msg').textContent = 'Please tick the box to sign.'; }
+    if (first) { first.focus(); first.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('msg').textContent = 'A few answers need a look.'; }
+    return ok ? ans : null;
+  }
+
+  // ---- the bridge to the Wix page (or the preview when opened on its own) ----
+  const inFrame = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
+  const DEMO = !inFrame || /[?&]demo=1\b/.test(location.search);
+  const PARENTS = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.wixsite\.com$|^https:\/\/editor\.wix\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
+  const pending = new Map(); let seq = 0, inited = false, openedAt = 0;
+  const post = m => { try { window.parent.postMessage(m, '*'); } catch (e) {} };
+  window.addEventListener('message', e => {
+    if (!PARENTS.test(e.origin)) return;
+    let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (_) { return; } }
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'agc_credit_init') { if (!inited) { inited = true; show(m); } }
+    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
+  });
+  const request = payload => DEMO ? demoSubmit(payload) : new Promise((resolve, reject) => {
+    const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
+    setTimeout(() => { if (pending.delete(requestId)) reject(new Error('This is taking too long. Please try again in a minute.')); }, 60000);
+    post(Object.assign({ type: 'agc_credit_submit', requestId }, payload));
+  });
+
+  function show(d) {
+    if (d.error) { $('sub').textContent = d.error; $('body').innerHTML = ''; return; }
+    const st = STATUS[d.status] ? d.status : 'Not started'; chip(st);
+    if (st === 'Approved') {
+      $('sub').textContent = (d.company ? d.company + ' is' : 'Your company is') + ' approved for credit with AGC.';
+      $('body').innerHTML = '<div class="done">' + (d.limit ? '<div class="limit">' + esc(d.limit) + '</div><p>Approved credit limit' + (d.terms ? ' · ' + esc(d.terms) : '') + '</p>' : '') +
+        '<p>Need a higher limit or different terms? Email <a href="mailto:accounting@americangraphiccontractors.com">accounting@americangraphiccontractors.com</a>.</p></div>';
+      return;
+    }
+    $('sub').textContent = st === 'Submitted'
+      ? 'We have your application' + (d.submittedLabel ? ' from ' + d.submittedLabel : '') + ' and AGC accounting is reviewing it. You can send an update below.'
+      : (d.linked ? 'A few minutes, once per company. We filled in what we already know.' : 'A few minutes, once per company. AGC accounting confirms your limit and terms in writing.');
+    $('body').innerHTML = form(d.prefill || {});
+    openedAt = Date.now(); $('send').onclick = send;
+  }
+  let busy = false;
+  async function send() {
+    if (busy) return; $('msg').textContent = '';
+    const ans = check(); if (!ans) return;
+    busy = true; const b = $('send'); b.disabled = true; b.textContent = 'Sending securely…';
+    try {
+      const r = await request({ answers: ans, hp: $('hp').value, openedMs: Date.now() - openedAt });
+      chip(r.status || 'Submitted'); window.scrollTo(0, 0);
+      $('sub').textContent = '';
+      $('body').innerHTML = '<div class="done"><h2>Application received</h2><p>Thanks, ' + esc(ans.signer.split(' ')[0]) + '. AGC accounting will review it and confirm your credit limit and terms in writing to ' + esc(ans.email) + '.</p>' +
+        '<p>Your signed copy is saved in your private AGC credit file.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '">Preview only: open the signed PDF</a></p>' : '') + '</div>';
+    } catch (e) { $('msg').textContent = e.message || 'Could not send. Please try again.'; b.disabled = false; b.textContent = 'Sign and send application'; }
+    finally { busy = false; }
+  }
+
+  // ---- preview (outside Wix): the test client, nothing is sent ----
+  async function demoSubmit(p) {
+    await new Promise(r => setTimeout(r, 500));
+    if (p.hp) throw new Error('Could not send. Please try again.');
+    if ((p.openedMs || 0) < 15000) throw new Error('That was quick. Please check your answers, then send again.');
+    let previewPdf = '', pdfName = '';
+    try {
+      if (typeof AGC_PDF === 'undefined') await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/estimate/pdf/survey-pdf.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const a = p.answers, m = v => v ? '$' + Number(v).toLocaleString('en-US') : '';
+      const r = await AGC_PDF.makeCreditApp({ co: a.legal, submitted: new Date().toISOString(), signer: a.signer, email: a.email, agreement: AGREE, sig: { name: a.signer, title: a.title }, sections: [
+        { title: 'COMPANY', note: 'Who we are extending credit to', kv: [['Legal company name', a.legal], ['Trade name (DBA)', a.dba], ['Business type', a.type], ['Years in business', a.years], ['Address', a.address], ['Phone', a.phone], ['Website', a.website]] },
+        { title: 'ACCOUNTS PAYABLE', note: 'Where invoices and statements go', kv: [['A/P contact', a.apName], ['A/P email', a.apEmail], ['A/P phone', a.apPhone], ['Invoices sent to', a.invEmail], ['PO required on invoices', a.po]] },
+        { title: 'CREDIT REQUESTED', kv: [['Credit limit requested', m(a.limit)], ['Expected monthly spend with AGC', m(a.monthly)]] },
+        { title: 'TRADE REFERENCES', note: 'Suppliers who extend credit today', kv: [1, 2, 3].map(i => ['Reference ' + i, [a['r' + i + 'co'], a['r' + i + 'ct']].filter(Boolean).join(' · ')]) },
+        { title: 'BANK REFERENCE', note: 'Bank name and contact only. AGC never asks for account numbers.', kv: [['Bank', a.bank], ['Branch', a.branch], ['Bank contact phone', a.bankPhone]] }] },
+        u => fetch(u.replace('https://christo2345.github.io/agc-website/', 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/')));
+      previewPdf = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' })); pdfName = r.name;
+    } catch (e) { console.warn('preview PDF', e); }
+    return { ok: true, status: 'Submitted', previewPdf, pdfName };
+  }
+  if (DEMO) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW ONLY · AGC credit application v' + VERSION + ' on the test client · nothing is sent or saved</div>');
+    inited = true;
+    show({ status: 'Not started', linked: true, company: "Test Testerson's Signs & Graphics", prefill: { legal: "Test Testerson's Signs & Graphics", address: '12345 The Moon, Crater, Universe',
+      phone: '(123) 456-7890', apName: 'Test Testerson', apEmail: 'misterdecals@gmail.com', apPhone: '(123) 456-7890', invEmail: 'misterdecals@gmail.com', signer: 'Test Testerson', email: 'misterdecals@gmail.com' } });
+  } else {
+    let pings = 0; const iv = setInterval(() => { if (inited || ++pings > 120) { clearInterval(iv); if (!inited) { $('sub').textContent = 'This page could not connect. Please refresh, or email accounting@americangraphiccontractors.com.'; $('body').innerHTML = ''; } return; } post({ type: 'agc_credit_ready', v: VERSION }); }, 250);
+  }
+})();
+</script>
+</body>
+</html>

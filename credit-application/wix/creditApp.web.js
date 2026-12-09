@@ -1,0 +1,189 @@
+// ─────────────────────────────────────────────────────────────────────────
+//  backend/creditApp.web.js · AGC CREDIT APPLICATION v1.0.0 (Dec 9, 2026, desk Alfred 4.3)
+//  The standalone /credit-application page (NOT the client portal, Chris Dec 9). Called only by its page code
+//  (credit-application.page.js), which relays the form in the HTML box (christo2345.github.io/agc-website/credit-application/).
+//
+//  Who is applying:
+//   • personal link  /credit-application?c=<AGC CLIENTS record id>  → that contact, their LINKED COMPANY's 💰 A/R record,
+//     form pre-filled with what AGC already holds (name, email, phone, address, company). Earlier answers are NEVER sent back.
+//   • plain link     /credit-application (and the old /creditapplication, redirected)  → empty form; on send the company is
+//     matched by the email typed (signer, A/P or invoice email = an AGC CLIENTS contact). No match = saved as UNMATCHED for Flavz.
+//  Where it goes (Chris, Dec 9): answers + signed PDF → the private 🔒 AGC CREDIT FILES base (Chris + Flavz only), one row per
+//  application, with the A/R record ID. Status (💳 CREDIT APP STATUS), submitted date / by and the log → the company's 💰 A/R record.
+//  Guardrails: no bank account, SIN / SSN or card numbers (refused here as well as on the page); honeypot; 15 s minimum; per company
+//  3 a day and 10 minutes apart; site-wide 30 an hour; Approved companies cannot resubmit; every submission and refusal logged.
+//  Nothing is emailed: Chris and Flavz see the new row in their private base.
+// ─────────────────────────────────────────────────────────────────────────
+import { Permissions, webMethod } from 'wix-web-module';
+import { getSecret } from 'wix-secrets-backend';
+import { fetch } from 'wix-fetch';
+import AGC_PDF from 'backend/agcCreditPdf';
+
+const AIRTABLE_SECRET_NAME = 'AGCClientPortalWix';   // the same Airtable token as the client portal; it must also have 🔒 AGC CREDIT FILES added
+const AT = 'https://api.airtable.com/v0/', AT_CONTENT = 'https://content.airtable.com/v0/';
+const BASE = 'app7LeveIY3JoIqBp', CLIENTS = 'tbluPxLbv2umXMK01', AR = 'tblINZSYWi3Sbc5Gw';
+// 🔒 AGC CREDIT FILES (set when Chris has created / approved it; until then every send is refused and NOTHING is stored)
+const FILES_BASE = '';      // appXXXXXXXXXXXXXX
+const FILES_TABLE = '';     // tblXXXXXXXXXXXXXX  (CREDIT APPLICATIONS)
+const FILES_PDF_FIELD = ''; // fldXXXXXXXXXXXXXX  (SIGNED PDF)
+const CR = { status: 'fldPn9MYp19xHZmt8', submitted: 'fldIFHY32rbmzYvpe', by: 'fldQ0HIhkBSHJUorJ', log: 'fldajEnwhAWGPxmuN',
+  name: 'fldPNmlpJptovkXfR', limit: 'fldgGPHgWlQhr2RDQ', terms: 'fldLC8jAwy1Bh7vK1' };
+const CR_STATUSES = ['Not started', 'Submitted', 'Approved'];
+const CR_MAX_PER_DAY = 3, CR_GAP_MS = 10 * 60 * 1000, CR_MIN_FILL_MS = 15000, SITE_MAX_PER_HOUR = 30;
+const siteSends = [];               // this server instance: timestamps of accepted sends (site-wide flood guard)
+const refusedAt = new Map();        // company (or email) → last refused-attempt log time, so spam cannot flood the log
+
+let _key = '', _keyAt = 0;
+async function airtableKey() { if (!_key || Date.now() - _keyAt > 300000) { _key = await getSecret(AIRTABLE_SECRET_NAME); _keyAt = Date.now(); } return _key; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function airtable(path, { method = 'GET', body, host = AT } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(host + path, { method, headers: { Authorization: 'Bearer ' + await airtableKey(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) return json;
+    if (res.status === 429 && attempt < 2) { await sleep(1200 * (attempt + 1)); continue; }
+    const err = new Error((json.error && (json.error.message || json.error.type)) || ('Airtable error ' + res.status)); err.status = res.status; throw err;
+  }
+}
+function userError(msg) { const e = new Error(msg); e.userFacing = true; return e; }
+const explain = e => (e && e.userFacing) ? e.message : 'Something went wrong on our side. Please try again in a minute, or email accounting@americangraphiccontractors.com.';
+const isRecId = v => /^rec[A-Za-z0-9]{14}$/.test(String(v || ''));
+const linkIds = v => (Array.isArray(v) ? v : []).map(x => (x && typeof x === 'object') ? x.id : x).filter(Boolean);
+const statusName = v => (v && typeof v === 'object' && v.name) ? v.name : String(v || '');
+const quote = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+
+// ---- the form's answers: the same list as the page ----
+const SPEC = {   // key: [label, max length, required, kind]
+  legal: ['Legal company name', 120, 1], dba: ['Trade name (DBA)', 120], type: ['Business type', 40, 1, 'type'], years: ['Years in business', 3, 1, 'years'],
+  address: ['Address', 240, 1], phone: ['Phone', 30, 1, 'tel'], website: ['Website', 120],
+  apName: ['A/P contact', 80, 1], apEmail: ['A/P email', 120, 1, 'email'], apPhone: ['A/P phone', 30, 0, 'tel'], invEmail: ['Invoices sent to', 120, 1, 'email'],
+  po: ['PO required on invoices', 3, 1, 'yesno'], limit: ['Credit limit requested', 12, 1, 'money'], monthly: ['Expected monthly spend with AGC', 12, 0, 'money'],
+  r1co: ['Reference 1 company', 100, 1], r1ct: ['Reference 1 contact', 160, 1], r2co: ['Reference 2 company', 100, 1], r2ct: ['Reference 2 contact', 160, 1],
+  r3co: ['Reference 3 company', 100], r3ct: ['Reference 3 contact', 160],
+  bank: ['Bank', 100, 1], branch: ['Branch', 80], bankPhone: ['Bank contact phone', 30, 0, 'tel'],
+  signer: ['Signed by', 80, 1, 'name'], title: ['Title', 80, 1], email: ['Signer email', 120, 1, 'email'] };
+const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
+const AGREE = ['The information above is accurate and complete.',
+  'AGC may contact the references above, only to set credit terms for this account.',
+  'AGC confirms the approved credit limit and payment terms in writing. Until then, the current terms apply.'];
+const PHONE_RX = /(?<![\d])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?!\d)/g;
+const sensitive = v => /\b\d{3}[ -]\d{2}[ -]\d{4}\b/.test(v) || /(?:\d[ -]?){9,}/.test(String(v).replace(PHONE_RX, ' '));
+const money = n => '$' + Number(n).toLocaleString('en-US');
+function cleanAnswers(answers) {
+  const a = {}, bad = [];
+  Object.keys(SPEC).forEach(k => {
+    const [label, max, req, kind] = SPEC[k];
+    let v = String((answers && answers[k]) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (v.length > max) v = v.slice(0, max);
+    let err = '';
+    if (req && !v) err = 'missing';
+    else if (v && kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) err = 'email';
+    else if (v && kind === 'tel' && !/^[+()\d .-]{7,20}$/.test(v)) err = 'phone';
+    else if (v && kind === 'years' && !/^\d{1,3}$/.test(v)) err = 'years';
+    else if (v && kind === 'type' && !TYPES.includes(v)) err = 'type';
+    else if (v && kind === 'yesno' && !['Yes', 'No'].includes(v)) err = 'yes/no';
+    else if (v && kind === 'money') { const n = Number(v.replace(/[$,\s]/g, '')); if (!isFinite(n) || n <= 0 || n > 10000000) err = 'amount'; else v = String(Math.round(n)); }
+    else if (v && kind === 'name' && v.split(' ').length < 2) err = 'full name';
+    if (!err && v && kind !== 'tel' && kind !== 'money' && kind !== 'email' && sensitive(v)) err = 'sensitive number';
+    if (err) bad.push(label + ' (' + err + ')'); a[k] = v;
+  });
+  return { a, bad };
+}
+function sections(a) {
+  const m = v => v ? money(v) : '';
+  return [
+    { title: 'COMPANY', note: 'Who we are extending credit to', kv: [['Legal company name', a.legal], ['Trade name (DBA)', a.dba], ['Business type', a.type], ['Years in business', a.years], ['Address', a.address], ['Phone', a.phone], ['Website', a.website]] },
+    { title: 'ACCOUNTS PAYABLE', note: 'Where invoices and statements go', kv: [['A/P contact', a.apName], ['A/P email', a.apEmail], ['A/P phone', a.apPhone], ['Invoices sent to', a.invEmail], ['PO required on invoices', a.po]] },
+    { title: 'CREDIT REQUESTED', kv: [['Credit limit requested', m(a.limit)], ['Expected monthly spend with AGC', m(a.monthly)]] },
+    { title: 'TRADE REFERENCES', note: 'Suppliers who extend credit today', kv: [1, 2, 3].map(i => ['Reference ' + i, [a['r' + i + 'co'], a['r' + i + 'ct']].filter(Boolean).join(' · ')]) },
+    { title: 'BANK REFERENCE', note: 'Bank name and contact only. AGC never asks for account numbers.', kv: [['Bank', a.bank], ['Branch', a.branch], ['Bank contact phone', a.bankPhone]] }];
+}
+
+// ---- who + which company ----
+async function clientById(id) {
+  if (!isRecId(id)) return null;
+  try { return await airtable(`${BASE}/${CLIENTS}/${id}`); } catch (e) { if (e.status === 404 || e.status === 403) return null; throw e; }
+}
+async function clientsByEmails(list) {
+  const em = [...new Set(list.map(s => String(s || '').trim().toLowerCase()).filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)))].slice(0, 4);
+  if (!em.length) return [];
+  const f = 'OR(' + em.map(x => `LOWER(TRIM({EMAIL ADDRESS}))="${quote(x)}"`).join(',') + ')';
+  const r = await airtable(`${BASE}/${CLIENTS}?maxRecords=10&filterByFormula=${encodeURIComponent(f)}`);
+  return r.records || [];
+}
+async function companyOf(client) { const id = client && linkIds(client.fields['LINKED COMPANY'])[0]; return isRecId(id) ? airtable(`${BASE}/${AR}/${id}?returnFieldsByFieldId=true`) : null; }
+const statusOf = rec => { const s = statusName(rec && rec.fields[CR.status]); return CR_STATUSES.includes(s) ? s : 'Not started'; };
+const logLines = rec => String((rec && rec.fields[CR.log]) || '').split('\n').filter(Boolean);
+async function logTo(rec, line, extra) {
+  const lines = logLines(rec); lines.push(nowIso() + ' · ' + line);
+  let text = lines.join('\n'); while (text.length > 90000 && lines.length > 1) { lines.shift(); text = lines.join('\n'); }
+  await airtable(`${BASE}/${AR}/${rec.id}`, { method: 'PATCH', body: { fields: Object.assign({ [CR.log]: text }, extra || {}) } });
+}
+async function refuse(rec, key, why, who, userMsg) {
+  const last = refusedAt.get(key) || 0;
+  if (rec && Date.now() - last > 60000) { refusedAt.set(key, Date.now()); try { await logTo(rec, 'REFUSED (' + why + ') · ' + who); } catch (e) {} }
+  throw userError(userMsg);
+}
+const fullName = c => [String(c.fields.NAME || '').trim(), String(c.fields['LAST NAME'] || '').trim()].filter(Boolean).join(' ');
+
+// ---- the page opens ----
+export const creditInit = webMethod(Permissions.Anyone, async (clientId) => {
+  try {
+    const client = await clientById(String(clientId || '').trim());
+    if (!client) return { status: 'Not started', linked: false, prefill: {} };
+    const rec = await companyOf(client), f = (rec && rec.fields) || {}, status = statusOf(rec);
+    const out = { status, linked: true, company: String(f[CR.name] || client.fields.BUSINESS || '').trim() };
+    const sub = String(f[CR.submitted] || '').slice(0, 10);
+    if (sub) out.submittedLabel = new Date(sub + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (status === 'Approved') { if (Number(f[CR.limit]) > 0) out.limit = money(f[CR.limit]); out.terms = statusName(f[CR.terms]); return out; }
+    const c = client.fields, name = fullName(client), mail = String(c['EMAIL ADDRESS'] || '').trim(), phone = String(c.Phone || '').trim();
+    out.prefill = { legal: out.company, address: String(c['ADDRESS:'] || '').trim(), phone, apName: name, apEmail: mail, apPhone: phone, invEmail: mail, signer: name, email: mail };
+    return out;
+  } catch (e) { return { error: explain(e) }; }
+});
+
+// ---- the page sends ----
+export const creditSubmit = webMethod(Permissions.Anyone, async (clientId, payload = {}) => {
+  try { return await submit(String(clientId || '').trim(), payload || {}); }
+  catch (e) { return { ok: false, error: explain(e) }; }
+});
+async function submit(clientId, { answers, hp, openedMs }) {
+  if (!FILES_BASE || !FILES_TABLE || !FILES_PDF_FIELD) throw userError('Online credit applications open soon. For now, please email accounting@americangraphiccontractors.com.');
+  const { a, bad } = cleanAnswers(answers);
+  // which contact + company: the personal link first, else the emails typed on the form
+  let client = await clientById(clientId), how = client ? 'personal link' : '';
+  if (!client && !bad.length) { const m = await clientsByEmails([a.email, a.apEmail, a.invEmail]); client = m.find(x => linkIds(x.fields['LINKED COMPANY']).length) || m[0] || null; if (client) how = 'email match'; }
+  const rec = client ? await companyOf(client) : null;
+  const who = (a.signer || 'unknown') + ' <' + (a.email || '?') + '>' + (client ? ' (contact ' + client.id + ', ' + how + ')' : ' (no AGC contact matched)');
+  const key = rec ? rec.id : 'email:' + String(a.email || '').toLowerCase();
+  if (rec && statusOf(rec) === 'Approved') throw userError('Your company is already approved. To change your limit or terms, email accounting@americangraphiccontractors.com.');
+  if (hp) await refuse(rec, key, 'spam check', who, 'Could not send. Please try again.');
+  if (!(Number(openedMs) >= CR_MIN_FILL_MS)) await refuse(rec, key, 'sent too fast', who, 'That was quick. Please check your answers, then send again.');
+  const now = Date.now(); while (siteSends.length && now - siteSends[0] > 3600000) siteSends.shift();
+  if (siteSends.length >= SITE_MAX_PER_HOUR) await refuse(rec, key, 'site-wide hourly limit', who, 'We are getting a lot of applications right now. Please try again in an hour, or email accounting@americangraphiccontractors.com.');
+  if (rec) {
+    const sent = logLines(rec).filter(l => / · SUBMITTED by /.test(l)).map(l => Date.parse(l.slice(0, 20))).filter(t => isFinite(t));
+    if (sent.filter(t => now - t < 86400000).length >= CR_MAX_PER_DAY) await refuse(rec, key, 'daily limit', who, 'This application was already sent ' + CR_MAX_PER_DAY + ' times today. Please try again tomorrow, or email accounting@americangraphiccontractors.com.');
+    if (sent.length && now - Math.max(...sent) < CR_GAP_MS) await refuse(rec, key, 'sent again within 10 minutes', who, 'We just received your application. Please wait a few minutes before sending an update.');
+  }
+  if (bad.length) throw userError('Please check: ' + bad.slice(0, 4).join(', ') + '.');
+  const iso = nowIso();
+  const pdf = await AGC_PDF.makeCreditApp({ co: a.legal, submitted: iso, signer: a.signer, email: a.email, sections: sections(a), agreement: AGREE, sig: { name: a.signer, title: a.title } },
+    async u => { const r = await fetch(u); return { ok: r.ok, status: r.status, arrayBuffer: async () => (r.arrayBuffer ? r.arrayBuffer() : r.buffer()) }; });
+  const text = sections(a).map(s => s.title + '\n' + s.kv.map(r => '  ' + r[0] + ': ' + (r[1] || '-')).join('\n')).join('\n\n') +
+    '\n\nSIGNED\n  ' + a.signer + ', ' + a.title + ' (' + a.email + '), ' + iso + '\n  Identified by: ' + (client ? how + ', contact ' + client.id : 'no AGC contact matched');
+  // 1) the private base: answers + signed PDF (Chris + Flavz only)
+  const row = await airtable(`${FILES_BASE}/${FILES_TABLE}`, { method: 'POST', body: { typecast: true, records: [{ fields: {
+    'APPLICATION': (a.legal + ' · ' + iso.slice(0, 10)).slice(0, 200), 'A/R RECORD ID': rec ? rec.id : '', 'COMPANY': a.legal, 'SUBMITTED': iso,
+    'SIGNED BY': a.signer + ', ' + a.title, 'SIGNER EMAIL': a.email, 'CONTACT RECORD ID': client ? client.id : '', 'REQUESTED LIMIT': Number(a.limit),
+    'ANSWERS': text, 'MATCH': rec ? 'Matched' : 'UNMATCHED' } }] } });
+  const rowId = row.records && row.records[0] && row.records[0].id;
+  await airtable(`${FILES_BASE}/${rowId}/${FILES_PDF_FIELD}/uploadAttachment`, { method: 'POST', host: AT_CONTENT,
+    body: { contentType: 'application/pdf', file: Buffer.from(pdf.bytes).toString('base64'), filename: pdf.name } });
+  siteSends.push(now);
+  // 2) the company's A/R record: status + who + when + log (no answers here)
+  if (rec) await logTo(rec, 'SUBMITTED by ' + who + ' · signed as ' + a.signer + ', ' + a.title + ' · requested ' + money(a.limit) + ' · private credit file ' + rowId, {
+    [CR.status]: 'Submitted', [CR.submitted]: iso, [CR.by]: a.signer + ' <' + a.email + '>' });
+  return { ok: true, status: 'Submitted' };
+}
