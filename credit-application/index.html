@@ -18,7 +18,7 @@
                 {type:'agc_credit_result', requestId, ok, status, error}
   Guardrails (Chris, Dec 9): only what is needed (no bank account, SIN / SSN or card numbers; refused here AND on the server); answers
   + the signed PDF go only to the private 🔒 AGC CREDIT FILES base (Chris + Flavz), the status to the company's 💰 A/R record; spam and
-  rate limits; every submission logged; an honest security note. Opened outside Wix (or with ?demo=1) it runs as a preview: nothing is sent.
+  rate limits + Wix reCAPTCHA; every submission logged; an honest security note. Approved companies see only "Approved". Opened outside Wix (or with ?demo=1) it runs as a preview: nothing is sent.
 -->
 <style>
 :root{--green:#92C64B;--green-hi:#b4dd72;--red:#ef4444;--amber:#f59e0b;--t1:#fff;--t2:#c0c0c0;--t3:#8a8a92;--t4:#5e5e66;--line:rgba(255,255,255,.14);
@@ -69,7 +69,6 @@ h1 .dot{color:var(--green)}
 .done h2{font-size:24px;font-weight:900;text-transform:uppercase;margin:10px 0 8px}
 .done p{color:var(--t2);font-size:15px;line-height:1.6;max-width:540px;margin:0 auto 8px}
 .done a{color:var(--green);font-weight:800}
-.limit{font-size:38px;font-weight:900;color:var(--green);margin:6px 0 2px}
 .foot{text-align:center;margin-top:26px;color:var(--t3);font-size:13px;line-height:1.7}
 .foot b{color:#fff;font-size:18px;letter-spacing:-.4px}
 .foot b span{color:var(--t4)}
@@ -191,11 +190,12 @@ body.demo .wrap{padding-bottom:64px}
     if (e.source !== window.parent) return;
     if (m.type === 'agc_credit_init') { if (!inited) { inited = true; parentOrigin = e.origin; show(m); } }
     if (e.origin !== parentOrigin) return;
+    if (m.type === 'agc_credit_captcha') { const b = $('send'); if (b) b.textContent = 'Waiting for the robot check…'; $('msg').style.color = '#d9f99d'; $('msg').textContent = 'One last step: tick "I\'m not a robot" at the bottom of your screen.'; }
     if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   const request = payload => DEMO ? demoSubmit(payload) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
-    setTimeout(() => { if (pending.delete(requestId)) reject(new Error('This is taking too long. Please try again in a minute.')); }, 60000);
+    setTimeout(() => { if (pending.delete(requestId)) reject(new Error('This is taking too long. Please try again in a minute.')); }, 240000);   // includes the robot check
     if (!parentOrigin) { pending.delete(requestId); return reject(new Error('This page could not connect. Please refresh.')); }
     post(Object.assign({ type: 'agc_credit_submit', requestId }, payload), parentOrigin);
   });
@@ -205,8 +205,7 @@ body.demo .wrap{padding-bottom:64px}
     const st = STATUS[d.status] ? d.status : 'Not started'; chip(st);
     if (st === 'Approved') {
       $('sub').textContent = (d.company ? d.company + ' is' : 'Your company is') + ' approved for credit with AGC.';
-      $('body').innerHTML = '<div class="done">' + (d.limit ? '<div class="limit">' + esc(d.limit) + '</div><p>Approved credit limit' + (d.terms ? ' · ' + esc(d.terms) : '') + '</p>' : '') +
-        '<p>Need a higher limit or different terms? Email <a href="mailto:accounting@americangraphiccontractors.com">accounting@americangraphiccontractors.com</a>.</p></div>';
+      $('body').innerHTML = '<div class="done"><h2>Approved</h2><p>For your limit and terms, or to request a change, email <a href="mailto:accounting@americangraphiccontractors.com">accounting@americangraphiccontractors.com</a>.</p></div>';
       return;
     }
     $('sub').textContent = st === 'Submitted'
@@ -219,14 +218,14 @@ body.demo .wrap{padding-bottom:64px}
   async function send() {
     if (busy) return; $('msg').textContent = '';
     const ans = check(); if (!ans) return;
-    busy = true; const b = $('send'); b.disabled = true; b.textContent = 'Sending securely…';
+    $('msg').style.color = ''; busy = true; const b = $('send'); b.disabled = true; b.textContent = 'Sending securely…';
     try {
       const r = await request({ answers: ans, hp: $('hp').value, openedMs: Date.now() - openedAt });
       chip(r.status || 'Submitted'); window.scrollTo(0, 0);
       $('sub').textContent = '';
       $('body').innerHTML = '<div class="done"><h2>Application received</h2><p>Thanks, ' + esc(ans.signer.split(' ')[0]) + '. AGC accounting will review it and confirm your credit limit and terms in writing to ' + esc(ans.email) + '.</p>' +
         '<p>Your signed copy is saved in your private AGC credit file.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '">Preview only: open the signed PDF</a></p>' : '') + '</div>';
-    } catch (e) { $('msg').textContent = e.message || 'Could not send. Please try again.'; b.disabled = false; b.textContent = 'Sign and send application'; }
+    } catch (e) { $('msg').style.color = ''; $('msg').textContent = e.message || 'Could not send. Please try again.'; b.disabled = false; b.textContent = 'Sign and send application'; }
     finally { busy = false; }
   }
 

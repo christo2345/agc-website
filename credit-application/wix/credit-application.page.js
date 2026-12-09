@@ -5,6 +5,8 @@
 //  The box fills the screen like the portals; the form scrolls inside it, so it fits every screen size.
 //  Personal link: /credit-application?c=<AGC CLIENTS record id> pre-fills the form; without it the form starts empty.
 //  The old /creditapplication is redirected here (301 in Wix SEO redirects).
+//  Wix reCAPTCHA (#captcha1): add the reCAPTCHA element to the page, pinned to the bottom centre of the screen, hidden on load.
+//  It shows only when the form is ready to send; its token goes to the backend with the answers (one token per send).
 // ─────────────────────────────────────────────────────────────────────────
 import { creditInit, creditSubmit } from 'backend/creditApp.web';
 import wixLocation from 'wix-location-frontend';
@@ -30,10 +32,34 @@ $w.onReady(() => {
       return;
     }
     if (m.type === 'agc_credit_submit') {
-      let r;
-      try { r = await creditSubmit(id, { answers: m.answers, hp: m.hp, openedMs: m.openedMs }); }
-      catch (e) { r = { ok: false, error: 'Could not send. Please try again in a minute.' }; }
-      box.postMessage(Object.assign({ type: 'agc_credit_result', requestId: m.requestId }, r));
+      pending = m;
+      if (!cap) { finish({ ok: false, error: 'Could not send. Please refresh the page.' }); return; }
+      if (cap.token) { send(cap.token); return; }
+      try { cap.reset(); } catch (e) {}
+      cap.show(); box.postMessage({ type: 'agc_credit_captcha' });   // the form tells the client to tick the box at the bottom
     }
   });
+  let pending = null, sending = false;
+  const finish = (r) => { const m = pending; pending = null; if (m) box.postMessage(Object.assign({ type: 'agc_credit_result', requestId: m.requestId }, r)); };
+  async function send(token) {
+    if (!pending || sending) return; sending = true;
+    let r;
+    try { r = await creditSubmit(id, { answers: pending.answers, hp: pending.hp, openedMs: pending.openedMs }, token); }
+    catch (e) { r = { ok: false, error: 'Could not send. Please try again in a minute.' }; }
+    sending = false;
+    try { cap.reset(); } catch (e) {}           // a token works once: the next send needs a new tick
+    if (r && r.ok) { try { cap.hide(); } catch (e) {} }
+    finish(r);
+  }
+  const cap = findCaptcha();
+  if (cap) {
+    try { cap.hide(); } catch (e) {}
+    cap.onVerified(() => send(cap.token));
+    cap.onTimeout(() => { try { cap.reset(); } catch (e) {} });
+    cap.onError(() => finish({ ok: false, error: 'The robot check did not load. Please refresh the page.' }));
+  } else console.error('AGC credit application: no reCAPTCHA element found (add one with the ID "captcha1").');
 });
+function findCaptcha() {
+  for (const id of ['#captcha1', '#captcha', '#recaptcha1']) { try { const el = $w(id); if (el && typeof el.onVerified === 'function') return el; } catch (e) { /* not on this page */ } }
+  return null;
+}

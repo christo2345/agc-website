@@ -7,7 +7,9 @@
 //   • personal link  /credit-application?c=<AGC CLIENTS record id>  → that contact, their LINKED COMPANY's 💰 A/R record,
 //     form pre-filled with what AGC already holds (name, email, phone, address, company). Earlier answers are NEVER sent back.
 //   • plain link     /credit-application (and the old /creditapplication, redirected)  → empty form; on send the company is
-//     matched by the email typed (signer, A/P or invoice email = an AGC CLIENTS contact). No match = saved as UNMATCHED for Flavz.
+//     matched by the email typed. Email match or no match = UNVERIFIED: saved in the private base, logged on A/R when matched,
+//     but the A/R status does NOT change until Flavz confirms (Chris, Dec 9). Only a personal link sets the status to Submitted.
+//  Wix reCAPTCHA on every send (token authorized here). An Approved company sees only "Approved", never its limit or terms.
 //  Where it goes (Chris, Dec 9): answers + signed PDF → the private 🔒 AGC CREDIT FILES base (Chris + Flavz only), one row per
 //  application, with the A/R record ID. Status (💳 CREDIT APP STATUS), submitted date / by and the log → the company's 💰 A/R record.
 //  Guardrails: no bank account, SIN / SSN or card numbers (refused here as well as on the page); honeypot; 15 s minimum; per company
@@ -17,9 +19,10 @@
 import { Permissions, webMethod } from 'wix-web-module';
 import { getSecret } from 'wix-secrets-backend';
 import { fetch } from 'wix-fetch';
+import { captcha } from '@wix/captcha';             // Wix reCAPTCHA (install the @wix/captcha package in the Wix editor's package manager)
 import AGC_PDF from 'backend/agcCreditPdf';
 
-const AIRTABLE_SECRET_NAME = 'AGCClientPortalWix';   // the same Airtable token as the client portal; it must also have 🔒 AGC CREDIT FILES added
+const AIRTABLE_SECRET_NAME = 'AGCCreditAppAirtable'; // its OWN Airtable token (Chris, Dec 9): TEAM AGC + 🔒 AGC CREDIT FILES only, records read + write only. NOT the client portal token.
 const AT = 'https://api.airtable.com/v0/', AT_CONTENT = 'https://content.airtable.com/v0/';
 const BASE = 'app7LeveIY3JoIqBp', CLIENTS = 'tbluPxLbv2umXMK01', AR = 'tblINZSYWi3Sbc5Gw';
 // 🔒 AGC CREDIT FILES (set when Chris has created / approved it; until then every send is refused and NOTHING is stored)
@@ -136,7 +139,7 @@ export const creditInit = webMethod(Permissions.Anyone, async (clientId) => {
     const out = { status, linked: true, company: String(f[CR.name] || client.fields.BUSINESS || '').trim() };
     const sub = String(f[CR.submitted] || '').slice(0, 10);
     if (sub) out.submittedLabel = new Date(sub + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    if (status === 'Approved') { if (Number(f[CR.limit]) > 0) out.limit = money(f[CR.limit]); out.terms = statusName(f[CR.terms]); return out; }
+    if (status === 'Approved') return out;   // Chris, Dec 9: an approved company sees only "Approved", never its limit or terms
     const c = client.fields, name = fullName(client), mail = String(c['EMAIL ADDRESS'] || '').trim(), phone = String(c.Phone || '').trim();
     out.prefill = { legal: out.company, address: String(c['ADDRESS:'] || '').trim(), phone, apName: name, apEmail: mail, apPhone: phone, invEmail: mail, signer: name, email: mail };
     return out;
@@ -144,17 +147,25 @@ export const creditInit = webMethod(Permissions.Anyone, async (clientId) => {
 });
 
 // ---- the page sends ----
-export const creditSubmit = webMethod(Permissions.Anyone, async (clientId, payload = {}) => {
-  try { return await submit(String(clientId || '').trim(), payload || {}); }
-  catch (e) { return { ok: false, error: explain(e) }; }
+export const creditSubmit = webMethod(Permissions.Anyone, async (clientId, payload = {}, captchaToken = '') => {
+  try { return await submit(String(clientId || '').trim(), payload || {}, String(captchaToken || '')); }
+  catch (e) { return { ok: false, error: explain(e), captcha: e.captcha ? 'retry' : undefined }; }
 });
-async function submit(clientId, { answers, hp, openedMs }) {
+async function captchaOk(token) {
+  if (!token) return false;
+  try { const r = await captcha.authorize(token); return !!(r && r.success); } catch (e) { return false; }
+}
+async function submit(clientId, { answers, hp, openedMs }, captchaToken) {
   if (!FILES_BASE || !FILES_TABLE || !FILES_PDF_FIELD) throw userError('Online credit applications open soon. For now, please email accounting@americangraphiccontractors.com.');
+  // Wix reCAPTCHA first: a script calling this method directly has no valid token (each token works once)
+  if (!(await captchaOk(captchaToken))) { const e = userError('Please tick "I\'m not a robot" again, then send.'); e.captcha = true; throw e; }
   const { a, bad } = cleanAnswers(answers);
   // which contact + company: the personal link first, else the emails typed on the form
   let client = await clientById(clientId), how = client ? 'personal link' : '';
   if (!client && !bad.length) { const m = await clientsByEmails([a.email, a.apEmail, a.invEmail]); client = m.find(x => linkIds(x.fields['LINKED COMPANY']).length) || m[0] || null; if (client) how = 'email match'; }
   const rec = client ? await companyOf(client) : null;
+  // Chris, Dec 9: only a personal link counts as verified. An email match or no match is UNVERIFIED and leaves the A/R status alone until Flavz confirms.
+  const verified = !!(rec && how === 'personal link');
   const who = (a.signer || 'unknown') + ' <' + (a.email || '?') + '>' + (client ? ' (contact ' + client.id + ', ' + how + ')' : ' (no AGC contact matched)');
   const key = rec ? rec.id : 'email:' + String(a.email || '').toLowerCase();
   if (rec && statusOf(rec) === 'Approved') throw userError('Your company is already approved. To change your limit or terms, email accounting@americangraphiccontractors.com.');
@@ -163,12 +174,12 @@ async function submit(clientId, { answers, hp, openedMs }) {
   const now = Date.now();
   const busy = 'We are getting a lot of applications right now. Please try again later, or email accounting@americangraphiccontractors.com.';
   const recent = await airtable(`${FILES_BASE}/${FILES_TABLE}?pageSize=100&fields%5B%5D=SUBMITTED&fields%5B%5D=MATCH&filterByFormula=${encodeURIComponent("IS_AFTER({SUBMITTED}, DATEADD(NOW(), -1, 'days'))")}`);
-  const rows = (recent.records || []).map(r => ({ t: Date.parse(r.fields.SUBMITTED), un: statusName(r.fields.MATCH) === 'UNMATCHED' }));
+  const rows = (recent.records || []).map(r => ({ t: Date.parse(r.fields.SUBMITTED), un: statusName(r.fields.MATCH) === 'UNVERIFIED' }));
   const lastHour = rows.filter(r => now - r.t < 3600000);
   if (lastHour.length >= SITE_MAX_PER_HOUR) await refuse(rec, key, 'site-wide hourly limit', who, busy);
-  if (!rec && (lastHour.filter(r => r.un).length >= UNMATCHED_MAX_PER_HOUR || rows.filter(r => r.un).length >= UNMATCHED_MAX_PER_DAY)) await refuse(rec, key, 'unmatched limit', who, busy);
+  if (!verified && (lastHour.filter(r => r.un).length >= UNMATCHED_MAX_PER_HOUR || rows.filter(r => r.un).length >= UNMATCHED_MAX_PER_DAY)) await refuse(rec, key, 'unverified limit', who, busy);
   if (rec) {
-    const sent = logLines(rec).filter(l => / · SUBMITTED by /.test(l)).map(l => Date.parse(l.slice(0, 20))).filter(t => isFinite(t));
+    const sent = logLines(rec).filter(l => / · SUBMITTED[ (]/.test(l)).map(l => Date.parse(l.slice(0, 20))).filter(t => isFinite(t));
     if (sent.filter(t => now - t < 86400000).length >= CR_MAX_PER_DAY) await refuse(rec, key, 'daily limit', who, 'This application was already sent ' + CR_MAX_PER_DAY + ' times today. Please try again tomorrow, or email accounting@americangraphiccontractors.com.');
     if (sent.length && now - Math.max(...sent) < CR_GAP_MS) await refuse(rec, key, 'sent again within 10 minutes', who, 'We just received your application. Please wait a few minutes before sending an update.');
   }
@@ -177,17 +188,18 @@ async function submit(clientId, { answers, hp, openedMs }) {
   const pdf = await AGC_PDF.makeCreditApp({ co: a.legal, submitted: iso, signer: a.signer, email: a.email, sections: sections(a), agreement: AGREE, sig: { name: a.signer, title: a.title } },
     async u => { const r = await fetch(u); return { ok: r.ok, status: r.status, arrayBuffer: async () => (r.arrayBuffer ? r.arrayBuffer() : r.buffer()) }; });
   const text = sections(a).map(s => s.title + '\n' + s.kv.map(r => '  ' + r[0] + ': ' + (r[1] || '-')).join('\n')).join('\n\n') +
-    '\n\nSIGNED\n  ' + a.signer + ', ' + a.title + ' (' + a.email + '), ' + iso + '\n  Identified by: ' + (client ? how + ', contact ' + client.id : 'no AGC contact matched');
+    '\n\nSIGNED\n  ' + a.signer + ', ' + a.title + ' (' + a.email + '), ' + iso + '\n  Identified by: ' + (client ? how + ', contact ' + client.id : 'no AGC contact matched') + (verified ? '' : '\n  UNVERIFIED: Flavz confirms who sent this before the A/R status changes');
   // 1) the private base: answers + signed PDF (Chris + Flavz only)
   const row = await airtable(`${FILES_BASE}/${FILES_TABLE}`, { method: 'POST', body: { typecast: true, records: [{ fields: {
     'APPLICATION': (a.legal + ' · ' + iso.slice(0, 10)).slice(0, 200), 'A/R RECORD ID': rec ? rec.id : '', 'COMPANY': a.legal, 'SUBMITTED': iso,
     'SIGNED BY': a.signer + ', ' + a.title, 'SIGNER EMAIL': a.email, 'CONTACT RECORD ID': client ? client.id : '', 'REQUESTED LIMIT': Number(a.limit),
-    'ANSWERS': text, 'MATCH': rec ? 'Matched' : 'UNMATCHED' } }] } });
+    'ANSWERS': text, 'MATCH': verified ? 'VERIFIED' : 'UNVERIFIED', 'HOW IDENTIFIED': client ? how : 'no match' } }] } });
   const rowId = row.records && row.records[0] && row.records[0].id;
   await airtable(`${FILES_BASE}/${rowId}/${FILES_PDF_FIELD}/uploadAttachment`, { method: 'POST', host: AT_CONTENT,
     body: { contentType: 'application/pdf', file: Buffer.from(pdf.bytes).toString('base64'), filename: pdf.name } });
   // 2) the company's A/R record: status + who + when + log (no answers here)
-  if (rec) await logTo(rec, 'SUBMITTED by ' + who + ' · signed as ' + a.signer + ', ' + a.title + ' · requested ' + money(a.limit) + ' · private credit file ' + rowId, {
+  if (rec && verified) await logTo(rec, 'SUBMITTED by ' + who + ' · signed as ' + a.signer + ', ' + a.title + ' · requested ' + money(a.limit) + ' · private credit file ' + rowId, {
     [CR.status]: 'Submitted', [CR.submitted]: iso, [CR.by]: a.signer + ' <' + a.email + '>' });
+  else if (rec) await logTo(rec, 'SUBMITTED (UNVERIFIED, ' + how + ', status unchanged until Flavz confirms) by ' + who + ' · private credit file ' + rowId);
   return { ok: true, status: 'Submitted' };
 }
