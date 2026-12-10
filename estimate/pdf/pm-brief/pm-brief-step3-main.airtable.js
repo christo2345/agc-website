@@ -42,24 +42,26 @@ async function main() {
   const pdf = await AGC_PDF.makeBrief(D, u => fetch(u));
   if (!pdf.bytes || pdf.bytes.length < 1000) throw new Error('the PDF came out empty');
   if (mode !== 'live') return {ok: true, msg: '👀 PREVIEW AGC ' + n + ': ' + pdf.name + ' · ' + pdf.pages + ' pages · ' + pj.length + ' past jobs · nothing saved or posted'};
-  // save at the top of the project's Drive folder (the older PM BRIEF there goes to the trash)
-  const gr = await fetch(GAS, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({secret: GSECRET, action: 'pmBrief', folderId: S(c.folder), filename: pdf.name, base64: b64(pdf.bytes)})});
-  let gj = null; try { gj = JSON.parse(await gr.text()); } catch (e) {}
-  if (!gj || !gj.ok || !gj.url) throw new Error('Drive save failed: ' + S(gj && gj.error || ('status ' + gr.status)).slice(0, 160));
-  const url = 'https://drive.google.com/file/d/' + gj.id + '/view';
-  // the note in the project's Missive thread, tagging the PM (posted as 🤖 Alfred by the ALFRED NOTES ROUTER)
-  let noted = 'no Missive thread found: no note';
+  // the Alfred note waits (no status) with {{PDF_LINK}}; the AGC Drive Folders script saves the PDF at the top of the project's Drive folder
+  // (an older PM BRIEF there goes to the trash), puts the link in the note and sets it to ⏳ QUEUED, and the ALFRED NOTES ROUTER posts it
+  // in the project's Missive thread tagging the PM. (Airtable can't read the Google script's reply: it comes back as a redirect.)
+  let noteId = '', noteText = '', noted = 'no Missive thread found: no note';
   if (S(c.conv)) {
     const first = pmk ? pmk.first : (pmName.split(' ')[0] || 'Team');
-    const note = first + ', your PM BRIEF for AGC ' + n + ' is ready (internal only, never send it to the client or an installer):\n' + url +
+    const note = first + ', your PM BRIEF for AGC ' + n + ' is ready (internal only, never send it to the client or an installer):\n{{PDF_LINK}}' +
       '\n\nIt is at the top of the AGC ' + n + ' Drive folder: similar past jobs (each number links to its record), questions for the client before quoting, how to price it, recommended installers with backups, and risks.' +
-      (S(A.fix_in_draft) ? '\n\nFix in the draft: ' + line(A.fix_in_draft) : '') + (gj.replaced ? '\n\nThis replaces the earlier PM BRIEF.' : '');
-    await base.getTable('tblUoB6l1p7PE1EcY').createRecordAsync({fldV71mjvvjB5eegK: note, fld44x7vSfVFUTxVQ: S(c.conv), fldqKgUcQgkdWS39U: 'PM BRIEF AGC ' + n,
-      fldA4r24hA91uksrF: {name: '⏳ QUEUED'}, ...(pmk ? {fld6xsu1TwJSXLEAx: [{name: pmk.tag}]} : {})});
-    noted = 'Alfred note queued' + (pmk ? ' tagging ' + pmk.tag : '');
+      (S(A.fix_in_draft) ? '\n\nFix in the draft: ' + line(A.fix_in_draft) : '');
+    noteText = note;
+    noteId = await base.getTable('tblUoB6l1p7PE1EcY').createRecordAsync({fldV71mjvvjB5eegK: note, fld44x7vSfVFUTxVQ: S(c.conv), fldqKgUcQgkdWS39U: 'PM BRIEF AGC ' + n,
+      ...(pmk ? {fld6xsu1TwJSXLEAx: [{name: pmk.tag}]} : {})});
+    noted = 'Alfred note ' + noteId + ' waits for the Drive link' + (pmk ? ', tagging ' + pmk.tag : '');
   }
-  await base.getTable('tblBY5uiFLoDMsxtq').createRecordAsync({fldDvmVpPi0NUxlS7: 'PM BRIEF|' + recId, fldjEqafcLZWzFXK6: 'PM BRIEF', fldcEAklRbl5kO9Al: ('AGC ' + n + ' · ' + url + ' · ' + pdf.pages + ' pages').slice(0, 200)});
-  return {ok: true, msg: '✅ AGC ' + n + ': ' + pdf.name + ' (' + pdf.pages + ' pages, ' + pj.length + ' past jobs) saved at the top of the Drive folder' + (gj.replaced ? ' (older one trashed)' : '') + ' · ' + noted + ' · ' + url};
+  const gr = await fetch(GAS, {method: 'POST', redirect: 'manual', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({secret: GSECRET, action: 'pmBrief', folderId: S(c.folder), filename: pdf.name, base64: b64(pdf.bytes), noteId: noteId, note: noteText})});
+  if (gr.status >= 400) throw new Error('Drive script returned ' + gr.status);
+  const url = 'https://drive.google.com/drive/folders/' + S(c.folder);
+  await base.getTable('tblBY5uiFLoDMsxtq').createRecordAsync({fldDvmVpPi0NUxlS7: 'PM BRIEF|' + recId, fldjEqafcLZWzFXK6: 'PM BRIEF', fldcEAklRbl5kO9Al: ('AGC ' + n + ' · ' + pdf.pages + ' pages · sent to the Drive script · note ' + (noteId || 'none')).slice(0, 200)});
+  return {ok: true, msg: '✅ AGC ' + n + ': ' + pdf.name + ' (' + pdf.pages + ' pages, ' + pj.length + ' past jobs) sent to the AGC Drive Folders script for the top of ' + url + ' (an older PM BRIEF there goes to the trash) · ' + noted + ' (it turns ⏳ QUEUED with the link once the PDF is saved, ❌ FAILED if not)'};
 }
 let res;
 try { res = await main(); } catch (e) { console.log(e && e.stack || e); res = {ok: false, msg: '❌ AGC ' + S(c.agc) + ': ' + S(e && e.message || e).slice(0, 300)};

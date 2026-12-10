@@ -130,7 +130,7 @@ async function main() {
   const IT = base.getTable('tblMBJZ7INhXhjDAC');
   const iq = await IT.selectRecordsAsync({fields: ['fld1tWSQG0N6eUkAy', 'fld5mR5cYus5qtmnA', 'fldes2LEUrVdlP7Up', 'fldIo7kpQ26wb4Bg5', 'fldsrOQpXSn67tkB5', 'fldGA6jUmGH6bxYrN', 'flde6m8ji892VwaJX']});
   const pastInst = new Set(past.flatMap(p => (p.x.getCellValue(F.inst) || []).map(i => i.id)));
-  const bad = /NEVER USED|AREA 51|CLIENT|NOT AN IDEAL|IGNORE|INTRO EMAIL|DO NOT USE/i;
+  const bad = /NEVER USED|AREA 51|CLIENT|NOT AN IDEAL|IGNORE|INTRO EMAIL|DO NOT USE|CLOSED/i;
   const inst = iq.records.filter(i => !bad.test(i.getCellValueAsString('fldes2LEUrVdlP7Up')) && ((prov && i.getCellValueAsString('fld5mR5cYus5qtmnA') === prov) || pastInst.has(i.id)))
     .sort((a, b) => (Number(b.getCellValue('fldIo7kpQ26wb4Bg5')) || 0) - (Number(a.getCellValue('fldIo7kpQ26wb4Bg5')) || 0)).slice(0, 10)
     .map(i => '- ' + S(i.getCellValueAsString('fld1tWSQG0N6eUkAy')) + ' · province ' + (i.getCellValueAsString('fld5mR5cYus5qtmnA') || '?') + ' · status ' + i.getCellValueAsString('fldes2LEUrVdlP7Up').replace(/[^\w ]/g, '').trim() +
