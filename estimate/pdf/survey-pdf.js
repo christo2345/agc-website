@@ -313,9 +313,11 @@ function parseAssist(txt, opt) {
 function buildBrief(D, A) {
   const X0 = 52.8, CW = 710.4, GAP = 14, MARGIN = 52.8;
   const pm = D.pm || {}, TBC = 'To be confirmed';
-  const secs = parseAssist(D.assist, {docTitles: !!D.client});
+  // Dec 10 2026: D.internal = the PM BRIEF (internal only, pricing allowed, own title + section notes). Never sent to clients.
+  const secs = parseAssist(D.assist, {docTitles: !!(D.client || D.internal)});
+  if (D.internal && D.notes) secs.forEach(s => { if (!s.note && D.notes[s.title]) s.note = D.notes[s.title]; });
   const all = JSON.stringify([D.t, D.co, D.cn, D.store, D.addr, D.onsite, secs]);
-  if (/\$\s?\d/.test(all)) throw new Error('pricing found in the brief text');
+  if (!D.internal && /\$\s?\d/.test(all)) throw new Error('pricing found in the brief text');
 
   // ---- header (page 1 only) ----
   const addr = String(D.ad || '#30 N Gould St Ste R, Sheridan, WY 82801, USA');
@@ -325,7 +327,7 @@ function buildBrief(D, A) {
   const ddW = Math.max(...dl.map(r => width(r[1], 700, 14, 0)));
   const rowH = 14 * LHN, HX = 11.52, HW = PW - 23.04;
   const L0 = HX + 41.28, R0 = HX + HW - 41.28, brandW = 72 + addrW;
-  const TITLE = 'PROJECT BRIEF', tW30 = width(TITLE, 800, 30, 3.6);
+  const TITLE = D.internal ? String(D.title || 'PM BRIEF') : 'PROJECT BRIEF', tW30 = width(TITLE, 800, 30, 3.6);
   const tS = Math.min(30, 30 * (R0 - L0 - brandW - 28) / tW30); // never runs into the company name
   const docH = tS * LHN + 8 + dl.length * rowH + (dl.length - 1) * 3, innerH = Math.max(brandH, docH), HH = 40 + innerH;
   const drawHeader = pg => {
@@ -365,10 +367,11 @@ function buildBrief(D, A) {
     blocks.push({h: h, draw(pg, y) { [[c1, X0, w1], [c2, X0 + w1 + 14, w2]].forEach(([c, x, w]) => { pg.stroke(x, y, w, h, 12, C.line, 1); let yy = y + 12; c.parts.forEach(p => { yy += p.mt || 0; p.draw(pg, x + 15, yy); yy += p.h; }); }); }});
   }
   { // the internal strip
-    const bw = width('AGC', 800, 12, 0.72) + 22, t = para({text: D.strip || 'Internal brief for AGC project managers and installation partners. No pricing.', f: 700, s: 13, c: C.ink, lh: 16.4, w: CW - 32 - bw - 10 - 16});
+    const BT = D.internal ? 'INTERNAL ONLY' : 'AGC', BC = D.internal ? 'd6303a' : C.green, BTC = D.internal ? C.white : C.d1;   // Dec 10 2026: PM BRIEF = red INTERNAL ONLY badge
+    const bw = width(BT, 800, 12, 0.72) + 22, t = para({text: D.strip || 'Internal brief for AGC project managers and installation partners. No pricing.', f: 700, s: 13, c: C.ink, lh: 16.4, w: CW - 32 - bw - 10 - 16});
     const h = 2 + 9 + Math.max(19.12, t.h) + 9 + 2;
-    blocks.push({h: h, draw(pg, y) { pg.stroke(X0, y, CW, h, 12, C.green, 2); const by = y + (h - 19.12) / 2; pg.fill(X0 + 16, by, bw, 19.12, 9.56, C.green);
-      pg.text('AGC', X0 + 16 + 11, by + 2, 800, 12, C.d1, 0.72, 15.12); t.draw(pg, X0 + 16 + bw + 10, y + (h - t.h) / 2); }});
+    blocks.push({h: h, draw(pg, y) { pg.stroke(X0, y, CW, h, 12, BC, 2); const by = y + (h - 19.12) / 2; pg.fill(X0 + 16, by, bw, 19.12, 9.56, BC);
+      pg.text(BT, X0 + 16 + 11, by + 2, 800, 12, BTC, 0.72, 15.12); t.draw(pg, X0 + 16 + bw + 10, y + (h - t.h) / 2); }});
   }
   // a band (section title), kept with the block after it
   const band = (title, note, sec) => { const nm = para({text: title, f: 800, s: 14, c: C.white, lh: 19, w: CW - 30});
@@ -720,7 +723,7 @@ async function make(D, fetchFn) {
   const pages = build(D, A), name = fileName(D);
   return {bytes: file(pages, A, name.replace(/\.pdf$/, '')), name: name, pages: pages.length};
 }
-const briefName = D => D.fn ? String(D.fn) : 'AGC ' + D.n + ' - PROJECT BRIEF.pdf';
+const briefName = D => D.fn ? String(D.fn) : 'AGC ' + D.n + (D.internal ? ' - PM BRIEF.pdf' : ' - PROJECT BRIEF.pdf');
 async function makeBrief(D, fetchFn) {
   const get = async f => { const r = await fetchFn(ASSET + f); if (!r.ok) throw new Error('could not load ' + f + ' (' + r.status + ')'); return new Uint8Array(await r.arrayBuffer()); };
   const [a, b, c, mark] = await Promise.all([get('wmd-400.ttf'), get('wmd-700.ttf'), get('wmd-800.ttf'), get('agc-mark-dark.jpg')]);
