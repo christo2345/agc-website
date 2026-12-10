@@ -458,7 +458,7 @@ function insuranceStatusFor(f) {
 
 // ─── BANK DETAILS OR EMAIL CHANGED IN THE PORTAL (Dec 6 2026, Chris: save + alert Flavz + hold pay) ─────────
 // A change to details that were ALREADY on file (first-time entries are onboarding, not a change) stamps
-// 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) and makes ONE task for Flavz while that stamp is set. Flavz phones the partner on the
+// 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) and makes ONE task for Flavz per completed save (10 min cooldown, Dec 10). Flavz phones the partner on the
 // number on file BEFORE the change, then clears the stamp. Account numbers are never written in the task (last 4 digits only).
 const BANK_NUMBER_FIELDS = ['ACCOUNT NUMBER:', 'TRANSIT NUMBER:', 'INSTITUTION NUMBER:', 'ACH ROUTING NUMBER:'];
 const BANK_OTHER_FIELDS = ['NAME OF BANK:', 'ACCOUNT NAME:', 'ACCOUNT TYPE:', 'BANK COUNTRY:', 'CURRENCY:', 'VOID CHECK:', 'EMAIL 1', 'ACCOUNTING EMAIL:'];
@@ -483,13 +483,28 @@ function bankingChanges(old, next) {
   return out;
 }
 const last4 = (v) => { const d = String(v == null ? '' : v).replace(/\s+/g, ''); return d ? '••••' + d.slice(-4) : '(empty)'; };
+// Dec 10 2026 (Chris: 22 alert emails in one minute while By SQFT - Maryland edited banking, portal 6.396):
+//  • the "is a task already waiting?" read asked Airtable for fields[] on a single record, which Airtable refuses, so it always
+//    read "nothing waiting" and every save made a new task (= a new email). It now reads the whole record by field id.
+//  • ONE alert (task + email) per completed save, then a 10 minute cooldown per partner: a save inside the cooldown keeps the
+//    payment hold (the stamp stays set, or is set if Flavz cleared it) but makes no new task. In-memory guard first, so two saves
+//    arriving at the same moment cannot both pass. The page itself now saves banking only on "Save banking details".
+const BANK_ALERT_COOLDOWN_MS = 10 * 60 * 1000;
+const _bankAlertAt = new Map();   // partner record id -> ms of the last alert from this server
 async function flagBankingChange(instId, old, next, changed) {
-  const cur = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId + '?returnFieldsByFieldId=true&fields%5B%5D=' + BANK_CHANGED_FIELD);
-  const pending = cur.ok && cur.body && cur.body.fields && cur.body.fields[BANK_CHANGED_FIELD];
-  const now = new Date().toISOString();
+  const nowMs = Date.now(), now = new Date(nowMs).toISOString();
+  const memHot = nowMs - (_bankAlertAt.get(instId) || 0) < BANK_ALERT_COOLDOWN_MS;
+  if (!memHot) _bankAlertAt.set(instId, nowMs);   // claimed before any await
+  const cur = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId + '?returnFieldsByFieldId=true');
+  const pending = (cur.ok && cur.body && cur.body.fields && cur.body.fields[BANK_CHANGED_FIELD]) || '';
+  const stampHot = !!pending && nowMs - (Date.parse(pending) || 0) < BANK_ALERT_COOLDOWN_MS;
   const headers = await airtableHeaders();
-  await fetch(AIRTABLE_API + '/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId, { method: 'PATCH', headers, body: JSON.stringify({ fields: { [BANK_CHANGED_FIELD]: now } }) });
-  if (pending) return;   // a task is already waiting for Flavz: she checks the details as they are when she calls
+  const stamp = async () => {
+    const r = await fetch(AIRTABLE_API + '/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId, { method: 'PATCH', headers, body: JSON.stringify({ fields: { [BANK_CHANGED_FIELD]: now } }) });
+    if (!r.ok) console.error('banking change stamp not set', r.status);
+  };
+  if (memHot || stampHot) { if (!pending) await stamp(); return; }   // cooldown: hold kept, no second alert
+  await stamp();   // the payment hold: set (or moved to this change) before the alert
   const who = [old['COMPANY'], [old['FIRST NAME'], old['LAST NAME']].filter(Boolean).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(' · ') || 'Installation partner';
   const lines = changed.map((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0
     ? '- **' + k.replace(/:$/, '') + '**: ' + last4(old[k]) + ' → ' + last4(next[k])
