@@ -37005,11 +37005,9 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 #main-content select option:checked, #main-content select option:hover { background: #eab308 !important; color: #000 !important; font-weight: 700; }
 #main-content select:focus { border-color: #eab308 !important; background-color: #333333 !important; outline: none; }
 #main-content input:focus { border-color: #eab308 !important; background-color: #333333 !important; outline: none; }
-/* 6.396: Save banking details */
-#main-content .agc-bank-save-bar{flex-shrink:0;display:flex !important;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 20px 18px;border-top:1px solid #1a1a1a;}
-#main-content .agc-bank-save{font-family:'Wix Madefor Display',Arial,sans-serif;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#000;background:#eab308;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:44px;}
-#main-content .agc-bank-save:hover{background:#f59e0b;}
-#main-content .agc-bank-save[disabled]{opacity:.6;cursor:wait;}
+/* 6.396 / 6.397: banking save status line (no button since 6.397) */
+#main-content .agc-bank-save-bar{flex-shrink:0;display:flex !important;align-items:center;padding:10px 20px 14px;border-top:1px solid #1a1a1a;}
+#main-content .agc-bank-save-bar:has(#agc-bank-save-status:empty){display:none !important;}
 #main-content .agc-bank-save-status{font-family:'Wix Madefor Display',Arial,sans-serif;font-size:12.5px;line-height:1.45;color:#c0c0c0;flex:1 1 220px;min-width:0;}
 #main-content .agc-bank-save-status[data-state="dirty"]{color:#eab308;}
 #main-content .agc-bank-save-status[data-state="saved"]{color:#92C64B;}
@@ -37166,7 +37164,6 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
   </div>
 
   <div id="agc-bank-save-bar" class="agc-bank-save-bar">
-    <button type="button" id="agc-bank-save" class="agc-bank-save">Save banking details</button>
     <div id="agc-bank-save-status" class="agc-bank-save-status" aria-live="polite"></div>
   </div>
 
@@ -39405,13 +39402,13 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
       const recId=getRecordId();
       if(!recId&&!fields[FM.email])return;
       if(recId){ fields=_agcOnlyChanged(fields); if(!Object.keys(fields).length) return; }
-      /* PORTAL 6.396 (Dec 10 2026, Chris: 22 bank change alert emails in one minute while a partner typed): banking fields are
-         saved ONLY by "Save banking details" (or once when the partner leaves the Banking step with unsaved changes), never by
-         the typing autosave. Here the autosave holds them back and marks the Banking step as having unsaved changes. */
+      /* PORTAL 6.396 / 6.397 (Dec 10 2026, Chris: 22 bank change alert emails in one minute while a partner typed): banking fields
+         are never saved by the typing autosave; they save when the partner leaves a banking field they changed (6.397, no button),
+         picks from a banking list, or leaves the Banking step / page with an unsaved edit. Here the autosave holds them back. */
       if(recId && !window._agcBankCommit){
         let _held=0;
         for (const c of _AGC_BANK_COLS) if (c in fields) { delete fields[c]; _held++; }
-        if(_held) console.log('AGC: banking held back until Save banking details (' + _held + ' field' + (_held>1?'s':'') + ')');
+        if(_held) console.log('AGC: banking held back until the field is left (' + _held + ' field' + (_held>1?'s':'') + ')');
         if(!Object.keys(fields).length) return;
       }
       if(recId && window._agcBankCommit) window._agcBankSent=Object.keys(fields).some(k=>_AGC_BANK_COLS.has(k));
@@ -40484,22 +40481,23 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
   // in script #1 — guarantees an Airtable PATCH on every change regardless
   // of polling timing or debounce reset chains.
   window._agcUpsert = upsertRecord;
-  /* ── 6.396 SAVE BANKING DETAILS ──────────────────────────────────────────
-     The one way banking details reach AGC: the button on the Banking step, or one save when the partner leaves that step with
-     unsaved changes. One press = one save = at most one bank change alert (the server adds a 10 minute cooldown per partner). */
+  /* ── 6.397 BANKING SAVES ON BLUR (Dec 10 2026, Chris: no Save button; save when the partner clicks out of a field they changed) ──
+     A banking box saves when the partner leaves it (blur) and only if its value is different from when they went in; a pick from a
+     banking list (country, currency, account name / type) saves right away. Typing alone never saves (the autosave holds banking
+     back), so one finished field = one save, and the server sends at most one bank change alert per partner per 10 minutes.
+     Safety nets kept from 6.396: leaving the Banking step or closing the page with an unsaved edit saves once. */
   function _agcBankStatus(state, text){
-    const el = document.getElementById('agc-bank-save-status'), btn = document.getElementById('agc-bank-save');
-    const T = { dirty: 'Not saved yet. Press Save banking details when you are done.', saving: 'Saving securely…',
+    const el = document.getElementById('agc-bank-save-status');
+    const T = { dirty: '', none: '', saving: 'Saving securely…',
       saved: 'Saved. For your security, AGC confirms bank changes with you by phone before the next payment.',
-      none: 'Nothing new to save.', error: 'Could not save. Please try again in a moment.' };
-    if (el) { el.textContent = text || T[state] || ''; el.setAttribute('data-state', state); }
-    if (btn) btn.disabled = state === 'saving';
+      error: 'Could not save. Please try again in a moment.' };
+    if (el) { el.textContent = text != null ? text : (T[state] || ''); el.setAttribute('data-state', state); }
   }
   window._agcBankStatus = _agcBankStatus;
-  let _agcBankSaving = null;
-  async function agcSaveBanking(reason){
-    if (_agcBankSaving) return _agcBankSaving;
-    _agcBankSaving = (async () => {
+  let _agcBankChain = Promise.resolve();
+  function agcSaveBanking(reason){
+    /* saves run one after another, so a second field finished during a save is never lost */
+    const run = async () => {
       try { clearTimeout(_debounceTimer); } catch (e) {}
       try { if (typeof saveS3 === 'function') saveS3(); } catch (e) {}
       _agcBankStatus('saving');
@@ -40515,28 +40513,28 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
             && typeof validateStep === 'function' && validateStep(4) === null) { markStepDone(3); try { _s3Completed = true; } catch (e) {} }
       } catch (e) {}
       return true;
-    })();
-    try { return await _agcBankSaving; } finally { _agcBankSaving = null; }
+    };
+    const p = _agcBankChain.then(run, run);
+    _agcBankChain = p.catch(() => {});
+    return p;
   }
   window.agcSaveBanking = agcSaveBanking;
-  document.addEventListener('click', function(e){
-    const b = e.target && e.target.closest && e.target.closest('#agc-bank-save');
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    agcSaveBanking('Save banking details');
-  }, true);
-  /* unsaved changes = a real edit by the partner: typing in a banking box, or picking from a banking list (country, currency,
-     account name / type). Values held back by the autosave on load (e.g. a stored pick with different capitals) are not an edit. */
-  function _agcBankEdited(){ window._agcBankDirty = true; _agcBankStatus('dirty'); }
-  document.addEventListener('input', function(e){
-    const t = e.target; if (t && t.id && /^b-/.test(t.id) && t.id !== 'b-company' && !t.readOnly) _agcBankEdited();
+  const _agcIsBankBox = (t) => !!(t && t.id && /^b-/.test(t.id) && t.id !== 'b-company' && !t.readOnly && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  const _agcBankFocusVal = new WeakMap();
+  function _agcBankEdited(){ window._agcBankDirty = true; }
+  document.addEventListener('focusin', function(e){ const t = e.target; if (_agcIsBankBox(t)) _agcBankFocusVal.set(t, t.value); }, true);
+  document.addEventListener('input', function(e){ if (_agcIsBankBox(e.target)) _agcBankEdited(); }, true);
+  document.addEventListener('focusout', function(e){
+    const t = e.target; if (!_agcIsBankBox(t)) return;
+    const was = _agcBankFocusVal.has(t) ? _agcBankFocusVal.get(t) : null; _agcBankFocusVal.delete(t);
+    if (was !== null && String(was).trim() === String(t.value).trim()) return;   /* clicked in and out, or typed it back: no save */
+    agcSaveBanking('left ' + t.id);
   }, true);
   document.addEventListener('click', function(e){
     const t = e.target, li = t && t.closest && t.closest('.cdd-list [data-value], .cdd-list li, .cdd-list .cdd-opt, .cdd-list > *');
-    if (li && li.closest('#b-section-holder, #b-section-bank')) setTimeout(_agcBankEdited, 0);
+    if (li && li.closest('#b-section-holder, #b-section-bank')) setTimeout(function(){ _agcBankEdited(); agcSaveBanking('picked from a banking list'); }, 0);
   }, true);
-  /* phones: the Banking step is split into Holder / Bank / Void check tabs; the save bar goes under the tabs so it shows on all three */
-  /* and leaving the Banking step any way at all (sidebar, Next / Steps, Home, another view) with unsaved changes = one save */
+  /* phones: the Banking step is split into Holder / Bank / Void check tabs; the status line goes under the tabs so it shows on all three */
   let _agcWasOnBank = false;
   setInterval(function(){
     const bar = document.getElementById('agc-bank-save-bar'), tabs = document.querySelector('#main-content .m3-tabs');
@@ -45161,7 +45159,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6396; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6397; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
