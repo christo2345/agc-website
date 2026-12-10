@@ -37711,7 +37711,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 <div style="border-bottom:1px solid #1a1a1a;background:linear-gradient(180deg,rgba(28,28,28,0.95) 0%,rgba(15,15,15,0.98) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);display:flex;flex-direction:row;">
 <div style="flex:1;padding:10px 16px;display:flex;flex-direction:column;border-right:1px solid #1a1a1a;">
 <label style="font-family:'Wix Madefor Display',Arial,sans-serif;font-size:12px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:4px;">Policy Expiry Date <span style="color:#92C64B;font-size:16px;font-weight:900;line-height:1;">*</span></label>
-<input id="ins-expiry" type="date" oninput="updateContinueBtn();checkAndEnableInsuranceStatus();" onchange="updateContinueBtn();checkAndEnableInsuranceStatus();" style="font-family:'Wix Madefor Display',Arial,sans-serif;background:#333333;border:1px solid #555;border-radius:8px;padding:12px 14px;font-size:15px;color:#fff;outline:none;width:100%;box-sizing:border-box;color-scheme:dark;" />
+<input id="ins-expiry" type="date" min="2000-01-01" max="2099-12-31" oninput="updateContinueBtn();checkAndEnableInsuranceStatus();" onchange="updateContinueBtn();checkAndEnableInsuranceStatus();" style="font-family:'Wix Madefor Display',Arial,sans-serif;background:#333333;border:1px solid #555;border-radius:8px;padding:12px 14px;font-size:15px;color:#fff;outline:none;width:100%;box-sizing:border-box;color-scheme:dark;" />
 </div>
 <div style="flex:1;padding:10px 16px;display:flex;flex-direction:column;">
 <label style="font-family:'Wix Madefor Display',Arial,sans-serif;font-size:12px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:4px;">Coverage Amount <span style="color:#92C64B;font-size:16px;font-weight:900;line-height:1;">*</span></label>
@@ -39300,7 +39300,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       // value (syncStateFromDOM already guards against this).
       /* 6.238 (Chris: "whatever is best"): the portal never writes INSURANCE STATUS. AGC, the INSURANCE READER and the daily
          INSURANCE WATCH own it; opening the portal used to rewrite it (Patrick's flipped to INCOMPLETE). The status box only shows it. */
-      if(_s4.expiry)raw[FM.ins_expiry]=_s4.expiry;
+      if(_s4.expiry && (!window._agcExpiryOk || window._agcExpiryOk(_s4.expiry)))raw[FM.ins_expiry]=_s4.expiry;   /* 6.394: never a 5-6 digit year */
       if(_s4.coverage)raw[FM.ins_coverage]=_s4.coverage;
     }
     const fields={};
@@ -41045,6 +41045,54 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   // also deletes the certificate on file in Airtable, which must not happen just because a NEW upload failed).
   const _rawRemoveVoid = window.removeVoidCheck, _rawRemoveCOI = window.removeCOI, _rawRemoveTax = window.removeTaxUpload;
 
+  /* PORTAL 6.394 (Dec 10 2026, Chris: "test every field in the Test Testerson portal" then "yes" to the fixes):
+     a) Policy Expiry Date took a 6-digit year (05/12/275760): the portal said "Active, insured" while Airtable stored
+        +275760-05-12 and the server marked the policy INCOMPLETE. The box now has min/max (2000-2099), a date outside that
+        range is never saved, and leaving the box with one puts the last good date back with a note saying why.
+     b) Cancel Window could not be cleared: picking "Notice needed..." kept the old value. Picking it now clears the field
+        (phones get a None row in the pick list).
+     c) Banking's Company box kept the old company name after it was changed in Contact Info. It now follows Contact Info.
+     d) A stray "Notes" label (the phone title bar 6.197) showed in the top left of the Notes part on desktop. Hidden there. */
+  window._agcExpiryOk = function(v){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+    if (!m) return false;
+    const y = +m[1];
+    return y >= 2000 && y <= 2099 && !isNaN(Date.parse(v + 'T00:00:00Z'));
+  };
+  (function(){
+    let lastGood = '';
+    const isExp = (t) => t && t.id === 'ins-expiry';
+    document.addEventListener('focusin', (e) => { if (isExp(e.target) && window._agcExpiryOk(e.target.value)) lastGood = e.target.value; }, true);
+    // While a bad date is in the box, nothing downstream (status, save) hears about it.
+    const hold = (e) => { const t = e.target; if (isExp(t) && t.value && !window._agcExpiryOk(t.value)) e.stopImmediatePropagation(); };
+    document.addEventListener('input', hold, true);
+    document.addEventListener('change', hold, true);
+    document.addEventListener('focusout', (e) => {
+      const t = e.target; if (!isExp(t) || !t.value || window._agcExpiryOk(t.value)) return;
+      const back = lastGood || ((typeof _s4 !== 'undefined' && _s4 && window._agcExpiryOk(_s4.expiry)) ? _s4.expiry : '');
+      t.value = back;
+      try { if (typeof _s4 !== 'undefined' && _s4) _s4.expiry = back; } catch (x) {}
+      _upNotice('That expiry date doesn\'t look right. Please enter the date on your certificate (MM/DD/YYYY, year 2000 to 2099).');
+      t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true }));
+    }, true);
+  })();
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (!t || t.id !== 'p3-cancel-window' || t.value !== '') return;
+    try { if (typeof _s1 !== 'undefined' && _s1) _s1.cancelWindow = ''; } catch (x) {}
+    const id = getRecordId(); if (!id) return;
+    api.patchInstaller(id, { [FM.cancelWindow]: null })
+      .then((p) => { if (p.ok) console.log('AGC: cancel window cleared ✅'); else console.error('AGC: cancel window clear failed', p.status); })
+      .catch((x) => console.error('AGC: cancel window clear error', x));
+  }, true);
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t || t.id !== 'p1-company') return;
+    try { if (typeof _s3 !== 'undefined' && _s3) _s3.company = t.value; } catch (x) {}
+    const b = document.getElementById('b-company'); if (b) b.value = t.value;
+  }, true);
+  (function(){ try{ const st = document.createElement('style'); st.id = 'm394css';
+    st.textContent = 'html body:not(.m-open) #part-4 .m197-hd{display:none !important;}';
+    document.head.appendChild(st); }catch(e){} })();
+
   const _origHandleVoidUpload=window.handleVoidCheckUpload;
   window.handleVoidCheckUpload=function(input){
     const self=this;
@@ -42161,8 +42209,8 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       pop.innerHTML='<div class="m207-card"><div class="m207-h"><span class="m207-t"></span><button type="button" class="m207-x" aria-label="Close">✕</button></div><div class="m207-list" role="listbox"></div></div>';
       document.body.appendChild(pop);pop.addEventListener('click',function(e){if(e.target===pop||e.target.closest('.m207-x'))close()})}
     pop.querySelector('.m207-t').textContent=title(sel);var list=pop.querySelector('.m207-list');list.innerHTML='';
-    [].forEach.call(sel.options,function(o){if(!o.value)return;var b=document.createElement('button');b.type='button';b.className='m207-o'+(o.value===sel.value?' on':'');b.setAttribute('role','option');
-      var dot=C[o.value]?'<i style="background:'+C[o.value]+'"></i>':'';b.innerHTML=dot+'<span></span>';b.querySelector('span').textContent=o.textContent;if(C[o.value])b.style.setProperty('--c',C[o.value]);
+    [].forEach.call(sel.options,function(o){if(!o.value&&sel.id!=='p3-cancel-window')return;   /* 6.394: a None row clears Cancel Window */var b=document.createElement('button');b.type='button';b.className='m207-o'+(o.value===sel.value?' on':'');b.setAttribute('role','option');
+      var dot=C[o.value]?'<i style="background:'+C[o.value]+'"></i>':'';b.innerHTML=dot+'<span></span>';b.querySelector('span').textContent=o.value?o.textContent:'None';if(C[o.value])b.style.setProperty('--c',C[o.value]);
       b.addEventListener('click',function(){sel.value=o.value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));close()});list.appendChild(b)});
     pop.classList.add('on');var on=list.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}
   function arm(){if(!(MQ&&MQ.matches))return;IDS.forEach(function(id){var s=document.getElementById(id);if(!s||s.__m207)return;s.__m207=1;var p=s.parentNode;
@@ -45007,7 +45055,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6393; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6394; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
