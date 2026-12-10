@@ -13,7 +13,7 @@ const AGCRE = /@(americangraphiccontractors|canadiangraphiccontractors)\.com$/i;
 const F = {agc: 'fldun3cFC3XoZgKbq', title: 'fldX3JuLARQL4lEek', status: 'fld8AMx5M1isDckxq', email: 'fldGgU9qVxgJr5dRN', created: 'fldR9kpVrDhs6bAai',
   related: 'fldI2FqnJthPPIgyP', pm: 'fldrb3xNJ25Q9pe3t', scope: 'fldWxbPDwPkTIGcS7', storeNames: 'fldX01rRv3O4xyjFR', storeAddr: 'fld5F8Fvc5aRDInkI',
   client: 'fldYIsVYN4DYeFKqD', contacts: 'flddK4Ts2WeaWQFdk', drive: 'fldh6n53Exf6HA9HU', date: 'fldA1kSKZSDYL7mpp', inst: 'fld2vCkGYGAFZg7vY',
-  total: 'fld6QwDlpronKay94', pnotes: 'fld738PJD3yBbp9tN', close: 'fldRTlFLkUDJr3rvJ', cur: 'fldsxautsDX6N9pu4', instNotes: 'fld05Yc8oSmKtNRRB',
+  total: 'fld6QwDlpronKay94', pnotes: 'fld738PJD3yBbp9tN', close: 'fldRTlFLkUDJr3rvJ', cur: 'fldsxautsDX6N9pu4', instNotes: 'fld05Yc8oSmKtNRRB', clientEmail: 'fldJFGiZPQGFTXGue',
   d1: 'fldFxz9bwE8VWIFXd', d2: 'flde3Se6Ora7aIE02', d3: 'fldfhDsZW2ES8baXI', d4: 'fldhDzla1CoiYzDfl', d5: 'fldcoahmObooC1xad',
   p1: 'fldqiMVIQvbD4q4i6', p2: 'fldAUjIqAoYNjbBto', p3: 'fldxDVHBrzJcEKwSt', p4: 'fldBDNgZS49xljTSB', p5: 'fldWltwp6ZKeoQJe1',
   b1: 'fldAdNo8fxI0jPQlO', b2: 'fld1mB0vysvgm9MoP', b3: 'fld8fAYeEVw9lSvHL', b4: 'fldGRGtWxwk4WeIHR', b5: 'fldSa7qr6xQQcQVq4'};
@@ -85,7 +85,7 @@ async function main() {
     const row = lq.records.find(x => /^(PARSE|MULTI PARSE)$/.test(x.getCellValueAsString('fldFcoexjvKBJTGfa')) && (x.getCellValue('fld6wof3yHtZ1SFyr') || []).some(p => ids.has(p.id)) && /conversations\/[0-9a-f-]{20,}/i.test(x.getCellValueAsString('fldj7sFIOe47pCiZw')));
     if (row) conv = row.getCellValueAsString('fldj7sFIOe47pCiZw').match(/conversations\/([0-9a-f-]{20,})/i)[1]; } catch (e) { console.log('log: ' + e); }
   if (!conv) { // else the thread whose subject has the AGC #
-    const emails = [...new Set(S(r.getCellValueAsString('fldJFGiZPQGFTXGue')).toLowerCase().split(/[\s,;]+/).filter(x => x.includes('@')))].slice(0, 3);
+    const emails = [...new Set(S(r.getCellValueAsString(F.clientEmail)).toLowerCase().split(/[\s,;]+/).filter(x => x.includes('@')))].slice(0, 3);
     for (const e of emails) { try { const rr = await fetch(API + '/conversations?all=true&limit=50&email=' + encodeURIComponent(e), {headers: MH}); if (!rr.ok) continue;
       const hit = ((await rr.json()).conversations || []).find(cv => new RegExp('(?<!\\d)' + n + '(?!\\d)').test(S(cv.subject) + ' ' + S(cv.latest_message_subject))); if (hit) { conv = hit.id; break; } } catch (e2) {} }
   }
