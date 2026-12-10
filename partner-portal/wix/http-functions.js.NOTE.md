@@ -17,3 +17,8 @@ Cloudflare agc-speech: origins limited to AGC's own (no *.wixsite.com / *.filesu
 Dec 7 2026 (fix 4, Chris: temp passwords only): AGC INSTALLERS has TEMP PASSWORD ISSUED ON (fldK4jjx2xsAMlXsO). partnerPortal.web.js refuses a
 temporary password 30 days after it (empty = Dec 7 2026); "Email me my temporary password" then writes a fresh code + stamps and the email
 automation sends it. The two temp-password automations stamp the date too. Link codes do not expire. Test accounts stay as they are (Chris).
+
+Dec 10 2026 (desk Alfred 4.3, portal 6.396): published the banking change alert fix. Only the BANK DETAILS OR EMAIL CHANGED block was
+swapped in the live file (checked byte for byte against this mirror before and after; the rest of the live file untouched): the
+"task already waiting?" read no longer asks for fields[] on a single record (Airtable refused it, so every save made a task + email),
+one alert per completed save with a 10 minute cooldown per partner, payment hold stamp always set.
