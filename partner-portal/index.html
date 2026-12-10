@@ -43731,6 +43731,12 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var HOST_ORIGINS = ['https://www.americangraphiccontractors.com', 'https://americangraphiccontractors.com'];
   window.AGC_HOST_ORIGINS = HOST_ORIGINS;
   function up(msg){
+    /* 6.398 (Dec 10 2026, Chris: "🔑 A partner opened the portal" posted twice in the Missive CHAT for most sign-ins): on a phone or iPad
+       the portal is its own page (SOLO) and "host" is the partnerGate relay, which ignores the origin. The loop below ran once per AGC
+       address (www and bare), so every sign-in message (sign in, create password, temp password, forgot password, sign out) reached
+       AGC's backend TWICE: two visit notes, two emails on "Email me my temporary password", two tries counted on a wrong password.
+       Inside the Wix page (desktop) the browser only delivers to the matching address, so desktop was already once. Now: once. */
+    if (SOLO) { try { host.postMessage(msg); } catch (e) {} return; }
     HOST_ORIGINS.forEach(function(o){
       if (host) { try { host.postMessage(msg, o); } catch (e) {} }
       if (hostTop) { try { hostTop.postMessage(msg, o); } catch (e) {} }
@@ -45159,7 +45165,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6397; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6398; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
