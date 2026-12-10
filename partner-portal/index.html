@@ -35436,6 +35436,17 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     for (let s = 1; s <= 5; s++) {
       const inSet = _stepsCompleted.has(s);
       const truly = _isStepComplete(s);
+      /* PORTAL 6.395 (Dec 10 2026, Chris: the Insurance "!" stayed after his fix and went away only on a reload): this audit
+         only ever took a tick away. Insurance changes from the server side too (the insurance check's verdict going stale or
+         being cleared, the status or expiry being updated), so step 4 now gets its tick back here as soon as it is truly
+         complete again, the same rule the page uses on load, unless the partner has it open in Edit. */
+      if (!inSet && truly && s === 4 && !(typeof _editUnlocked !== 'undefined' && _editUnlocked[4])) {
+        _stepsCompleted.add(4);
+        if (typeof _sp !== 'undefined') _sp[4] = 20;
+        console.log('AGC: Step 4 promoted — insurance complete again, no reload needed (6.395)');
+        changed = true;
+        continue;
+      }
       if (inSet && !truly) {
         // Demote: data is gone, but step was marked complete.
         _stepsCompleted.delete(s);
@@ -45055,7 +45066,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6394; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6395; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
