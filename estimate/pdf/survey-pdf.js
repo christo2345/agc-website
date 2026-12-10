@@ -60,7 +60,8 @@ function para(o) {
   runs.forEach(r => { r.f = r.f || o.f; r.c = r.c || o.c; r.s = r.s || o.s; r.ls = r.ls == null ? (o.ls || 0) : r.ls; });
   const lines = o.nowrap ? wrap(runs, 1e9) : wrap(runs, o.w); const lh = o.lh || o.s * LHN;
   return {h: lines.length * lh, lines: lines, w: Math.max(0, ...lines.map(l => l.w)), draw(pg, x, y, boxW) { lines.forEach((L, i) => { const dx = o.align === 'right' ? (boxW == null ? o.w : boxW) - L.w : o.align === 'center' ? ((boxW == null ? o.w : boxW) - L.w) / 2 : 0;
-    L.segs.forEach(sg => { if (!sg.sp) pg.text(sg.t, x + dx + sg.x, y + i * lh, sg.f, sg.s, sg.c, sg.ls, lh); }); }); }};
+    L.segs.forEach(sg => { const sx = x + dx + sg.x, sy = y + i * lh; if (!sg.sp) pg.text(sg.t, sx, sy, sg.f, sg.s, sg.c, sg.ls, lh);
+      if (sg.url) { pg.line(sx, sy + lh - (lh - sg.s * LHN) / 2 - 2, sx + sg.w, sy + lh - (lh - sg.s * LHN) / 2 - 2, sg.c, 0.9); pg.link(sx, sy, sg.w, lh, sg.url); } }); }); }};
 }
 const lbl = (t, w) => para({text: String(t).toUpperCase(), f: 800, s: 11.5, c: C.gdark, ls: 1.15, w: w});
 const monthN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -285,7 +286,10 @@ const clean = s => String(s == null ? '' : s)
   .replace(/\s*→\s*/g, ', then ')
   .replace(/[ \t]+$/gm, '').replace(/ {2,}/g, ' ').trim();
 // **bold** -> runs
-const runsOf = (s, f0, fb) => { const out = []; String(s).split(/(\*\*[^*]+\*\*)/).forEach(p => { if (!p) return; const b = /^\*\*.*\*\*$/.test(p); out.push({t: b ? p.slice(2, -2) : p, f: b ? fb : f0}); }); return out.length ? out : [{t: '', f: f0}]; };
+// Dec 10 2026 (Chris: links standard in every PM BRIEF): [label](https://...) becomes a clickable, underlined green link
+const runsOf = (s, f0, fb) => { const out = []; String(s).split(/(\*\*[^*]+\*\*)/).forEach(p => { if (!p) return; const b = /^\*\*.*\*\*$/.test(p), t0 = b ? p.slice(2, -2) : p;
+  t0.split(/(\[[^\]]+\]\(https?:\/\/[^)\s]+\))/).forEach(q => { if (!q) return; const m = q.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    out.push(m ? {t: m[1], f: b ? fb : 700, c: C.gdark, url: m[2]} : {t: q, f: b ? fb : f0}); }); }); return out.length ? out : [{t: '', f: f0}]; };
 // the AGC ASSiST text -> [{title, note, items: [{k: 'sub'|'b'|'b2'|'num'|'p', t, n}]}]
 function parseAssist(txt, opt) {
   opt = opt || {}; const secs = []; let cur = null, base = null; // base: the smallest bullet indent in the section (= level 1)
@@ -314,7 +318,11 @@ function buildBrief(D, A) {
   const X0 = 52.8, CW = 710.4, GAP = 14, MARGIN = 52.8;
   const pm = D.pm || {}, TBC = 'To be confirmed';
   // Dec 10 2026: D.internal = the PM BRIEF (internal only, pricing allowed, own title + section notes). Never sent to clients.
-  const secs = parseAssist(D.assist, {docTitles: !!(D.client || D.internal)});
+  // PM BRIEF: D.links = {'18910': 'https://airtable.com/...'}: every bare mention of that AGC # in a body line becomes a link to it
+  let assist = D.assist;
+  if (D.internal && D.links) assist = String(assist || '').split('\n').map(l => /^\s*#/.test(l) ? l
+    : l.replace(/(\[[^\]]*\]\([^)]*\))|\b(\d{5})\b/g, (m0, lk, n) => lk ? lk : (D.links[n] ? '[' + n + '](' + D.links[n] + ')' : n))).join('\n');
+  const secs = parseAssist(assist, {docTitles: !!(D.client || D.internal)});
   if (D.internal && D.notes) secs.forEach(s => { if (!s.note && D.notes[s.title]) s.note = D.notes[s.title]; });
   const all = JSON.stringify([D.t, D.co, D.cn, D.store, D.addr, D.onsite, secs]);
   if (!D.internal && /\$\s?\d/.test(all)) throw new Error('pricing found in the brief text');
