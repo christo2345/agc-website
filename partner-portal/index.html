@@ -40967,21 +40967,103 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     }
   };
 
+  /* PORTAL 6.393 (Dec 10 2026, Chris: By SQFT wrote "we are trying to fill the forms on the platform but it is not working"):
+     the void cheque, certificate of insurance and tax form boxes showed the green tick BEFORE the file was sent, and a failed
+     upload only went to the console. The step looked done, then fell back to unfinished on the next refresh with no word why
+     (By SQFT: name, coverage and expiry saved, no void cheque or certificate ever reached the server). Now the file is checked
+     first (PDF, JPG or PNG, 5 MB max, the server's own limits), a large photo is shrunk before it is sent, a note says
+     Uploading... until the server has it, and a failure undoes the tick and says why in plain words. */
+  const _UP_MAX = 5 * 1024 * 1024;
+  function _upNotice(msg, mode){
+    let el = document.getElementById('agc-upload-notice');
+    if(!el){
+      el = document.createElement('div'); el.id = 'agc-upload-notice'; el.setAttribute('role','alert');
+      el.style.cssText = 'position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:2147483000;max-width:min(92vw,460px);box-sizing:border-box;padding:12px 16px;border-radius:10px;font:600 14px/1.45 "Wix Madefor Display",Arial,sans-serif;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.55);text-align:center;cursor:pointer;';
+      el.addEventListener('click', () => { if(el._mode !== 'busy') el.style.display = 'none'; });
+      document.body.appendChild(el);
+    }
+    el._mode = mode || 'error';
+    el.style.background = mode === 'ok' ? '#3f6f1f' : mode === 'busy' ? '#3a3a3a' : '#b42318';
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(el._t);
+    if (mode !== 'busy') el._t = setTimeout(() => { el.style.display = 'none'; }, mode === 'ok' ? 3000 : 15000);
+  }
+  function _upKind(file){
+    const n = String((file && file.name) || '').toLowerCase(), t = String((file && file.type) || '').toLowerCase();
+    if (t === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf';
+    if (/^image\/(jpeg|jpg|png)$/.test(t) || /\.(jpe?g|png)$/.test(n)) return 'img';
+    if (/^image\/(heic|heif|webp|gif)$/.test(t) || /\.(heic|heif|webp|gif)$/.test(n)) return 'otherimg';
+    return null;
+  }
+  // A photo over the limit is redrawn as a JPEG (longest side 2400 px) until it fits. null if it cannot be made to fit.
+  async function _upShrink(file){
+    if (file.size <= _UP_MAX * 0.9) return file;
+    const src = URL.createObjectURL(file);
+    try{
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image read failed')); i.src = src; });
+      const k = Math.min(1, 2400 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      for (const q of [0.85, 0.7, 0.55]) {
+        const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q));
+        if (b && b.size <= _UP_MAX * 0.9) return new File([b], String(file.name || 'upload').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      }
+    } catch (e) { console.warn('AGC: photo shrink failed', e); }
+    finally { URL.revokeObjectURL(src); }
+    return null;
+  }
+  // Checks the chosen file before anything changes on screen. Gives back the file to send, or null (note shown, box cleared).
+  async function _upPrepare(input, what){
+    const file = input && input.files && input.files[0]; if (!file) return null;
+    const bad = (m) => { _upNotice(m); try{ input.value = ''; }catch(e){} return null; };
+    const kind = _upKind(file);
+    if (!kind) return bad('That file type can\'t be uploaded. Please use a PDF, JPG or PNG for your ' + what + '.');
+    if (kind === 'pdf' || kind === 'otherimg') {
+      if (file.size > _UP_MAX) return bad('This file is ' + (file.size / 1048576).toFixed(1) + ' MB and the limit is 5 MB. Please upload a smaller PDF, or a photo of your ' + what + '.');
+      return file;
+    }
+    const small = await _upShrink(file);
+    return small || bad('This photo is too large to upload. Please try a smaller photo, or a PDF of your ' + what + '.');
+  }
+  function _upFailMsg(e, what){
+    const m = String((e && e.message) || '');
+    if (/too large/i.test(m)) return 'Your ' + what + ' is over 5 MB. Please upload a smaller PDF, or a photo of it.';
+    if (/only pictures and pdf/i.test(m)) return 'That file type can\'t be uploaded. Please use a PDF, JPG or PNG for your ' + what + '.';
+    if (/sign in again/i.test(m)) return 'Your session has ended. Please sign in again, then upload your ' + what + ' again.';
+    if (/view only/i.test(m)) return 'AGC staff access is view only. Nothing was uploaded.';
+    return 'Your ' + what + ' did not upload. Please check your connection and try again. If it keeps happening, email it to projects@americangraphiccontractors.com.';
+  }
+  async function _upSend(file, fieldName){
+    const res = await api.uploadFile(file, String(file.name || 'upload').replace(/\.[^.]+$/, ''));
+    if (!res || !res.url) throw new Error('upload failed: no file link came back');
+    const p = await api.patchInstaller(getRecordId(), { [fieldName]: [{ url: res.url, filename: file.name }] });
+    if (!p.ok) { let pe = null; try{ pe = await p.json(); }catch(e){} throw new Error('save failed: ' + ((pe && pe.error && (pe.error.message || pe.error)) || p.status)); }
+    return res.url;
+  }
+  // The plain "take it off the screen" versions (the later 6.221 wrappers ask "Remove?" first, and removeCOI's own wrapper
+  // also deletes the certificate on file in Airtable, which must not happen just because a NEW upload failed).
+  const _rawRemoveVoid = window.removeVoidCheck, _rawRemoveCOI = window.removeCOI, _rawRemoveTax = window.removeTaxUpload;
+
   const _origHandleVoidUpload=window.handleVoidCheckUpload;
   window.handleVoidCheckUpload=function(input){
-    if(_origHandleVoidUpload)_origHandleVoidUpload.call(this,input);
+    const self=this;
     if(!input||!input.files||!input.files[0])return;
-    const file=input.files[0];
-    const recId=getRecordId();
-    if(!recId)return;
+    if(!getRecordId()){ if(_origHandleVoidUpload)_origHandleVoidUpload.call(self,input); return; }
     (async () => {
+      const file = await _upPrepare(input, 'void cheque');
+      if(!file) return;
+      if(_origHandleVoidUpload)_origHandleVoidUpload.call(self,input);
+      _upNotice('Uploading your void cheque...', 'busy');
       try{
-        const res = await api.uploadFile(file, file.name.replace(/\.[^.]+$/,''));
-        const url = res.url;
-        const p = await api.patchInstaller(recId, { [FM.b_void]: [{url:url,filename:file.name}] });
-        if(p.ok){ console.log('AGC: void check uploaded to Airtable ✅'); _broadcastInstallerChanged('void check upload (step 3)'); }
-        else{const pe=await p.json();console.error('AGC: void check patch failed:',pe);}
-      }catch(e){console.error('AGC: void check upload error:',e);}
+        await _upSend(file, FM.b_void);
+        console.log('AGC: void check uploaded to Airtable ✅'); _broadcastInstallerChanged('void check upload (step 3)');
+        _upNotice('Void cheque saved.', 'ok');
+      }catch(e){
+        console.error('AGC: void check upload error:',e);
+        try{ if(typeof _rawRemoveVoid==='function') _rawRemoveVoid(); }catch(x){}
+        _upNotice(_upFailMsg(e, 'void cheque'));
+      }
     })();
   };
 
@@ -41022,20 +41104,24 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 
   const _origHandleCOIUpload=window.handleCOIUpload;
   window.handleCOIUpload=function(input){
-    if(_origHandleCOIUpload)_origHandleCOIUpload.call(this,input);
-    if(!input.files||!input.files[0])return;
-    const file=input.files[0];
-    const recId=getRecordId();
-    if(!recId)return;
+    const self=this;
+    if(!input||!input.files||!input.files[0])return;
+    if(!getRecordId()){ if(_origHandleCOIUpload)_origHandleCOIUpload.call(self,input); return; }
     (async () => {
+      const file = await _upPrepare(input, 'certificate of insurance');
+      if(!file) return;
+      if(_origHandleCOIUpload)_origHandleCOIUpload.call(self,input);
+      _upNotice('Uploading your certificate of insurance...', 'busy');
       try{
-        const res = await api.uploadFile(file, file.name.replace(/\.\w+$/,''));
-        const url = res.url;
+        const url = await _upSend(file, FM.ins_coi);
         _s4.coiUrl=url; _s4.coiFilename=file.name;
-        const p = await api.patchInstaller(recId, { [FM.ins_coi]: [{url:url,filename:file.name}] });
-        if(p.ok){ console.log('AGC: COI uploaded to Airtable ✅'); _broadcastInstallerChanged('COI upload (step 4)'); }
-        else{const pe=await p.json();console.error('AGC: COI patch failed:',pe);}
-      }catch(e){console.error('AGC: COI upload error:',e);}
+        console.log('AGC: COI uploaded to Airtable ✅'); _broadcastInstallerChanged('COI upload (step 4)');
+        _upNotice('Certificate of insurance saved.', 'ok');
+      }catch(e){
+        console.error('AGC: COI upload error:',e);
+        try{ if(typeof _rawRemoveCOI==='function') _rawRemoveCOI(); }catch(x){}
+        _upNotice(_upFailMsg(e, 'certificate of insurance'));
+      }
     })();
   };
 
@@ -41062,24 +41148,27 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
 
   const _origHandleTaxUpload=window.handleTaxUpload;
   window.handleTaxUpload=function(input){
-    if(_origHandleTaxUpload)_origHandleTaxUpload.call(this,input);
-    if(!input.files||!input.files[0])return;
-    const file=input.files[0];
-    const recId=getRecordId();
-    if(!recId)return;
+    const self=this;
+    if(!input||!input.files||!input.files[0])return;
+    if(!getRecordId()){ if(_origHandleTaxUpload)_origHandleTaxUpload.call(self,input); return; }
     (async () => {
+      const file = await _upPrepare(input, 'tax form');
+      if(!file) return;
+      if(_origHandleTaxUpload)_origHandleTaxUpload.call(self,input);
+      _upNotice('Uploading your tax form...', 'busy');
       try{
-        const res = await api.uploadFile(file, file.name.replace(/\.\w+$/,''));
-        const url = res.url;
+        const url = await _upSend(file, FM.tax_form);
         window._taxAirtableUrl=url;
-        const p = await api.patchInstaller(recId, { [FM.tax_form]: [{url:url,filename:file.name}] });
-        if(p.ok){ console.log('AGC: tax form uploaded to Airtable ✅'); _broadcastInstallerChanged('tax form upload (step 5)');
-          // No Save button: a finished upload completes US Tax Forms and moves on
-          // (to the completion screen, or to the first step still missing something).
-          setTimeout(()=>{ try{ if(onTaxPage && _taxUploaded && !_stepsCompleted.has(5)) goNext(); }catch(e){} }, 700);
-        }
-        else{const pe=await p.json();console.error('AGC: tax form patch failed:',pe);}
-      }catch(e){console.error('AGC: tax form upload error:',e);}
+        console.log('AGC: tax form uploaded to Airtable ✅'); _broadcastInstallerChanged('tax form upload (step 5)');
+        _upNotice('Tax form saved.', 'ok');
+        // No Save button: a finished upload completes US Tax Forms and moves on
+        // (to the completion screen, or to the first step still missing something).
+        setTimeout(()=>{ try{ if(onTaxPage && _taxUploaded && !_stepsCompleted.has(5)) goNext(); }catch(e){} }, 700);
+      }catch(e){
+        console.error('AGC: tax form upload error:',e);
+        try{ if(typeof _rawRemoveTax==='function') _rawRemoveTax(); }catch(x){}
+        _upNotice(_upFailMsg(e, 'tax form'));
+      }
     })();
   };
 
@@ -44918,7 +45007,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6392; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6393; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
