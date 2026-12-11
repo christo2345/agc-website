@@ -29,6 +29,13 @@
     if (h.get('d')) data = JSON.parse(decodeURIComponent(escape(atob(h.get('d').replace(/-/g, '+').replace(/_/g, '/')))));
     wix = h.get('w') || '';
   } catch (e) { data = null; }
+  // Dec 11 2026 (Chris, desk 4.4 Archibald): placeholder stores (CANADA / USA PLACEHOLDER STORE) are test data linked only so a
+  // project reads the right currency. Never pin them, list them or route to them: any store entry named PLACEHOLDER STORE is dropped.
+  function isPh(i) { if (!i || typeof i !== 'object' || Array.isArray(i)) return false;
+    for (var k in i) { var v = i[k]; if (typeof v === 'string' && /PLACEHOLDER STORE/i.test(v)) return true; } return false; }
+  function dropPh(x) { if (Array.isArray(x)) return x.filter(function (i) { return !isPh(i); }).map(dropPh);
+    if (x && typeof x === 'object') { for (var k in x) x[k] = dropPh(x[k]); } return x; }
+  try { if (data) data = dropPh(data); } catch (e) {}
   if (data && data.project && data.project.name) document.title = 'Project Map | ' + data.project.name;
   function send() { if (data) frame.contentWindow.postMessage({ type: 'PROJECT_DATA', data: data }, '*'); }
   window.addEventListener('message', function (e) {
