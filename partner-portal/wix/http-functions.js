@@ -1359,8 +1359,16 @@ export async function get_getCertifications(request) {
         const f = rec.fields || {};
         if (!(f[CERT_F.partner] || []).includes(inst.id)) continue;   // only this partner's own rows
         const type = typeof f[CERT_F.type] === 'string' ? f[CERT_F.type] : (f[CERT_F.type] && f[CERT_F.type].name) || '';
+        // 6.401: the partner's own file as a thumbnail (photo, or the PDF's first page) + the full view. Airtable links expire after a few hours.
+        const att = Array.isArray(f[CERT_F.file]) && f[CERT_F.file].length ? f[CERT_F.file][f[CERT_F.file].length - 1] : null;
+        const okUrl = (u) => (typeof u === 'string' && /^https:\/\/[a-z0-9.-]*airtableusercontent\.com\//i.test(u)) ? u : '';
+        const th = (att && att.thumbnails) || {};
+        const isPdf = !!att && (/pdf/i.test(String(att.type || '')) || /\.pdf$/i.test(String(att.filename || '')));
+        const isImg = !!att && /^image\//i.test(String(att.type || ''));
         out.push({ id: rec.id, type, name: certText(f[CERT_F.name]), number: certText(f[CERT_F.num], 80), expiry: certText(f[CERT_F.exp], 10),
-          hasFile: Array.isArray(f[CERT_F.file]) && f[CERT_F.file].length > 0, reading: Number(f[CERT_F.readMe]) === 1 });
+          hasFile: !!att, reading: Number(f[CERT_F.readMe]) === 1,
+          thumb: okUrl((th.large || th.small || {}).url), full: okUrl((th.full || {}).url) || (isImg ? okUrl(att.url) : okUrl((th.large || {}).url)),
+          pdf: isPdf ? okUrl(att.url) : '' });
       }
     }
     out.sort((a, b) => String(a.type).localeCompare(String(b.type)));
