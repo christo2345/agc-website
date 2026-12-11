@@ -440,6 +440,7 @@ export async function post_patchInstaller(request) {
       if (r.status >= 400 && r.status < 500) return response({ status: r.status, headers: corsFor(request), body: r.body });
       return serverErrorJson('airtable write failed', request);
     }
+    await noteVisit(inst.id, visitLabelsFor(old, fields));   // 🧭 PORTAL VISITS (Dec 11 2026)
     if (changed.length) { try { await flagBankingChange(inst.id, old, fields, changed); } catch (e) { console.error('banking change alert failed', e && e.message); } }
     return okJson({ id: r.body.id, fields: cleanInstaller(r.body.fields) }, request);
   } catch (e) { console.error('patchInstaller', e); return serverErrorJson(null, request); }
@@ -631,6 +632,7 @@ export async function post_patchProject(request) {
     if (Object.keys(fields).length === 0) return badRequestJson('no writable fields', request);
     const r = await airtablePATCH('/' + BASE + '/' + PROJECTS_TABLE + '/' + body.id, fields);
     if (!r.ok) { console.warn('patchProject airtable error', r.status); return serverErrorJson('airtable write failed', request); }
+    await noteVisit(inst.id, [Object.keys(fields).some((k) => /INVOICE/i.test(k)) ? 'Invoice uploaded for a job' : '', Object.keys(fields).some((k) => /SHIPMENT/i.test(k)) ? 'Shipment report updated for a job' : ''].filter(Boolean));   // 🧭
     return okJson(cleanProject(r.body, inst), request);
   } catch (e) { console.error('patchProject', e); return serverErrorJson(null, request); }
 }
@@ -705,11 +707,13 @@ export async function post_upsertCloseout(request) {
       { const c = await closeoutProjects(body.id); for (const p of linkIds(c && c.projects)) if (!(await canWriteProject(inst, p))) return forbiddenJson(request); }   // Dec 7 2026
       const r = await airtablePATCH('/' + BASE + '/' + CLOSEOUTS_TABLE + '/' + body.id, fields);
       if (!r.ok) { console.warn('upsertCloseout PATCH error', r.status); return serverErrorJson('airtable write failed', request); }
+      await noteVisit(inst.id, ['Closeout photos and notes updated for a job']);   // 🧭
       return okJson(cleanCloseout(r.body, inst), request);
     }
     if (fields['RELATED PROJECT'] === undefined) return badRequestJson('which project is this closeout for?', request);
     const r = await airtablePOST('/' + BASE + '/' + CLOSEOUTS_TABLE, fields);
     if (!r.ok) { console.warn('upsertCloseout POST error', r.status); return serverErrorJson('airtable write failed', request); }
+    await noteVisit(inst.id, ['Closeout submitted for a job']);   // 🧭
     return createdJson(cleanCloseout(r.body, inst), request);
   } catch (e) { console.error('upsertCloseout', e); return serverErrorJson(null, request); }
 }
@@ -796,6 +800,7 @@ export async function post_uploadInvoiceAttachment(request) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.warn('uploadInvoiceAttachment error', r.status); return serverErrorJson('attachment upload failed', request); }
+    await noteVisit(inst.id, ['Invoice uploaded for a job']);   // 🧭
     return okJson({ id: j.id, ok: true }, request);
   } catch (e) { console.error('uploadInvoiceAttachment', e); return serverErrorJson(null, request); }
 }
@@ -1236,6 +1241,7 @@ export async function post_partnerGate(request) {
       }
       // Dec 6 2026: public sign-up is closed, so a new record id from the page is ignored (it used to start a brand-new profile).
       case 'agc_partner_logout': {
+        if (token) { try { const vi = await sessionInstaller(token); if (vi && !vi.__staff) await endVisit(vi.id); } catch (e) {} }   // 🧭 sign out ends the visit
         if (token) { try { await partnerLogout({ token }); } catch (e) { /* the page forgets the session anyway */ } }
         break;
       }
@@ -1396,6 +1402,7 @@ export async function post_addCertification(request) {
     if (exp) fields[CERT_F.exp] = exp;
     const r = await airtablePOST('/' + BASE + '/' + CERTS_TABLE, fields);
     if (!r.ok) { console.warn('addCertification airtable error', r.status, JSON.stringify(r.body).slice(0, 300)); return serverErrorJson('airtable write failed', request); }
+    await noteVisit(inst.id, ['Certificate added: ' + type]);   // 🧭
     return okJson({ ok: true, id: r.body.id }, request);
   } catch (e) { console.error('addCertification', e); return serverErrorJson(null, request); }
 }
@@ -1428,6 +1435,67 @@ export async function post_setSmsOptIn(request) {
     if (!b || typeof b.on !== 'boolean') return badRequestJson('on must be true or false', request);
     const r = await airtablePATCH('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id, { [SMS_OPT_F]: b.on, [SMS_OPT_AT_F]: new Date().toISOString() });
     if (!r.ok) { console.warn('setSmsOptIn airtable error', r.status); return serverErrorJson('airtable write failed', request); }
+    await noteVisit(inst.id, [b.on ? 'Install reminder texts turned on' : 'Install reminder texts turned off']);   // 🧭
     return okJson({ ok: true, on: b.on }, request);
   } catch (e) { console.error('setSmsOptIn', e); return serverErrorJson(null, request); }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🧭 PORTAL VISITS (Dec 11 2026 · Cornelius 4.5 · DESK RELAY rec1Atm0Z7SbJB9VL)
+// Every portal save that really changes something adds a plain label (never a value: no bank or account numbers) to the partner's
+// open row in 🧭 PORTAL VISITS. A visit ends on sign out, or after 5 minutes with no change (the 📨 PORTAL VISIT SUMMARY
+// automation closes it and drafts one branded summary email). No change = no row = no email. Never blocks a save.
+// ═══════════════════════════════════════════════════════════════════════════
+const VISITS_TABLE = 'tblKybPiV4J0rVubQ';
+const VF = { visit: 'fldjcF6JrWbSQ03HX', partner: 'fldDjmIphiwWJtHKH', changes: 'fld4wOJ0hfYDgLp0b', started: 'fld1SyMxaXsG304HJ', last: 'fldnQre5KKlrxXh5x',
+  ended: 'fldvAzLoKhhMsCrEc', reason: 'fldSZNLRdGkcjRyT5', status: 'fldxQTpyEiRWMVfs5' };
+const VISIT_IDLE_MS = 5 * 60 * 1000;
+const VISIT_LABELS = [
+  [['FIRST NAME', 'LAST NAME'], 'Contact name updated'], [['COMPANY'], 'Company name updated'], [['EMAIL 1'], 'Email address updated'],
+  [['PHONE'], 'Phone number updated'], [['ADDRESS'], 'Address updated'], [['WEBSITE', 'FACEBOOK', 'INSTAGRAM', 'LINKED IN'], 'Website and social links updated'],
+  [['PROFILE PHOTO'], 'Profile photo updated'], [['SERVICE AREA'], 'Service area updated'],
+  [['SIGNATURE', 'I AGREE', 'DATE SIGNED'], 'Partner agreement signed'], [['Contract First Name', 'Contract Last Name', 'Contract Date', 'Contract Company'], 'Agreement details updated'],
+  [['FIRST NAME:', 'LAST NAME:', 'ACCOUNTING EMAIL:', 'BILLING ADDRESS:', 'NAME OF BANK:', 'BANK COUNTRY:', 'CURRENCY:', 'ACCOUNT NAME:', 'ACCOUNT TYPE:',
+    'ACCOUNT NUMBER:', 'TRANSIT NUMBER:', 'INSTITUTION NUMBER:', 'ACH ROUTING NUMBER:'], 'Banking details updated'], [['VOID CHECK:'], 'Banking document uploaded'],
+  [['HOURLY', 'PRORATED', 'MIN CHARGE', 'CANCELLATION FEE', 'CANCELLATION WINDOW'], 'Rates updated'], [['SKILLS'], 'Services updated'],
+  [['UNIONIZED', 'Unionized'], 'Union status updated'], [['AVAILABILITY', 'Availability', 'AVAILABILITY:'], 'Availability updated'], [['PORTAL NOTES'], 'Notes updated'],
+  [['Insurance Document PDF'], 'Certificate of insurance uploaded'], [['Liability Insurance Expiry Date', 'Amount Covered:'], 'Insurance details updated'],
+  [['US TAX FORMS'], 'Tax form uploaded']];
+function visitLabelsFor(old, fields) {
+  const out = [];
+  for (const [keys, label] of VISIT_LABELS) {
+    if (keys.some((k) => Object.prototype.hasOwnProperty.call(fields, k) && plainVal(fields[k]) !== plainVal(old[k]))) out.push(label);
+  }
+  return out;
+}
+function visitEsc(s) { return String(s).replace(/"/g, '\\"'); }
+async function openVisit(instId) {
+  const f = encodeURIComponent('AND(FIND("' + visitEsc(instId) + '", {VISIT}), {STATUS} = "🟢 OPEN")');
+  const r = await airtableGET('/' + BASE + '/' + VISITS_TABLE + '?returnFieldsByFieldId=true&pageSize=5&filterByFormula=' + f);
+  const recs = (r.ok && r.body && r.body.records) || [];
+  recs.sort((a, b) => String(b.fields[VF.last] || '').localeCompare(String(a.fields[VF.last] || '')));
+  return recs[0] || null;
+}
+async function noteVisit(instId, labels) {
+  try {
+    labels = (labels || []).filter(Boolean).map((x) => String(x).slice(0, 120));
+    if (!instId || !labels.length) return;
+    const now = new Date().toISOString();
+    const v = await openVisit(instId);
+    if (v && !v.fields[VF.ended] && Date.now() - Date.parse(v.fields[VF.last] || 0) < VISIT_IDLE_MS) {
+      const have = String(v.fields[VF.changes] || '').split('\n').map((x) => x.trim()).filter(Boolean);
+      for (const l of labels) if (have.indexOf(l) < 0) have.push(l);
+      await airtablePATCH('/' + BASE + '/' + VISITS_TABLE + '/' + v.id, { [VF.changes]: have.slice(0, 40).join('\n'), [VF.last]: now });
+      return;
+    }
+    // an older open visit has gone quiet for 5 minutes: it is over (the summary automation picks it up); this save starts a new visit
+    await airtablePOST('/' + BASE + '/' + VISITS_TABLE, { [VF.visit]: instId + ' · ' + now.slice(0, 16).replace('T', ' ') + ' UTC', [VF.partner]: [instId],
+      [VF.changes]: [...new Set(labels)].join('\n'), [VF.started]: now, [VF.last]: now, [VF.status]: '🟢 OPEN' });
+  } catch (e) { console.warn('noteVisit', e && e.message); }
+}
+async function endVisit(instId) {
+  try {
+    const v = instId ? await openVisit(instId) : null;
+    if (v) await airtablePATCH('/' + BASE + '/' + VISITS_TABLE + '/' + v.id, { [VF.ended]: new Date().toISOString(), [VF.reason]: '🚪 Signed out' });
+  } catch (e) { console.warn('endVisit', e && e.message); }
 }
