@@ -1391,3 +1391,35 @@ export async function post_addCertification(request) {
     return okJson({ ok: true, id: r.body.id }, request);
   } catch (e) { console.error('addCertification', e); return serverErrorJson(null, request); }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 📱 TEXT ME INSTALL REMINDERS (portal 6.400 · Dec 11 2026 · Cornelius 4.5 · DESK RELAY recpLKjHAYhmFsP1s)
+// The partner's own SMS opt-in, shown next to Phone in Basic Info. Default OFF. Every change stamps 📱 SMS OPT-IN CHANGED AT
+// (consent record). Install reminder texts may only go to partners who opted in. Staff sessions are view only.
+// ═══════════════════════════════════════════════════════════════════════════
+const SMS_OPT_F = 'fldbpvcyEtBlIt8ph', SMS_OPT_AT_F = 'fldqdWe2dWWrlUwZL';
+export function options_getSmsOptIn(request) { return preflight(request); }
+export function options_setSmsOptIn(request) { return preflight(request); }
+// GET /_functions/getSmsOptIn  ->  { on: true | false }
+export async function get_getSmsOptIn(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    const r = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id + '?returnFieldsByFieldId=true');
+    if (!r.ok) return serverErrorJson('airtable read failed', request);
+    return okJson({ on: !!(r.body.fields && r.body.fields[SMS_OPT_F]) }, request);
+  } catch (e) { console.error('getSmsOptIn', e); return serverErrorJson(null, request); }
+}
+// POST /_functions/setSmsOptIn  body: { on: true | false }
+export async function post_setSmsOptIn(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);
+    const b = await request.body.json();
+    if (!b || typeof b.on !== 'boolean') return badRequestJson('on must be true or false', request);
+    const r = await airtablePATCH('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id, { [SMS_OPT_F]: b.on, [SMS_OPT_AT_F]: new Date().toISOString() });
+    if (!r.ok) { console.warn('setSmsOptIn airtable error', r.status); return serverErrorJson('airtable write failed', request); }
+    return okJson({ ok: true, on: b.on }, request);
+  } catch (e) { console.error('setSmsOptIn', e); return serverErrorJson(null, request); }
+}

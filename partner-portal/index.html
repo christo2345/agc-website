@@ -43513,6 +43513,73 @@ body.m335-car #agc-cert-row{margin:22px 16px 0;position:relative;z-index:2}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 <\/script>
+<\!-- 6.400 (Dec 11 2026, Cornelius 4.5): Text me install reminders opt-in next to Phone -->
+<style id="agc-sms-css">
+#agc-sms-opt{display:flex;align-items:flex-start;gap:10px;margin-top:10px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;max-width:100%}
+#agc-sms-opt .as-t{flex-shrink:0;width:44px;height:24px;border-radius:999px;background:#1f2a14;border:2px solid #3f5a1f;position:relative;transition:background .2s,border-color .2s,box-shadow .2s;margin-top:1px}
+#agc-sms-opt .as-t>i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#555;transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .2s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#agc-sms-opt.on .as-t{background:#4d7c0f;border-color:#8bc34a;box-shadow:0 0 10px rgba(139,195,74,.45)}
+#agc-sms-opt.on .as-t>i{transform:translateX(20px);background:#fff}
+#agc-sms-opt .as-x{min-width:0;font-size:12px;line-height:1.4;color:#9a9a9a}
+#agc-sms-opt .as-x b{display:block;color:#d9f99d;font-size:13px;font-weight:700;margin-bottom:1px}
+#agc-sms-opt .as-m{display:block;font-size:11px;color:#8bc34a;min-height:0}
+#agc-sms-opt .as-m.err{color:#f87171}
+#agc-sms-opt.busy{opacity:.6;pointer-events:none}
+#agc-sms-opt:focus-visible{outline:2px solid #8bc34a;outline-offset:3px;border-radius:8px}
+</style>
+<script id="agc-sms-js">
+/* 6.400 (Dec 11 2026, Cornelius 4.5): "Text me install reminders" opt-in next to Phone in Basic Info. Default OFF.
+   Saved on its own (GET /getSmsOptIn, POST /setSmsOptIn), not through the step 1 autosave. Clicks are handled on the
+   document, so the switch keeps working when step 1 is rebuilt. */
+(function(){
+  var FN = 'https://www.americangraphiccontractors.com/_functions';
+  var state = false, loaded = false, el = null;
+  function html(){
+    return '<span class="as-t" aria-hidden="true"><i></i></span><span class="as-x"><b>Text me install reminders</b>A text the day before each install. Reply STOP any time.<span class="as-m"></span></span>';
+  }
+  function paint(){
+    var n = document.getElementById('agc-sms-opt'); if (!n) return;
+    n.classList.toggle('on', state); n.setAttribute('aria-checked', state ? 'true' : 'false');
+  }
+  function ensure(){
+    var ph = document.getElementById('p1-phone'); if (!ph) return;
+    var n = document.getElementById('agc-sms-opt');
+    if (n && n.previousElementSibling === ph) return;
+    if (n) n.remove();
+    n = document.createElement('div'); n.id = 'agc-sms-opt'; n.setAttribute('role', 'switch'); n.tabIndex = 0;
+    n.innerHTML = html(); ph.insertAdjacentElement('afterend', n); paint();
+  }
+  function msg(t, bad){
+    var m = document.querySelector('#agc-sms-opt .as-m'); if (!m) return;
+    m.textContent = t || ''; m.classList.toggle('err', !!bad);
+    if (t && !bad) setTimeout(function(){ if (m.textContent === t) m.textContent = ''; }, 2500);
+  }
+  function load(tries){
+    fetch(FN + '/getSmsOptIn', {method: 'GET'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if (d && typeof d.on === 'boolean') { state = d.on; loaded = true; paint(); }
+      else if (tries > 0) setTimeout(function(){ load(tries - 1); }, 3000);
+    }).catch(function(){ if (tries > 0) setTimeout(function(){ load(tries - 1); }, 3000); });
+  }
+  function flip(){
+    var n = document.getElementById('agc-sms-opt'); if (!n || n.classList.contains('busy')) return;
+    var want = !state; state = want; paint(); n.classList.add('busy'); msg('');
+    fetch(FN + '/setSmsOptIn', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({on: want})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {ok: r.ok, d: d}; }); })
+      .then(function(x){
+        if (x.ok) { loaded = true; msg(want ? 'Saved. You will get install reminder texts.' : 'Saved. No reminder texts.'); }
+        else { state = !want; paint(); msg((x.d && x.d.staff) ? 'View only.' : 'Not saved, please try again.', true); }
+      })
+      .catch(function(){ state = !want; paint(); msg('Not saved, please try again.', true); })
+      .then(function(){ var k = document.getElementById('agc-sms-opt'); if (k) k.classList.remove('busy'); });
+  }
+  document.addEventListener('click', function(e){ var t = e.target && e.target.closest && e.target.closest('#agc-sms-opt'); if (t) { e.preventDefault(); e.stopPropagation(); flip(); } }, true);
+  document.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.id === 'agc-sms-opt') { e.preventDefault(); flip(); } }, true);
+  var q = false;
+  function later(){ if (q) return; q = true; requestAnimationFrame(function(){ q = false; ensure(); }); }
+  function start(){ ensure(); load(3); try { new MutationObserver(later).observe(document.body, {childList: true, subtree: true}); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -45320,7 +45387,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6399; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6400; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
