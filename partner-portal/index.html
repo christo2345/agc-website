@@ -43358,6 +43358,161 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
   });
 })();
 <\/script>
+<\!-- 6.399 (Dec 11 2026, Cornelius 4.5): My Certifications under My Profile -->
+<\!-- ═══ 🎓 MY CERTIFICATIONS · portal 6.399 (Dec 11 2026, Cornelius 4.5, Chris yes on DESK RELAY recZpRI3nFTVHmlRE) ═══
+     A row under the five My Profile steps opens the partner's certificates: list with VALID / EXPIRING / EXPIRED, a reminder
+     30 days before one expires, and an upload (photo or PDF, 5 MB). Data: /_functions/getCertifications and /_functions/addCertification
+     (the file goes through /_functions/uploadFile first, like every other portal upload). Internal to AGC: never shown to clients. -->
+<style id="agc-certs-css">
+#agc-cert-row{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border-radius:16px;cursor:pointer;user-select:none;
+  background:linear-gradient(145deg,rgba(146,198,75,.22) 0%,rgba(146,198,75,.07) 60% 100%);border:1px solid rgba(146,198,75,.45);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.18);color:#fff;font-family:'Wix Madefor Display',Arial,sans-serif;transition:transform .35s ease,background .35s ease;flex:0 0 auto}
+#agc-cert-row:hover{transform:translateY(-1px);background:linear-gradient(145deg,rgba(146,198,75,.32) 0%,rgba(146,198,75,.1) 60% 100%)}
+#agc-cert-row .acr-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(146,198,75,.35);border:1px solid rgba(146,198,75,.8);flex:0 0 34px}
+#agc-cert-row .acr-t{font-weight:700;font-size:15px;line-height:1.2}
+#agc-cert-row .acr-s{font-size:12px;color:#b8e07a;margin-top:2px}
+#agc-cert-row .acr-b{margin-left:auto;white-space:nowrap;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(245,158,11,.2);color:#fbbf24;display:none}
+#agc-cert-row.warn .acr-b{display:inline-block}
+#agc-cert-pane{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);
+  font-family:'Wix Madefor Display',Arial,sans-serif;color:#ececf1;opacity:0;transition:opacity .45s ease}
+#agc-cert-pane.on{display:flex}#agc-cert-pane.show{opacity:1}
+#agc-cert-pane .acp{width:min(860px,94vw);max-height:92vh;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:22px;
+  background:linear-gradient(180deg,#1e1e23 0%,#141417 100%);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.6);box-sizing:border-box}
+#agc-cert-pane .acp-h{display:flex;align-items:flex-start;gap:12px}
+#agc-cert-pane .acp-h h2{margin:0;font-size:20px;font-weight:800}
+#agc-cert-pane .acp-h p{margin:4px 0 0;color:#a1a1aa;font-size:13px;line-height:1.45}
+#agc-cert-pane .acp-x{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#26262c;color:#fff;font-size:20px;cursor:pointer;flex:0 0 40px}
+#agc-cert-pane .acp-rem{display:none;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45);font-size:13px;line-height:1.45}
+#agc-cert-pane .acp-rem b{color:#fbbf24}
+#agc-cert-pane .acp-list{overflow:auto;min-height:60px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08)}
+#agc-cert-pane .acp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+#agc-cert-pane .acp-row:last-child{border-bottom:0}
+#agc-cert-pane .acp-t{font-weight:700;font-size:14px}
+#agc-cert-pane .acp-s{color:#a1a1aa;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#agc-cert-pane .acp-chip{font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px;white-space:nowrap}
+#agc-cert-pane .c-ok{background:rgba(146,198,75,.16);color:#92C64B}#agc-cert-pane .c-soon{background:rgba(245,158,11,.16);color:#fbbf24}
+#agc-cert-pane .c-exp{background:rgba(230,57,70,.16);color:#ff6b75}#agc-cert-pane .c-read{background:rgba(59,130,246,.16);color:#93c5fd}
+#agc-cert-pane .acp-empty{padding:18px;color:#a1a1aa;font-size:13px;text-align:center}
+#agc-cert-pane .acp-up{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+#agc-cert-pane label{display:block;font-size:11px;font-weight:700;color:#a1a1aa;margin-bottom:5px}
+#agc-cert-pane select,#agc-cert-pane input[type=text],#agc-cert-pane input[type=date]{width:100%;box-sizing:border-box;background:#0f0f12;border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:11px;padding:10px 11px;font:inherit;font-size:16px;min-height:44px}
+#agc-cert-pane .acp-file{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#agc-cert-pane .acp-pick{flex:1 1 220px;border:1.5px dashed rgba(146,198,75,.6);border-radius:12px;padding:11px 14px;color:#b8e07a;font-weight:700;font-size:14px;cursor:pointer;text-align:center;min-height:44px;box-sizing:border-box}
+#agc-cert-pane .acp-save{background:#92C64B;color:#111;font-weight:800;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-size:14px;cursor:pointer;min-height:44px}
+#agc-cert-pane .acp-save[disabled]{opacity:.5;cursor:default}
+#agc-cert-pane .acp-msg{grid-column:1/-1;font-size:12px;color:#a1a1aa;min-height:16px}
+body.m335-car #agc-cert-row{margin:22px 16px 0;position:relative;z-index:2}
+@media (max-width:700px){
+  #agc-cert-row{padding:10px 12px}#agc-cert-row .acr-s{display:none}
+  #agc-cert-pane .acp{width:100vw;max-height:100%;height:100%;border-radius:0;padding:14px;gap:10px}
+  #agc-cert-pane .acp-up{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #agc-cert-pane .acp-h p{display:none}
+}
+@media (prefers-reduced-motion:reduce){#agc-cert-pane,#agc-cert-row{transition:none}}
+</style>
+<script id="agc-certs-js">
+(function(){
+  'use strict';
+  var FN = 'https://www.americangraphiccontractors.com/_functions';
+  var TYPES = ['Fall protection','MEWP / aerial lift','Electrical licence','OSHA 10','OSHA 30','WHMIS','First aid','Scaffold','Traffic control / flagger','Crane / boom','Municipal sign contractor licence','3M wrap cert','Avery Dennison wrap cert','ORAFOL wrap cert','PDAA wrap cert','Other'];
+  var MAX = 5 * 1024 * 1024, pane = null, row = null, file = null, busy = false, list = [];
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function days(ymd){ var a = Date.parse(ymd + 'T12:00:00'), b = Date.parse(today() + 'T12:00:00'); return Math.round((a - b) / 86400000); }
+  function nice(ymd){ try { return new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); } catch (e) { return ymd; } }
+  function chip(c){
+    if (c.reading) return ['c-read', 'BEING READ'];
+    if (!c.expiry) return ['c-ok', c.hasFile ? 'ON FILE' : 'NO FILE'];
+    var n = days(c.expiry);
+    if (n < 0) return ['c-exp', 'EXPIRED'];
+    if (n <= 30) return ['c-soon', 'EXPIRES IN ' + n + (n === 1 ? ' DAY' : ' DAYS')];
+    return ['c-ok', 'VALID'];
+  }
+  function svg(){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2 7 22l5-3 5 3-1.5-8.8"/></svg>'; }
+  function addRow(){
+    if (row || !document.querySelector('.sidebar .sidebar-inner')) return;
+    row = document.createElement('div'); row.id = 'agc-cert-row'; row.setAttribute('role', 'button'); row.tabIndex = 0;
+    row.innerHTML = '<span class="acr-ic">' + svg() + '</span><span><div class="acr-t">My Certifications</div><div class="acr-s">Safety &amp; trade certificates</div></span><span class="acr-b"></span>';
+    row.addEventListener('click', open);
+    row.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    place();
+    try { new MutationObserver(place).observe(document.body, {attributes: true, attributeFilter: ['class']}); } catch (e) {}
+    window.addEventListener('resize', place);
+  }
+  /* desktop / iPad: under the five steps. Phones show the steps as a carousel (body.m335-car): the row sits under its dots. */
+  function place(){
+    if (!row) return;
+    var dots = document.body.classList.contains('m335-car') && document.querySelector('.sidebar .m335-dots');
+    var want = dots || document.querySelector('.sidebar .sidebar-inner');
+    if (!want) return;
+    if (dots) { if (row.previousElementSibling !== dots) dots.insertAdjacentElement('afterend', row); }
+    else if (row.parentElement !== want) want.appendChild(row);
+  }
+  function build(){
+    pane = document.createElement('div'); pane.id = 'agc-cert-pane'; pane.setAttribute('role', 'dialog'); pane.setAttribute('aria-label', 'My Certifications');
+    pane.innerHTML = '<div class="acp"><div class="acp-h"><div><h2>My Certifications</h2><p>Keep your safety and trade certificates up to date: fall protection, aerial lift, electrical licence, OSHA, WHMIS, first aid, wrap certifications and more. AGC uses them to match you with the right jobs. They stay private between you and AGC.</p></div><button type="button" class="acp-x" aria-label="Close">&times;</button></div>' +
+      '<div class="acp-rem" id="acp-rem"></div><div class="acp-list" id="acp-list"><div class="acp-empty">Loading your certificates…</div></div>' +
+      '<div class="acp-up"><div><label for="acp-type">Type</label><select id="acp-type">' + TYPES.map(function(t){ return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label for="acp-name">Name on the card</label><input type="text" id="acp-name" maxlength="120" placeholder="Who it is issued to"></div>' +
+      '<div><label for="acp-exp">Expiry date (if any)</label><input type="date" id="acp-exp"></div>' +
+      '<div><label for="acp-num">Certificate number</label><input type="text" id="acp-num" maxlength="80" placeholder="Optional"></div>' +
+      '<div class="acp-file"><label class="acp-pick" for="acp-f" id="acp-pick">Take a photo or choose a file (photo or PDF, 5 MB)</label><input type="file" id="acp-f" accept="image/*,application/pdf" hidden><button type="button" class="acp-save" id="acp-save" disabled>Save certificate</button></div>' +
+      '<div class="acp-msg" id="acp-msg">AGC reads the card for you and fills in anything you leave blank. You get a reminder here 30 days before a certificate expires.</div></div></div>';
+    document.body.appendChild(pane);
+    pane.querySelector('.acp-x').addEventListener('click', close);
+    pane.addEventListener('click', function(e){ if (e.target === pane) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && pane.classList.contains('on')) close(); });
+    pane.querySelector('#acp-f').addEventListener('change', function(){
+      var f = this.files && this.files[0]; file = null;
+      if (!f) return;
+      if (f.size > MAX) { msg('That file is over 5 MB. Please take a smaller photo or a shorter PDF.'); return; }
+      file = f; pane.querySelector('#acp-pick').textContent = f.name; pane.querySelector('#acp-save').disabled = false; msg('Ready to save.');
+    });
+    pane.querySelector('#acp-save').addEventListener('click', save);
+  }
+  function msg(t){ var m = pane && pane.querySelector('#acp-msg'); if (m) m.textContent = t; }
+  function open(){ if (!pane) build(); pane.classList.add('on'); requestAnimationFrame(function(){ pane.classList.add('show'); }); load(); }
+  function close(){ if (!pane) return; pane.classList.remove('show'); setTimeout(function(){ pane.classList.remove('on'); }, 450); }
+  function render(){
+    var L = pane && pane.querySelector('#acp-list');
+    if (L) L.innerHTML = list.length ? list.map(function(c){ var ch = chip(c);
+      var sub = [c.name, c.number, c.expiry ? (days(c.expiry) < 0 ? 'expired ' : 'valid to ') + nice(c.expiry) : (c.reading ? 'uploaded, AGC is reading it' : '')].filter(Boolean).join(' · ');
+      return '<div class="acp-row"><div><div class="acp-t">' + esc(c.type || 'Certificate') + '</div><div class="acp-s">' + esc(sub) + '</div></div><span class="acp-chip ' + ch[0] + '">' + esc(ch[1]) + '</span></div>'; }).join('')
+      : '<div class="acp-empty">No certificates on file yet. Add your first one below.</div>';
+    var soon = list.filter(function(c){ return c.expiry && days(c.expiry) >= 0 && days(c.expiry) <= 30; });
+    var R = pane && pane.querySelector('#acp-rem');
+    if (R) { R.style.display = soon.length ? 'flex' : 'none';
+      R.innerHTML = soon.length ? '<div><b>' + esc(soon.map(function(c){ return c.type + ' expires ' + nice(c.expiry); }).join(' · ')) + '.</b><br>Upload the renewed card below so your jobs stay covered.</div>' : ''; }
+    if (row) { row.classList.toggle('warn', soon.length > 0); var b = row.querySelector('.acr-b'); if (b) b.textContent = soon.length ? soon.length + ' expiring' : ''; }
+  }
+  function load(){
+    return fetch(FN + '/getCertifications', {method: 'GET'})
+      .then(function(r){ return r.ok ? r.json() : {records: []}; })
+      .then(function(d){ list = (d && d.records) || []; render(); })
+      .catch(function(){ if (pane) { var L = pane.querySelector('#acp-list'); if (L) L.innerHTML = '<div class="acp-empty">Your certificates could not be loaded right now. Please try again in a minute.</div>'; } });
+  }
+  function b64(f){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ var s = String(r.result || ''); res(s.slice(s.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(f); }); }
+  function save(){
+    if (busy || !file) return; busy = true;
+    var btn = pane.querySelector('#acp-save'); btn.disabled = true; msg('Uploading…');
+    b64(file).then(function(data){
+      return fetch(FN + '/uploadFile', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: data, filename: file.name})});
+    }).then(function(r){ if (!r.ok) throw new Error('upload'); return r.json(); })
+    .then(function(u){
+      return fetch(FN + '/addCertification', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+        type: pane.querySelector('#acp-type').value, name: pane.querySelector('#acp-name').value.trim(), number: pane.querySelector('#acp-num').value.trim(),
+        expiry: pane.querySelector('#acp-exp').value, url: u.url, filename: file.name})});
+    }).then(function(r){ if (!r.ok) throw new Error('save'); return r.json(); })
+    .then(function(){
+      busy = false; file = null; pane.querySelector('#acp-f').value = ''; pane.querySelector('#acp-pick').textContent = 'Take a photo or choose a file (photo or PDF, 5 MB)';
+      ['#acp-name', '#acp-num', '#acp-exp'].forEach(function(s){ pane.querySelector(s).value = ''; });
+      msg('Saved. AGC will read your certificate shortly.'); load();
+    }).catch(function(e){ busy = false; btn.disabled = !file; msg(e && e.message === 'upload' ? 'The file could not be uploaded. Please try a photo or PDF under 5 MB.' : 'Your certificate could not be saved right now. Please try again.'); });
+  }
+  function start(){ addRow(); fetch(FN + '/getCertifications', {method: 'GET'}).then(function(r){ return r.ok ? r.json() : {records: []}; }).then(function(d){ list = (d && d.records) || []; render(); }).catch(function(){}); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -45165,7 +45320,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6398; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6399; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

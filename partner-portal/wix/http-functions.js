@@ -1324,3 +1324,70 @@ export async function get_estimateLatest(request) {
     return ok({ headers: OPEN_CORS, body: no });
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🎓 MY CERTIFICATIONS (portal 6.399 · Dec 11 2026 · Cornelius 4.5 · Chris yes on DESK RELAY recZpRI3nFTVHmlRE)
+// The signed-in partner's own certificates from 🎓 PARTNER CERTIFICATIONS, and adding one from the portal. The file is uploaded first
+// with /_functions/uploadFile (🔒 PORTAL UPLOADS), then saved here on a new certificate row (SOURCE: Portal upload); the
+// 🎓 CERTIFICATION READER reads it. Internal to AGC and the partner: never shown to clients. Staff sessions are view only.
+// ═══════════════════════════════════════════════════════════════════════════
+const CERTS_TABLE = 'tbl9qLmocM59jQFyh';
+const CERT_F = { title: 'fldIyndh8GkiQLTul', partner: 'fldMhnoufCu9tHH6B', type: 'fld4bpjJvRq8VXxdb', name: 'fldJYiJH96pGaLD2b', num: 'fldkOPqFdEPJY6xL7',
+  exp: 'fldER6I9Ldq4iMS4d', file: 'fldHm80YACN9idBm8', source: 'fldUYJZhGWketHD6r', log: 'fldwnMGvXiRtAiNCm', readMe: 'fld790bzUAUzbrRS1' };
+const CERT_LINK_ON_INSTALLER = 'flduviVRx0dRgUwbI';
+const CERT_TYPES = ['Fall protection', 'MEWP / aerial lift', 'Electrical licence', 'OSHA 10', 'OSHA 30', 'WHMIS', 'First aid', 'Scaffold', 'Traffic control / flagger',
+  'Crane / boom', 'Municipal sign contractor licence', '3M wrap cert', 'Avery Dennison wrap cert', 'ORAFOL wrap cert', 'PDAA wrap cert', 'Other'];
+function certText(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max || 120); }
+async function myCertIds(instId) {
+  const r = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + instId + '?returnFieldsByFieldId=true');
+  return (r.ok && r.body && r.body.fields && Array.isArray(r.body.fields[CERT_LINK_ON_INSTALLER])) ? r.body.fields[CERT_LINK_ON_INSTALLER].filter(isRecordId) : [];
+}
+export function options_getCertifications(request) { return preflight(request); }
+export function options_addCertification(request) { return preflight(request); }
+// GET /_functions/getCertifications   (the signed-in partner's own certificates)
+export async function get_getCertifications(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    const ids = (await myCertIds(inst.id)).slice(0, 100);
+    const out = [];
+    for (let i = 0; i < ids.length; i += 50) {
+      const formula = 'OR(' + ids.slice(i, i + 50).map((id) => 'RECORD_ID()="' + id + '"').join(',') + ')';
+      const r = await airtableGET('/' + BASE + '/' + CERTS_TABLE + '?returnFieldsByFieldId=true&pageSize=100&filterByFormula=' + encodeURIComponent(formula));
+      if (!r.ok) return serverErrorJson('airtable read failed', request);
+      for (const rec of (r.body.records || [])) {
+        const f = rec.fields || {};
+        if (!(f[CERT_F.partner] || []).includes(inst.id)) continue;   // only this partner's own rows
+        const type = typeof f[CERT_F.type] === 'string' ? f[CERT_F.type] : (f[CERT_F.type] && f[CERT_F.type].name) || '';
+        out.push({ id: rec.id, type, name: certText(f[CERT_F.name]), number: certText(f[CERT_F.num], 80), expiry: certText(f[CERT_F.exp], 10),
+          hasFile: Array.isArray(f[CERT_F.file]) && f[CERT_F.file].length > 0, reading: Number(f[CERT_F.readMe]) === 1 });
+      }
+    }
+    out.sort((a, b) => String(a.type).localeCompare(String(b.type)));
+    return okJson({ records: out }, request);
+  } catch (e) { console.error('getCertifications', e); return serverErrorJson(null, request); }
+}
+// POST /_functions/addCertification   body: { type, name, number, expiry (YYYY-MM-DD), url (from uploadFile), filename }
+export async function post_addCertification(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    if (inst.__staff) return staffJson(request);
+    const b = await request.body.json();
+    const type = CERT_TYPES.includes(b && b.type) ? b.type : 'Other';
+    const url = String((b && b.url) || '');
+    if (!/^https:\/\/[a-z0-9.-]*airtableusercontent\.com\//i.test(url)) return badRequestJson('please upload the file first', request);
+    if ((await myCertIds(inst.id)).length >= 60) return badRequestJson('too many certificates on file, please contact AGC', request);
+    const exp = /^\d{4}-\d{2}-\d{2}$/.test(String((b && b.expiry) || '')) ? b.expiry : '';
+    const day = new Date().toISOString().slice(0, 10);
+    const fields = { [CERT_F.partner]: [inst.id], [CERT_F.type]: type, [CERT_F.file]: [{ url, filename: certText(b && b.filename, 150) || 'certificate' }],
+      [CERT_F.source]: '🔒 Portal upload', [CERT_F.log]: day + ' 🔒 uploaded by the partner in the portal (' + type + ').' };
+    const name = certText(b && b.name), num = certText(b && b.number, 80);
+    if (name) fields[CERT_F.name] = name;
+    if (num) fields[CERT_F.num] = num;
+    if (exp) fields[CERT_F.exp] = exp;
+    const r = await airtablePOST('/' + BASE + '/' + CERTS_TABLE, fields);
+    if (!r.ok) { console.warn('addCertification airtable error', r.status, JSON.stringify(r.body).slice(0, 300)); return serverErrorJson('airtable write failed', request); }
+    return okJson({ ok: true, id: r.body.id }, request);
+  } catch (e) { console.error('addCertification', e); return serverErrorJson(null, request); }
+}
