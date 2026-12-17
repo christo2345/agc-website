@@ -3,7 +3,7 @@
 // reads 📐 SITE SURVEY DATA (JSON written by Alfred or the PM), the survey photos named in it (JPEGs on this project, or public JPEG links),
 // builds the client-facing site survey PDF on the same engine as the estimate and the project brief (fonts from the AGC website),
 // puts it in a review copy draft in the PM's Missive (no recipient, never sent), saves it in 📐 SITE SURVEY PDF, writes 📐 SITE SURVEY CHECK
-// and unticks the box. Hoardings never get an adhesion test section. Open items = only what the client can act on.
+// and unticks the box. Adhesion test section shows on hoardings too (Chris, Dec 17). Open items = only what the client can act on.
 // Skips hands-off projects 17329, 17334, 19043, 19072. No AI credits. Nothing is ever sent to a client.
 const c = input.config();
 // 📐 the PDF engine, inline (same engine and fonts as the estimate and the project brief; published copy on the AGC website: estimate/pdf/survey-pdf.js)
@@ -226,8 +226,7 @@ function buildSurvey(D, A) {
     });
     blocks.push(endPad(sec));
   }
-  const hoarding = /hoarding/i.test(String(D.kind || ''));
-  (D.sections || []).filter(s => !(hoarding && /adhesion/i.test(s.title))).forEach(s => {
+  (D.sections || []).forEach(s => {
     if (s.kv) { blocks.push(band(s.title, s.note, s.title)); s.kv.forEach(r => blocks.push(kv(r[0], r[1], s.title))); blocks.push(endPad(s.title)); return; }
     section(s.title, s.note, s.items || []); });
   const ph = (D.photos || []).filter(p => p && p.img);

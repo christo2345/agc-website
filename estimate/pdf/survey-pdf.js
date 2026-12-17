@@ -617,9 +617,8 @@ function buildSurvey(D, A) {
     blocks.push(endPad(sec));
   }
   // ---- the other sections (doors and obstructions, adhesion test, access, power) ----
-  // Nov 27 (Chris, Randy, Robert): hoardings never get an adhesion test section; interior office walls do
-  const hoarding = /hoarding/i.test(String(D.kind || ''));
-  (D.sections || []).filter(s => !(hoarding && /adhesion/i.test(s.title))).forEach(s => {
+  // Dec 17, 2026 (Chris): hoardings get the adhesion test section too, like interior office walls and all wall vinyl. We recommend a test wherever wall graphics can fail and show the result where one was done.
+  (D.sections || []).forEach(s => {
     if (s.kv) { blocks.push(band(s.title, s.note, s.title)); s.kv.forEach(r => blocks.push(kv(r[0], r[1], s.title))); blocks.push(endPad(s.title)); return; }
     section(s.title, s.note, s.items || []); });
   // ---- site photos: two per row, each keeps its shape ----
