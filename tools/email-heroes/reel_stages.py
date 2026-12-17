@@ -7,6 +7,7 @@ SOUND: the homepage NATIONAL ROLLOUT view sounds (charge while the line draws, o
 quiet pad bed; subtle levels like the website (Chris Dec 17).
 
   python3 reel_stages.py OUT.mp4 "Title line 1|Title line 2" "Beat 1|Beat 2|..." ["end line 1|end line 2"] [--tracker]
+  --icons=a.png,b.png  one coloured icon per beat from email/ (agc-mission-*.png), shown above the beat word
   --tracker shows the stage list (for stage stories); without it each beat is a big word on its own.
 """
 import sys, os, subprocess, tempfile, wave, numpy as np, cv2
@@ -120,7 +121,8 @@ def soundtrack(total, beats, path):
 
 
 # ---------------- picture ----------------
-def build(out, title, beats, end=('One partner.', 'Every location.'), tracker=False):
+def build(out, title, beats, end=('One partner.', 'Every location.'), tracker=False, icons=None):
+    ICONS = [Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../email', f)).convert('RGBA') for f in (icons or [])]
     total = T_TITLE + T_BEAT * len(beats) + T_END; n = int(total * FPS); big = base_big()
     tmp = tempfile.mkdtemp(); tf, bf, sf, nf = font(92, 800), font(132, 800), font(40, 700), font(28, 800)
     beat_times = [T_TITLE + i * T_BEAT for i in range(len(beats))] + [T_TITLE + T_BEAT * len(beats)]
@@ -143,6 +145,11 @@ def build(out, title, beats, end=('One partner.', 'Every location.'), tracker=Fa
                     d.rectangle((84, yy, 114, yy + 30), fill=AGC if on else (10, 12, 10), outline=AGC if i <= k else (90, 96, 88), width=3)
                     d.text((140, yy - 6), s, font=sf, fill=WHITE if i <= k else MUTE)
                 text_c(d, 1000, f'STAGE {k + 1} OF {len(beats)}', nf, GREY, a * out_a)
+            if ICONS and k < len(ICONS):                                          # the stage's coloured mission icon pops in
+                sc = 0.6 + 0.4 * a; sz = int(230 * sc * out_a + 1)
+                ic = ICONS[k].resize((sz, sz), Image.LANCZOS)
+                if a * out_a < 1: ic.putalpha(ic.getchannel('A').point(lambda v: int(v * a * out_a)))
+                img.paste(ic, (540 - sz // 2, (1000 if not tracker else 830) - sz // 2), ic)
             y = 1060 if tracker else 860
             for ln in wrap(d, beats[k], bf, 940):
                 text_c(d, y, ln, bf, AGC if tracker or k % 2 else WHITE, a * out_a, dx=(1 - a) * 160 - (1 - out_a) * 120); y += 146
@@ -160,7 +167,8 @@ def build(out, title, beats, end=('One partner.', 'Every location.'), tracker=Fa
 
 
 if __name__ == '__main__':
-    a = [x for x in sys.argv[1:] if x != '--tracker']
+    a = [x for x in sys.argv[1:] if x != '--tracker' and not x.startswith('--icons=')]
     if len(a) < 3: raise SystemExit(__doc__)
     build(a[0], a[1].split('|'), a[2].split('|'), tuple(a[3].split('|')) if len(a) > 3 else ('One partner.', 'Every location.'),
-          tracker='--tracker' in sys.argv)
+          tracker='--tracker' in sys.argv,
+          icons=[x.split('=', 1)[1] for x in sys.argv if x.startswith('--icons=')][0].split(',') if any(x.startswith('--icons=') for x in sys.argv) else None)
