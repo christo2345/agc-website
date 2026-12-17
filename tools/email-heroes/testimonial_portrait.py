@@ -1,7 +1,7 @@
 """AGC Flow TESTIMONIAL template, style C 'centered orbit' (Chris picked C, Dec 17 2026). 1080x1350 for Facebook, LinkedIn, Instagram.
 Space background, faint AGC green glow (AGC green #92C64B ONLY, never any other green), thin AGC green orbit rings, logo top centre,
 pill line, centered quote (auto wrap + auto size, last phrase in AGC green), square bullet, name + role, AGC FLOW + agcflow.com at the bottom.
-Green squares, never dots. Only use a quote with the person's written OK to be quoted by name (note it on the MARKETING SENDS row).
+Green squares, never dots. Only use a quote with the person's written OK (note it on the MARKETING SENDS row). NAME = first name + last initial only, e.g. 'Geoff K.' (Chris, Dec 17 2026): never the full last name.
 
   python3 testimonial_portrait.py OUT.jpg "Quote" "Name" "Role" ["green end phrase"] ["PILL TEXT"]
   green end phrase = the last words of the quote (default: its last sentence). PILL TEXT default FROM OUR PARTNERS (FROM OUR CLIENTS for clients).
