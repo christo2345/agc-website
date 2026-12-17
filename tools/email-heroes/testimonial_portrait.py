@@ -46,9 +46,11 @@ def build(out, quote, name, role, green=None, pill='FROM OUR PARTNERS', seed=11)
             if cur and d.textlength(' '.join(a for a, _ in cur + [t]), font=qf) > maxw: lines.append(cur); cur = []
             cur.append(t)
         lines.append(cur)
-        if len(lines) * lh + 165 <= 2 * (675 - 300): break
+        if len(lines) * lh + 165 <= 1228 - 265 - 120: break
     # the whole text block (quote top to role bottom) is centred on the orbit circle's centre (540, 675) (Chris, Dec 17)
-    block = len(lines) * lh - (lh - size) + 165; y = 675 - block / 2
+    block = len(lines) * lh - (lh - size) + 165
+    # optical centre: equal empty space between the pill line (bottom ~265) and AGC FLOW at the bottom (top ~1228) (Chris, Dec 17: '675' still looked high)
+    y = (265 + 1228) / 2 - block / 2 + 9
     for ln in lines:
         full = ' '.join(a for a, _ in ln); x = 540 - d.textlength(full, font=qf) / 2
         for i, (a, g) in enumerate(ln):
