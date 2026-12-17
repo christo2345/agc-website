@@ -144,13 +144,13 @@ def build(out, title, beats, end=('One partner.', 'Every location.'), tracker=Fa
                         r = int(15 + 12 * (1 - a)); d.rectangle((99 - r, yy + 15 - r, 99 + r, yy + 15 + r), outline=AGC, width=2)
                     d.rectangle((84, yy, 114, yy + 30), fill=AGC if on else (10, 12, 10), outline=AGC if i <= k else (90, 96, 88), width=3)
                     d.text((140, yy - 6), s, font=sf, fill=WHITE if i <= k else MUTE)
-                text_c(d, 1000, f'STAGE {k + 1} OF {len(beats)}', nf, GREY, a * out_a)
+                text_c(d, 1150, f'STAGE {k + 1} OF {len(beats)}', nf, GREY, a * out_a)
             if ICONS and k < len(ICONS):                                          # the stage's coloured mission icon pops in
                 sc = 0.6 + 0.4 * a; sz = int(230 * sc * out_a + 1)
                 ic = ICONS[k].resize((sz, sz), Image.LANCZOS)
                 if a * out_a < 1: ic.putalpha(ic.getchannel('A').point(lambda v: int(v * a * out_a)))
-                img.paste(ic, (540 - sz // 2, (1000 if not tracker else 830) - sz // 2), ic)
-            y = 1060 if tracker else 860
+                img.paste(ic, (540 - sz // 2, (1000 if not tracker else 990) - sz // 2), ic)
+            y = 1210 if tracker else 860
             for ln in wrap(d, beats[k], bf, 940):
                 text_c(d, y, ln, bf, AGC if tracker or k % 2 else WHITE, a * out_a, dx=(1 - a) * 160 - (1 - out_a) * 120); y += 146
         else:
