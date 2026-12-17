@@ -3,8 +3,8 @@ better look, and sound from the website). No job photos, so no client OK needed.
 1080x1920, 30 fps, about 11 s, H.264 + AAC. AGC green #92C64B only, green squares never dots, agcflow.com on screen the whole time.
 
 LOOK: the AGC Flow globe slowly pushes in; words slide in with ease out; stage squares pop with a green flash; a progress bar fills.
-SOUND: the agcflow.com homepage synth rebuilt offline (index.html: D major pad chords CH, FM 'star' sparkles from SCALE,
-0.42 s delay with 0.38 feedback, lowpass on the pad), plus one sparkle on every beat and a soft whoosh into each cut.
+SOUND: the homepage NATIONAL ROLLOUT view sounds (charge while the line draws, one bell per stage, site reverb), over a very
+quiet pad bed; subtle levels like the website (Chris Dec 17).
 
   python3 reel_stages.py OUT.mp4 "Title line 1|Title line 2" "Beat 1|Beat 2|..." ["end line 1|end line 2"] [--tracker]
   --tracker shows the stage list (for stage stories); without it each beat is a big word on its own.
@@ -57,31 +57,49 @@ def lowpass(x, fc):
 
 
 def soundtrack(total, beats, path):
+    """The homepage's NATIONAL ROLLOUT view sounds (index.html AGC_sound.charge + step, Chris Dec 17: 'they should sound like the
+    national rollout view, those icon sounds'): a soft rising charge while the line draws (saw/triangle/sine 110 Hz up an octave,
+    lowpass 500 to 2200 Hz), then one bell per stage (sine + triangle an octave up, 1.4 s decay) on STEPN D5 F#5 A5 D6, the last
+    stage on F#6, through the site's reverb (6 s noise impulse, decay 2.6). A very quiet pad bed underneath. Subtle levels."""
+    from scipy.signal import fftconvolve, lfilter
     n = int(total * SR); t = np.arange(n) / SR; L = np.zeros(n); Rr = np.zeros(n)
-    for ci, (t0, t1) in enumerate(((0, total * 0.55), (total * 0.45, total))):  # pad: two chords crossfading
-        env = np.clip((t - t0) / 1.2, 0, 1) * np.clip((t1 - t) / 1.2, 0, 1)
+    # quiet pad bed (site: music gain .3, pad .075)
+    for ci, (t0, t1) in enumerate(((0, total * 0.55), (total * 0.45, total))):
+        env = np.clip((t - t0) / 1.5, 0, 1) * np.clip((t1 - t) / 1.5, 0, 1)
         for i, m in enumerate(CH[ci]):
             for det in (-6, 6):
                 f = hz(m) * 2 ** (det / 1200); ph = 2 * np.pi * f * t
                 w = np.sin(ph) if i < 2 else 2 / np.pi * np.arcsin(np.sin(ph))
-                (L if det < 0 else Rr)[:] += w * env * 0.045
-    mid = lowpass((L + Rr) / 2, 700); side = (L - Rr) * 0.15; L = mid + side; Rr = mid - side
-    rng = np.random.default_rng(4)
-    for k, bt in enumerate(beats):                                                # FM sparkle on every beat, rising
-        m = SCALE[min(len(SCALE) - 1, 1 + k * 2)] if k < len(beats) - 1 else SCALE[0]
-        i0 = int(bt * SR); tt = np.arange(int(3.0 * SR)) / SR; f = hz(m)
-        env = np.minimum(tt / 0.02, 1) * np.exp(-tt / 0.9)
-        s = np.sin(2 * np.pi * f * tt + 0.9 * np.sin(2 * np.pi * 2.01 * f * tt) * env) * env * 0.22
-        pan = rng.uniform(-0.6, 0.6); e = min(n, i0 + len(s)); s = s[:e - i0]
-        L[i0:e] += s * (1 - pan) / 1.2; Rr[i0:e] += s * (1 + pan) / 1.2
-        w0 = max(0, i0 - int(0.35 * SR)); wn = i0 - w0                           # soft whoosh into the cut
-        if wn > 0:
-            nz = lowpass(rng.standard_normal(wn), 900) * np.linspace(0, 1, wn) ** 2 * 0.25; L[w0:i0] += nz; Rr[w0:i0] += nz
-    D = int(0.42 * SR)                                                            # the site's 0.42 s echo
-    from scipy.signal import lfilter
-    L = lfilter([1], np.r_[1, np.zeros(D - 1), -0.38 * 0.6], L); Rr = lfilter([1], np.r_[1, np.zeros(D - 1), -0.38 * 0.6], Rr)
+                (L if det < 0 else Rr)[:] += w * env * 0.3 * 0.075 / 6
+    L = lowpass(L, 520); Rr = lowpass(Rr, 520)
+    fxL = np.zeros(n)
+    # charge: from the first stage to the last (site: charge(5), gain .022, fx .65)
+    t0, e = beats[0] - 0.3, beats[-2] + 0.4; i0, i1 = int(t0 * SR), min(n, int((e + 0.4) * SR)); tt = np.arange(i1 - i0) / SR; sec = e - t0
+    fr = lambda f0: f0 * 2 ** np.clip(tt / sec, 0, 1)
+    ph = lambda f0: 2 * np.pi * np.cumsum(fr(f0)) / SR
+    saw = lambda x: 2 * ((x / (2 * np.pi)) % 1) - 1
+    c = saw(ph(110)) * .35 + (2 / np.pi * np.arcsin(np.sin(ph(110.6)))) * .6 + np.sin(ph(220)) * .4
+    g = np.interp(tt, [0, .8, sec - .6, sec + .4], [0, .022, .022, .0001])
+    fc = 500 * (2200 / 500) ** np.clip(tt / sec, 0, 1); y = np.zeros_like(c); z = 0.0
+    a = np.exp(-2 * np.pi * fc / SR)
+    for k in range(len(c)): z = (1 - a[k]) * c[k] + a[k] * z; y[k] = z
+    fxL[i0:i1] += y * g
+    # one bell per stage (site: step(k), vol .06)
+    STEPN = [74, 78, 81, 86]
+    for k, bt in enumerate(beats[:-1]):
+        m = 90 if k >= len(beats) - 2 else STEPN[min(k, 3)]
+        j0 = int(bt * SR); tb = np.arange(int(1.5 * SR)) / SR; f = hz(m)
+        env = np.minimum(tb / .008, 1) * np.exp(np.log(.0001 / .06) * tb / 1.4) * .06
+        w = (np.sin(2 * np.pi * f * tb) + .25 * 2 / np.pi * np.arcsin(np.sin(2 * np.pi * 2 * f * tb))) * env
+        e2 = min(n, j0 + len(w)); fxL[j0:e2] += w[:e2 - j0]
+    fx = fxL * .65
+    rng = np.random.default_rng(7); ir_n = int(6 * SR); dec = (1 - np.arange(ir_n) / ir_n) ** 2.6
+    irL = rng.uniform(-1, 1, ir_n) * dec; irR = rng.uniform(-1, 1, ir_n) * dec
+    wetL = fftconvolve(fx + (L + Rr) / 2, irL)[:n]; wetR = fftconvolve(fx + (L + Rr) / 2, irR)[:n]
+    wetL *= .9 / np.abs(wetL).max() * np.abs(fx).max(); wetR *= .9 / np.abs(wetR).max() * np.abs(fx).max()
+    L = L + fx + wetL * .5; Rr = Rr + fx + wetR * .5
     fade = np.clip((total - t) / 0.8, 0, 1) * np.clip(t / 0.3, 0, 1)
-    st = np.stack([L * fade, Rr * fade], 1); st /= max(1e-9, np.abs(st).max()) / 0.22   # subtle, like the website (Chris Dec 17: v2 was way too loud)
+    st = np.stack([L * fade, Rr * fade], 1); st /= max(1e-9, np.abs(st).max()) / 0.22   # subtle, like the website
     with wave.open(path, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
 
