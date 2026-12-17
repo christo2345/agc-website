@@ -22,3 +22,8 @@ Dec 10 2026 (desk Alfred 4.3, portal 6.396): published the banking change alert 
 swapped in the live file (checked byte for byte against this mirror before and after; the rest of the live file untouched): the
 "task already waiting?" read no longer asks for fields[] on a single record (Airtable refused it, so every save made a task + email),
 one alert per completed save with a 10 minute cooldown per partner, payment hold stamp always set.
+
+Dec 17 2026 (desk Alfred, Chris approved the preview, relay rec6PI5HPadYn2dON): the portal visit labels for job changes now carry the
+project record: 'Shipment report updated for a job [recXXX]' and 'Invoice uploaded for a job [recXXX]' (post_patchProject and
+post_uploadInvoiceAttachment). Only those 3 strings were edited in the live file (matched once each, checked before and after), then
+published. PORTAL VISIT SUMMARY (wflN1xmwRsJCtAafL) reads the tag and drafts the confirmation as a reply in that job's own Missive thread.

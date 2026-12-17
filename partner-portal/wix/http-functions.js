@@ -632,7 +632,7 @@ export async function post_patchProject(request) {
     if (Object.keys(fields).length === 0) return badRequestJson('no writable fields', request);
     const r = await airtablePATCH('/' + BASE + '/' + PROJECTS_TABLE + '/' + body.id, fields);
     if (!r.ok) { console.warn('patchProject airtable error', r.status); return serverErrorJson('airtable write failed', request); }
-    await noteVisit(inst.id, [Object.keys(fields).some((k) => /INVOICE/i.test(k)) ? 'Invoice uploaded for a job' : '', Object.keys(fields).some((k) => /SHIPMENT/i.test(k)) ? 'Shipment report updated for a job' : ''].filter(Boolean));   // 🧭
+    await noteVisit(inst.id, [Object.keys(fields).some((k) => /INVOICE/i.test(k)) ? 'Invoice uploaded for a job [' + body.id + ']' : '', Object.keys(fields).some((k) => /SHIPMENT/i.test(k)) ? 'Shipment report updated for a job [' + body.id + ']' : ''].filter(Boolean));   // 🧭
     return okJson(cleanProject(r.body, inst), request);
   } catch (e) { console.error('patchProject', e); return serverErrorJson(null, request); }
 }
@@ -800,7 +800,7 @@ export async function post_uploadInvoiceAttachment(request) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.warn('uploadInvoiceAttachment error', r.status); return serverErrorJson('attachment upload failed', request); }
-    await noteVisit(inst.id, ['Invoice uploaded for a job']);   // 🧭
+    await noteVisit(inst.id, ['Invoice uploaded for a job [' + body.projectId + ']']);   // 🧭
     return okJson({ id: j.id, ok: true }, request);
   } catch (e) { console.error('uploadInvoiceAttachment', e); return serverErrorJson(null, request); }
 }
