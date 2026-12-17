@@ -22,4 +22,4 @@ def add(src, out, cx, cy, size, label=True):
             d.text((x,y), c, font=f, fill=(146,198,75,255)); x += f.getlength(c)+sp
     im.convert('RGB').save(out, quality=92)
 if __name__ == '__main__':
-    add(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))
+    add(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), label=len(sys.argv) > 6 and sys.argv[6] == "label")
