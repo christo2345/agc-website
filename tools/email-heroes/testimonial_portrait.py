@@ -39,15 +39,16 @@ def build(out, quote, name, role, green=None, pill='FROM OUR PARTNERS', seed=11)
     nw = len(green.split()) if green else 0; words = quote.split()
     tagged = [(w, i >= len(words) - nw) for i, w in enumerate(words)]
     tagged[0] = ('\u201C' + tagged[0][0], tagged[0][1]); tagged[-1] = (tagged[-1][0] + '\u201D', tagged[-1][1])
-    top, bottom, maxw = 330, 1000, 880
-    for size in range(60, 29, -1):
+    top, bottom, maxw = 330, 1000, 820
+    for size in range(54, 29, -1):
         qf = font(size, 700); lh = int(size * 1.32); lines, cur = [], []
         for t in tagged:
             if cur and d.textlength(' '.join(a for a, _ in cur + [t]), font=qf) > maxw: lines.append(cur); cur = []
             cur.append(t)
         lines.append(cur)
-        if len(lines) * lh + 210 <= bottom - top: break
-    block = len(lines) * lh + 210; y = top + (bottom - top - block) / 2 + 20
+        if len(lines) * lh + 165 <= 2 * (675 - 300): break
+    # the whole text block (quote top to role bottom) is centred on the orbit circle's centre (540, 675) (Chris, Dec 17)
+    block = len(lines) * lh - (lh - size) + 165; y = 675 - block / 2
     for ln in lines:
         full = ' '.join(a for a, _ in ln); x = 540 - d.textlength(full, font=qf) / 2
         for i, (a, g) in enumerate(ln):
