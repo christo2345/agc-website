@@ -2,7 +2,7 @@
 better look, and sound from the website). No job photos, so no client OK needed.
 1080x1920, 30 fps, about 11 s, H.264 + AAC. AGC green #92C64B only, green squares never dots, agcflow.com on screen the whole time.
 
-LOOK: the AGC Flow globe slowly pushes in; words slide in with ease out; stage squares pop with a green flash; a progress bar fills.
+LOOK: a perspective location grid (no globe, no rocket) slowly pushes in; words slide in with ease out; stage squares pop with a green flash; a progress bar fills.
 SOUND: the homepage NATIONAL ROLLOUT view sounds (charge while the line draws, one bell per stage, site reverb), over a very
 quiet pad bed; subtle levels like the website (Chris Dec 17).
 
@@ -22,10 +22,25 @@ def ease(t): t = max(0.0, min(1.0, t)); return 1 - (1 - t) ** 3
 
 
 def base_big():
-    img = space(51, glow=((540, 1750, 760, 420, 0.16),), w=W, h=H, stars=650)
-    jan = Image.open(R + '2027-01_agcflow_portrait_1080x1350.jpg').convert('RGB')
-    globe = jan.crop((0, 1000, 1080, 1350)); mask = Image.linear_gradient('L').resize((1080, 350))
-    img.paste(globe, (0, H - 350), mask)
+    """No globe, no rocket (Chris Dec 17: 'I hate that you're using the same globe with a rocket on everything').
+    A perspective location grid instead: a faint AGC green floor grid running to a horizon, scattered green location squares
+    joined by thin route lines, space above."""
+    import random
+    img = space(51, glow=((540, 1250, 900, 260, 0.12),), w=W, h=H, stars=520)
+    d = ImageDraw.Draw(img); hy, vx = 1180, 540                      # horizon and vanishing point
+    for i in range(-14, 15):                                         # floor lines toward the vanishing point
+        x = vx + i * 140; d.line((vx + i * 6, hy, x, H), fill=(34, 52, 20), width=1)
+    yy = hy
+    for k in range(1, 16):                                           # rows getting further apart toward the viewer
+        yy = hy + (H - hy) * (k / 15) ** 2.2; d.line((0, yy, W, yy), fill=(30, 46, 18), width=1)
+    rnd = random.Random(9); pts = []
+    for _ in range(26):                                              # location squares on the floor, perspective scaled
+        u, v = rnd.uniform(-1, 1), rnd.uniform(0.08, 1)
+        y = hy + (H - hy) * v ** 1.6; x = vx + u * (40 + 560 * v ** 1.6); r = 2 + 7 * v ** 1.6; pts.append((x, y, r))
+    for (x1, y1, _), (x2, y2, _) in zip(pts, pts[1:]):
+        if abs(x1 - x2) < 260: d.line((x1, y1, x2, y2), fill=(60, 86, 34), width=1)
+    for x, y, r in pts: d.rectangle((x - r, y - r, x + r, y + r), fill=AGC)
+    d.line((0, hy, W, hy), fill=(74, 104, 40), width=2)
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
 
 
