@@ -81,7 +81,7 @@ def soundtrack(total, beats, path):
     from scipy.signal import lfilter
     L = lfilter([1], np.r_[1, np.zeros(D - 1), -0.38 * 0.6], L); Rr = lfilter([1], np.r_[1, np.zeros(D - 1), -0.38 * 0.6], Rr)
     fade = np.clip((total - t) / 0.8, 0, 1) * np.clip(t / 0.3, 0, 1)
-    st = np.stack([L * fade, Rr * fade], 1); st /= max(1e-9, np.abs(st).max()) / 0.8
+    st = np.stack([L * fade, Rr * fade], 1); st /= max(1e-9, np.abs(st).max()) / 0.22   # subtle, like the website (Chris Dec 17: v2 was way too loud)
     with wave.open(path, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
 
