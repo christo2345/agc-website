@@ -54,6 +54,17 @@
   <div class="cf-ver" id="cf-ver"></div>
 </main>
 
+<!-- ═══════════ ALFRED FOR CLIENTS (fixed answers from the client's own portal data; every question logged in ALFRED Q&A) ═══════════ -->
+<button type="button" class="cf-alf-btn" id="cf-alf-btn" aria-label="Ask ALFRED" aria-expanded="false" hidden>
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6.3a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>
+</button>
+<section class="cf-alf" id="cf-alf" role="dialog" aria-label="ALFRED" hidden>
+  <div class="cf-alf-head"><b>ALFRED</b><span data-t="alfSub"></span><button type="button" class="cf-alf-x" id="cf-alf-x" aria-label="Close">&times;</button></div>
+  <div class="cf-alf-log" id="cf-alf-log" aria-live="polite"></div>
+  <div class="cf-alf-quick" id="cf-alf-quick"></div>
+  <form class="cf-alf-form" id="cf-alf-form" autocomplete="off"><input type="text" id="cf-alf-in" maxlength="300"/><button type="submit" class="cf-btn" data-t="ask"></button></form>
+</section>
+
 <!-- ═══════════ SIGN-IN (the vendor portal's sign-in card, client wording) ═══════════ -->
 <div class="agc-lock is-armed" id="agc-lock" role="dialog" aria-modal="true" aria-labelledby="agc-lock-title">
   <form class="agc-lock-card" id="agc-lock-form" novalidate autocomplete="on">

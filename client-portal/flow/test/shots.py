@@ -8,7 +8,7 @@ os.makedirs(OUT, exist_ok=True)
 LANG = os.environ.get('CF_LANG', 'en')
 PAGE = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'index.html')) + '?client=reckgKTMZzDhuCFKN&code=TESTCODE00&lang=' + LANG
 P1 = {'id': 'recwv4ziXavleulJo', 'fields': {'AGC #': '18341', 'PROJECT NAME:': 'Test Testerson window refresh', 'PROJECT STATUS': 'Scheduled', 'PROGRESS': 'Scheduled',
-      'DUE DATE:': '2027-01-15', 'DATE SCHEDULED:': '2027-01-08', 'STORE NAME(s)': ['Test Store 101'], 'ACTION REQUIRED': {'label': 'Please send your PO', 'severity': 'med'},
+      'DUE DATE:': '2027-01-15', 'DATE SCHEDULED:': '2027-01-08', 'STORE NAME(s)': ['Test Store 101'], 'ACTION REQUIRED': {'label': 'Please send your PO', 'severity': 'med'}, 'AGC PROJECT MANAGER:': ['Randy'], 'PM Direct': '(877) 395-7435',
       'PRICING': {'currency': 'CAD', 'total': 1850, 'lines': [{'name': 'Installation', 'amount': 1500}, {'name': 'Lift / equipment', 'amount': 350}], 'estimated': '2026-12-01', 'approved': '2026-12-03', 'po': [], 'invoiceNumber': '', 'payUrl': ''}}}
 P2 = {'id': 'recr0zS5O9pj1K5gV', 'fields': {'AGC #': '19239', 'PROJECT NAME:': 'Test Testerson wall vinyl', 'PROJECT STATUS': 'Complete', 'PROGRESS': 'Complete', 'STORE NAME(s)': ['Test Store 202'],
       'PRICING': {'currency': 'USD', 'total': 900, 'lines': [{'name': 'Wall vinyl', 'amount': 900}], 'invoiceNumber': '1042', 'invoiced': '2026-11-20', 'due': '2026-12-20', 'overdueDays': 0, 'invoiceStatus': 'Open'}}}
@@ -25,6 +25,7 @@ ANS = {
                 'balanceDue': {'USD': 900}},
 }
 
+LOGGED = []
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -41,6 +42,8 @@ async def main():
                 if url.endswith('/clientFlowGate'):
                     k = 'ready' if body.get('type') == 'agc_client_ready' else body.get('type')
                     return await r.fulfill(status=200, content_type='application/json', body=json.dumps(ANS.get(k, {'messages': []})))
+                if url.endswith('/alfredAsk'):
+                    LOGGED.append(body); return await r.fulfill(status=201, content_type='application/json', body='{"ok":true}')
                 if url.endswith('/clientFlow'):
                     return await r.fulfill(status=200, content_type='application/json', body=json.dumps(ANS[body.get('action')]))
                 return await r.continue_()
@@ -54,9 +57,16 @@ async def main():
             for v in ['projects', 'project/recwv4ziXavleulJo', 'statement', 'account']:
                 await pg.evaluate(f"location.hash='#/{v}'"); await pg.wait_for_timeout(1400)
                 await pg.screenshot(path=f'{OUT}/{LANG}-{name}-4-{v.split("/")[0]}.png', full_page=True)
+            await pg.evaluate("location.hash='#/home'"); await pg.wait_for_timeout(900)
+            await pg.click('#cf-alf-btn'); await pg.wait_for_timeout(900)
+            await pg.click('#cf-alf-quick [data-q=owe]'); await pg.wait_for_timeout(700)
+            await pg.click('#cf-alf-quick [data-q=dates]'); await pg.wait_for_timeout(700)
+            await pg.fill('#cf-alf-in', 'who is my project manager'); await pg.press('#cf-alf-in', 'Enter'); await pg.wait_for_timeout(900)
+            await pg.screenshot(path=f'{OUT}/{LANG}-{name}-6-alfred.png')
+            await pg.click('#cf-alf-x'); await pg.wait_for_timeout(700)
             await pg.click('#agc-nav-hamb'); await pg.wait_for_timeout(900)
             await pg.screenshot(path=f'{OUT}/{LANG}-{name}-5-menu.png')
-            print(name, 'errors:', errs)
+            print(name, 'errors:', errs, 'logged:', len(LOGGED), [x.get('scope') for x in LOGGED[-3:]])
             await ctx.close()
         await b.close()
 asyncio.run(main())
