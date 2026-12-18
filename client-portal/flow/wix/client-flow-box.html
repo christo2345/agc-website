@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AGC Client Flow</title>
+<!-- AGC Client Flow: the Wix box (Dec 18 2026, desk 4.4). Twin of the vendor portal's mobile box (partner-portal/wix/vendor-portal-mobile-box.html).
+     Wix: page /client-flow, one Embed HTML box (#html1, "Code"), stretched over the whole page, this whole file pasted in.
+     Some phones and networks cannot open github.io addresses, so the page is fetched from GitHub's raw file address (backups: GitHub's
+     data service, jsDelivr) and written into this box. Updates only need a push to GitHub; nothing here changes when Client Flow changes.
+     The personal link's ?client= and &code= are on the Wix page's address, not this box's: the page code hands them over (agc_cf_params)
+     and they reach Client Flow as window.__CF_PARAMS. -->
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;}
+  #agc-box-wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;}
+  #agc-box-spin{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#92C64B;animation:agcspin .9s linear infinite;}
+  @keyframes agcspin{to{transform:rotate(360deg)}}
+  #agc-box-msg{font-size:15px;line-height:1.45;color:#d8d8d8;max-width:260px;}
+  #agc-box-retry{display:none;min-height:46px;padding:0 22px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#5d5f65,#35363a);color:#fff;font-size:15px;font-weight:800;}
+</style>
+</head>
+<body>
+<div id="agc-box-wait"><div id="agc-box-spin"></div><div id="agc-box-msg">Loading Client Flow</div><button id="agc-box-retry" type="button">Try again</button></div>
+<script>
+(function () {
+  var PATH = 'client-portal/flow/index.html';
+  var SOURCES = [
+    { url: 'https://raw.githubusercontent.com/christo2345/agc-website/main/' + PATH, opt: { cache: 'no-store' } },
+    { url: 'https://api.github.com/repos/christo2345/agc-website/contents/' + PATH + '?ref=main', opt: { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' } },
+    { url: 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/' + PATH, opt: {} }
+  ];
+  var msg = document.getElementById('agc-box-msg'), spin = document.getElementById('agc-box-spin'), retry = document.getElementById('agc-box-retry');
+  var params = null, html = null;
+  window.addEventListener('message', function (e) {
+    var m = e && e.data;
+    if (m && typeof m === 'object' && m.type === 'agc_cf_params') {
+      params = { client: String(m.client || '').slice(0, 40), code: String(m.code || '').slice(0, 100), lang: String(m.lang || '').slice(0, 5) };
+      go();
+    }
+  });
+  try { window.parent.postMessage({ type: 'agc_cf_box_ready' }, '*'); } catch (e) {}
+  setTimeout(function () { if (!params) { params = {}; go(); } }, 5000);   /* no page code answer: open anyway (shows "link no longer working") */
+  function get(i) {
+    if (i >= SOURCES.length) return Promise.reject(new Error('no source'));
+    var s = SOURCES[i], opt = {}, k, ctl = window.AbortController ? new AbortController() : null;
+    for (k in s.opt) opt[k] = s.opt[k];
+    if (ctl) { opt.signal = ctl.signal; setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 25000); }
+    return fetch(s.url, opt).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+      .then(function (t) { if (t.length < 100000 || t.indexOf('AGC CLIENT FLOW') < 0 || t.indexOf('</html>') < 0) throw new Error('not Client Flow'); return t; })
+      .catch(function () { return get(i + 1); });
+  }
+  function go() {
+    if (!params || !html) return;
+    var inject = '<script>window.__CF_PARAMS=' + JSON.stringify(params).replace(/</g, '\\u003c') + ';<\/script>';
+    var out = html.replace(/<head>/i, '<head>' + inject);
+    document.open(); document.write(out); document.close();
+  }
+  function load() {
+    spin.style.display = ''; retry.style.display = 'none'; msg.textContent = 'Loading Client Flow';
+    get(0).then(function (t) { html = t; go(); }).catch(function () {
+      spin.style.display = 'none'; retry.style.display = 'inline-block';
+      msg.textContent = 'Client Flow did not load. Please check your connection and try again.';
+    });
+  }
+  retry.addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>

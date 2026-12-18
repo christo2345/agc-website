@@ -6,7 +6,10 @@
   'use strict';
   var VER = '__CF_VERSION__';
   var FN = 'https://www.americangraphiccontractors.com/_functions';
+  /* Inside the Wix /client-flow page the page is written into an HTML box, so its own address has no ?client / &code:
+     the box hands them over as window.__CF_PARAMS (see wix/client-flow-box.html and wix/client-flow.page.js). */
   var Q = new URLSearchParams(location.search);
+  try { var PP = window.__CF_PARAMS; if (PP && typeof PP === 'object') ['client', 'code', 'lang', 'agcdev'].forEach(function(k){ if (PP[k] && !Q.get(k)) Q.set(k, String(PP[k]).slice(0, 100)); }); } catch (e) {}
   if (Q.get('agcdev') === '1') FN += '-dev';
   var CLIENT = ((Q.get('client') || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
   var CODE = String(Q.get('code') || '').slice(0, 100);
