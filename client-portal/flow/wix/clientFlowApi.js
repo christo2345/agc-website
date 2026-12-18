@@ -16,6 +16,8 @@
 //  (RELATED CLIENT CONTACT(s)). Test projects and the hands-off projects (17329, 17334, 19043, 19072) never show.
 // ─────────────────────────────────────────────────────────────────────────
 import { response } from 'wix-http-functions';
+import { getSecret } from 'wix-secrets-backend';
+import { clientFlowLookup, clientFlowLogin, clientFlowCheckTemp, clientFlowSendTemp, clientFlowCreatePassword, clientFlowForgotPassword, clientFlowInit, clientFlowOpen, clientFlowLogout } from 'backend/clientFlow.web';
 import { sessionClient, clientProjectIds, airtable, BASE, CLIENTS, IF, isRecId, HANDS_OFF } from 'backend/clientFlowSession';
 
 const PROJECTS = 'tblziZ2NmNH2m3HfJ', ITEMS = 'tblhu16nLPnZm4VaD', STORES = 'tblmO5352IqyYu7Pd', CLOSEOUTS = 'tblHPffa25hrjdf03', AR = 'tblINZSYWi3Sbc5Gw';
@@ -264,3 +266,115 @@ export async function clientFlowHandle(request) {
     return out(request, 500, { error: e && e.status === 429 ? 'Airtable is busy right now. Please try again in a moment.' : 'Something went wrong loading your portal. Please try again.' });
   }
 }
+
+// ─── SIGN-IN FOR THE PAGE (twin of the partner portal's partnerGate, Dec 1 / Dec 6 2026) ──────────────
+// The client page (desktop box and phones alike) signs in through POST /_functions/clientFlowGate { type, client, code, token, email,
+// password, temp }, which runs exactly the backend/clientFlow.web.js checks (password checked there, on the server) and answers
+// { messages: [ ... ] }. Wired in http-functions.js as options_clientFlowGate / post_clientFlowGate.
+function gateFriendly(e) {
+  const msg = String((e && e.message) || e || '');
+  if (/unable to handle the request/i.test(msg)) return 'The portal backend failed to start. Please try again in a minute.';
+  return msg || 'Something went wrong. Please try again.';
+}
+// Dec 6 2026: at most 30 password / code tries per visitor (IP, counted only, never stored) every 15 minutes, on top of the per-account lock.
+const GATE_TRIES = new Map(), GATE_MAX = 30, GATE_WINDOW_MS = 15 * 60 * 1000;
+function gateLimited(request) {
+  const h = (request && request.headers) || {};
+  const ip = String(h['x-forwarded-for'] || h['X-Forwarded-For'] || 'anon').split(',')[0].trim();
+  const now = Date.now(), e = GATE_TRIES.get(ip);
+  if (GATE_TRIES.size > 5000) GATE_TRIES.clear();
+  if (!e || now - e.at > GATE_WINDOW_MS) { GATE_TRIES.set(ip, { n: 1, at: now }); return false; }
+  e.n += 1; return e.n > GATE_MAX;
+}
+export async function clientFlowGate(request) {
+  if (devBlocked(request)) return out(request, 404, { error: 'not found' });
+  const outMsgs = [];
+  const send = (m) => outMsgs.push(m);
+  let body = {};
+  try { body = (await request.body.json()) || {}; } catch (e) { body = {}; }
+  if (/^agc_client_(login|check_temp|create_password|send_temp|forgot_password)$/.test(String(body.type || '')) && gateLimited(request)) {
+    return out(request, 200, { messages: [{ type: String(body.type) === 'agc_client_send_temp' ? 'agc_client_temp_sent' : String(body.type) === 'agc_client_forgot_password' ? 'agc_client_forgot_sent' : 'agc_client_login_failed', error: 'Too many attempts. Please wait 15 minutes and try again.' }] });
+  }
+  let LINK = (String(body.client || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
+  let CODE = String(body.code || '').slice(0, 100);   // Dec 3 2026: the personal link's &code=
+  let token = String(body.token || '').slice(0, 400);
+  async function askToSignIn(message) {
+    let who = {};
+    // Dec 3 2026 (Chris): a link with no code or a wrong code gets 'this link is no longer working' (no sign-in, no name).
+    if (LINK) { let o = {}; try { o = (await clientFlowOpen({ client: LINK, code: CODE })) || {}; } catch (e) { o = {}; }
+      if (o.token) { signedIn(o); return; } if (o.badLink) { send({ type: 'agc_client_bad_link' }); return; } }
+    if (LINK) { try { who = await clientFlowLookup({ client: LINK, code: CODE }); } catch (e) { who = {}; } if (who && who.badLink) { send({ type: 'agc_client_bad_link' }); return; } }
+    const found = !!(LINK && who.firstName !== undefined);
+    send({ type: 'agc_client_login_required', linked: found, firstName: who.firstName || '', emailHint: who.emailHint || '',
+           needsSetup: found && who.hasPassword === false, needsTemp: found && who.needsTemp === true,
+           message: (LINK && !found) ? (who.error || "We couldn't find your portal link. Use the latest link from AGC, or sign in with your email.") : (message || who.error || '') });
+  }
+  function signedIn(r) {
+    if (r.token) token = r.token;
+    send({ type: 'agc_client_init', recordId: r.recordId, firstName: r.firstName || '', notice: r.notice || '', token });
+  }
+  try {
+    switch (String(body.type || '')) {
+      case 'agc_client_ready': {
+        let mb = ''; try { mb = await getSecret('MAPBOX_PUBLIC_KEY'); } catch (e) { mb = ''; }
+        if (mb) send({ type: 'agc_keys', keys: { mapbox: mb } });
+        if (!token) { await askToSignIn(); break; }
+        const me = await clientFlowInit({ token });
+        if (me.error || (LINK && me.recordId && me.recordId !== LINK)) {
+          if (me.auth || !me.error) { token = ''; await askToSignIn(me.auth ? me.error : ''); }
+          else send({ type: 'agc_client_error', error: me.error });
+          break;
+        }
+        signedIn(me);
+        break;
+      }
+      case 'agc_client_login': {
+        const r = await clientFlowLogin({ client: LINK, code: CODE, email: body.email || '', password: body.password || '' });
+        if (r.token) signedIn(r);
+        else if (r.badLink) send({ type: 'agc_client_bad_link' });
+        else if (r.needsSetup && LINK) await askToSignIn();
+        else send({ type: 'agc_client_login_failed', error: r.error || 'Sign-in failed. Please try again.' });
+        break;
+      }
+      case 'agc_client_check_temp': {
+        const r = await clientFlowCheckTemp({ client: LINK, code: CODE, temp: body.temp || '' });
+        if (r.ok) send({ type: 'agc_client_temp_ok' });
+        else if (r.badLink) send({ type: 'agc_client_bad_link' });
+        else send({ type: 'agc_client_login_failed', error: r.error || "That temporary password isn't right." });
+        break;
+      }
+      case 'agc_client_send_temp': {
+        const r = LINK ? await clientFlowSendTemp({ client: LINK, code: CODE }) : { error: 'Open the personal portal link AGC sent you.' };
+        if (r.badLink) { send({ type: 'agc_client_bad_link' }); break; }
+        send({ type: 'agc_client_temp_sent', message: r.message || '', error: r.error || '' });
+        break;
+      }
+      case 'agc_client_create_password': {
+        const r = await clientFlowCreatePassword({ client: LINK, code: CODE, password: body.password || '', temp: body.temp || '' });
+        if (r.token) signedIn(r);
+        else if (r.badLink) send({ type: 'agc_client_bad_link' });
+        else send({ type: 'agc_client_login_failed', error: r.error || 'Could not save your password. Please try again.' });
+        break;
+      }
+      case 'agc_client_forgot_password': {
+        const r = await clientFlowForgotPassword({ client: LINK, code: CODE, email: body.email || '' });
+        send({ type: 'agc_client_forgot_sent', error: r.error || '' });
+        break;
+      }
+      // Dec 6 2026: public sign-up is closed, so a new record id from the page is ignored (it used to start a brand-new profile).
+      case 'agc_client_logout': {
+        if (token) { try { await clientFlowLogout({ token }); } catch (e) { /* the page forgets the session anyway */ } }
+        break;
+      }
+      default: break;
+    }
+  } catch (e) {
+    const t = String(body.type || '');
+    if (t === 'agc_client_login' || t === 'agc_client_check_temp' || t === 'agc_client_create_password') send({ type: 'agc_client_login_failed', error: gateFriendly(e) });
+    else if (t === 'agc_client_send_temp') send({ type: 'agc_client_temp_sent', error: gateFriendly(e) });
+    else if (t === 'agc_client_forgot_password') send({ type: 'agc_client_forgot_sent', error: gateFriendly(e) });
+    else send({ type: 'agc_client_error', error: gateFriendly(e) });
+  }
+  return out(request, 200, { messages: outMsgs });
+}
+
