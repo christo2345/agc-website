@@ -5,7 +5,8 @@ from playwright.async_api import async_playwright
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/cfshots'
 os.makedirs(OUT, exist_ok=True)
-PAGE = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'index.html')) + '?client=reckgKTMZzDhuCFKN&code=TESTCODE00'
+LANG = os.environ.get('CF_LANG', 'en')
+PAGE = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'index.html')) + '?client=reckgKTMZzDhuCFKN&code=TESTCODE00&lang=' + LANG
 P1 = {'id': 'recwv4ziXavleulJo', 'fields': {'AGC #': '18341', 'PROJECT NAME:': 'Test Testerson window refresh', 'PROJECT STATUS': 'Scheduled', 'PROGRESS': 'Scheduled',
       'DUE DATE:': '2027-01-15', 'DATE SCHEDULED:': '2027-01-08', 'STORE NAME(s)': ['Test Store 101'], 'ACTION REQUIRED': {'label': 'Please send your PO', 'severity': 'med'},
       'PRICING': {'currency': 'CAD', 'total': 1850, 'lines': [{'name': 'Installation', 'amount': 1500}, {'name': 'Lift / equipment', 'amount': 350}], 'estimated': '2026-12-01', 'approved': '2026-12-03', 'po': [], 'invoiceNumber': '', 'payUrl': ''}}}
@@ -45,16 +46,16 @@ async def main():
                 return await r.continue_()
             await pg.route('**/*', route)
             await pg.goto(PAGE); await pg.wait_for_timeout(1500)
-            await pg.screenshot(path=f'{OUT}/{name}-1-temp.png')
+            await pg.screenshot(path=f'{OUT}/{LANG}-{name}-1-temp.png')
             await pg.fill('#agc-lock-pw', 'TEMP-1234'); await pg.click('#agc-lock-go'); await pg.wait_for_timeout(900)
-            await pg.screenshot(path=f'{OUT}/{name}-2-create.png')
+            await pg.screenshot(path=f'{OUT}/{LANG}-{name}-2-create.png')
             await pg.fill('#agc-lock-pw', 'abcdefgh12'); await pg.fill('#agc-lock-pw2', 'abcdefgh12'); await pg.click('#agc-lock-go'); await pg.wait_for_timeout(1800)
-            await pg.screenshot(path=f'{OUT}/{name}-3-home.png')
+            await pg.screenshot(path=f'{OUT}/{LANG}-{name}-3-home.png')
             for v in ['projects', 'project/recwv4ziXavleulJo', 'statement', 'account']:
                 await pg.evaluate(f"location.hash='#/{v}'"); await pg.wait_for_timeout(1400)
-                await pg.screenshot(path=f'{OUT}/{name}-4-{v.split("/")[0]}.png', full_page=True)
+                await pg.screenshot(path=f'{OUT}/{LANG}-{name}-4-{v.split("/")[0]}.png', full_page=True)
             await pg.click('#agc-nav-hamb'); await pg.wait_for_timeout(900)
-            await pg.screenshot(path=f'{OUT}/{name}-5-menu.png')
+            await pg.screenshot(path=f'{OUT}/{LANG}-{name}-5-menu.png')
             print(name, 'errors:', errs)
             await ctx.close()
         await b.close()

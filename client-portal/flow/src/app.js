@@ -15,6 +15,7 @@
 
   /* ── words (en now; fr / es tables get filled before launch) ── */
   var T = { en: {
+    home: 'Home', myPortal: 'My Portal', pay: 'Pay', callUs: 'Call us', emailUs: 'Email us',
     welcome: 'Welcome', checking: 'Checking your account…', email: 'Email', password: 'Password', confirmPassword: 'Confirm password',
     tempPassword: 'Temporary password', signIn: 'Sign in', continue: 'Continue', createPassword: 'Create my password',
     forgot: 'Forgotten your password?', backToSignIn: 'Back to sign in', sendReset: 'Send me a reset',
@@ -36,13 +37,74 @@
     business: 'Company', name: 'Name', role: 'Role', phone: 'Phone', mobile: 'Mobile / direct', address: 'Address', website: 'Website', terms: 'Payment terms', payType: 'Payment type',
     accountNote: 'To change any of these, reply to your project manager or email projects@americangraphiccontractors.com.',
     signOut: 'Sign out', loadErr: 'Something went wrong loading this. Please try again in a moment.', again: 'Try again', sessionOver: 'Please sign in again.',
+    askPm: 'Ask your project manager.', delayed: 'Delayed', resetSent: 'If that email is on file, a reset is on its way.',
     preview: 'PREVIEW · test client only'
+  },
+  fr: {
+    home: 'Accueil', myPortal: 'Mon portail', pay: 'Payer', callUs: 'Appelez-nous', emailUs: 'Écrivez-nous',
+    welcome: 'Bienvenue', checking: 'Vérification de votre compte…', email: 'Courriel', password: 'Mot de passe', confirmPassword: 'Confirmer le mot de passe',
+    tempPassword: 'Mot de passe temporaire', signIn: 'Se connecter', continue: 'Continuer', createPassword: 'Créer mon mot de passe',
+    forgot: 'Mot de passe oublié?', backToSignIn: 'Retour à la connexion', sendReset: 'Envoyer un lien de réinitialisation',
+    badLinkTitle: 'Ce lien ne fonctionne plus', badLinkSub: 'Veuillez utiliser le plus récent lien envoyé par AGC ou communiquer avec votre chargé de projet AGC.',
+    hiName: 'Bonjour {n}', signInSub: 'Connectez-vous à Client Flow, votre portail de projets AGC.',
+    tempSub: 'Première visite : entrez le mot de passe temporaire fourni par AGC.', createSub: 'Choisissez maintenant votre propre mot de passe. Vous l\'utiliserez à chaque connexion.',
+    forgotSub: 'Entrez le courriel qu\'AGC a à votre dossier et nous vous enverrons un lien de réinitialisation.', noTemp: 'Vous ne l\'avez pas? Appelez AGC au 1 (877) 395-7435.',
+    pwMismatch: 'Les deux mots de passe ne correspondent pas.', pwEmpty: 'Veuillez entrer votre mot de passe.', noEmailHint: 'Votre courriel au dossier : {e}',
+    myProjects: 'Mes projets', myStatement: 'Mon relevé', makePayment: 'Faire un paiement', myAccount: 'Mon compte', allProjects: 'Tous les projets',
+    payNote: 'Carte, virement ou chèque, par les options de paiement sécurisées d\'AGC.', helloSub: 'Bienvenue dans Client Flow. Vos projets, fichiers et relevé au même endroit.',
+    projCount: '{n} projets, {a} actifs', projCount1: '1 projet', allPaid: 'Tout est payé. Aucun solde pour le moment.', due: 'Solde dû : {v}',
+    accountTile: 'Vos coordonnées et modalités de paiement', all: 'Tous', active: 'Actifs', complete: 'Terminés', noProjects: 'Aucun projet pour le moment.',
+    overview: 'Aperçu', scope: 'Portée', items: 'Éléments à installer', files: 'Fichiers', shipping: 'Expédition', pricing: 'Prix', photos: 'Travaux terminés',
+    dueDate: 'Date d\'échéance', scheduled: 'Prévu', stores: 'Magasin(s)', location: 'Emplacement du graphique', pm: 'Votre chargé de projet', notes: 'Notes d\'AGC',
+    layouts: 'Maquettes et plans', dataSheet: 'Fiche technique', survey: 'Relevé de site', estimate: 'Estimation AGC', shipCo: 'Transporteur', shipTo: 'Expédié à', shipAddr: 'Adresse d\'expédition',
+    shipped: 'Date d\'expédition', pkgs: 'Colis', total: 'Total', estimated: 'Estimé le', approved: 'Approuvé le', po: 'BC', invoice: 'Facture', invoiced: 'Facturé le',
+    payBy: 'Échéance', status: 'Statut', payNow: 'Payer maintenant', viewEstimate: 'Voir l\'estimation', paid: 'Payé', open: 'Ouvert', overdue: 'En retard de {d} jours', noPricing: 'Le prix s\'affichera ici dès que votre estimation sera prête.',
+    statementEmpty: 'Aucune facture pour le moment.', project: 'Projet', amount: 'Montant', balance: 'Solde dû', noBalance: 'Rien à payer',
+    business: 'Entreprise', name: 'Nom', role: 'Poste', phone: 'Téléphone', mobile: 'Cellulaire / direct', address: 'Adresse', website: 'Site Web', terms: 'Modalités de paiement', payType: 'Mode de paiement',
+    accountNote: 'Pour modifier ces renseignements, répondez à votre chargé de projet ou écrivez à projects@americangraphiccontractors.com.',
+    signOut: 'Se déconnecter', loadErr: 'Un problème est survenu lors du chargement. Veuillez réessayer dans un instant.', again: 'Réessayer', sessionOver: 'Veuillez vous reconnecter.',
+    askPm: 'Demandez à votre chargé de projet.', delayed: 'Retardé', resetSent: 'Si ce courriel est à votre dossier, un lien de réinitialisation est en route.',
+    'Being planned': 'En planification', 'Crew assigned': 'Équipe assignée', 'Scheduled': 'Prévu', 'In progress': 'En cours', 'Wrapping up': 'Finalisation', 'Complete': 'Terminé',
+    'Pending': 'En attente', 'In Progress': 'En cours', 'Delayed': 'Retardé', 'Cancelled': 'Annulé'
+  },
+  es: {
+    home: 'Inicio', myPortal: 'Mi portal', pay: 'Pagar', callUs: 'Llámenos', emailUs: 'Escríbanos',
+    welcome: 'Bienvenido', checking: 'Revisando su cuenta…', email: 'Correo electrónico', password: 'Contraseña', confirmPassword: 'Confirmar contraseña',
+    tempPassword: 'Contraseña temporal', signIn: 'Iniciar sesión', continue: 'Continuar', createPassword: 'Crear mi contraseña',
+    forgot: '¿Olvidó su contraseña?', backToSignIn: 'Volver a iniciar sesión', sendReset: 'Enviarme un enlace para restablecer',
+    badLinkTitle: 'Este enlace ya no funciona', badLinkSub: 'Use el enlace más reciente que le envió AGC o comuníquese con su gerente de proyecto de AGC.',
+    hiName: 'Hola {n}', signInSub: 'Inicie sesión en Client Flow, su portal de proyectos de AGC.',
+    tempSub: 'Primera visita: escriba la contraseña temporal que le dio AGC.', createSub: 'Ahora elija su propia contraseña. La usará cada vez que inicie sesión.',
+    forgotSub: 'Escriba el correo que AGC tiene registrado y le enviaremos un enlace para restablecerla.', noTemp: '¿No la tiene? Llame a AGC al 1 (877) 395-7435.',
+    pwMismatch: 'Las dos contraseñas no coinciden.', pwEmpty: 'Escriba su contraseña.', noEmailHint: 'Su correo registrado: {e}',
+    myProjects: 'Mis proyectos', myStatement: 'Mi estado de cuenta', makePayment: 'Hacer un pago', myAccount: 'Mi cuenta', allProjects: 'Todos los proyectos',
+    payNote: 'Tarjeta, transferencia o cheque, con las opciones de pago seguras de AGC.', helloSub: 'Bienvenido a Client Flow. Sus proyectos, archivos y estado de cuenta en un solo lugar.',
+    projCount: '{n} proyectos, {a} activos', projCount1: '1 proyecto', allPaid: 'Todo pagado. No hay saldo pendiente por ahora.', due: 'Saldo pendiente: {v}',
+    accountTile: 'Sus datos y condiciones de pago', all: 'Todos', active: 'Activos', complete: 'Terminados', noProjects: 'Todavía no hay proyectos aquí.',
+    overview: 'Resumen', scope: 'Alcance', items: 'Elementos a instalar', files: 'Archivos', shipping: 'Envío', pricing: 'Precio', photos: 'Trabajo terminado',
+    dueDate: 'Fecha límite', scheduled: 'Programado', stores: 'Tienda(s)', location: 'Ubicación del gráfico', pm: 'Su gerente de proyecto', notes: 'Notas de AGC',
+    layouts: 'Diseños y planos', dataSheet: 'Ficha técnica', survey: 'Inspección del sitio', estimate: 'Cotización de AGC', shipCo: 'Transportista', shipTo: 'Enviado a', shipAddr: 'Dirección de envío',
+    shipped: 'Fecha de envío', pkgs: 'Paquetes', total: 'Total', estimated: 'Cotizado', approved: 'Aprobado', po: 'OC', invoice: 'Factura', invoiced: 'Facturado',
+    payBy: 'Vence', status: 'Estado', payNow: 'Pagar ahora', viewEstimate: 'Ver cotización', paid: 'Pagado', open: 'Pendiente', overdue: 'Vencido hace {d} días', noPricing: 'El precio aparecerá aquí cuando su cotización esté lista.',
+    statementEmpty: 'Todavía no hay facturas.', project: 'Proyecto', amount: 'Monto', balance: 'Saldo pendiente', noBalance: 'Nada pendiente',
+    business: 'Empresa', name: 'Nombre', role: 'Puesto', phone: 'Teléfono', mobile: 'Celular / directo', address: 'Dirección', website: 'Sitio web', terms: 'Condiciones de pago', payType: 'Forma de pago',
+    accountNote: 'Para cambiar algún dato, responda a su gerente de proyecto o escriba a projects@americangraphiccontractors.com.',
+    signOut: 'Cerrar sesión', loadErr: 'Algo salió mal al cargar. Inténtelo de nuevo en un momento.', again: 'Intentar de nuevo', sessionOver: 'Vuelva a iniciar sesión.',
+    askPm: 'Pregunte a su gerente de proyecto.', delayed: 'Retrasado', resetSent: 'Si ese correo está registrado, el enlace va en camino.',
+    'Being planned': 'En planeación', 'Crew assigned': 'Equipo asignado', 'Scheduled': 'Programado', 'In progress': 'En curso', 'Wrapping up': 'Cerrando', 'Complete': 'Terminado',
+    'Pending': 'Pendiente', 'In Progress': 'En curso', 'Delayed': 'Retrasado', 'Cancelled': 'Cancelado'
   }};
-  var LANG = 'en';
+  var LANGS = ['en', 'fr', 'es'], LK = 'agc_cf_lang';
+  var LANG = (Q.get('lang') || '').slice(0, 2).toLowerCase();
+  if (LANGS.indexOf(LANG) < 0) { try { LANG = localStorage.getItem(LK) || ''; } catch (e) { LANG = ''; } }
+  if (LANGS.indexOf(LANG) < 0) LANG = String(navigator.language || 'en').slice(0, 2).toLowerCase();
+  if (LANGS.indexOf(LANG) < 0) LANG = 'en';
+  document.documentElement.lang = LANG;
   function t(k, v){ var s = (T[LANG] && T[LANG][k]) || T.en[k] || k; if (v) for (var x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
+  function tw(w){ return (T[LANG] && T[LANG][w]) || w; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id){ return document.getElementById(id); }
-  function words(){ [].forEach.call(document.querySelectorAll('[data-t]'), function(el){ el.textContent = t(el.getAttribute('data-t')); }); }
+  function words(){ [].forEach.call(document.querySelectorAll('#links .ap[href^="tel:"], #links .ap[href^="mailto:"]'), function(a){ var s = a.querySelector('.ap-t'); if (s) s.textContent = t(/^tel:/.test(a.getAttribute('href') || '') ? 'callUs' : 'emailUs'); }); [].forEach.call(document.querySelectorAll('[data-t]'), function(el){ el.textContent = t(el.getAttribute('data-t')); }); }
 
   /* ── values ── */
   function txt(v){
@@ -57,7 +119,7 @@
     var s = txt(first(v)); if (!s) return '';
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return s;
     var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
-    try { return d.toLocaleDateString(LANG === 'en' ? 'en-US' : LANG, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return s.slice(0, 10); }
+    try { return d.toLocaleDateString(LANG === 'en' ? 'en-US' : LANG === 'fr' ? 'fr-CA' : 'es-MX', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return s.slice(0, 10); }
   }
   function money(n, cur){
     var v = Number(n) || 0, s;
@@ -140,7 +202,7 @@
       }
       else if (m.type === 'agc_client_temp_ok') lockShow('create');
       else if (m.type === 'agc_client_login_failed') $('agc-lock-msg').textContent = m.error || '';
-      else if (m.type === 'agc_client_forgot_sent') { if (m.error) $('agc-lock-msg').textContent = m.error; else { lockShow('signin'); $('agc-lock-hint').textContent = m.message || 'If that email is on file, a reset is on its way.'; } }
+      else if (m.type === 'agc_client_forgot_sent') { if (m.error) $('agc-lock-msg').textContent = m.error; else { lockShow('signin'); $('agc-lock-hint').textContent = m.message || t('resetSent'); } }
       else if (m.type === 'agc_client_error') $('agc-lock-msg').textContent = m.error || t('loadErr');
     });
     return done;
@@ -219,15 +281,15 @@
   var STEPS = ['Being planned', 'Crew assigned', 'Scheduled', 'In progress', 'Wrapping up', 'Complete'];
   function steps(f){
     var i = STEPS.indexOf(f.PROGRESS); if (f['PROJECT STATUS'] === 'Cancelled') i = -1;
-    return '<div class="cf-steps" aria-hidden="true">' + STEPS.map(function(_, k){ return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div><div class="cf-steps-t">' + esc(f.PROGRESS || '') + '</div>';
+    return '<div class="cf-steps" aria-hidden="true">' + STEPS.map(function(_, k){ return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div><div class="cf-steps-t">' + esc(tw(f.PROGRESS || '')) + '</div>';
   }
   function actionLine(f){ var a = f['ACTION REQUIRED']; return a && a.label ? '<div class="cf-action' + (a.severity === 'high' ? ' sev-high' : '') + '">' + esc(a.label) + '</div>' : ''; }
   function card(p){
     var f = p.fields, st = f['PROJECT STATUS'] || '';
     var when = f['DATE SCHEDULED:'] ? t('scheduled') + ': ' + day(f['DATE SCHEDULED:']) : f['DUE DATE:'] ? t('dueDate') + ': ' + day(f['DUE DATE:']) : '';
-    if (st === 'Delayed' && f['DATE SCHEDULED:']) when = 'Delayed · ' + t('scheduled').toLowerCase() + ' ' + day(f['DATE SCHEDULED:']);
+    if (st === 'Delayed' && f['DATE SCHEDULED:']) when = t('delayed') + ' · ' + t('scheduled').toLowerCase() + ' ' + day(f['DATE SCHEDULED:']);
     var stores = txt(f['STORE NAME(s)']);
-    return '<button type="button" class="cf-card" data-go="project/' + esc(p.id) + '"><div class="cf-card-top"><span class="cf-num">AGC ' + esc(txt(f['AGC #'])) + '</span><span class="cf-pill ' + statusClass(st) + '">' + esc(st) + '</span></div>' +
+    return '<button type="button" class="cf-card" data-go="project/' + esc(p.id) + '"><div class="cf-card-top"><span class="cf-num">AGC ' + esc(txt(f['AGC #'])) + '</span><span class="cf-pill ' + statusClass(st) + '">' + esc(tw(st)) + '</span></div>' +
       '<div class="cf-card-name">' + esc(txt(f['PROJECT NAME:']) || 'Project') + '</div><div class="cf-card-meta">' + esc(stores) + (stores && when ? '<br>' : '') + esc(when) + '</div>' + steps(f) + actionLine(f) + '</button>';
   }
   function viewProjects(){
@@ -252,12 +314,12 @@
       loading(false);
       var f = (d.project || {}).fields || {}, st = f['PROJECT STATUS'] || '', pr = f.PRICING || {};
       var pmPhone = txt(f['PM Direct']);
-      var head = '<div class="cf-proj-head"><div class="cf-card-top" style="justify-content:flex-start"><span class="cf-num">AGC ' + esc(txt(f['AGC #'])) + '</span><span class="cf-pill ' + statusClass(st) + '">' + esc(st) + '</span></div>' +
+      var head = '<div class="cf-proj-head"><div class="cf-card-top" style="justify-content:flex-start"><span class="cf-num">AGC ' + esc(txt(f['AGC #'])) + '</span><span class="cf-pill ' + statusClass(st) + '">' + esc(tw(st)) + '</span></div>' +
         '<h1 class="cf-h1">' + esc(txt(f['PROJECT NAME:']) || 'Project') + '</h1>' + steps(f) + actionLine(f) + '</div>';
       var stores = (d.stores || []).map(function(s){ return '<div><b>' + esc(s.name) + '</b>' + (s.address ? '<br><span class="cf-muted">' + esc(s.address) + '</span>' : '') + '</div>'; }).join('') || esc(txt(f['STORE NAME(s)']));
       var overview = dl([
         [t('dueDate'), esc(day(f['DUE DATE:']))],
-        [st === 'Delayed' ? 'Delayed · ' + t('scheduled').toLowerCase() : t('scheduled'), esc(day(f['DATE SCHEDULED:'] || f['DATE & TIME SCHEDULED']))],
+        [st === 'Delayed' ? t('delayed') + ' · ' + t('scheduled').toLowerCase() : t('scheduled'), esc(day(f['DATE SCHEDULED:'] || f['DATE & TIME SCHEDULED']))],
         [t('stores'), stores],
         [t('location'), esc(txt(f['GRAPHIC LOCATION']))],
         [t('pm'), esc(txt(f['AGC PROJECT MANAGER:'])) + (pmPhone ? '<br><a class="cf-muted" href="tel:' + esc(pmPhone.replace(/[^\d+]/g, '')) + '">' + esc(pmPhone) + '</a>' : '')]
@@ -266,7 +328,7 @@
         (txt(f['NOTES FOR THE CLIENT']) ? '<h2 style="margin-top:18px">' + esc(t('notes')) + '</h2><div class="cf-text">' + esc(txt(f['NOTES FOR THE CLIENT'])) + '</div>' : '');
       var items = '';
       if ((d.items || []).length && (d.itemColumns || []).length) {
-        var cols = d.itemColumns;
+        var cols = d.itemColumns; /* column names are AGC's item field names, shown as they are in every language */
         items = '<div class="cf-table-wrap"><table class="cf-table"><thead><tr>' + cols.map(function(c){ return '<th>' + esc(c.replace(/:$/, '')) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           d.items.map(function(it){ return '<tr>' + cols.map(function(c){ var v = it.fields[c]; if (c === 'IMAGE') { var a = files(v)[0]; return '<td>' + (a ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener"><img src="' + esc((a.thumbnails && a.thumbnails.small && a.thumbnails.small.url) || a.url) + '" alt="" loading="lazy"></a>' : '') + '</td>'; } return '<td>' + esc(txt(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
       }
@@ -318,8 +380,9 @@
           [t('phone'), esc(phone)], [t('mobile'), esc(txt(m['Mobile / Direct']))], [t('address'), esc(txt(m['ADDRESS:']))],
           [t('website'), web ? '<a href="' + esc(/^https?:\/\//.test(web) ? web : 'https://' + web) + '" target="_blank" rel="noopener" style="color:#b4dd72">' + esc(web) + '</a>' : '']
         ]) + '<p class="cf-muted" style="margin:16px 0 0">' + esc(t('accountNote')) + '</p></section>' +
-        '<section class="cf-panel"><h2>' + esc(t('terms')) + '</h2>' + (dl([[t('terms'), esc(txt(c['TERMS:']))], [t('payType'), esc(txt(c['PAYMENT TYPE']))]]) || '<div class="cf-muted">' + esc('Ask your project manager.') + '</div>') +
-        '<div class="cf-row"><button type="button" class="cf-btn" data-go="pay">' + esc(t('makePayment')) + '</button></div></section></div>';
+        '<section class="cf-panel"><h2>' + esc(t('terms')) + '</h2>' + (dl([[t('terms'), esc(txt(c['TERMS:']))], [t('payType'), esc(txt(c['PAYMENT TYPE']))]]) || '<div class="cf-muted">' + esc(t('askPm')) + '</div>') +
+        '<div class="cf-row"><button type="button" class="cf-btn" data-go="pay">' + esc(t('makePayment')) + '</button></div></section></div>' +
+        '<div class="cf-row"><button type="button" class="cf-btn" data-signout>' + esc(t('signOut')) + '</button></div>';
     }).catch(function(e){ loading(false); if (e.message !== 'auth') fail(el, viewAccount); });
   }
 
@@ -331,11 +394,41 @@
     lockShow('signin');
   }
   document.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('[data-signout]')) { e.preventDefault(); signOut(); return; }
     var b = e.target.closest && e.target.closest('#links [data-nav]'); if (!b) return;
     var v = b.getAttribute('data-nav'); if (v === 'site') return;
     e.preventDefault();
     setTimeout(function(){ try { if (window.setMenu) setMenu(false); } catch (x) {} if (v === 'signout') signOut(); else go(v); }, 0);
   });
+
+  function setLang(l){
+    if (LANGS.indexOf(l) < 0 || l === LANG) return;
+    LANG = l; document.documentElement.lang = l; try { localStorage.setItem(LK, l); } catch (e) {}
+    [].forEach.call(document.querySelectorAll('.cf-lang button'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === l)); });
+    words(); try { document.dispatchEvent(new CustomEvent('agc:lang')); } catch (e) {}
+    var lk = $('agc-lock');
+    if (!lk.hidden) { var keepMsg = $('agc-lock-msg').textContent; lockShow(mode, keepMsg); }
+    else { var v = current; if (v) { v.classList.add('is-out'); setTimeout(function(){ v.classList.remove('is-out'); route(); }, 420); } }
+  }
+  function langPills(){
+    return '<div class="cf-lang" role="group" aria-label="Language">' + LANGS.map(function(l){ return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === LANG) + '">' + l.toUpperCase() + '</button>'; }).join('') + '</div>';
+  }
+  (function(){
+    var hamb = document.querySelector('.nav .hamb'); if (hamb) hamb.insertAdjacentHTML('beforebegin', langPills());
+    var card = $('agc-lock-form'); if (card) card.insertAdjacentHTML('afterbegin', langPills().replace('cf-lang', 'cf-lang cf-lang-lock'));
+    document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.cf-lang button'); if (b) { e.preventDefault(); setLang(b.getAttribute('data-l')); } });
+  })();
+
+  /* phones: the menu is one grid (the vendor portal's 6.257), Call and Email join it; wider screens put them back */
+  (function(){
+    var MQ = window.matchMedia && matchMedia('(max-width:700px)');
+    var main = document.querySelector('#links .ap-grid:not(.ap-more)'), more = document.querySelector('#links .ap-more');
+    if (!MQ || !main || !more) return;
+    var tiles = [].slice.call(more.querySelectorAll('.ap'));
+    function apply(){ var on = MQ.matches; tiles.forEach(function(x){ if (on) { if (x.parentNode !== main) main.appendChild(x); } else if (x.parentNode !== more) more.appendChild(x); });
+      main.classList.toggle('m257-nine', on); more.classList.toggle('m257-empty', on); }
+    apply(); try { MQ.addEventListener('change', apply); } catch (e) { try { MQ.addListener(apply); } catch (x) {} }
+  })();
 
   function start(){ $('cf-ver').textContent = 'Client Flow ' + VER; route(); if (!location.hash) location.hash = '#/home'; }
 

@@ -128,3 +128,28 @@ html.cf-locked body{overflow:hidden}
   .cf-dl{grid-template-columns:1fr;gap:2px}
   .cf-dl dd{margin-bottom:10px}
 }
+
+/* language switch (EN · FR · ES): top bar and sign-in card */
+.cf-lang{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);margin-right:10px;align-self:center}
+.cf-lang button{min-width:38px;height:30px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:#cfcfd5;font:inherit;font-size:12px;font-weight:900;letter-spacing:1px;cursor:pointer;transition:background .45s,color .45s}
+.cf-lang button[aria-pressed="true"]{background:var(--sheen),var(--brushed);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.cf-lang button:hover{color:#fff}
+.cf-lang button:focus-visible{outline:2px solid #92C64B;outline-offset:2px}
+.nav .navinner{align-items:center}
+.nav .cf-lang{margin-left:auto}
+.cf-lang-lock{position:absolute;top:14px;right:14px;z-index:2;margin:0}
+@media (max-width:700px){.cf-lang button{min-width:32px;height:28px;padding:0 6px;font-size:11px}.cf-lang-lock{top:10px;right:10px}}
+html.cf-locked .nav .cf-lang{opacity:0;pointer-events:none}
+.nav .cf-lang{transition:opacity .6s}
+html.cf-locked .links.apps .agc-ap-out{display:none!important}
+/* phones: the client grid in this order (twin of the vendor portal's 6.257 order) */
+@media (max-width:700px){
+  .links.apps .ap-grid .ap[data-nav="site"]{order:1}
+  .links.apps .ap-grid .ap[data-nav="home"]{order:2}
+  .links.apps .ap-grid .ap[data-nav="projects"]{order:3}
+  .links.apps .ap-grid .ap[data-nav="statement"]{order:4}
+  .links.apps .ap-grid .ap[data-nav="pay"]{order:5}
+  .links.apps .ap-grid .ap[data-nav="account"]{order:6}
+  .links.apps .ap-grid .ap[href^="tel:"]{order:7}
+  .links.apps .ap-grid .ap[href^="mailto:"]{order:8}
+}
