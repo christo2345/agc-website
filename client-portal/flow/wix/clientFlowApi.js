@@ -1,0 +1,266 @@
+// ─────────────────────────────────────────────────────────────────────────
+//  backend/clientFlowApi.js — CLIENT FLOW data (the client portal, vendor portal twin)
+//  Dec 18 2026, desk 4.4 Archibald.
+//
+//  One endpoint, wired in backend/http-functions.js with three lines:
+//      import { clientFlowPreflight, clientFlowHandle } from 'backend/clientFlowApi';
+//      export function options_clientFlow(request) { return clientFlowPreflight(request); }
+//      export function post_clientFlow(request) { return clientFlowHandle(request); }
+//  The page sends   POST /_functions/clientFlow   { action, ... }   with   Authorization: Bearer <token>.
+//
+//  WHO the client is comes from the session token (backend/clientFlowSession.js), never from the request.
+//  WHAT a client sees: only the fields named in the allow-lists below. Anything else on AGC PROJECTS,
+//  AGC CLIENTS, INSTALLATION ITEMS or 💰 A/R stays on the server: never internal notes, installer names or
+//  contacts, installer pricing / budgets, AGC margins, ratings or people profiles, credit limits, passwords.
+//  Which projects (Chris, Dec 18 2026): where the contact is the CLIENT + where they are copied
+//  (RELATED CLIENT CONTACT(s)). Test projects and the hands-off projects (17329, 17334, 19043, 19072) never show.
+// ─────────────────────────────────────────────────────────────────────────
+import { response } from 'wix-http-functions';
+import { sessionClient, clientProjectIds, airtable, BASE, CLIENTS, IF, isRecId, HANDS_OFF } from 'backend/clientFlowSession';
+
+const PROJECTS = 'tblziZ2NmNH2m3HfJ', ITEMS = 'tblhu16nLPnZm4VaD', STORES = 'tblmO5352IqyYu7Pd', CLOSEOUTS = 'tblHPffa25hrjdf03', AR = 'tblINZSYWi3Sbc5Gw';
+const TEST_CONTACTS = ['reckgKTMZzDhuCFKN'];   // Test Testerson's Signs & Graphics: sees all of its projects, for end-to-end tests
+const HANDS_OFF_IDS = new Set(['recLQXSTZshZiSTkf', 'recQMIMQCdHZTQuQw', 'rec2Rb4zGnPjsqk0D', 'recqnnavmbIOU8K8Y']);
+const PAY_URL = 'https://www.americangraphiccontractors.com/?pay';   // Chris, Dec 18 2026: Pay opens the homepage payment pop-up
+
+// ─── CORS (same addresses as the partner portal) ─────────────────────────────
+const ALLOWED_ORIGINS = ['https://christo2345.github.io', 'https://www.americangraphiccontractors.com', 'https://americangraphiccontractors.com',
+  'https://www-americangraphiccontractors-com.filesusr.com', 'https://americangraphiccontractors-com.filesusr.com',
+  'https://portal.americangraphiccontractors.com', 'https://agc-portal-etm.pages.dev'];
+function cors(request) {
+  const h = (request && request.headers) || {}, origin = String(h.origin || h.Origin || '');
+  return { 'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[1], 'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600', 'Vary': 'Origin', 'Content-Type': 'application/json' };
+}
+const out = (request, status, body) => response({ status, headers: cors(request), body });
+export function clientFlowPreflight(request) { return response({ status: 204, headers: cors(request) }); }
+
+// Saved-but-unpublished code (/_functions-dev) answers only while DEV_OPEN_UNTIL is in the future (set in the SAVED copy while testing).
+const DEV_OPEN_UNTIL = '';
+function devBlocked(request) {
+  const u = String((request && request.baseUrl) || '') + ' ' + String((request && request.url) || '');
+  return /\/_functions-dev(\/|\b)/.test(u) && !(DEV_OPEN_UNTIL && Date.now() < Date.parse(DEV_OPEN_UNTIL));
+}
+
+// ─── ALLOW-LISTS ─────────────────────────────────────────────────────────────
+// AGC PROJECTS fields a client may read (names). Money fields go only through pricingOf() / statement.
+const PROJECT_READ = ['PROJECT NAME:', 'AGC #', 'PROJECT STATUS', 'INSTALLER STATUS', 'DATE SCHEDULED:', 'DATE & TIME SCHEDULED', 'DUE DATE:', '📅 DATE STATUS',
+  'STORE NAME(s)', 'STORE NAME(s) & ADDRESS(es)', 'PROJECT SCOPE:', 'GRAPHIC LOCATION', 'ONSITE CONTACT', 'NOTES FOR THE CLIENT', 'CLIENT UPDATES',
+  'LAYOUTS & PLANS', 'DATA SHEET', '📐 SITE SURVEY PDF', 'AGC ESTIMATE', 'AGC INVOICE', '📒 QBO INVOICE PDF (A/R)', 'INSTALLATION PHOTOS',
+  'SHIPPING CO.', 'SHIPPING TO:', 'SHIPPING ADDRESS:', 'TRACKING NUMBER', 'DATE SHIPPED', 'Number of PKGS', '📦 TRACKING BY STORE', '📦 SHIPMENT STATUS',
+  'SHIPMENT CONDITION', 'SHIPMENT NOTES', 'SHIPMENT PHOTOS', 'INSTALLATION ITEMS', 'Related Project(s)', 'AGC PROJECT MANAGER:', 'PM Direct'];
+const PRICING_SRC = ['TOTAL COST', 'TOTAL LIFT RETAIL', 'PROJECT CURRENCY', 'DATE ESTIMATED:', '🧾 ESTIMATE LINK', 'DATE APPROVED', 'PO Received', 'CLIENT PO',
+  'DATE INVOICED:', '📒 QBO INVOICE #', '📒 QBO DUE DATE', '📒 QBO TOTAL', '📒 QBO STATUS', 'DAYS OVERDUE', 'DATE PAID',
+  'PRODUCT / SERVICE 1', 'PRODUCT / SERVICE 2', 'PRODUCT / SERVICE 3', 'PRODUCT / SERVICE 4', 'PRODUCT / SERVICE 5', 'PRICE 1', 'PRICE 2', 'PRICE 3', 'PRICE 4', 'PRICE 5'];
+const GATE_SRC = ['TEST - DO NOT USE !!!!!!!!!!', 'CLIENT', 'RELATED CLIENT CONTACT(s)'];
+// INSTALLATION ITEMS (Chris, Dec 17 2026: "it's got to be dynamic"): of these client-safe fields, each project shows the ones that have a value
+// on at least one of its items. Never a price, cost, budget, hour, installer, internal note or AGC comment field.
+const ITEM_SAFE = ['ITEM', 'ID#', 'ID', 'QTY:', 'SETS', 'WIDTH (INCHES)', 'HEIGHT (INCHES)', 'FT2', 'LOCATION', 'SPACE', 'ZONE', 'PAGE', 'PRIORITY DOOR',
+  'Install location inside store?', 'ROOM ID', 'FLOOR', 'TYPE', 'OPTION', 'PART', 'WET / DRY APPLICATION', 'TV size', 'Mount', 'TV orientation', 'Install Height',
+  'STATUS', 'INSTALL DATE', 'REVISIT DATE 1', 'REVISIT DATE 2', 'REVISIT DATE 3', 'TRACKING INFO', '🏪 STORES & LOCATIONS 2', 'IMAGE'];
+const ITEM_GATE = ['DOUBLE CHECKED?', 'LINKED PROJECT'];   // shown only once the PM confirmed the item (DOUBLE CHECKED?)
+// AGC CLIENTS fields the client reads (My Account) and may change.
+const ME_READ = ['BUSINESS', 'NAME', 'LAST NAME', 'ROLE', 'EMAIL ADDRESS', 'Phone', 'EXT:', 'Mobile / Direct', 'ADDRESS:', 'Website', 'LOGO', 'SALUTATION',
+  'Completed Client Form', 'Payment type', 'ADDITIONALLY INSURED DOCUMENT', 'Company Listed as ADDITIONALLY INSURED', 'LINKED COMPANY', '✉️ EMAIL CHANGE PENDING'];
+const AR_READ = ['TERMS:', 'PAYMENT TYPE', 'CLIENT PAYMENT OPTIONS', '💳 CREDIT APP STATUS'];   // never CREDIT LIMIT or the credit app answers
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const S = (v) => (v == null ? '' : String(v)).trim();
+const sel = (v) => S(v && typeof v === 'object' && !Array.isArray(v) ? v.name : Array.isArray(v) ? (v[0] && (v[0].name || v[0])) : v);
+const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && isRecId(x)) : []);
+const qs = (names) => names.map((n) => 'fields%5B%5D=' + encodeURIComponent(n)).join('&');
+async function byIds(table, recIds, names) {
+  const outRecs = [];
+  for (let i = 0; i < recIds.length; i += 50) {
+    const chunk = recIds.slice(i, i + 50), f = 'OR(' + chunk.map((id) => `RECORD_ID()="${id}"`).join(',') + ')';
+    let offset = '';
+    do {
+      const r = await airtable(`${BASE}/${table}?${qs(names)}&filterByFormula=${encodeURIComponent(f)}${offset ? '&offset=' + offset : ''}`);
+      outRecs.push(...(r.records || [])); offset = r.offset || '';
+    } while (offset);
+  }
+  return outRecs;
+}
+const pick = (fields, names) => { const o = {}; for (const n of names) if (fields && Object.prototype.hasOwnProperty.call(fields, n)) o[n] = fields[n]; return o; };
+const att = (v) => (Array.isArray(v) ? v.filter((a) => a && a.url).map((a) => ({ url: a.url, filename: S(a.filename), type: S(a.type), size: a.size || 0, thumb: a.thumbnails && a.thumbnails.large ? a.thumbnails.large.url : '' })) : []);
+
+// Visibility (kept from the 0.14.31 client portal): test projects, NEW PROJECT and unpriced MASTER PROJECTs never show; hands-off never.
+function visible(client, rec) {
+  const f = rec.fields || {}, st = sel(f['PROJECT STATUS']);
+  const agc = S(Array.isArray(f['AGC #']) ? f['AGC #'][0] : f['AGC #']).replace(/\D/g, '') || ((S(f['PROJECT NAME:']).match(/^\s*(\d{5})\b/) || [])[1] || '');
+  if (HANDS_OFF_IDS.has(rec.id) || HANDS_OFF.includes(agc)) return false;
+  const mine = ids(f['CLIENT']).includes(client.id) || ids(f['RELATED CLIENT CONTACT(s)']).includes(client.id);
+  if (!mine) return false;
+  if (TEST_CONTACTS.includes(client.id)) return true;
+  if (f['TEST - DO NOT USE !!!!!!!!!!'] === true || /TEST PROJECT/i.test(st) || /NEW PROJECT/i.test(st)) return false;
+  if (/MASTER PROJECT/i.test(st)) return Number(f['TOTAL COST']) > 0;
+  return true;
+}
+
+// Client wording: never the raw internal status. Delayed = 'Delayed' + the new date, never the reason (Chris, decision 7).
+const UNSCHEDULED = /AWAITING APPROVAL|NEW PROJECT|READY FOR ESTIMATE|NEED TO SCHEDULE|PLACE ?HOLDER|DEPOSIT REQUIRED/i;
+const ACTIONS = [
+  { test: /DEPOSIT REQUIRED/i, label: 'Deposit required', severity: 'high' },
+  { test: /AWAITING APPROVAL/i, label: 'Approval needed', severity: 'high' },
+  { test: /NEED (REVISED )?PO|AWAITING PO/i, label: 'Purchase order needed', severity: 'normal' },
+  { test: /AWAITING RESPONSE/i, label: 'Response needed', severity: 'normal' }
+];
+const RANK = { TBD: 0, CONFIRMED: 1, SCHEDULED: 2, 'IN PROGRESS': 3, 'AWAITING PHOTOS': 4, COMPLETE: 5 };
+const todayToronto = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+function progressOf(f) {
+  const inst = sel(f['INSTALLER STATUS']).toUpperCase(), proj = sel(f['PROJECT STATUS']).toUpperCase(), date = S(f['DATE SCHEDULED:']).slice(0, 10);
+  let s;
+  if (/ISSUE/.test(inst)) s = 'ISSUES';
+  else if (/PHOTOS/.test(inst)) s = 'AWAITING PHOTOS';
+  else if (/INVOICE|PAID|NO CHARGE/.test(inst)) s = 'COMPLETE';
+  else if (/WORK IN PROGRESS/.test(inst)) s = 'IN PROGRESS';
+  else if (/CONFIRMED/.test(inst)) s = !date ? 'CONFIRMED' : (date > todayToronto() ? 'SCHEDULED' : 'IN PROGRESS');
+  else s = 'TBD';
+  if (s === 'ISSUES' || /CHALLANGE|CHALLENGE/.test(proj)) return 'ISSUES';
+  const below = (t) => RANK[s] < RANK[t];
+  if (/PROJECT COMPLETE|INVOICE SENT|INVOICE PAID|COMPLETE AWAITING PO|PENDING CHARGES|AWAI?TI?NG FINAL COSTS/.test(proj) && below('AWAITING PHOTOS')) return 'COMPLETE';
+  if (/MISSING PHOTOS/.test(proj) && below('AWAITING PHOTOS')) return 'AWAITING PHOTOS';
+  if (/IN PROGRESS/.test(proj) && below('IN PROGRESS')) return 'IN PROGRESS';
+  return s;
+}
+function clientStatus(f) {
+  const st = sel(f['PROJECT STATUS']);
+  if (/CANCELLED/i.test(st)) return 'Cancelled';
+  if (/DELAYED/i.test(st)) return 'Delayed';
+  const p = progressOf(f);
+  return p === 'COMPLETE' ? 'Complete' : p === 'IN PROGRESS' || p === 'AWAITING PHOTOS' ? 'In Progress' : p === 'SCHEDULED' || p === 'CONFIRMED' ? 'Scheduled' : p === 'ISSUES' ? 'In Progress' : 'Pending';
+}
+function actionOf(f) { const st = sel(f['PROJECT STATUS']); const a = ACTIONS.find((r) => r.test.test(st)); return a ? { label: a.label, severity: a.severity } : null; }
+const PROGRESS_WORD = { TBD: 'Being planned', CONFIRMED: 'Crew assigned', SCHEDULED: 'Scheduled', 'IN PROGRESS': 'In progress', 'AWAITING PHOTOS': 'Wrapping up', ISSUES: 'In progress', COMPLETE: 'Complete' };
+
+// Money: the client's own price only (PRICE 1 to 5 + lift = TOTAL COST), with its currency code (decision 6). No tax line (AGC charges none).
+function currencyOf(f) { const c = S(Array.isArray(f['PROJECT CURRENCY']) ? f['PROJECT CURRENCY'][0] : f['PROJECT CURRENCY']).toUpperCase(); return /^(CAD|USD)$/.test(c) ? c : ''; }
+function pricingOf(f, serviceNames) {
+  const lines = [];
+  for (let i = 1; i <= 5; i++) {
+    const amt = Number(f['PRICE ' + i]) || 0, svc = ids(f['PRODUCT / SERVICE ' + i]).map((id) => serviceNames[id] || '').filter(Boolean).join(' + ');
+    if (amt || svc) lines.push({ name: svc || 'Service ' + i, amount: amt });
+  }
+  const lift = Number(f['TOTAL LIFT RETAIL']) || 0;
+  if (lift) lines.push({ name: 'Lift / equipment', amount: lift });
+  const qStatus = sel(f['📒 QBO STATUS']);
+  return {
+    currency: currencyOf(f), total: Number(f['TOTAL COST']) || 0, lines,
+    estimated: S(f['DATE ESTIMATED:']), estimateLink: S(f['🧾 ESTIMATE LINK']), approved: S(f['DATE APPROVED']), poReceived: f['PO Received'] === true,
+    po: Array.isArray(f['CLIENT PO']) ? f['CLIENT PO'].map(S).filter(Boolean) : [],
+    invoiced: S(f['DATE INVOICED:']), invoiceNumber: S(f['📒 QBO INVOICE #']), due: S(f['📒 QBO DUE DATE']), invoiceTotal: Number(f['📒 QBO TOTAL']) || 0,
+    paid: S(f['DATE PAID']) || (/^\W*PAID$/.test(qStatus) ? 'paid' : ''),
+    overdueDays: Math.max(0, Number(f['DAYS OVERDUE']) || 0), invoiceStatus: qStatus.replace(/^[^A-Za-z]+/, ''), payUrl: PAY_URL
+  };
+}
+async function serviceNamesFor(recs) {
+  const want = [...new Set(recs.flatMap((r) => [1, 2, 3, 4, 5].flatMap((i) => ids((r.fields || {})['PRODUCT / SERVICE ' + i]))))];
+  if (!want.length) return {};
+  const rs = await byIds('tblIA61JoHA5owTg2', want, ['SERVICE TYPE']);
+  const m = {}; for (const r of rs) m[r.id] = S(r.fields && r.fields['SERVICE TYPE']); return m;
+}
+
+// The project as a client sees it (allow-listed fields + client wording + pricing).
+function cleanProject(rec, serviceNames) {
+  const f = rec.fields || {}, o = pick(f, PROJECT_READ);
+  o['PROJECT STATUS'] = clientStatus(f); delete o['INSTALLER STATUS'];
+  o['PROGRESS'] = PROGRESS_WORD[progressOf(f)] || 'Being planned';
+  o['ACTION REQUIRED'] = actionOf(f);
+  if (UNSCHEDULED.test(sel(f['PROJECT STATUS']))) { delete o['DATE SCHEDULED:']; delete o['DATE & TIME SCHEDULED']; delete o['📅 DATE STATUS']; }
+  for (const k of ['LAYOUTS & PLANS', '📐 SITE SURVEY PDF', 'AGC ESTIMATE', 'AGC INVOICE', '📒 QBO INVOICE PDF (A/R)', 'INSTALLATION PHOTOS', 'SHIPMENT PHOTOS']) if (o[k]) o[k] = att(o[k]);
+  o['Related Project(s)'] = ids(f['Related Project(s)']);
+  o['INSTALLATION ITEMS'] = ids(f['INSTALLATION ITEMS']).length > 0;   // has items (the confirmed list comes with the project)
+  o['PRICING'] = pricingOf(f, serviceNames);
+  return { id: rec.id, createdTime: rec.createdTime, fields: o };
+}
+
+async function myProjectRecs(client, names) {
+  const want = clientProjectIds(client);
+  if (!want.length) return [];
+  const recs = await byIds(PROJECTS, want, [...new Set([...names, ...GATE_SRC, 'PROJECT STATUS', 'AGC #', 'PROJECT NAME:', 'TOTAL COST'])]);
+  return recs.filter((r) => visible(client, r));
+}
+
+// ─── ACTIONS ─────────────────────────────────────────────────────────────────
+async function aMe(client) {
+  const recs = await byIds(CLIENTS, [client.id], ME_READ);
+  const f = (recs[0] && recs[0].fields) || {}, me = pick(f, ME_READ);
+  if (me.LOGO) me.LOGO = att(me.LOGO);
+  if (me['ADDITIONALLY INSURED DOCUMENT']) me['ADDITIONALLY INSURED DOCUMENT'] = att(me['ADDITIONALLY INSURED DOCUMENT']);
+  const company = ids(f['LINKED COMPANY'])[0]; delete me['LINKED COMPANY'];
+  let ar = {};
+  if (company) { const a = await byIds(AR, [company], AR_READ); ar = pick((a[0] && a[0].fields) || {}, AR_READ); }
+  if (ar['💳 CREDIT APP STATUS']) ar['💳 CREDIT APP STATUS'] = sel(ar['💳 CREDIT APP STATUS']);
+  const greet = S(f['SALUTATION']) || S(f['NAME']);
+  return { me, company: ar, greeting: greet, payUrl: PAY_URL };
+}
+
+async function aProjects(client) {
+  const recs = await myProjectRecs(client, [...PROJECT_READ, ...PRICING_SRC]);
+  const names = await serviceNamesFor(recs);
+  return { projects: recs.map((r) => cleanProject(r, names)).sort((a, b) => S(b.fields['AGC #']).localeCompare(S(a.fields['AGC #']))) };
+}
+
+async function aProject(client, projectId) {
+  if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId) || !clientProjectIds(client).includes(projectId)) return null;
+  const recs = await byIds(PROJECTS, [projectId], [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC, 'TEST - DO NOT USE !!!!!!!!!!'])]);
+  const rec = recs[0];
+  if (!rec || !visible(client, rec)) return null;
+  const names = await serviceNamesFor([rec]);
+  const p = cleanProject(rec, names);
+  // Installation items: confirmed ones only, dynamic columns (fields with a value on at least one item), never prices.
+  const itemIds = ids((rec.fields || {})['INSTALLATION ITEMS']);
+  let items = [], columns = [];
+  if (itemIds.length) {
+    const its = (await byIds(ITEMS, itemIds, [...ITEM_SAFE, ...ITEM_GATE])).filter((r) => (r.fields || {})['DOUBLE CHECKED?'] === true && ids((r.fields || {})['LINKED PROJECT']).includes(projectId));
+    columns = ITEM_SAFE.filter((n) => its.some((r) => { const v = (r.fields || {})[n]; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }));
+    items = its.map((r) => { const o = {}; for (const n of columns) { const v = (r.fields || {})[n]; o[n] = n === 'IMAGE' ? att(v) : (v && typeof v === 'object' && !Array.isArray(v) && v.name ? v.name : v); } return { id: r.id, fields: o }; });
+  }
+  // Finished-work photos: approved closeouts only.
+  let photos = [];
+  try {
+    const f = `AND(FIND("${projectId}", ARRAYJOIN({RELATED PROJECT})), REGEX_MATCH({STATUS} & "", "(?i)approved"))`;
+    const r = await airtable(`${BASE}/${CLOSEOUTS}?${qs(['RELATED PROJECT', 'STATUS', 'CLOSEOUT PHOTOS'])}&filterByFormula=${encodeURIComponent(f)}`);
+    photos = (r.records || []).filter((c) => ids((c.fields || {})['RELATED PROJECT']).includes(projectId)).flatMap((c) => att((c.fields || {})['CLOSEOUT PHOTOS']));
+  } catch (e) { console.warn('client flow photos', e && e.message); }
+  // Stores: name, address, logo for the map and the cards (the installer pin is worked out elsewhere, city only, never a name).
+  const storeIds = ids((rec.fields || {})['STORE NAME(s) & ADDRESS(es)']);
+  const stores = storeIds.length ? (await byIds(STORES, storeIds, ['Store Name', 'ADDRESS:', 'LOGO'])).map((s) => ({ id: s.id, name: S((s.fields || {})['Store Name']), address: S((s.fields || {})['ADDRESS:']), logo: att((s.fields || {}).LOGO)[0] || null })) : [];
+  return { project: p, items, itemColumns: columns, photos, stores };
+}
+
+// My Statement (decision 2 + 6): from the QuickBooks fields, one total per currency, never mixed.
+async function aStatement(client) {
+  const recs = await myProjectRecs(client, [...PRICING_SRC]);
+  const rows = recs.filter((r) => S((r.fields || {})['📒 QBO INVOICE #']) || S((r.fields || {})['DATE INVOICED:'])).map((r) => {
+    const f = r.fields || {}, st = sel(f['📒 QBO STATUS']);
+    const open = /OPEN|OVERDUE|PART/.test(st) && !/PAID$/.test(st);
+    return { id: r.id, agc: S(Array.isArray(f['AGC #']) ? f['AGC #'][0] : f['AGC #']), name: S(f['PROJECT NAME:']), invoice: S(f['📒 QBO INVOICE #']),
+      invoiced: S(f['DATE INVOICED:']), due: S(f['📒 QBO DUE DATE']), amount: Number(f['📒 QBO TOTAL']) || Number(f['TOTAL COST']) || 0,
+      currency: currencyOf(f), status: st.replace(/^[^A-Za-z]+/, ''), open, overdueDays: open ? Math.max(0, Number(f['DAYS OVERDUE']) || 0) : 0, paid: S(f['DATE PAID']) };
+  }).sort((a, b) => S(b.invoiced).localeCompare(S(a.invoiced)));
+  const totals = {};
+  for (const r of rows) if (r.open) { const c = r.currency || 'UNKNOWN'; totals[c] = (totals[c] || 0) + r.amount; }
+  return { rows, balanceDue: totals, payUrl: PAY_URL };
+}
+
+// ─── THE ENDPOINT ────────────────────────────────────────────────────────────
+export async function clientFlowHandle(request) {
+  try {
+    if (devBlocked(request)) return out(request, 404, { error: 'not found' });
+    const h = (request && request.headers) || {}, m = String(h.authorization || h.Authorization || '').match(/^Bearer\s+([A-Za-z0-9_\-.]{20,2000})$/);
+    const client = m ? await sessionClient(m[1]).catch(() => null) : null;
+    if (!client) return out(request, 401, { error: 'Please sign in again.', auth: true });
+    let body = {};
+    try { body = await request.body.json(); } catch (e) { body = {}; }
+    const action = S(body && body.action);
+    if (action === 'me') return out(request, 200, await aMe(client));
+    if (action === 'projects') return out(request, 200, await aProjects(client));
+    if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
+    if (action === 'statement') return out(request, 200, await aStatement(client));
+    return out(request, 400, { error: 'Unknown request.' });
+  } catch (e) {
+    console.error('client flow', e && e.status, e && e.message);
+    return out(request, 500, { error: e && e.status === 429 ? 'Airtable is busy right now. Please try again in a moment.' : 'Something went wrong loading your portal. Please try again.' });
+  }
+}
