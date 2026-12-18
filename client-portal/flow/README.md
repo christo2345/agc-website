@@ -1,9 +1,11 @@
-# Client Flow (client portal, vendor portal twin)
+# Client Flow (the new client portal, vendor portal twin)
 
-Build started Dec 18 2026 by desk 4.4 (Archibald), per the approved plan and Chris's answers.
-Test client only (Test Testerson); nothing is used by real clients until Chris approves the preview. Target live: Jan 4 2027.
+Desk 4.4 (Archibald), started Dec 18 2026. Live by Jan 4 2027 after Chris's yes. Test client only until then (Test Testerson, reckgKTMZzDhuCFKN).
 
-- wix/clientFlowSession.js: backend session file (Wix backend/clientFlowSession.js), made from partner-portal/wix/partnerSession.js, pointed at AGC CLIENTS.
-- wix/clientFlow.web.js: backend sign-in (Wix backend/clientFlow.web.js), made from partner-portal/wix/partnerPortal.web.js.
+- `index.html`: the page. BUILT, do not edit by hand. `python3 build.py` makes it from the vendor portal (`partner-portal/index.html`: its stylesheet, header, menu scripts, sign-in card, sky) plus `src/`.
+- `src/body.html`, `src/app.css`, `src/app.js`, `src/menu.html`: the client views, data layer and menu tiles. `VERSION`: the Client Flow version.
+- `wix/clientFlowSession.js`, `wix/clientFlow.web.js`, `wix/clientFlowApi.js`: Wix backend files of the same names (sign-in, session, client data with the server allow-list). Wired in `backend/http-functions.js` as `clientFlow` and `clientFlowGate`.
+- `test/api-mock.test.mjs`: backend leak test on mock data (`python3 make_api_copy.py && node api-mock.test.mjs`). `test/shots.py`: page screenshots on mock answers, 3 sizes.
+- Open: `https://christo2345.github.io/agc-website/client-portal/flow/?client=<AGC CLIENTS record>&code=<PORTAL CODE>`. No link or a wrong code shows "This link is no longer working". `&agcdev=1` talks to /_functions-dev (saved, unpublished backend; only while DEV_OPEN_UNTIL is set in the saved copy).
 
-Who sees what (Chris, Dec 18): projects where the contact is the CLIENT + the ones they are copied on (RELATED CLIENT CONTACT(s), from the Missive To / CC). Pay button: homepage payment pop-up (?pay). Agreement step parked.
+Versions: 0.1.0 (Dec 18 2026): first preview for Chris. Sign-in (temporary password, create password, sign in, forgotten password), Home, My Projects, one project (overview, scope, files, pricing with currency, shipping, confirmed installation items with dynamic columns, approved photos), My Statement (one balance per currency, Pay), My Account. English only.
