@@ -1,0 +1,67 @@
+"""Client Flow 0.2.x: the vendor portal (partner-portal/index.html) with client data and wording.
+P1, Dec 21 2026 (Chris: "copy the vendor file"). Do not edit index.html by hand: run  python3 client-portal/flow/fork/build.py
+Every change to the vendor file is a listed patch below; a patch that no longer matches stops the build (the vendor file moved on)."""
+import os, re, sys, json
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+VER = open(os.path.join(HERE, 'VERSION')).read().strip()            # e.g. 0.2.0
+BUILD = int(''.join(VER.split('.')[1:]).ljust(3, '0'))             # 0.2.0 -> 200 (version.json "v")
+src = open(os.path.join(ROOT, 'partner-portal', 'index.html'), encoding='utf-8').read()
+vendor = re.search(r'var AGC_BUILD = (\d+);', src).group(1)
+s = src
+def sub(old, new, count=1, regex=False):
+    global s
+    n = len(re.findall(old, s)) if regex else s.count(old)
+    if n != count: sys.exit(f'PATCH FAILED ({n} matches, want {count}): {old[:90]!r}')
+    s = re.sub(old, new, s) if regex else s.replace(old, new)
+
+# 1. The secure bridge: client data from /_functions/clientFlow only (bridge.client.js).
+i = s.index('<script type="text/plain" id="agc-bridge-src">'); j = s.index('</script>', i)
+s = s[:i] + '<script type="text/plain" id="agc-bridge-src">\n' + open(os.path.join(HERE, 'bridge.client.js')).read().replace('</script', '<\\/script') + '\n' + s[j:]
+
+# 2. Sign-in always goes straight to the Client Flow gate (/_functions/clientFlowGate), inside Wix or on its own page.
+#    The shell keeps its own message names (agc_partner_*); they are turned into the gate's (agc_client_*) and back.
+sub("var SOLO = false, soloLink = '', soloCode = '', soloTok = '', soloBusy = false;",
+    "var SOLO = false, soloLink = '', soloCode = '', soloTok = '', soloBusy = false, CF_INWIX = !!host;")
+sub("    soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || [''])[0];",
+    "    SOLO = true;   /* Client Flow: always */\n"
+    "    var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}\n"
+    "    soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || String(CFP.client || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];")
+sub("    try { soloCode = String(new URLSearchParams(location.search).get('code') || '').slice(0, 100); } catch (e) {} } catch (e) {}",
+    "    try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {} } catch (e) {}")
+sub("    var body = {}; for (var k in msg) body[k] = msg[k]; body.partner = soloLink;",
+    "    var body = {}; for (var k in msg) body[k] = msg[k]; body.type = String(t).replace(/^agc_partner_/, 'agc_client_'); body.client = soloLink;")
+sub("'/partnerGate', { method: 'POST'", "'/clientFlowGate', { method: 'POST'")
+sub("(d && d.messages || []).forEach(function(m){ if (m && m.type === 'agc_partner_init' && m.token) soloTok = m.token; try { fromHost(m); } catch (e) {} });",
+    "(d && d.messages || []).forEach(function(m){ if (m && m.type) m.type = String(m.type).replace(/^agc_client_/, 'agc_partner_'); if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; window.AGC_CLIENT_ID = m.recordId || ''; } try { fromHost(m); } catch (e) {} });")
+sub("  try { if (SOLO && !matchMedia('(max-width:700px)').matches) document.documentElement.classList.add('agc-solo-tab'); } catch (e) {}",
+    "  try { if (SOLO && !CF_INWIX && !matchMedia('(max-width:700px)').matches) document.documentElement.classList.add('agc-solo-tab'); } catch (e) {}")
+
+# 3. Build number, version check and names.
+sub(f'var AGC_BUILD = {vendor};', f'var AGC_BUILD = {BUILD}; window.AGC_CLIENT_FLOW = "{VER}";')
+sub('<title>AGC Partner Portal</title>', '<title>AGC Client Flow</title>')
+sub("var t = String(AGC_BUILD).replace(/^(\\d)(\\d{3})$/, '$1.$2');", "var t = 'Client Flow ' + String(window.AGC_CLIENT_FLOW || AGC_BUILD);")
+
+# 4. ALFRED in the shell: client data only, no installer services, no AI (the AI step waits on Chris, relay recyLfE6ToGaRjFfX).
+sub("      var get = function(name){ return fetch(fn + '/' + name, { headers: { Authorization: 'Bearer ' + tok }, credentials: 'omit' }).then(function(r){ if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); };\n"
+    "      var p = Promise.all([get('getInstaller'), get('getProjects')]).then(function(a){ return { installer: a[0] || {}, projects: (a[1] && a[1].records) || [] }; });",
+    "      var get = function(action){ return fetch(fn + '/clientFlow', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action }), credentials: 'omit' }).then(function(r){ if (!r.ok) throw new Error(action + ' ' + r.status); return r.json(); }); };\n"
+    "      var p = Promise.all([get('me'), get('projects')]).then(function(a){ var m = (a[0] && a[0].me) || {}; return { installer: { id: window.AGC_CLIENT_ID || '', fields: { 'FIRST NAME': m['NAME'] || '', 'SALUTATION': (String((a[0] && a[0].greeting) || '').match(/^(Mr|Miss)\\b/) || [''])[0], 'COMPANY NAME': m['BUSINESS'] || '' } }, projects: (a[1] && a[1].projects) || [] }; });")
+OFF = """<script>
+/* CLIENT FLOW (P1, Dec 21 2026): the vendor shell's installer services are switched off here. ALFRED answers from the client's own
+   data only (AGC_ALFRED_DATA above, through /_functions/clientFlow); no AI service, no installer context, time off or ratings calls. */
+(function(){
+  window.AGC_ALFRED_CALL = function(){ return Promise.resolve({}); };
+  window.AGC_PORTAL_EXTRAS = function(){ return Promise.resolve(null); };
+  window.AGC_ALFRED_AI = function(){ return Promise.reject(new Error('Client Flow: no AI step')); };
+  window.AGC_ALFRED_SPEAK = function(){ return Promise.resolve(''); };
+  window.AGC_FIELDOPS_AI_URL = 'about:blank';
+  window.AGC_PORTAL_TIMEOFF = { list: function(){ return Promise.resolve({ records: [], agcClosed: [] }); }, add: function(){ return Promise.reject(new Error('not in Client Flow')); }, remove: function(){ return Promise.reject(new Error('not in Client Flow')); } };
+})();
+</script>
+"""
+k = s.rindex('</body>'); s = s[:k] + OFF + s[k:]
+
+s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)
+out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
+json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
+print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
