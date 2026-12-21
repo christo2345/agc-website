@@ -1,11 +1,12 @@
-// AGC Client Flow · Wix page code for the /client-flow page (Dec 18 2026, desk 4.4). Not on Wix yet: needs Chris's go.
+// AGC Client Flow · Wix page code for the /client-portal page (Dec 18 2026 desk 4.4; Dec 21 2026 P1: moved onto /client-portal, Chris:
+// 'same experience as the vendor portal', personal link americangraphiccontractors.com/client-portal?client=<rec>&code=<PORTAL CODE>).
 // The page has one HTML box (#html1) holding client-flow-box.html. This hands the personal link's ?client= / &code= / &lang=
 // to the box when it says it is ready. Nothing else: Client Flow talks to the backend (/_functions/clientFlow, clientFlowGate) itself.
 import wixLocationFrontend from 'wix-location-frontend';
 
 $w.onReady(function () {
   let box = null;
-  try { box = $w('#html1'); } catch (e) { box = null; }
+  for (const id of ['#clientPortal', '#html1']) { try { const el = $w(id); if (el && typeof el.onMessage === 'function') { box = el; break; } } catch (e) { /* not on this page */ } }
   if (!box || typeof box.onMessage !== 'function') return;
   const q = wixLocationFrontend.query || {};
   const params = {

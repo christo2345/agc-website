@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AGC Client Flow</title>
 <!-- AGC Client Flow: the Wix box (Dec 18 2026, desk 4.4). Twin of the vendor portal's mobile box (partner-portal/wix/vendor-portal-mobile-box.html).
-     Wix: page /client-flow, one Embed HTML box (#html1, "Code"), stretched over the whole page, this whole file pasted in.
+     Wix: page /client-portal (Dec 21 2026, Chris: same setup as /vendor-portal), the Embed HTML box (#clientPortal, "Code"), stretched over the whole page, this whole file pasted in.
      Some phones and networks cannot open github.io addresses, so the page is fetched from GitHub's raw file address (backups: GitHub's
      data service, jsDelivr) and written into this box. Updates only need a push to GitHub; nothing here changes when Client Flow changes.
      The personal link's ?client= and &code= are on the Wix page's address, not this box's: the page code hands them over (agc_cf_params)
@@ -23,7 +23,7 @@
 <div id="agc-box-wait"><div id="agc-box-spin"></div><div id="agc-box-msg">Loading Client Flow</div><button id="agc-box-retry" type="button">Try again</button></div>
 <script>
 (function () {
-  var PATH = 'client-portal/flow/index.html';
+  var PATH = 'client-portal/flow/fork/index.html';   /* Dec 21 2026 (P1): Client Flow 0.2.x, the vendor portal twin */
   var SOURCES = [
     { url: 'https://raw.githubusercontent.com/christo2345/agc-website/main/' + PATH, opt: { cache: 'no-store' } },
     { url: 'https://api.github.com/repos/christo2345/agc-website/contents/' + PATH + '?ref=main', opt: { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' } },
