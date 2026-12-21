@@ -407,7 +407,15 @@ export async function get_getInstaller(request) {
     const r = await airtableGET('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id);
     if (r.status === 404) return notFoundJson('installer not found', request);
     if (!r.ok) { console.warn('getInstaller airtable error', r.status); return serverErrorJson('airtable read failed', request); }
-    return okJson({ id: r.body.id, createdTime: r.body.createdTime, fields: cleanInstaller(r.body.fields) }, request);
+    const fields = cleanInstaller(r.body.fields);
+    // Dec 21 2026 (same company, same jobs): the company mates' jobs join this installer's job list, so My Projects shows them.
+    const mates = (Array.isArray(inst.__mateProjects) ? inst.__mateProjects : []).filter((id) => !HANDS_OFF_IDS.has(id));
+    if (mates.length) for (const k of ['AGC PROJECTS 3', 'AGC PROJECTS 4']) {
+      if (!Array.isArray(fields[k])) continue;
+      const have = new Set(fields[k].map((x) => (typeof x === 'string' ? x : (x && x.id))));
+      fields[k] = fields[k].concat(mates.filter((id) => !have.has(id)));
+    }
+    return okJson({ id: r.body.id, createdTime: r.body.createdTime, fields }, request);
   } catch (e) { console.error('getInstaller', e); return serverErrorJson(null, request); }
 }
 

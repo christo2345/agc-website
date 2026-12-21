@@ -139,20 +139,63 @@ export async function sessionInstaller(token) {
   const out = Date.parse((rec.fields && rec.fields[IF.signedOutAt]) || '');
   if (out && !String(d.f || '').startsWith('staff:') && (Number(d.i) || 0) < out) return null;
   // Dec 3 2026: 'open2' = opened by a link with its right &code= ('open' tokens from links without a code no longer work)
-  if (d.f === 'open2') { if (!openWithoutPassword()) return null; rec.__staff = false; return rec; }
+  if (d.f === 'open2') { if (!openWithoutPassword()) return null; rec.__staff = false; rec.__mateProjects = await companyMateProjects(rec); return rec; }
   const staff = String(d.f || '').startsWith('staff:');
   const fp = staff ? 'staff:' + fingerprint(await staffPassword()) : fingerprint(pwOf(rec));
   if (d.f !== fp) return null;
   if (staff && fp === 'staff:' + fingerprint('')) return null;
   if (!staff && !pwOf(rec)) return null;
   rec.__staff = staff;
+  rec.__mateProjects = await companyMateProjects(rec);   // Dec 21 2026: same company, same jobs
   return rec;
 }
 
-// The projects an installer may see: INSTALLER(S) + ADDITIONAL INSTALLER(S).
-export function installerProjectIds(rec) {
+// The projects an installer may see: INSTALLER(S) + ADDITIONAL INSTALLER(S),
+// plus (Dec 21 2026) the jobs of their company mates (rec.__mateProjects, see companyMateProjects).
+function ownProjectIds(rec) {
   const f = (rec && rec.fields) || {};
   const a = Array.isArray(f[IF.projects]) ? f[IF.projects] : [];
   const b = Array.isArray(f[IF.extraProjects]) ? f[IF.extraProjects] : [];
   return [...new Set([...a, ...b].filter(isRecId))];
+}
+export function installerProjectIds(rec) {
+  const mates = Array.isArray(rec && rec.__mateProjects) ? rec.__mateProjects : [];
+  return [...new Set([...ownProjectIds(rec), ...mates].filter(isRecId))];
+}
+
+// ─── SAME COMPANY, SAME JOBS (Chris, Dec 21 2026: "if there's two people from the same company, like Zeebon's,
+// they should each see all of Zeebon's jobs with AGC in the portal. We only connect them in the portal, not in Airtable.") ───
+// Two installer records are company mates when BOTH are true:
+//   1) the same COMPANY (trimmed, any case), and
+//   2) AGC has linked them to at least one job together (INSTALLER(S) / ADDITIONAL INSTALLER(S)).
+// Rule 2 is the lock: COMPANY is editable by the partner in My Profile, project links are not, so a partner cannot
+// type another company's name and see its jobs. A brand-new co-worker shows the company's jobs once AGC puts them on one job.
+// Nothing is written to Airtable. Cached 5 minutes per company.
+const COMPANY_FIELD = 'fld1tWSQG0N6eUkAy';   // COMPANY (AGC INSTALLERS)
+const mateCache = new Map();
+const normCompany = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+export async function companyMateProjects(rec) {
+  try {
+    const company = normCompany(rec && rec.fields && rec.fields[COMPANY_FIELD]);
+    if (!company || company.length < 3) return [];
+    const hit = mateCache.get(company);
+    let mates = hit && Date.now() - hit.at < 300000 ? hit.recs : null;
+    if (!mates) {
+      const esc = company.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const formula = `LOWER(TRIM({COMPANY}))="${esc}"`;
+      const fq = [COMPANY_FIELD, IF.projects, IF.extraProjects].map((f) => 'fields%5B%5D=' + f).join('&');
+      const res = await airtable(`${BASE}/${INSTALLERS}?maxRecords=20&returnFieldsByFieldId=true&${fq}&filterByFormula=${encodeURIComponent(formula)}`);
+      mates = (res.records || []).filter((m) => normCompany(m.fields && m.fields[COMPANY_FIELD]) === company);
+      mateCache.set(company, { recs: mates, at: Date.now() });
+    }
+    const mine = new Set(ownProjectIds(rec));
+    const out = new Set();
+    for (const m of mates) {
+      if (!m || m.id === rec.id) continue;
+      const theirs = ownProjectIds(m);
+      if (!theirs.some((id) => mine.has(id))) continue;   // rule 2: no job together, not a mate
+      for (const id of theirs) if (!mine.has(id)) out.add(id);
+    }
+    return [...out];
+  } catch (e) { console.warn('companyMateProjects', e && e.message); return []; }
 }
