@@ -18,7 +18,7 @@ const P1_BTNROW = "<tr><td class=\"px\" align=\"center\" style=\"padding:32px 6%
         if (/^rand/i.test(n) && !__p1Team.randy) __p1Team.randy = {name: n, phone: ph, first: 'Randy'};
         if (/^robert/i.test(n) && !__p1Team.robert) __p1Team.robert = {name: n, phone: ph, first: 'Robert'}; } } catch (e) { console.log('p1 brand team: ' + e); }
     return __p1Team; };
-  const pWho = async (o, d) => { const auth = pS(o && o.headers && (o.headers.Authorization || o.headers.authorization));
+  const pWho = async (o, d) => { if (globalThis.P1_PREVIEW_WHO) return globalThis.P1_PREVIEW_WHO; const auth = pS(o && o.headers && (o.headers.Authorization || o.headers.authorization));
     const tok = n => { try { return pS(input.secret(n)); } catch (e) { return ''; } };
     const T = await pTeam(), fa = pS(d.from_field && d.from_field.address).toLowerCase();
     if (auth && tok('MISSIVE_TOKEN_RANDY') && auth.includes(tok('MISSIVE_TOKEN_RANDY')) && T.randy) return Object.assign({title: 'AGC Project Manager'}, T.randy);
@@ -42,7 +42,7 @@ const P1_BTNROW = "<tr><td class=\"px\" align=\"center\" style=\"padding:32px 6%
     if (/[\u2014\u2013]|&mdash;|&ndash;|thank you|thanks/i.test(html.split(pE(link)).join(''))) throw new Error('writing rules check failed');
     return '<div style="background:#000000; width:100%; max-width:100%; overflow:hidden;">' + html + '</div>'; };
   const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut);
-    b = b.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\r/g, '');
+    b = b.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\r/g, '').replace(/<\/p>/gi, '</p>\n\n');
     const lines = b.split(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|\n/i).map(l => l.replace(/<li[^>]*>/gi, '\u2022 ').replace(/<(?!\/?(a|b|strong|em)\b)[^>]+>/gi, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim());
     const paras = []; let cur = [];
     for (const l of lines) { if (!l) { if (cur.length) paras.push(cur.join('<br>')); cur = []; } else cur.push(l); }
@@ -55,7 +55,11 @@ const P1_BTNROW = "<tr><td class=\"px\" align=\"center\" style=\"padding:32px 6%
     for (let i = 0; i < 4 && paras.length; i++) { const t = paras[paras.length - 1].replace(/<[^>]+>/g, '').trim();
       if (t.split(/\s+/).length <= 6 && /^(best|cheers|regards|kind regards|warm regards|talk soon|sincerely|thanks|thank you|many thanks|have a great|randy|randall|robert|chris|christian|team agc|agc accounting|agc support|the agc team|american graphic contractors)\b/i.test(t)) paras.pop(); else break; }
     // no 'thanks' sentences (writing rules)
-    paras = paras.map(p => p.split(/(?<=[.!?])\s+/).filter(s => !/\bthank(s| you)\b/i.test(s.replace(/<[^>]+>/g, ''))).join(' ')).filter(p => p.replace(/<[^>]+>/g, '').trim());
+    const pThx = t => String(t)
+      .replace(/(^|[.!?]\s+)(thanks|thank you)( so much| again| a lot)?[,!.]+\s*/gi, '$1')
+      .replace(/(^|[.!?]\s+|\s)(thanks|thank you)( so much| again| a lot)? for (?=[a-z]+ing\b)/gi, (m, pre) => pre + (/^\s$|^$/.test(pre) && pre === ' ' ? 'we appreciate you ' : 'We appreciate you '))
+      .replace(/(^|[.!?]\s+|\s)(thanks|thank you)( so much| again| a lot)? for /gi, (m, pre) => pre + (pre === ' ' ? 'we appreciate ' : 'We appreciate '));
+    paras = paras.map(p => pThx(p).split(/(?<=[.!?])\s+/).filter(s => !/\bthank(s| you)\b/i.test(s.replace(/<[^>]+>/g, ''))).join(' ')).filter(p => p.replace(/<[^>]+>/g, '').trim());
     let h1 = '';
     if (paras.length && /^(hi|hey|hello|good (morning|afternoon|evening)|dear|happy)\b/i.test(paras[0].replace(/<[^>]+>/g, '')) && paras[0].replace(/<[^>]+>/g, '').length <= 60) h1 = paras.shift().replace(/<[^>]+>/g, '').replace(/[,!.:\s]+$/, '');
     if (!paras.length) throw new Error('empty body');
