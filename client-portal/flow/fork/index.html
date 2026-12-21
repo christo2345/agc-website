@@ -19321,6 +19321,79 @@ function showInvoiceSuccess(){
   setInterval(tick,400); tick();
 })();
 <\/script>
+<style id="cf-home-style">
+/* CLIENT FLOW (P1, Dec 21 2026): Home for clients. My Profile becomes My Account (no onboarding steps, no progress),
+   Total AGC Earnings becomes Balance due (from My Statement), View Calendar becomes My Statement. */
+.card.steps-gated .profile-status-row,.card.steps-gated .step-badge-warn,.card.steps-gated .step-status-tag,
+.card.steps-gated .step-badge-check,.card.steps-gated .tool-btn-stepnum,.card .card-warning-icon{display:none!important}
+.card.steps-gated .tool-btn.step{opacity:1!important;filter:none!important}
+.card.steps-gated .tool-btn.step .tool-btn-label{opacity:1!important;color:inherit}
+.pfp{pointer-events:none!important}
+.pfp:not(.has-photo){display:none!important}
+#projects-budget-loading{display:none!important}
+.card-budget .cb-due-note{font-size:11px;letter-spacing:.6px;color:rgba(255,255,255,.7);margin-top:2px}
+@media (max-width:900px){
+ html:root body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:var(--cf-cal,"My Statement")!important}
+ html:root body .cards .card .tool-btn[aria-label="Update My Profile"] .tool-btn-label::after{content:var(--cf-acc,"My Account")!important}
+ html:root body .cards .card .tool-btn[aria-label="View Projects"] .tool-btn-label::after{content:var(--cf-proj,"My Projects")!important}
+}
+</style>
+<script id="cf-home-js">
+(function(){
+  var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
+  function setText(el, t){ if (el && el.textContent !== t) el.textContent = t; }
+  function go(section){
+    try { sessionStorage.setItem('agc_cf_section', section || ''); } catch (e) {}
+    try { goToProfile({ currentTarget: null, stopPropagation: function(){}, preventDefault: function(){} }); } catch (e) {}
+  }
+  function pay(){ try { window.parent.postMessage({ type: 'agc_client_pay' }, '*'); } catch (e) {} }
+  var STEPS = { 1: ['My Details', 'details'], 2: ['My Team', 'team'], 3: ['My Invoices', 'statement'], 4: ['Make a Payment', 'pay'], 5: ['My Locations', 'locations'] };
+  function relabel(){
+    var pc = document.querySelector('.card.steps-gated');
+    if (pc) {
+      setText(pc.querySelector('.card-title'), L('My Account'));
+      setText(document.getElementById('profile-desc'), L('Your details, your statement and payments, all in one place.'));
+      var img = pc.querySelector('.card-front-img'); if (img) img.alt = L('My Account');
+      var up = pc.querySelector('.tool-btn[aria-label="Update My Profile"]');
+      if (up && !up.__cf) { up.__cf = 1; setText(up.querySelector('.tool-btn-label'), L('My Account')); up.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); go('details'); }; }
+      [].forEach.call(pc.querySelectorAll('.tool-btn.step'), function(b){
+        var n = +b.getAttribute('data-step'), st = STEPS[n]; if (!st) return;
+        b.classList.add('done'); setText(b.querySelector('.tool-btn-label'), L(st[0]));
+        if (!b.__cf) { b.__cf = 1; b.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); if (st[1] === 'pay') pay(); else go(st[1]); }; }
+      });
+    }
+    var lab = document.querySelector('#projects-budget .card-budget-label'); setText(lab, L('Balance due'));
+    var cal = document.querySelector('.tool-btn[aria-label="View Calendar"]');
+    if (cal && !cal.__cf) { cal.__cf = 1; cal.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); go('statement'); }; }
+    if (cal) setText(cal.querySelector('.tool-btn-label'), L('My Statement'));
+    var r = document.documentElement.style;
+    r.setProperty('--cf-cal', JSON.stringify(L('My Statement'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
+  }
+  /* Balance due: the client's open invoices from My Statement (QuickBooks figures), one line per currency. */
+  var due = null;
+  function money(n){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+  function paintDue(){
+    if (!due) return;
+    var cur = Object.keys(due.balanceDue || {}), first = cur[0] || '';
+    try { _budgetShown = money(first ? due.balanceDue[first] : 0); _agcCurrency = first; paintBudgetAmount(); } catch (e) {}
+    var a = document.getElementById('projects-budget-amount'); if (a) a.classList.remove('loading');
+    var n = document.getElementById('projects-budget-count');
+    var open = (due.rows || []).filter(function(r){ return r.open; }).length;
+    if (n) n.textContent = cur.length > 1 ? cur.slice(1).map(function(c){ return money(due.balanceDue[c]) + ' ' + c; }).join(' · ') : (open + ' ' + L(open === 1 ? 'open invoice' : 'open invoices'));
+    try { window.AGC_EARNINGS = null; } catch (e) {}
+  }
+  function loadDue(){
+    if (!window.AGC_CLIENT_CALL) return;
+    window.AGC_CLIENT_CALL('statement').then(function(d){ due = d || { rows: [], balanceDue: {} }; paintDue(); }, function(){});
+  }
+  /* The vendor's earnings sweep is replaced: Home's figure is the balance due. */
+  try { renderBudget = function(){ paintDue(); }; } catch (e) {}
+  try { fetchProjectsBudgetTotal = function(){ loadDue(); return Promise.resolve(); }; } catch (e) {}
+  relabel(); loadDue();
+  var mo = new MutationObserver(function(){ relabel(); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(relabel, 1500);
+})();
+<\/script>
 </body>
 </html>
 </script>
@@ -43700,6 +43773,8 @@ body.m335-car #agc-cert-row{margin:22px 16px 0;position:relative;z-index:2}
       return r.ok ? r.json() : Promise.reject(new Error('clientFlow ' + action + ' ' + r.status));
     });
   }
+  /* Client Flow pages read client-only figures (statement, account) through this, never through Airtable shapes. */
+  window.AGC_CLIENT_CALL = function(action, extra){ return call(action, extra); };
   function recIds(s){ return String(s || '').match(/rec[A-Za-z0-9]{14,17}/g) || []; }
   /* The client's own record, under the field names the vendor pages read (only what the client may see). */
   var meCache = null;
@@ -45637,6 +45712,11 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   window.AGC_FIELDOPS_AI_URL = 'about:blank';
   window.AGC_PORTAL_TIMEOFF = { list: function(){ return Promise.resolve({ records: [], agcClosed: [] }); }, add: function(){ return Promise.reject(new Error('not in Client Flow')); }, remove: function(){ return Promise.reject(new Error('not in Client Flow')); } };
 })();
+</script>
+<script>
+window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type !== 'agc_client_pay') return;
+  var ok = false; try { ok = [].some.call(document.querySelectorAll('iframe'), function(f){ return f.contentWindow === e.source; }); } catch (x) {}
+  if (!ok) return; var a = document.querySelector('[data-pay]'); if (a) a.click(); });
 </script>
 </body>
 </html>

@@ -33,6 +33,8 @@
       return r.ok ? r.json() : Promise.reject(new Error('clientFlow ' + action + ' ' + r.status));
     });
   }
+  /* Client Flow pages read client-only figures (statement, account) through this, never through Airtable shapes. */
+  window.AGC_CLIENT_CALL = function(action, extra){ return call(action, extra); };
   function recIds(s){ return String(s || '').match(/rec[A-Za-z0-9]{14,17}/g) || []; }
   /* The client's own record, under the field names the vendor pages read (only what the client may see). */
   var meCache = null;

@@ -61,6 +61,21 @@ OFF = """<script>
 """
 k = s.rindex('</body>'); s = s[:k] + OFF + s[k:]
 
+# 5. Page layers: each vendor page (text/plain template) gets the client layer just before its own </body>.
+def page_layer(pid, fname):
+    global s
+    i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i)
+    blk = s[i:j]; k = blk.rindex('</body>')
+    s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read() + blk[k:] + s[j:]
+page_layer('agc-page-home', 'home.client.html')
+# 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
+k = s.rindex('</body>'); s = s[:k] + """<script>
+window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type !== 'agc_client_pay') return;
+  var ok = false; try { ok = [].some.call(document.querySelectorAll('iframe'), function(f){ return f.contentWindow === e.source; }); } catch (x) {}
+  if (!ok) return; var a = document.querySelector('[data-pay]'); if (a) a.click(); });
+</script>
+""" + s[k:]
+
 s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
