@@ -68,6 +68,25 @@ def page_layer(pid, fname):
     blk = s[i:j]; k = blk.rindex('</body>')
     s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read() + blk[k:] + s[j:]
 page_layer('agc-page-home', 'home.client.html')
+# 7. My Projects: the section list and the nav pass through the client layer (projects.client.html) before they are drawn.
+def sub_in(pid, old, new, count=1):
+    global s
+    i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i); blk = s[i:j]
+    n = blk.count(old)
+    if n != count: sys.exit(f'PATCH FAILED in {pid} ({n} matches, want {count}): {old[:90]!r}')
+    s = s[:i] + blk.replace(old, new) + s[j:]
+sub_in('agc-page-projects', " // Render nav: tab switchers + section buttons (all in one list, no pinned bottom)\n",
+       " try{ if(window.AGC_CF_SECTIONS) window.AGC_CF_SECTIONS(sections,p); }catch(e){ console.warn('cf sections',e); }\n // Render nav: tab switchers + section buttons (all in one list, no pinned bottom)\n")
+sub_in('agc-page-projects', " const _navItems=[\n   {id:'nav-layouts'", " const _navItems=(window.AGC_CF_NAV||function(x){return x;})([\n   {id:'nav-layouts'")
+sub_in('agc-page-projects', "    icon:'<span class=\"d-nav-icon\">📸</span>'}\n ];", "    icon:'<span class=\"d-nav-icon\">📸</span>'}\n ]);")
+page_layer('agc-page-projects', 'projects.client.html')
+# Phone tab plate: icons and colours for the client sections (Items, Pricing, Photos; Photos uses the Closeout camera).
+CAM = '<path d="M3.8 6.4h3.4l1.7-2.5h6.2l1.7 2.5h3.4A2.2 2.2 0 0 1 22.4 8.6v10.2a2.2 2.2 0 0 1-2.2 2.2H3.8a2.2 2.2 0 0 1-2.2-2.2V8.6a2.2 2.2 0 0 1 2.2-2.2z"/><circle cx="12" cy="13.6" r="4.2" fill="#131519"/><circle cx="12" cy="13.6" r="2.3"/>'
+sub_in('agc-page-projects', "    'nav-closeout':'" + CAM[:40],
+       "    'nav-items':'<rect x=\"3\" y=\"2.4\" width=\"18\" height=\"19.6\" rx=\"2.4\"/><path fill=\"none\" stroke=\"#131519\" stroke-width=\"2\" stroke-linecap=\"round\" d=\"M7.4 8h.01M11 8h6M7.4 12.4h.01M11 12.4h6M7.4 16.8h.01M11 16.8h6\"/>',\n"
+       "    'nav-pricing':'<circle cx=\"12\" cy=\"12\" r=\"10.4\"/><path fill=\"none\" stroke=\"#131519\" stroke-width=\"2.1\" stroke-linecap=\"round\" d=\"M15.2 8.6c-.6-1-1.8-1.6-3.2-1.6-1.9 0-3.2 1-3.2 2.4 0 3.2 6.6 1.7 6.6 5 0 1.5-1.4 2.6-3.4 2.6-1.5 0-2.8-.7-3.4-1.8M12 5.2v1.8M12 17v1.8\"/>',\n"
+       "    'nav-cfphotos':'" + CAM + "',\n    'nav-closeout':'" + CAM[:40])
+sub_in('agc-page-projects', "'nav-closeout':[R,B,G,Y]};", "'nav-closeout':[R,B,G,Y],'nav-items':[G,Y,R,B],'nav-pricing':[B,Y,G,R],'nav-cfphotos':[R,B,G,Y]};")
 # 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
 k = s.rindex('</body>'); s = s[:k] + """<script>
 window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type !== 'agc_client_pay') return;

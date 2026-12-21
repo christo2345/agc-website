@@ -40,14 +40,14 @@
   var meCache = null;
   function me(){
     if (meCache) return meCache;
-    meCache = call('me').then(function(d){
+    meCache = Promise.all([call('me'), projects()]).then(function(a){ var d = a[0] || {}, ids = (a[1] || []).map(function(p){ return p.id; });
       var m = d.me || {}, c = d.company || {};
       window.AGC_CLIENT_ME = { greeting: d.greeting || '', company: c, payUrl: d.payUrl || '' };
       return { id: (window.AGC_CLIENT_ID || ''), fields: {
         'FIRST NAME': m['NAME'] || String(d.greeting || '').replace(/^(Mr|Miss)\s+/, '') || '', 'SALUTATION': (String(d.greeting || '').match(/^(Mr|Miss)\b/) || [''])[0], 'NAME': m['NAME'] || '', 'LAST NAME': m['LAST NAME'] || '',
         'COMPANY': m['BUSINESS'] || '', 'COMPANY NAME': m['BUSINESS'] || '', 'ADDRESS': m['ADDRESS:'] || '',
         'EMAIL': m['EMAIL ADDRESS'] || '', 'PHONE': m['Phone'] || '', 'ROLE': m['ROLE'] || '', 'WEBSITE': m['Website'] || '',
-        'INSTALLER STATUS': 'Active', 'I AGREE': true } };
+        'INSTALLER STATUS': 'Active', 'I AGREE': true, 'PROJECTS': ids } };
     }).catch(function(e){ meCache = null; throw e; });
     return meCache;
   }
@@ -55,14 +55,22 @@
   var projCache = null;
   function projects(){
     if (projCache) return projCache;
-    projCache = call('projects').then(function(d){ return d.projects || []; }).catch(function(){ projCache = null; return []; });
+    projCache = call('projects').then(function(d){ return (d.projects || []).map(vendorShape); }).catch(function(){ projCache = null; return []; });
     return projCache;
+  }
+  /* The vendor pages group and colour a job by INSTALLER STATUS; for a client that is the client's own status
+     (Pending, Scheduled, In Progress, Complete, Delayed, Cancelled), worked out on the server. */
+  function vendorShape(p){
+    var f = (p && p.fields) || {};
+    f['INSTALLER STATUS'] = f['PROJECT STATUS'] || 'Pending';
+    if (/delayed/i.test(f['PROJECT STATUS'] || '')) f['AGC DELAYED'] = true;
+    return p;
   }
   var storeNames = {};
   function oneProject(id){
     return call('project', { projectId: id }).then(function(d){
       (d.stores || []).forEach(function(s){ storeNames[s.id] = s.name; });
-      var p = d.project || { id: id, fields: {} };
+      var p = vendorShape(d.project || { id: id, fields: {} });
       window.AGC_CLIENT_PROJECT = window.AGC_CLIENT_PROJECT || {}; window.AGC_CLIENT_PROJECT[id] = { items: d.items || [], itemColumns: d.itemColumns || [], photos: d.photos || [], stores: d.stores || [] };
       return p;
     });

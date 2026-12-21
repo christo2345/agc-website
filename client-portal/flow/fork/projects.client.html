@@ -1,0 +1,112 @@
+<style id="cf-proj-style">
+/* CLIENT FLOW (P1, Dec 21 2026): My Projects for clients. Same sections and look as the vendor portal; installer-only parts
+   (Closeout, Updates to installers, equipment, crew, lift) never appear; Items, Pricing and Photos are added. */
+.cf-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.cf-tbl th{position:sticky;top:0;background:#1b1b1b;color:#9a9a9a;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.14)}
+.cf-tbl td{padding:10px;border-bottom:1px solid rgba(255,255,255,.07);color:#e8e8e8;vertical-align:top}
+.cf-tbl tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+.cf-wrap{flex:1;min-height:0;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.cf-empty{color:#9a9a9a;font-style:italic;font-size:14px;padding:20px;text-align:center}
+.cf-price-row{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;color:#e8e8e8}
+.cf-price-row b{font-weight:800;color:#fff;white-space:nowrap}
+.cf-price-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#9a9a9a;font-weight:800}
+.cf-price-total b{font-size:30px;color:#fff;letter-spacing:0}
+.cf-price-total b small{font-size:13px;color:#92C64B;margin-left:6px}
+.cf-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.cf-fact{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.cf-fact span{display:block;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#9a9a9a;font-weight:800;margin-bottom:4px}
+.cf-fact b{font-size:15px;color:#fff;font-weight:800}
+.cf-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:12px;border:1px solid rgba(255,255,255,.3);
+  background:linear-gradient(180deg,#f59e0b,#d97706);color:#111;font-weight:900;letter-spacing:1px;text-transform:uppercase;font-size:13px;cursor:pointer;text-decoration:none}
+.cf-btn.gray{background:linear-gradient(180deg,#6b6b6b,#3f3f3f);color:#fff}
+.cf-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.cf-photos a{display:block;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.12);aspect-ratio:4/3;background:#111}
+.cf-photos img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+<script id="cf-proj-js">
+(function(){
+  var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n, cur){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur ? ' <small>' + E(cur) + '</small>' : ''); }
+  function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function head(t){ try { return _sectionHeader(t); } catch (e) { return '<div class="cf-h">' + E(t) + '</div>'; } }
+  function panel(){ return document.getElementById('detail-content-panel'); }
+  var full = {};
+  function project(id){
+    if (!full[id]) full[id] = (window.AGC_CLIENT_CALL ? window.AGC_CLIENT_CALL('project', { projectId: id }) : Promise.reject()).catch(function(e){ delete full[id]; throw e; });
+    return full[id];
+  }
+  function itemsHtml(d){
+    var cols = d.itemColumns || [], rows = d.items || [];
+    if (!rows.length || !cols.length) return '<div class="cf-empty">' + E(L('Your PM is confirming the installation items. They will show here once confirmed.')) + '</div>';
+    var nice = { 'QTY:': 'Qty', 'WIDTH (INCHES)': 'Width (in)', 'HEIGHT (INCHES)': 'Height (in)', 'FT2': 'Sq ft', 'ID#': 'ID' };
+    return '<table class="cf-tbl"><thead><tr>' + cols.map(function(c){ return '<th>' + E(L(nice[c] || c.charAt(0) + c.slice(1).toLowerCase())) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function(r){ return '<tr>' + cols.map(function(c){ var v = r.fields[c];
+        if (c === 'IMAGE' && Array.isArray(v)) return '<td>' + v.slice(0, 1).map(function(a){ return '<img src="' + E(a.thumb || a.url) + '" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:6px">'; }).join('') + '</td>';
+        return '<td>' + E(Array.isArray(v) ? v.join(', ') : v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function pricingHtml(p){
+    var pr = (p.raw && p.raw['PRICING']) || {};
+    var lines = pr.lines || [], cur = pr.currency || '';
+    var h = '';
+    if (lines.length || pr.total) {
+      h += '<div class="d-box" style="padding:0">' + lines.map(function(l){ return '<div class="cf-price-row"><span>' + E(l.name) + '</span><b>' + money(l.amount) + '</b></div>'; }).join('') +
+        '<div class="cf-price-total"><span>' + E(L('Total')) + '</span><b>' + money(pr.total, cur) + '</b></div></div>';
+    } else h += '<div class="cf-empty">' + E(L('Pricing will show here once your estimate is ready.')) + '</div>';
+    var f = [];
+    if (pr.estimated) f.push([L('Estimate date'), day(pr.estimated)]);
+    if (pr.approved) f.push([L('Approved'), day(pr.approved)]);
+    if (pr.po && pr.po.length) f.push([L('Your PO'), pr.po.join(', ')]);
+    if (pr.invoiceNumber) f.push([L('Invoice #'), pr.invoiceNumber]);
+    if (pr.invoiced) f.push([L('Invoiced'), day(pr.invoiced)]);
+    if (pr.due && !pr.paid) f.push([L('Due'), day(pr.due)]);
+    if (pr.paid) f.push([L('Paid'), pr.paid === 'paid' ? L('Yes') : day(pr.paid)]);
+    if (f.length) h += '<div class="cf-facts">' + f.map(function(x){ return '<div class="cf-fact"><span>' + E(x[0]) + '</span><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>';
+    var btns = '';
+    if (pr.estimateLink) btns += '<a class="cf-btn gray" href="' + E(pr.estimateLink) + '" target="_blank" rel="noopener">' + E(L('View estimate')) + '</a>';
+    if (pr.invoiceNumber && !pr.paid) btns += '<a class="cf-btn" href="#" onclick="event.preventDefault();window.parent.postMessage({type:\'agc_client_pay\'},\'*\')">' + E(L('Make a payment')) + '</a>';
+    if (btns) h += '<div style="display:flex;gap:10px;flex-wrap:wrap">' + btns + '</div>';
+    return h;
+  }
+  function photosHtml(d, p){
+    var ph = (d.photos || []).concat((p.raw && p.raw['INSTALLATION PHOTOS']) || []);
+    var seen = {}; ph = ph.filter(function(a){ if (!a || !a.url || seen[a.url]) return false; seen[a.url] = 1; return true; });
+    if (!ph.length) return '<div class="cf-empty">' + E(L('Photos of the finished work will show here after the installation.')) + '</div>';
+    return '<div class="cf-photos">' + ph.map(function(a){ return '<a href="' + E(a.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + E(a.thumb || a.url) + '" alt=""></a>'; }).join('') + '</div>';
+  }
+  function asyncSection(id, label, fill){
+    return { id: id, label: label, icon: '', render: function(){
+      var p = this._p, el = panel(); if (!el) return;
+      el.innerHTML = head(L(label)) + '<div class="cf-wrap" id="cf-' + id + '"><div class="cf-empty">' + E(L('Loading...')) + '</div></div>';
+      var box = function(){ return document.getElementById('cf-' + id); };
+      if (id === 'pricing') { var b = box(); if (b) b.innerHTML = pricingHtml(p); return; }
+      project(p.id).then(function(d){ var b = box(); if (b && el.getAttribute('data-sec') === id) b.innerHTML = fill(d, p); },
+        function(){ var b = box(); if (b) b.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
+    } };
+  }
+  window.AGC_CF_SECTIONS = function(sections, p){
+    for (var i = sections.length - 1; i >= 0; i--) if (/^(updates|closeout|photos)$/.test(sections[i].id)) sections.splice(i, 1);
+    try { p.notes = String((p.raw && p.raw['NOTES FOR THE CLIENT']) || ''); } catch (e) {}
+    ['items', 'pricing', 'cfphotos'].forEach(function(id){
+      var s = id === 'items' ? asyncSection('items', 'Installation Items', itemsHtml) : id === 'pricing' ? asyncSection('pricing', 'Pricing', null) : asyncSection('cfphotos', 'Photos', photosHtml);
+      s._p = p; var at = sections.findIndex(function(x){ return x.id === (id === 'items' ? 'scope' : id === 'pricing' ? 'items' : 'shipping'); });
+      sections.splice(at >= 0 ? at + 1 : sections.length, 0, s);
+    });
+  };
+  window.AGC_CF_NAV = function(items){
+    var out = items.filter(function(x){ return !/^nav-(updates|closeout)$/.test(x.id); });
+    function after(id, it){ var k = out.findIndex(function(x){ return x.id === id; }); out.splice(k >= 0 ? k + 1 : out.length, 0, it); }
+    after('nav-scope', { id: 'nav-items', label: 'Items', type: 'section', sectionId: 'items', icon: '<span class="d-nav-icon">🧾</span>' });
+    after('nav-items', { id: 'nav-pricing', label: 'Pricing', type: 'section', sectionId: 'pricing', icon: '<span class="d-nav-icon">💲</span>' });
+    out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
+    return out;
+  };
+  /* Wording the vendor page writes for installers. */
+  var SWAP = { 'Important Notes': 'Notes from AGC', 'Log a trip closeout': '', 'Qty installers': '' };
+  function relabel(root){
+    var w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { var t = n.nodeValue.trim(); if (SWAP[t] !== undefined && SWAP[t]) n.nodeValue = n.nodeValue.replace(t, L(SWAP[t])); }
+  }
+  new MutationObserver(function(){ relabel(); }).observe(document.body, { childList: true, subtree: true });
+})();
+<\/script>
