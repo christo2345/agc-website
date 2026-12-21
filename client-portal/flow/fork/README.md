@@ -11,5 +11,5 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
 - ALFRED: client data only; no AI service, no installer context, time off or ratings calls.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
-Progress: 0.2.0 (Dec 21): shell, sign-in card, Home running on client data (mock tested, no installer calls leave the page).
-Next: Home wording and tiles for clients (balance due, My Account, My Statement), My Projects sections, My Account page, EN/FR/ES, ALFRED client answers.
+Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
+Next: backend phone page (clientFlowPage), publish list, live Test Testerson sign-in, SECURITY SHIELD.

@@ -1,0 +1,26 @@
+<style id="cf-lang-css">
+/* CLIENT FLOW: language switch (EN / FR / ES), in the menu and under the sign-in card */
+.cf-lang{display:flex;gap:6px;justify-content:center;align-items:center;margin:10px auto 4px;font-family:'Wix Madefor Display',Arial,sans-serif}
+.cf-lang button{min-width:44px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,#3a3a3a,#1e1e1e);
+  color:rgba(255,255,255,.75);font:800 12px/1 'Wix Madefor Display',Arial,sans-serif;letter-spacing:1px;cursor:pointer;transition:all .35s ease}
+.cf-lang button.on{background:linear-gradient(180deg,#a3d65a,#6aa22e);color:#111;border-color:rgba(255,255,255,.5)}
+#links .cf-lang{grid-column:1/-1;width:100%}
+#agc-lock-body .cf-lang{margin:12px auto 22px}
+</style>
+<script id="cf-lang-js">
+(function(){
+  function bar(){ var d = document.createElement('div'); d.className = 'cf-lang'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Language');
+    [['en', 'EN'], ['fr', 'FR'], ['es', 'ES']].forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.dataset.l = x[0];
+      b.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); window.AGC_CF_SETLANG(x[0]); paint(); }); d.appendChild(b); });
+    return d; }
+  function paint(){ var l = window.AGC_CF_LANG(); [].forEach.call(document.querySelectorAll('.cf-lang button'), function(b){ b.classList.toggle('on', b.dataset.l === l); }); }
+  function place(){
+    var links = document.getElementById('links');
+    if (links && !links.querySelector('.cf-lang')) { var grid = links.querySelector('.ap') && links.querySelector('.ap').parentNode; (grid || links).appendChild(bar()); }
+    var card = document.getElementById('agc-lock-body');
+    if (card && !card.querySelector('.cf-lang')) card.appendChild(bar());
+    paint();
+  }
+  place(); setInterval(place, 1500);
+})();
+</script>

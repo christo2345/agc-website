@@ -110,6 +110,40 @@ k = s.rindex('</body>'); s = s[:k] + """<style id="cf-shell-menu">
 </style>
 """ + s[k:]
 
+# 9. Words: Partner Portal is Client Flow everywhere a client reads it; Home's greeting lines speak to clients, not installers.
+def shell_replace(old, new):
+    global s
+    pages = [(m.start(), s.index('</script>', m.end())) for m in re.finditer(r'<script type="text/plain" id="agc-(?:page-[a-z]+|bridge-src|alf3d-src)"', s)]
+    out, pos, n = [], 0, 0
+    for a, b in pages + [(len(s), len(s))]:
+        seg = s[pos:a]; n += seg.count(old); out.append(seg.replace(old, new)); out.append(s[a:b]); pos = b
+    s = ''.join(out)
+    return n
+if shell_replace('Partner Portal', 'Client Flow') < 4: sys.exit('PATCH FAILED: shell Partner Portal wording')
+sub_in('agc-page-home', 'title="AGC Partner Portal version"', 'title="Client Flow version"')
+sub_in('agc-page-projects', 'Click any project from the sidebar to view details, map, files and submit your closeout.', 'Click any project from the sidebar to view details, map, files and pricing.')
+sub_in('agc-page-projects', "if(hl)hl.textContent='AGC Partner Portal';", "if(hl)hl.textContent='AGC Client Flow';")
+sub_in('agc-page-projects', '<p class="top-label" id="header-top-label">AGC Partner Portal</p>', '<p class="top-label" id="header-top-label">AGC Client Flow</p>')
+sub_in('agc-page-home', "var tail={snow:['Keep the ladder feet dry.','Good day to double check your drive times.','Bundle up out there.'],rain:['Good day for the indoor installs.','Keep the vinyl dry.','Rain gear in the truck?'],",
+       "var tail={snow:['Bundle up out there.','Stay warm today.'],rain:['Good day to stay dry.','Grab an umbrella.'],")
+sub_in('agc-page-home', "storm:['Stay off the lifts until it passes.','Safety first on the high work today.'],fog:['Take it easy on the road.'],clear:['Great day for sign work.','Perfect install weather.','Nice day to be on a ladder.'],cloud:['Decent day for installs.','No glare on the vinyl today.']}[k];",
+       "storm:['Our crews stay off the lifts until it passes.'],fog:['Take it easy on the road.'],clear:['Great day for an install.','Nice day out there.'],cloud:['Decent day out there.']}[k];")
+sub_in('agc-page-home', "if(cold)tail=['Cold one. Warm the vinyl before you apply it.','Cold one, so watch the adhesive temps.','Layer up today.'];if(hot)tail=['Hot one. Water and shade breaks.','Hot one, so watch the vinyl stretch.'];",
+       "if(cold)tail=['Cold one. Layer up today.'];if(hot)tail=['Hot one. Stay cool out there.'];")
+sub_in('agc-page-home', ". Careful with the big panels and the lifts.'", ". Our crews plan around it.'")
+sub_in('agc-page-home', "' Plan your outdoor work around it.':''", "' Our crews plan around it.':''")
+sub_in('agc-page-home', "'Coffee first, then the jobs.'", "'Coffee first, then the projects.'")
+sub_in('agc-page-home', "'Midday break? Your jobs are right here.'", "'Midday break? Your projects are right here.'")
+sub_in('agc-page-home', "'Late check in. Your jobs are right here.'", "'Late check in. Your projects are right here.'")
+sub_in('agc-page-home', "job.push('Your profile is '+D.steps+' of 5 done. Finish it so we can send you more work.');", "void 0;")
+
+# 10. French and Spanish: the language layer runs in the shell and in each page (i18n.client.js); the switch is in the menu.
+I18N = open(os.path.join(HERE, 'i18n.client.js'), encoding='utf-8').read()
+for pid in ('agc-page-home', 'agc-page-projects', 'agc-page-profile'):
+    i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i); blk = s[i:j]; k = blk.index('</head>')
+    s = s[:i] + blk[:k] + '<script id="cf-i18n">' + I18N.replace('</script', '<\\/script') + '<\\/script>\n' + blk[k:] + s[j:]
+k = s.rindex('</body>'); s = s[:k] + '<script id="cf-i18n">' + I18N + '</script>\n' + open(os.path.join(HERE, 'lang.client.html'), encoding='utf-8').read() + s[k:]
+
 s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))

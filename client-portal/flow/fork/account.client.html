@@ -40,7 +40,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
   function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function txt(v){ if (v == null) return ''; if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(', '); if (typeof v === 'object') return v.name || v.label || v.email || ''; return String(v); }
   function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
-  function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   document.documentElement.classList.add('cf-acc');
   var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your AGC PM', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'] };
   var data = { me: null, projects: null, statement: null };
