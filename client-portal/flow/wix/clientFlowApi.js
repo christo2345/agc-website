@@ -47,7 +47,7 @@ function devBlocked(request) {
 // ─── ALLOW-LISTS ─────────────────────────────────────────────────────────────
 // AGC PROJECTS fields a client may read (names). Money fields go only through pricingOf() / statement.
 const PROJECT_READ = ['PROJECT NAME:', 'AGC #', 'PROJECT STATUS', 'INSTALLER STATUS', 'DATE SCHEDULED:', 'DATE & TIME SCHEDULED', 'DUE DATE:', '📅 DATE STATUS',
-  'STORE NAME(s)', 'STORE NAME(s) & ADDRESS(es)', 'PROJECT SCOPE:', 'GRAPHIC LOCATION', 'ONSITE CONTACT', 'NOTES FOR THE CLIENT', 'CLIENT UPDATES',
+  'STORE NAME(s)', 'STORE NAME(s) & ADDRESS(es)', 'ADDRESS: (from STORE NAME(s) & ADDRESS(es))', 'PROJECT SCOPE:', 'GRAPHIC LOCATION', 'ONSITE CONTACT', 'NOTES FOR THE CLIENT', 'CLIENT UPDATES',
   'LAYOUTS & PLANS', 'DATA SHEET', '📐 SITE SURVEY PDF', 'AGC ESTIMATE', 'AGC INVOICE', '📒 QBO INVOICE PDF (A/R)', 'INSTALLATION PHOTOS',
   'SHIPPING CO.', 'SHIPPING TO:', 'SHIPPING ADDRESS:', 'TRACKING NUMBER', 'DATE SHIPPED', 'Number of PKGS', '📦 TRACKING BY STORE', '📦 SHIPMENT STATUS',
   'SHIPMENT CONDITION', 'SHIPMENT NOTES', 'SHIPMENT PHOTOS', 'INSTALLATION ITEMS', 'Related Project(s)', 'AGC PROJECT MANAGER:', 'PM Direct'];
@@ -183,6 +183,32 @@ async function myProjectRecs(client, names) {
   return recs.filter((r) => visible(client, r));
 }
 
+const INSTALLER_ADDR = 'ADDRESS (from INSTALLER(S)) 2';
+function areaOf(v) {
+  const a = S(Array.isArray(v) ? v[0] : v); if (!a) return '';
+  const parts = a.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 3) return '';
+  return parts.slice(1).map((x) => x.replace(/\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/i, '').replace(/\b\d{5}(-\d{4})?\b/, '').trim()).filter(Boolean).join(', ');
+}
+// Shipping the client adds or corrects (review #1 item 6): carrier, tracking, date shipped, packages, and a note added under AGC's own notes.
+const CARRIERS = ['FEDEX', 'PUROLATOR', 'UPS', 'LOOMIS', 'FREIGHT', 'LOCAL COURIER', 'N/A'];
+async function aShipping(client, projectId, b) {
+  if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId) || !clientProjectIds(client).includes(projectId)) return null;
+  const recs = await byIds(PROJECTS, [projectId], [...new Set([...GATE_SRC, 'PROJECT STATUS', 'AGC #', 'PROJECT NAME:', 'TOTAL COST', 'SHIPMENT NOTES'])]);
+  const rec = recs[0];
+  if (!rec || !visible(client, rec)) return null;
+  const f = {};
+  const carrier = S(b.carrier).toUpperCase().trim(), tracking = S(b.tracking).trim().slice(0, 300), shipped = S(b.shipped).trim(), pkgs = S(b.pkgs).trim(), note = S(b.note).trim().slice(0, 1000);
+  if (carrier) { if (!CARRIERS.includes(carrier)) return { error: 'Please pick a carrier from the list.' }; f['SHIPPING CO.'] = carrier; }
+  if (tracking) f['TRACKING NUMBER'] = tracking.replace(/[\\*_`<>]/g, '');
+  if (shipped) { if (!/^\d{4}-\d{2}-\d{2}$/.test(shipped)) return { error: 'Please pick the date it shipped.' }; f['DATE SHIPPED'] = shipped; }
+  if (pkgs) { const n = parseInt(pkgs, 10); if (!(n >= 0 && n <= 999)) return { error: 'Packages must be a number.' }; f['Number of PKGS'] = n; }
+  if (note) { const old = S((rec.fields || {})['SHIPMENT NOTES']).trim(); f['SHIPMENT NOTES'] = (old ? old + '\n' : '') + 'From the client (' + new Date().toISOString().slice(0, 10) + '): ' + note; }
+  if (!Object.keys(f).length) return { error: 'Nothing to save.' };
+  await airtable(`${BASE}/${PROJECTS}/${projectId}`, { method: 'PATCH', body: { fields: f } });
+  return { ok: true, saved: Object.keys(f) };
+}
+
 // ─── ACTIONS ─────────────────────────────────────────────────────────────────
 async function aMe(client) {
   const recs = await byIds(CLIENTS, [client.id], ME_READ);
@@ -205,7 +231,7 @@ async function aProjects(client) {
 
 async function aProject(client, projectId) {
   if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId) || !clientProjectIds(client).includes(projectId)) return null;
-  const recs = await byIds(PROJECTS, [projectId], [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC, 'TEST - DO NOT USE !!!!!!!!!!'])]);
+  const recs = await byIds(PROJECTS, [projectId], [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC, 'TEST - DO NOT USE !!!!!!!!!!', INSTALLER_ADDR])]);
   const rec = recs[0];
   if (!rec || !visible(client, rec)) return null;
   const names = await serviceNamesFor([rec]);
@@ -228,7 +254,9 @@ async function aProject(client, projectId) {
   // Stores: name, address, logo for the map and the cards (the installer pin is worked out elsewhere, city only, never a name).
   const storeIds = ids((rec.fields || {})['STORE NAME(s) & ADDRESS(es)']);
   const stores = storeIds.length ? (await byIds(STORES, storeIds, ['Store Name', 'ADDRESS:', 'LOGO'])).map((s) => ({ id: s.id, name: S((s.fields || {})['Store Name']), address: S((s.fields || {})['ADDRESS:']), logo: att((s.fields || {}).LOGO)[0] || null })) : [];
-  return { project: p, items, itemColumns: columns, photos, stores };
+  // 0.2.1 (review #1 item 5): the installer's map pin is the town only (street and postcode dropped), never a name.
+  const installerArea = areaOf((rec.fields || {})[INSTALLER_ADDR]);
+  return { project: p, items, itemColumns: columns, photos, stores, installerArea };
 }
 
 // My Statement (decision 2 + 6): from the QuickBooks fields, one total per currency, never mixed.
@@ -260,6 +288,7 @@ export async function clientFlowHandle(request) {
     if (action === 'projects') return out(request, 200, await aProjects(client));
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'statement') return out(request, 200, await aStatement(client));
+    if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }
     return out(request, 400, { error: 'Unknown request.' });
   } catch (e) {
     console.error('client flow', e && e.status, e && e.message);

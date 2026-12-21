@@ -137,12 +137,12 @@ sub_in('agc-page-home', "'Midday break? Your jobs are right here.'", "'Midday br
 sub_in('agc-page-home', "'Late check in. Your jobs are right here.'", "'Late check in. Your projects are right here.'")
 sub_in('agc-page-home', "job.push('Your profile is '+D.steps+' of 5 done. Finish it so we can send you more work.');", "void 0;")
 
-# 10. French and Spanish: the language layer runs in the shell and in each page (i18n.client.js); the switch is in the menu.
+# 10. French and Spanish: the language layer runs in the shell and in each page (i18n.client.js) and follows the browser's language; no switch.
 I18N = open(os.path.join(HERE, 'i18n.client.js'), encoding='utf-8').read()
 for pid in ('agc-page-home', 'agc-page-projects', 'agc-page-profile'):
     i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i); blk = s[i:j]; k = blk.index('</head>')
     s = s[:i] + blk[:k] + '<script id="cf-i18n">' + I18N.replace('</script', '<\\/script') + '<\\/script>\n' + blk[k:] + s[j:]
-k = s.rindex('</body>'); s = s[:k] + '<script id="cf-i18n">' + I18N + '</script>\n' + open(os.path.join(HERE, 'lang.client.html'), encoding='utf-8').read() + s[k:]
+k = s.rindex('</body>'); s = s[:k] + '<script id="cf-i18n">' + I18N + '</script>\n' + s[k:]   # 0.2.1 (relay recMnWFQ2EL4ZKOQp): no EN/FR/ES switch, like the partner portal
 
 s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)

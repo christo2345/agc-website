@@ -64,6 +64,12 @@
     var f = (p && p.fields) || {};
     f['INSTALLER STATUS'] = f['PROJECT STATUS'] || 'Pending';
     if (/delayed/i.test(f['PROJECT STATUS'] || '')) f['AGC DELAYED'] = true;
+    /* 0.2.1 (relay recObkYdkQOZL3mZT): attachments come back as {url, filename, type, size, thumb}; the vendor page reads
+       Airtable's thumbnails.large.url for the first-page picture of a PDF, so it is given that shape too. */
+    Object.keys(f).forEach(function(k){
+      var v = f[k]; if (!Array.isArray(v)) return;
+      v.forEach(function(a){ if (a && typeof a === 'object' && a.url && a.thumb && !a.thumbnails) a.thumbnails = { large: { url: a.thumb }, full: { url: a.thumb }, small: { url: a.thumb } }; });
+    });
     return p;
   }
   var storeNames = {};

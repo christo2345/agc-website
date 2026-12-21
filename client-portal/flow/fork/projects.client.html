@@ -22,6 +22,20 @@
 .cf-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .cf-photos a{display:block;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.12);aspect-ratio:4/3;background:#111}
 .cf-photos img{width:100%;height:100%;object-fit:cover;display:block}
+/* 0.2.1 (review #1): estimate PDF as a picture, shipping form, Closeout notes */
+.cf-est{display:flex;flex-wrap:wrap;gap:12px}
+.cf-est button{display:flex;flex-direction:column;gap:6px;width:180px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#111;cursor:pointer;overflow:hidden;color:#cfcfcf;font:700 12px 'Wix Madefor Display',Arial,sans-serif;text-align:left}
+.cf-est img{width:100%;aspect-ratio:8.5/11;object-fit:cover;background:#fff;display:block}
+.cf-est span{padding:6px 10px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-note{white-space:pre-wrap;font-size:15px;line-height:1.55;color:#e8e8e8;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px 16px}
+.cf-ship-bg{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.cf-ship{width:min(440px,100%);max-height:100%;overflow:auto;background:#1b1b1b;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;font-family:'Wix Madefor Display',Arial,sans-serif}
+.cf-ship h3{margin:0;color:#fff;font-size:17px;letter-spacing:.5px}
+.cf-ship label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#9a9a9a}
+.cf-ship input,.cf-ship select,.cf-ship textarea{font:600 15px 'Wix Madefor Display',Arial,sans-serif;color:#fff;background:#0f0f0f;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:10px 12px;text-transform:none;letter-spacing:0}
+.cf-ship .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.cf-ship .msg{font-size:13px;color:#f59e0b;min-height:16px}
+.cf-ship-add{margin-top:6px}
 </style>
 <script id="cf-proj-js">
 (function(){
@@ -63,10 +77,22 @@
     if (pr.paid) f.push([L('Paid'), pr.paid === 'paid' ? L('Yes') : day(pr.paid)]);
     if (f.length) h += '<div class="cf-facts">' + f.map(function(x){ return '<div class="cf-fact"><span>' + E(x[0]) + '</span><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>';
     var btns = '';
-    if (pr.estimateLink) btns += '<a class="cf-btn gray" href="' + E(pr.estimateLink) + '" target="_blank" rel="noopener">' + E(L('View estimate')) + '</a>';
     if (pr.invoiceNumber && !pr.paid) btns += '<a class="cf-btn" href="#" onclick="event.preventDefault();window.parent.postMessage({type:\'agc_client_pay\'},\'*\')">' + E(L('Make a payment')) + '</a>';
+    var est = ((p.raw && p.raw['AGC ESTIMATE']) || []).filter(function(a){ return a && a.url; });
+    if (est.length) h += head2(L('Estimate')) + '<div class="cf-est">' + est.map(function(a, i){ return '<button type="button" data-cf-est="' + i + '" aria-label="' + E(L('Open the estimate')) + '">' +
+      (a.thumb ? '<img loading="lazy" src="' + E(a.thumb) + '" alt="">' : '<img alt="" style="display:none">') + '<span>' + E(a.filename || L('Estimate')) + '</span></button>'; }).join('') + '</div>';
     if (btns) h += '<div style="display:flex;gap:10px;flex-wrap:wrap">' + btns + '</div>';
     return h;
+  }
+  function head2(t){ return '<div class="d-label" style="margin-top:4px">' + E(t) + '</div>'; }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-cf-est]'); if (!b || !cur) return;
+    var a = ((cur.raw && cur.raw['AGC ESTIMATE']) || [])[+b.getAttribute('data-cf-est')];
+    if (a) { try { openLightbox(a.url, a.filename || 'Estimate.pdf'); } catch (x) { window.open(a.url, '_blank', 'noopener'); } }
+  });
+  function notesHtml(d, p){
+    var n = String((p.raw && p.raw['NOTES FOR THE CLIENT']) || '').replace(/\\([\-*_.\\])/g, '$1').trim();
+    return n ? '<div class="cf-note">' + E(n) + '</div>' : '';
   }
   function photosHtml(d, p){
     var ph = (d.photos || []).concat((p.raw && p.raw['INSTALLATION PHOTOS']) || []);
@@ -80,27 +106,123 @@
       el.innerHTML = head(L(label)) + '<div class="cf-wrap" id="cf-' + id + '"><div class="cf-empty">' + E(L('Loading...')) + '</div></div>';
       var box = function(){ return document.getElementById('cf-' + id); };
       if (id === 'pricing') { var b = box(); if (b) b.innerHTML = pricingHtml(p); return; }
+      if (id === 'cfcloseout') { var c = box(); if (c) c.innerHTML = notesHtml(null, p); return; }
       project(p.id).then(function(d){ var b = box(); if (b && el.getAttribute('data-sec') === id) b.innerHTML = fill(d, p); },
         function(){ var b = box(); if (b) b.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
     } };
   }
+  /* 0.2.1 (review #1, rule 1 like the partner portal): a menu item shows only when its section has something in it. */
+  var cur = null;
+  function has(v){ return Array.isArray(v) ? v.length > 0 : (v != null && String(v).trim() !== '' && v !== false); }
+  function F(p){ return (p && p.raw) || {}; }
+  function hasShipping(p){ var f = F(p); return ['SHIPPING CO.', 'TRACKING NUMBER', 'DATE SHIPPED', 'Number of PKGS', '📦 TRACKING BY STORE', 'SHIPMENT NOTES'].some(function(k){ var v = f[k]; return has(v) && !/^N\/A$/i.test(String(v)); }); }
+  function hasPricing(p){ var pr = F(p)['PRICING'] || {}; return !!((pr.lines && pr.lines.length) || pr.total || pr.invoiceNumber || has(F(p)['AGC ESTIMATE'])); }
+  function hasNotes(p){ return !!notesHtml(null, p); }
+  function hasAddress(p){ return !!(p && ((p.allAddresses && p.allAddresses.some(Boolean)) || p.address)); }
   window.AGC_CF_SECTIONS = function(sections, p){
-    for (var i = sections.length - 1; i >= 0; i--) if (/^(updates|closeout|photos)$/.test(sections[i].id)) sections.splice(i, 1);
-    try { p.notes = String((p.raw && p.raw['NOTES FOR THE CLIENT']) || ''); } catch (e) {}
-    ['items', 'pricing', 'cfphotos'].forEach(function(id){
-      var s = id === 'items' ? asyncSection('items', 'Installation Items', itemsHtml) : id === 'pricing' ? asyncSection('pricing', 'Pricing', null) : asyncSection('cfphotos', 'Photos', photosHtml);
-      s._p = p; var at = sections.findIndex(function(x){ return x.id === (id === 'items' ? 'scope' : id === 'pricing' ? 'items' : 'shipping'); });
+    cur = p;
+    for (var i = sections.length - 1; i >= 0; i--) {
+      var sid = sections[i].id;
+      if (/^(updates|closeout|photos)$/.test(sid) || (sid === 'shipping' && !hasShipping(p)) || (sid === 'weather' && !hasAddress(p))) sections.splice(i, 1);
+    }
+    try { p.notes = ''; } catch (e) {}
+    var add = [['items', 'Installation Items', itemsHtml, 'scope'], ['pricing', 'Pricing', null, 'items'], ['cfcloseout', 'Closeout', notesHtml, 'shipping'], ['cfphotos', 'Photos', photosHtml, 'cfcloseout']];
+    add.forEach(function(a){
+      if (a[0] === 'items' && !F(p)['INSTALLATION ITEMS']) return;
+      if (a[0] === 'pricing' && !hasPricing(p)) return;
+      if (a[0] === 'cfcloseout' && !hasNotes(p)) return;
+      var s = asyncSection(a[0], a[1], a[2]); s._p = p;
+      var at = -1; for (var k = 0; k < sections.length; k++) if (sections[k].id === a[3]) at = k;
+      if (at < 0) for (var j = 0; j < sections.length; j++) if (sections[j].id === 'scope' || sections[j].id === 'items' || sections[j].id === 'pricing' || sections[j].id === 'schedule') at = j;
       sections.splice(at >= 0 ? at + 1 : sections.length, 0, s);
     });
+    /* Items and Photos are known only once the project is read: the button goes away if there is nothing to show. */
+    project(p.id).then(function(d){
+      if (cur !== p) return;
+      if ('installerArea' in d && !window.__cfShipOK) { window.__cfShipOK = 1; try { if (typeof _currentSection !== 'undefined' && _sectionMap[_currentSection]) _sectionMap[_currentSection].render(); } catch (x) {} }
+      if (!(d.items || []).length || !(d.itemColumns || []).length) hideNav('nav-items', 'items');
+      var ph = (d.photos || []).concat(F(p)['INSTALLATION PHOTOS'] || []);
+      if (!ph.length) hideNav('nav-cfphotos', 'cfphotos');
+    }, function(){});
+    /* Scope: the AGC notes live in Closeout now, and the client can add shipping from here when there is none yet. */
+    sections.forEach(function(s){
+      if (s.id !== 'scope' || s._cf) return; s._cf = 1; var r = s.render;
+      s.render = function(){ var out = r.apply(this, arguments); try { tidyScope(p); } catch (e) {} return out; };
+    });
+    sections.forEach(function(s){
+      if (s.id !== 'shipping' || s._cf) return; s._cf = 1; var r = s.render;
+      s.render = function(){ var out = r.apply(this, arguments); try { var el = panel(); if (el && window.__cfShipOK && !el.querySelector('.cf-ship-add')) el.insertAdjacentHTML('beforeend', '<div style="padding:0 16px 16px"><button type="button" class="cf-btn gray cf-ship-add" data-cf-ship="1">' + E(L('Edit shipping')) + '</button></div>'); } catch (e) {} return out; };
+    });
   };
+  function hideNav(nid, sid){
+    var b = document.getElementById(nid); if (b) b.style.display = 'none';
+    try { if (window._navItems) window._navItems = window._navItems.filter(function(x){ return x.id !== nid; }); } catch (e) {}
+    try { if (typeof _currentSection !== 'undefined' && _currentSection === sid) navDispatch('nav-scope'); } catch (e) {}
+  }
+  function tidyScope(p){
+    var el = panel(); if (!el) return;
+    [].forEach.call(el.querySelectorAll('[data-fold="L:notes"]'), function(n){ n.remove(); });
+    if (window.__cfShipOK && !hasShipping(p) && !el.querySelector('.cf-ship-add')) {
+      var box = el.querySelector('.d-scroll, .d-content, .cf-wrap') || el;
+      box.insertAdjacentHTML('beforeend', '<div style="padding:4px 0 16px"><button type="button" class="cf-btn gray cf-ship-add" data-cf-ship="1">' + E(L('Add shipping info')) + '</button></div>');
+    }
+  }
+  /* Shipping form: saved to the project through /_functions/clientFlow (action shipping); notes are added under AGC's own. */
+  var CARRIERS = ['FEDEX', 'UPS', 'PUROLATOR', 'LOOMIS', 'FREIGHT', 'LOCAL COURIER'];
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-cf-ship]'); if (!b || !cur) return;
+    e.preventDefault(); shipForm(cur);
+  });
+  function shipForm(p){
+    var f = F(p), car = String(f['SHIPPING CO.'] || '').toUpperCase(), dt = String(f['DATE SHIPPED'] || '').slice(0, 10);
+    var bg = document.createElement('div'); bg.className = 'cf-ship-bg';
+    bg.innerHTML = '<form class="cf-ship" novalidate><h3>' + E(L('Shipping')) + '</h3>' +
+      '<label>' + E(L('Carrier')) + '<select name="carrier"><option value="">' + E(L('Pick one')) + '</option>' + CARRIERS.map(function(c){ return '<option' + (c === car ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<label>' + E(L('Tracking number')) + '<input name="tracking" autocomplete="off" value="' + E(String(f['TRACKING NUMBER'] || '').replace(/[\\*_`]/g, '').trim()) + '"></label>' +
+      '<label>' + E(L('Date shipped')) + '<input name="shipped" type="date" value="' + E(dt) + '"></label>' +
+      '<label>' + E(L('Packages')) + '<input name="pkgs" type="number" min="0" max="999" inputmode="numeric" value="' + E(f['Number of PKGS'] == null ? '' : f['Number of PKGS']) + '"></label>' +
+      '<label>' + E(L('Notes')) + '<textarea name="note" rows="3" maxlength="1000"></textarea></label>' +
+      '<div class="msg"></div><div class="row"><button type="button" class="cf-btn gray" data-x="1">' + E(L('Cancel')) + '</button><button type="submit" class="cf-btn">' + E(L('Save')) + '</button></div></form>';
+    document.body.appendChild(bg);
+    var form = bg.querySelector('form'), msg = bg.querySelector('.msg');
+    function close(){ bg.remove(); }
+    bg.addEventListener('click', function(e){ if (e.target === bg || (e.target.closest && e.target.closest('[data-x]'))) close(); });
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var v = {}; ['carrier', 'tracking', 'shipped', 'pkgs', 'note'].forEach(function(k){ v[k] = form.elements[k].value.trim(); });
+      if (!v.carrier && !v.tracking && !v.shipped && !v.pkgs && !v.note) { msg.textContent = L('Add at least one detail.'); return; }
+      msg.textContent = L('Saving...'); form.querySelector('[type=submit]').disabled = true;
+      window.AGC_CLIENT_CALL('shipping', { projectId: p.id, carrier: v.carrier, tracking: v.tracking, shipped: v.shipped, pkgs: v.pkgs, note: v.note }).then(function(){
+        if (v.carrier) f['SHIPPING CO.'] = v.carrier; if (v.tracking) f['TRACKING NUMBER'] = v.tracking; if (v.shipped) f['DATE SHIPPED'] = v.shipped; if (v.pkgs) f['Number of PKGS'] = +v.pkgs;
+        if (v.note) f['SHIPMENT NOTES'] = (f['SHIPMENT NOTES'] ? f['SHIPMENT NOTES'] + '\n' : '') + v.note;
+        try { p.shippingCo = f['SHIPPING CO.'] || p.shippingCo; p.trackNum = f['TRACKING NUMBER'] || p.trackNum; } catch (x) {}
+        delete full[p.id]; close();
+        try { if (typeof fetchAllProjects === 'function') fetchAllProjects(true); } catch (x) {}
+        try { if (typeof selectProject === 'function') selectProject(p.id); } catch (x) {}
+      }, function(){ msg.textContent = L('That did not save. Please check the details and try again.'); form.querySelector('[type=submit]').disabled = false; });
+    });
+  }
   window.AGC_CF_NAV = function(items){
-    var out = items.filter(function(x){ return !/^nav-(updates|closeout)$/.test(x.id); });
+    var p = cur, out = items.filter(function(x){ return !/^nav-(updates|closeout)$/.test(x.id) && !(x.id === 'nav-shipping' && !hasShipping(p)) && !(x.id === 'nav-weather' && !hasAddress(p)); });
     function after(id, it){ var k = out.findIndex(function(x){ return x.id === id; }); out.splice(k >= 0 ? k + 1 : out.length, 0, it); }
-    after('nav-scope', { id: 'nav-items', label: 'Items', type: 'section', sectionId: 'items', icon: '<span class="d-nav-icon">🧾</span>' });
-    after('nav-items', { id: 'nav-pricing', label: 'Pricing', type: 'section', sectionId: 'pricing', icon: '<span class="d-nav-icon">💲</span>' });
+    if (F(p)['INSTALLATION ITEMS']) after('nav-scope', { id: 'nav-items', label: 'Items', type: 'section', sectionId: 'items', icon: '<span class="d-nav-icon">🧾</span>' });
+    if (hasPricing(p)) after(F(p)['INSTALLATION ITEMS'] ? 'nav-items' : 'nav-scope', { id: 'nav-pricing', label: 'Pricing', type: 'section', sectionId: 'pricing', icon: '<span class="d-nav-icon">💲</span>' });
+    if (hasNotes(p)) out.push({ id: 'nav-cfcloseout', label: 'Closeout', type: 'section', sectionId: 'cfcloseout', icon: '<span class="d-nav-icon">✅</span>' });
     out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
     return out;
   };
+  /* Map (review #1 item 5): the installer pin is the installer's town (from the server, never a street or a name), not the client's own address. */
+  window.fetchInstallerAddress = async function(){
+    var p = cur; if (!p) return '';
+    try { var d = await project(p.id); var a = d.installerArea || '';
+      if (a !== window.__cfArea) { window.__cfArea = a; try { _installerCoords = null; } catch (x) {} }
+      try { _installerAddr = a; } catch (x) {}
+      return a; } catch (e) { return ''; }
+  };
+  if (typeof window.updateMapLegend === 'function') {
+    var uml = window.updateMapLegend;
+    window.updateMapLegend = function(){ var n = ''; try { n = _installerName; _installerName = L('Your installer'); } catch (x) {} try { return uml.apply(this, arguments); } finally { try { _installerName = n; } catch (x) {} } };
+  }
   /* Wording the vendor page writes for installers. */
   var SWAP = { 'Important Notes': 'Notes from AGC', 'Log a trip closeout': '', 'Qty installers': '' };
   function relabel(root){

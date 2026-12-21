@@ -70,7 +70,7 @@
     [/^(\d+) PROJECTS?$/, ['$1 PROJET(S)', '$1 PROYECTO(S)']]
   ];
   var LOW = {}; Object.keys(D).forEach(function(k){ LOW[k.toLowerCase()] = D[k]; });
-  function lang(){ var l = ''; try { l = localStorage.getItem('agc_cf_lang') || ''; } catch (e) {}
+  function lang(){ var l = ''; /* 0.2.1: no switch any more; the browser's language decides, a saved choice from 0.2.0 is dropped */ try { localStorage.removeItem('agc_cf_lang'); } catch (e) {}
     if (!l) { var n = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en').slice(0, 2).toLowerCase(); l = n === 'fr' || n === 'es' ? n : 'en'; }
     return /^(en|fr|es)$/.test(l) ? l : 'en'; }
   function tr(s, L){
