@@ -31979,16 +31979,13 @@ function mdToHtml(s){
   if(typeof window.renderPdfThumb==='function'){
     var rp=window.renderPdfThumb;
     window.renderPdfThumb=function(url,canvasEl){
-      /* 6.402 (Chris, Dec 21: LAYOUTS & PLANS thumbnails missing, AGC 19251 Masonville, relay recObkYdkQOZL3mZT): every screen now shows Airtable's
-         ready-made picture of a PDF's first page (desktop and iPad too, not only phones); the PDF is read only when Airtable has no picture of it. */
-      if(!canvasEl) return rp.apply(this,arguments);
-      if(phone()&&(canvasEl.dataset.isThumb==='1'||!canvasEl.getClientRects().length)){ canvasEl.dataset.agcSkipped='1'; return Promise.resolve(); }   /* hidden strip (phones) */
+      if(!phone()||!canvasEl) return rp.apply(this,arguments);
+      if(canvasEl.dataset.isThumb==='1'||!canvasEl.getClientRects().length){ canvasEl.dataset.agcSkipped='1'; return Promise.resolve(); }   /* hidden strip */
       var t=window._agcThumbFor(url); if(!t) return rp.apply(this,arguments);
       return new Promise(function(done){ var im=new Image();
         im.onload=function(){ try{ var dpr=Math.min(window.devicePixelRatio||1,2), cw=canvasEl.offsetWidth||300, ch=canvasEl.offsetHeight||300;
             canvasEl.width=Math.round(cw*dpr); canvasEl.height=Math.round(ch*dpr); canvasEl.style.width='100%'; canvasEl.style.height='100%';
             var g=canvasEl.getContext('2d'), k=Math.min(canvasEl.width/im.naturalWidth,canvasEl.height/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k;
-            if(canvasEl.dataset.isThumb==='1'){ k=Math.max(canvasEl.width/im.naturalWidth,canvasEl.height/im.naturalHeight); w=im.naturalWidth*k; h=im.naturalHeight*k; }   /* 6.402: strip tiles fill their square like the pictures */
             g.fillStyle='#1c1c1c'; g.fillRect(0,0,canvasEl.width,canvasEl.height); g.imageSmoothingQuality='high';
             g.drawImage(im,(canvasEl.width-w)/2,(canvasEl.height-h)/2,w,h); canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; done(); };
         im.onerror=function(){ done(rp.call(window,url,canvasEl)); };
@@ -45468,7 +45465,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6402; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6401; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
