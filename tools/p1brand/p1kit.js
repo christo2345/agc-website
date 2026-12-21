@@ -57,15 +57,16 @@ const P1_BTNROW = "<tr><td class=\"px\" align=\"center\" style=\"padding:32px 6%
     // no 'thanks' sentences (writing rules)
     const pThx = t => String(t)
       .replace(/(^|[.!?]\s+)(thanks|thank you)( so much| again| a lot)?[,!.]+\s*/gi, '$1')
-      .replace(/(^|[.!?]\s+|\s)(thanks|thank you)( so much| again| a lot)? for (?=[a-z]+ing\b)/gi, (m, pre) => pre + (/^\s$|^$/.test(pre) && pre === ' ' ? 'we appreciate you ' : 'We appreciate you '))
+      .replace(/(^|[.!?]\s+|\s)(thanks|thank you)( so much| again| a lot)? for (?=(?!(?:every|any|some|no)thing\b)[a-z]+ing\b)/gi, (m, pre) => pre + (/^\s$|^$/.test(pre) && pre === ' ' ? 'we appreciate you ' : 'We appreciate you '))
       .replace(/(^|[.!?]\s+|\s)(thanks|thank you)( so much| again| a lot)? for /gi, (m, pre) => pre + (pre === ' ' ? 'we appreciate ' : 'We appreciate '));
-    paras = paras.map(p => pThx(p).split(/(?<=[.!?])\s+/).filter(s => !/\bthank(s| you)\b/i.test(s.replace(/<[^>]+>/g, ''))).join(' ')).filter(p => p.replace(/<[^>]+>/g, '').trim());
+    paras = paras.map(p => pThx(p)).map(p => p.replace(/^([a-z])/, c => c.toUpperCase())).map(p => p.split(/(?<=[.!?])\s+/).filter(s => !/\bthank(s| you)\b/i.test(s.replace(/<[^>]+>/g, ''))).join(' ')).filter(p => p.replace(/<[^>]+>/g, '').trim());
     let h1 = '';
     if (paras.length && /^(hi|hey|hello|good (morning|afternoon|evening)|dear|happy)\b/i.test(paras[0].replace(/<[^>]+>/g, '')) && paras[0].replace(/<[^>]+>/g, '').length <= 60) h1 = paras.shift().replace(/<[^>]+>/g, '').replace(/[,!.:\s]+$/, '');
     if (!paras.length) throw new Error('empty body');
     const T = P1_BRAND_TYPE, who = await pWho(o, d);
     const m = subj.match(/AGC\s*#?\s*(\d{5})\s*[\/·:|-]?\s*(.*)$/i);
     const project = m ? 'AGC ' + m[1] + (pS(m[2]) ? ' / ' + pS(m[2]).replace(/\s*[-\u2014\u2013]\s*!!!.*$/, '').slice(0, 70) : '') : subj.replace(/^(re|fwd?)\s*:\s*/i, '').slice(0, 80);
+    if (paras.length === 1) { const ss = paras[0].split(/(?<=[.!?])\s+(?=[A-Z])/); if (ss.length > 1) paras = [ss[0], ss.slice(1).join(' ')]; }
     const lead = paras.length > 1 ? paras.shift() : '';
     const body = paras.join('<br><br>').replace(/<a\s+([^>]*?)style="[^"]*"/gi, '<a $1').replace(/<a\s/gi, '<a style="color:#ffffff; font-weight:700; text-decoration:underline;" ');
     const a = /<a\s[^>]*href="(https?:[^"]+)"[^>]*>([^<]{2,40})<\/a>/i.exec(body);

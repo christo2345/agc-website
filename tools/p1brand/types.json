@@ -1,15 +1,88 @@
 {
- "wfl0km6LHWPV7CxVm": {"pill": "Project Update", "h2": "Here is where things stand.", "card": "Mission", "section": "The details", "button": true},
- "wflZeMKyJnefEHpsy": {"pill": "Invoice Update", "h2": "An update on your invoice.", "card": "Mission", "section": "The details"},
- "wfl5mXV8ezDuP4tHJ": {"pill": "Project Update", "h2": "A quick update from AGC.", "card": "Mission", "section": "The details", "button": true},
- "wflPkhe028Aza5WaI": {"pill": "Project Update", "h2": "A quick update from AGC.", "card": "Mission", "section": "The details", "button": true},
- "wfl6bmDDR9HTt6zsd": {"pill": "PO Needed", "h2": "Checking in from ground control.", "card": "Purchase order needed", "orange": true, "section": "Send us your PO."},
- "wflRnSxM66LmkhAAp": {"pill": "Insurance Check", "h2": "One fix on your certificate.", "card": "Action needed", "orange": true, "section": "What we need"},
- "wflFTMCEoeo3ktouB": {"pill": "Insurance Needed", "h2": "One quick check before your install.", "card": "Action needed", "orange": true, "section": "What we need"},
- "wfl10OYVWJLYZZxkx": {"pill": "Project Update", "h2": "Here is where things stand.", "card": "Mission", "section": "The details", "button": true},
- "wflazKjC56xyL9hyy": {"pill": "Project Update", "h2": "Here is where things stand.", "card": "Mission", "section": "The details", "button": true},
- "wflr5qJITtgZCJWGG": {"pill": "Purchase Order", "h2": "An update on your purchase order.", "card": "Mission", "section": "The details"},
- "wflbIcp3e39ldnxpN": {"pill": "Documents Received", "h2": "Your documents have landed.", "card": "Partner file", "section": "What is next"},
- "wflc5hZhQMoD2ckgT": {"pill": "Closeout Received", "h2": "Your closeout has landed.", "card": "Mission", "section": "What is next"},
- "wfl6KJYlg8IfeyQUz": {"pill": "Celebration", "h2": "From all of us at AGC.", "card": "Today", "section": "A note from the team"}
+ "wfl0km6LHWPV7CxVm": {
+  "pill": "Project Update",
+  "h2": "Here is where things stand.",
+  "card": "Mission",
+  "section": "The details",
+  "button": true
+ },
+ "wflZeMKyJnefEHpsy": {
+  "pill": "Invoice Update",
+  "h2": "An update on your invoice.",
+  "card": "Mission",
+  "section": "The details"
+ },
+ "wfl5mXV8ezDuP4tHJ": {
+  "pill": "Project Update",
+  "h2": "A quick update from AGC.",
+  "card": "Mission",
+  "section": "The details",
+  "button": true
+ },
+ "wflPkhe028Aza5WaI": {
+  "pill": "Project Update",
+  "h2": "A quick update from AGC.",
+  "card": "Mission",
+  "section": "The details",
+  "button": true
+ },
+ "wfl6bmDDR9HTt6zsd": {
+  "pill": "PO Needed",
+  "h2": "Checking in from ground control.",
+  "card": "Purchase order needed",
+  "orange": true,
+  "section": "Send us your PO."
+ },
+ "wflRnSxM66LmkhAAp": {
+  "pill": "Insurance Check",
+  "h2": "One fix on your certificate.",
+  "card": "Action needed",
+  "orange": true,
+  "section": "What we need"
+ },
+ "wflFTMCEoeo3ktouB": {
+  "pill": "Insurance Needed",
+  "h2": "One quick check before your install.",
+  "card": "Action needed",
+  "orange": true,
+  "section": "What we need"
+ },
+ "wfl10OYVWJLYZZxkx": {
+  "pill": "Project Update",
+  "h2": "Here is where things stand.",
+  "card": "Mission",
+  "section": "The details",
+  "button": true
+ },
+ "wflazKjC56xyL9hyy": {
+  "pill": "Project Update",
+  "h2": "Here is where things stand.",
+  "card": "Mission",
+  "section": "The details",
+  "button": true
+ },
+ "wflr5qJITtgZCJWGG": {
+  "pill": "Purchase Order",
+  "h2": "An update on your purchase order.",
+  "card": "Mission",
+  "section": "The details"
+ },
+ "wflbIcp3e39ldnxpN": {
+  "pill": "Documents Received",
+  "h2": "An update on your partner file.",
+  "card": "Partner file",
+  "section": "What is next"
+ },
+ "wflc5hZhQMoD2ckgT": {
+  "pill": "Closeout Received",
+  "h2": "Your closeout has landed.",
+  "card": "Mission",
+  "section": "What is next"
+ },
+ "wfl6KJYlg8IfeyQUz": {
+  "pill": "Celebration",
+  "h2": "From all of us at AGC.",
+  "card": "Today",
+  "section": "A note from the team"
+ }
 }
