@@ -87,12 +87,27 @@ sub_in('agc-page-projects', "    'nav-closeout':'" + CAM[:40],
        "    'nav-pricing':'<circle cx=\"12\" cy=\"12\" r=\"10.4\"/><path fill=\"none\" stroke=\"#131519\" stroke-width=\"2.1\" stroke-linecap=\"round\" d=\"M15.2 8.6c-.6-1-1.8-1.6-3.2-1.6-1.9 0-3.2 1-3.2 2.4 0 3.2 6.6 1.7 6.6 5 0 1.5-1.4 2.6-3.4 2.6-1.5 0-2.8-.7-3.4-1.8M12 5.2v1.8M12 17v1.8\"/>',\n"
        "    'nav-cfphotos':'" + CAM + "',\n    'nav-closeout':'" + CAM[:40])
 sub_in('agc-page-projects', "'nav-closeout':[R,B,G,Y]};", "'nav-closeout':[R,B,G,Y],'nav-items':[G,Y,R,B],'nav-pricing':[B,Y,G,R],'nav-cfphotos':[R,B,G,Y]};")
+page_layer('agc-page-profile', 'account.client.html')
 # 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
 k = s.rindex('</body>'); s = s[:k] + """<script>
 window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type !== 'agc_client_pay') return;
   var ok = false; try { ok = [].some.call(document.querySelectorAll('iframe'), function(f){ return f.contentWindow === e.source; }); } catch (x) {}
   if (!ok) return; var a = document.querySelector('[data-pay]'); if (a) a.click(); });
 </script>
+""" + s[k:]
+
+# 8. Shell wording and menu for clients: My Profile is My Account; installer tiles (calendar, upload invoice, service area, Site Monkey) are off.
+sub("profile: 'My Profile' };", "profile: 'My Account' };")
+sub("vtPut(pf, ps, true, 'My Profile')", "vtPut(pf, ps, true, 'My Account')")
+sub('<span class="ap-t">My Profile</span>', '<span class="ap-t">My Account</span>')
+sub("'My Profile': 'This is your profile. Work through the steps, from basic info to tax forms, so AGC can send you work and pay you.'",
+    "'My Account': 'This is your account. Your details, your project manager, your statement and payments, all in one place.'")
+sub('"My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."]',
+    '"My Account": ["All the paperwork, none of the paper.", "Everything in one place. Even the invoices, sadly."]')
+k = s.rindex('</body>'); s = s[:k] + """<style id="cf-shell-menu">
+/* CLIENT FLOW: installer tiles are not in the client menu */
+#links [data-nav="calendar"],#links [data-nav="invoice"],#links [data-nav="area"],#links a.ap[href*="sitesurvey"]{display:none!important}
+</style>
 """ + s[k:]
 
 s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)

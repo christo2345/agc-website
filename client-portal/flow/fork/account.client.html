@@ -1,0 +1,136 @@
+<style id="cf-acc-style">
+/* CLIENT FLOW (P1, Dec 21 2026): My Profile becomes My Account. Same sidebar and look as the vendor page; the onboarding
+   steps, progress bar and certifications never show. Read-only: changes go through the PM (never card or bank details). */
+html.cf-acc .m335-ph,html.cf-acc .progress-strip,html.cf-acc #m-about-pop,html.cf-acc #m190-info,html.cf-acc #m230-pop{display:none!important}
+html.cf-acc #agc-cert-row,html.cf-acc #agc-cert-pane,html.cf-acc .step-status-dot,html.cf-acc #step-complete-banner{display:none!important}
+html.cf-acc #main-inner>*:not(#cf-acc):not(#welcome-view){display:none!important}
+html.cf-acc #main-inner:has(#cf-acc)>#welcome-view{display:none!important}
+html.cf-acc #welcome-view>*{display:none!important}
+html.cf-acc #welcome-view{min-height:1px;flex:0 0 1px!important}
+html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!important;pointer-events:auto!important}
+#cf-acc{flex:1;min-height:0;overflow:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px;color:#fff;font-family:'Wix Madefor Display',Arial,sans-serif;
+  animation:cfIn .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#cf-acc h2{font-size:34px;font-weight:800;margin:0;letter-spacing:-.4px}
+#cf-acc .cf-sub{color:rgba(255,255,255,.72);font-size:15px;line-height:1.6;margin:-6px 0 4px}
+.cf-card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 18px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.12)}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.cf-kv span{display:block;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#9a9a9a;font-weight:800;margin-bottom:5px}
+.cf-kv b{font-size:16px;font-weight:700;color:#fff;word-break:break-word}
+.cf-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.cf-tbl th{color:#9a9a9a;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.14)}
+.cf-tbl td{padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.cf-tbl td.r,.cf-tbl th.r{text-align:right;white-space:nowrap}
+.cf-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:rgba(255,255,255,.12)}
+.cf-pill.open{background:rgba(245,158,11,.2);color:#fbbf24}.cf-pill.late{background:rgba(239,68,68,.2);color:#f87171}.cf-pill.paid{background:rgba(146,198,75,.2);color:#a3d65a}
+.cf-due{display:flex;flex-wrap:wrap;gap:12px}
+.cf-due .cf-card{flex:1 1 200px}
+.cf-due b{display:block;font-size:34px;font-weight:900}
+.cf-due b small{font-size:14px;color:#92C64B;margin-left:6px}
+.cf-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#f59e0b,#d97706);
+  color:#111;font-weight:900;letter-spacing:1px;text-transform:uppercase;font-size:13px;cursor:pointer;text-decoration:none;align-self:flex-start}
+.cf-btn.gray{background:linear-gradient(180deg,#6b6b6b,#3f3f3f);color:#fff}
+.cf-empty{color:#9a9a9a;font-style:italic}
+.cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
+@media (max-width:700px){#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
+</style>
+<script id="cf-acc-js">
+(function(){
+  var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function txt(v){ if (v == null) return ''; if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(', '); if (typeof v === 'object') return v.name || v.label || v.email || ''; return String(v); }
+  function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
+  function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  document.documentElement.classList.add('cf-acc');
+  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your AGC PM', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'] };
+  var data = { me: null, projects: null, statement: null };
+  function get(a){ if (data[a]) return Promise.resolve(data[a]); return window.AGC_CLIENT_CALL(a).then(function(d){ data[a] = d || {}; return data[a]; }); }
+  var pane = null, current = '', shownAt = 0;
+  function ensurePane(){
+    var mi = document.getElementById('main-inner'); if (!mi) return null;
+    if (!pane || !pane.isConnected) { pane = document.createElement('div'); pane.id = 'cf-acc'; mi.appendChild(pane); }
+    return pane;
+  }
+  function pay(){ try { window.parent.postMessage({ type: 'agc_client_pay' }, '*'); } catch (e) {} }
+  function show(sec){
+    current = sec; shownAt = Date.now(); var p = ensurePane(); if (!p) return; document.body.classList.add('m-open');
+    [].forEach.call(document.querySelectorAll('.step-btn'), function(b){ var st = STEPS[+b.getAttribute('data-step')]; b.classList.toggle('active', !!st && st[2] === sec); });
+    p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
+    p.innerHTML = '<div class="cf-empty">' + E(L('Loading...')) + '</div>';
+    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations }[sec] || details;
+    go().then(function(h){ if (current === sec) p.innerHTML = h; if (sec === 'pay') pay(); }, function(){ if (current === sec) p.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
+  }
+  function details(){
+    return get('me').then(function(d){
+      var m = d.me || {}, c = d.company || {};
+      var kv = [[L('Name'), [m['NAME'], m['LAST NAME']].filter(Boolean).join(' ')], [L('Company'), m['BUSINESS']], [L('Role'), m['ROLE']], [L('Email'), m['EMAIL ADDRESS']],
+        [L('Phone'), [txt(m['Phone']), m['EXT:'] ? 'ext ' + m['EXT:'] : ''].filter(Boolean).join(' ')], [L('Mobile'), txt(m['Mobile / Direct'])], [L('Address'), txt(m['ADDRESS:'])],
+        [L('Website'), txt(m['Website'])], [L('Payment terms'), txt(c['TERMS:'])]].filter(function(x){ return x[1]; });
+      return '<h2>' + E(L('My Details')) + '</h2><p class="cf-sub">' + E(L('This is what AGC has on file for you.')) + '</p>' +
+        '<div class="cf-card cf-grid">' + kv.map(function(x){ return '<div class="cf-kv"><span>' + E(x[0]) + '</span><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>' +
+        '<p class="cf-note">' + E(L('Something changed? Tell your PM, or reply to any AGC email, and we will update it for you.')) + '</p>';
+    });
+  }
+  function team(){
+    return get('projects').then(function(d){
+      var seen = {}, pms = [];
+      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = txt(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
+        if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
+        if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
+      return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your AGC project manager is your one point of contact, from estimate to photos.')) + '</p>' +
+        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Project manager')) + '</span><b>' + E(x.name) + '</b></div>' +
+          (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
+          '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
+         : '<div class="cf-card cf-empty">' + E(L('Your PM will show here as soon as a project is assigned.')) + '</div>');
+    });
+  }
+  function statement(){
+    return get('statement').then(function(d){
+      var rows = d.rows || [], due = d.balanceDue || {}, cur = Object.keys(due);
+      var h = '<h2>' + E(L('My Statement')) + '</h2><p class="cf-sub">' + E(L('Your invoices with AGC, straight from our books.')) + '</p>';
+      h += '<div class="cf-due">' + (cur.length ? cur : ['']).map(function(c){ return '<div class="cf-card"><div class="cf-kv"><span>' + E(L('Balance due')) + '</span></div><b>' + money(due[c] || 0, c) + '</b></div>'; }).join('') + '</div>';
+      if (cur.some(function(c){ return due[c] > 0; })) h += '<a class="cf-btn" href="#" onclick="event.preventDefault();window.parent.postMessage({type:\'agc_client_pay\'},\'*\')">' + E(L('Make a payment')) + '</a>';
+      if (!rows.length) return h + '<div class="cf-card cf-empty">' + E(L('No invoices yet.')) + '</div>';
+      h += '<div class="cf-card" style="padding:6px 8px;overflow:auto"><table class="cf-tbl"><thead><tr><th>AGC #</th><th class="hide-s">' + E(L('Project')) + '</th><th>' + E(L('Invoice')) + '</th><th class="hide-s">' + E(L('Due')) + '</th><th class="r">' + E(L('Amount')) + '</th><th>' + E(L('Status')) + '</th></tr></thead><tbody>' +
+        rows.map(function(r){ var cls = !r.open ? 'paid' : r.overdueDays > 0 ? 'late' : 'open', st = !r.open ? L('Paid') : r.overdueDays > 0 ? L('Overdue') : L('Open');
+          return '<tr><td>' + E(r.agc) + '</td><td class="hide-s">' + E(r.name) + '</td><td>' + E(r.invoice) + '<div class="cf-note">' + E(day(r.invoiced)) + '</div></td><td class="hide-s">' + E(day(r.due)) + '</td><td class="r">' + money(r.amount, r.currency) + '</td><td><span class="cf-pill ' + cls + '">' + E(st) + '</span></td></tr>'; }).join('') +
+        '</tbody></table></div>';
+      return h;
+    });
+  }
+  function locations(){
+    return get('projects').then(function(d){
+      var seen = {}, list = [];
+      (d.projects || []).forEach(function(p){ var f = p.fields || {}; String(txt(f['STORE NAME(s)']) || '').split(/\s*,\s*/).forEach(function(n){ if (n && !seen[n]) { seen[n] = 1; list.push(n); } }); });
+      return '<h2>' + E(L('My Locations')) + '</h2><p class="cf-sub">' + E(L('The stores on your AGC projects.')) + '</p>' +
+        (list.length ? '<div class="cf-card cf-grid">' + list.map(function(n){ return '<div class="cf-kv"><b>' + E(n) + '</b></div>'; }).join('') + '</div>' : '<div class="cf-card cf-empty">' + E(L('Your stores will show here with your first project.')) + '</div>');
+    });
+  }
+  function relabel(){
+    [].forEach.call(document.querySelectorAll('button'), function(b){ if (b.childElementCount <= 2 && /^\s*Steps\s*$/.test(b.textContent)) { var t = [].find.call(b.childNodes, function(n){ return n.nodeType === 3 && /Steps/.test(n.nodeValue); }); if (t) t.nodeValue = t.nodeValue.replace('Steps', L('My Account')); } });
+    [].forEach.call(document.querySelectorAll('.step-btn'), function(b){
+      var st = STEPS[+b.getAttribute('data-step')]; if (!st) return;
+      b.classList.remove('locked', 'step-btn-dimmed', 'welcome-disabled'); b.classList.add('reachable');
+      var l = b.querySelector('.step-label'), s = b.querySelector('.step-sublabel');
+      if (l && l.textContent !== L(st[0])) l.textContent = L(st[0]);
+      if (s && s.textContent !== L(st[1])) s.textContent = L(st[1]);
+      if (!b.__cf) { b.__cf = 1; b.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show(st[2]); }; }
+    });
+  }
+  /* Opening My Account (the shell sends agc_show_welcome each time): the section asked for from Home, else My Details on a
+     wide screen, the list of steps on a phone. "My Account" (the phone's back button) goes back to the list. */
+  var phone = false; try { phone = matchMedia('(max-width:700px)').matches; } catch (e) {}
+  function takeHint(){ var h = ''; try { h = sessionStorage.getItem('agc_cf_section') || ''; sessionStorage.removeItem('agc_cf_section'); } catch (e) {} return h === 'invoices' ? 'statement' : h; }
+  function back(){ current = ''; if (pane && pane.isConnected) pane.remove(); pane = null; document.body.classList.remove('m-open');
+    [].forEach.call(document.querySelectorAll('.step-btn.active'), function(b){ b.classList.remove('active'); }); }
+  window.agcShowWelcome = function(){ var h = takeHint(); if (h) show(h); else if (Date.now() - shownAt < 2500 && current) return; else if (phone) back(); else show(current || 'details'); };
+  document.addEventListener('click', function(ev){ var b = ev.target && ev.target.closest && ev.target.closest('#m-steps-back'); if (b) { ev.preventDefault(); ev.stopImmediatePropagation(); back(); } }, true);
+  /* The vendor's step navigation is replaced: every step opens its client panel. */
+  try { navigateToStep = function(n){ var st = STEPS[n]; if (st) show(st[2]); }; } catch (e) {}
+  relabel();
+  var first = takeHint() || (phone ? '' : 'details');
+  function start(){ if (!first) return; if (window.AGC_CLIENT_CALL) show(first); else setTimeout(start, 200); }
+  start();
+  new MutationObserver(function(){ relabel(); var p = document.getElementById('cf-acc'); if (!p && current) show(current); if (current) document.body.classList.add('m-open'); }).observe(document.body, { childList: true, subtree: true });
+})();
+<\/script>

@@ -19,9 +19,10 @@
 (function(){
   var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
   function setText(el, t){ if (el && el.textContent !== t) el.textContent = t; }
-  function go(section){
+  function go(section, el){
     try { sessionStorage.setItem('agc_cf_section', section || ''); } catch (e) {}
-    try { goToProfile({ currentTarget: null, stopPropagation: function(){}, preventDefault: function(){} }); } catch (e) {}
+    try { goToProfile({ currentTarget: el || null, stopPropagation: function(){}, preventDefault: function(){} }); }
+    catch (e) { try { window.parent.postMessage({ type: 'agc_go_to_onboarding' }, '*'); } catch (x) {} }
   }
   function pay(){ try { window.parent.postMessage({ type: 'agc_client_pay' }, '*'); } catch (e) {} }
   var STEPS = { 1: ['My Details', 'details'], 2: ['My Team', 'team'], 3: ['My Invoices', 'statement'], 4: ['Make a Payment', 'pay'], 5: ['My Locations', 'locations'] };
@@ -32,7 +33,7 @@
       setText(document.getElementById('profile-desc'), L('Your details, your statement and payments, all in one place.'));
       var img = pc.querySelector('.card-front-img'); if (img) img.alt = L('My Account');
       var up = pc.querySelector('.tool-btn[aria-label="Update My Profile"]');
-      if (up && !up.__cf) { up.__cf = 1; setText(up.querySelector('.tool-btn-label'), L('My Account')); up.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); go('details'); }; }
+      if (up && !up.__cf) { up.__cf = 1; setText(up.querySelector('.tool-btn-label'), L('My Account')); up.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); var ph = false; try { ph = matchMedia('(max-width:700px)').matches; } catch (x) {} go(ph ? '' : 'details'); }; }
       [].forEach.call(pc.querySelectorAll('.tool-btn.step'), function(b){
         var n = +b.getAttribute('data-step'), st = STEPS[n]; if (!st) return;
         b.classList.add('done'); setText(b.querySelector('.tool-btn-label'), L(st[0]));
@@ -41,7 +42,8 @@
     }
     var lab = document.querySelector('#projects-budget .card-budget-label'); setText(lab, L('Balance due'));
     var cal = document.querySelector('.tool-btn[aria-label="View Calendar"]');
-    if (cal && !cal.__cf) { cal.__cf = 1; cal.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); go('statement'); }; }
+    if (cal && !cal.__cf) { cal.__cf = 1; cal.removeAttribute('onclick'); cal.onclick = null;
+      cal.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopImmediatePropagation(); go('statement', cal); }, true); }
     if (cal) setText(cal.querySelector('.tool-btn-label'), L('My Statement'));
     var r = document.documentElement.style;
     r.setProperty('--cf-cal', JSON.stringify(L('My Statement'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
