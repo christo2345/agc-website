@@ -1,10 +1,14 @@
-// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.
+// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.2.
 // TEST_ONLY: only drafts for test project 18341 (or Chris's test inbox misterdecals@gmail.com) are branded until Chris approves;
 // every other draft leaves exactly as before. If anything fails, the plain draft goes out unchanged. A draft with send:true is never touched.
 // v4 rules (Chris, Dec 21 feedback): plain title that says what the email IS (receipt, request, update), greeting then one plain line, then the news,
 // details after the news (each item once, short values on one line), key dates in AGC green, partner emails: portal line + MY PORTAL / UPLOAD PHOTOS /
 // PROJECT FILES tiles (partner level emails: MY PORTAL only, no project reference), client emails: client tiles, sign off Client Success Manager /
 // Partner Success Manager (never AGC Project Manager), no 'payment terms' line to partners, approved template width (1100 px desktop, fluid on phones).
+// v4.2 rules (Chris, Dec 21 v4.1 review, relay reclerM6q7ViptJkO..recKvPEnh72hl04hF): no AGC # in the title or under it; no 'This is a...' intro line,
+// one opening sentence with the news; the AGC # once, in the mission box ('the mission below' in the text); a 'Next step' box with the one thing to do
+// (replaces 'Action needed'); COI and W-9 are partner level (one shared COI template, additional insured line green and bold, upload in MY PORTAL);
+// a client's own update or files get a reply title (e.g. 'Mock-ups received'), never 'Project update'.
 const P1_BRAND_TEST_ONLY = true;
 const P1_BRAND_TYPE = __P1TYPE__;
 const P1_TPL = "<!DOCTYPE html><html lang=\"en\" xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta name=\"x-apple-disable-message-reformatting\"><meta name=\"format-detection\" content=\"telephone=no, date=no, address=no, email=no\"><meta name=\"color-scheme\" content=\"dark only\"><meta name=\"supported-color-schemes\" content=\"dark only\"><title>{{TITLE}}</title><!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><style>td,th,div,p,a,h1,h2,h3,span{font-family:Arial,Helvetica,sans-serif !important;}</style><![endif]--><link href=\"https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;700;800&display=swap\" rel=\"stylesheet\"><style> :root { color-scheme: dark only; supported-color-schemes: dark only; } body { margin:0 !important; padding:0 !important; width:100% !important; background:#000000; } table { border-collapse:separate; mso-table-lspace:0pt; mso-table-rspace:0pt; } img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; } a { text-decoration:none; } .btn:hover { background:#5d5f65 !important; } @media screen and (max-width:820px) { .container { width:100% !important; } .px { padding-left:24px !important; padding-right:24px !important; } .hero-h { font-size:31px !important; line-height:37px !important; letter-spacing:-1px !important; } .sec-h { font-size:26px !important; line-height:32px !important; } .hide-m { display:none !important; } .show-m { display:block !important; max-height:none !important; overflow:visible !important; } .blk-m { display:block !important; margin-top:4px !important; } .p { font-size:19px !important; line-height:29px !important; } .pl { font-size:20px !important; line-height:31px !important; } .pj { font-size:19px !important; line-height:27px !important; white-space:normal !important; } .ct { font-size:14px !important; line-height:24px !important; letter-spacing:-0.3px !important; } .fl { font-size:13px !important; } .outer { padding:20px 6px 32px 6px !important; } .px { padding-left:20px !important; padding-right:20px !important; } .btn-full { width:100% !important; } .btn-full a { display:block !important; padding:24px 10px !important; text-align:center !important; font-size:17px !important; } } </style></head><body style=\"margin:0; padding:0; background:#000000;\" bgcolor=\"#000000\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#000000\" style=\"background:#000000;\"><tr><td align=\"center\" class=\"outer\" style=\"padding:28px 8px 40px 8px; mso-padding-alt:28px 12px 40px 12px;\"><!--[if mso]><table role=\"presentation\" width=\"800\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\"><tr><td><![endif]--><table role=\"presentation\" class=\"container\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%; max-width:1100px;\"><tr><td style=\"padding:0 0 32px 0;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#0b0c0e\" style=\"background:#0b0c0e; border:1px solid #232428; border-radius:16px;\"><tr><td class=\"px\" style=\"padding:16px 3% 16px 3%; mso-padding-alt:16px 24px 16px 24px;\"><table role=\"presentation\" align=\"left\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td valign=\"middle\" style=\"padding-right:14px;\"><a href=\"https://www.agcflow.com\" target=\"_blank\"><img src=\"https://static.wixstatic.com/media/5dd3dc_40827cf919964c68927194f4c4de0976~mv2.png\" width=\"47\" height=\"48\" alt=\"AGC\" style=\"display:block; width:47px; height:48px; border:0;\"></a></td></tr></table><table role=\"presentation\" align=\"right\" class=\"hide-m\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin-top:6px;\"><tr><td style=\"padding:9px 16px; border:1px solid #2e2f34; border-radius:999px; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:13px; font-weight:800; letter-spacing:2px; color:#ffffff; text-transform:uppercase;\"><span style=\"color:#92C64B;\">&#9679;</span>&nbsp; {{PILL}}</td></tr></table></td></tr></table></td></tr><tr><td><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#0b0c0e\" style=\"background:#0b0c0e; border:1px solid #232428; border-radius:24px;\"><tr><td style=\"padding:0; font-size:0; line-height:0;\"><a href=\"{{LINK}}\" target=\"_blank\"><img src=\"https://static.wixstatic.com/media/5dd3dc_c86d6b5a832249218ace169d3f63db36~mv2.png/v1/fill/w_1200,h_400,al_c,q_85,enc_jpg/agc-email-hero.jpg\" width=\"100%\" alt=\"AGC, one partner for every location\" style=\"display:block; width:100%; max-width:1098px; height:auto; border:0; border-radius:23px 23px 0 0;\"></a></td></tr><tr><td class=\"px\" style=\"padding:44px 6% 0 6%; mso-padding-alt:44px 48px 0 48px;\"><h1 class=\"hero-h\" style=\"margin:0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:36px; line-height:42px; font-weight:800; letter-spacing:-1.2px; color:#ffffff;\">{{H1}}<span style=\"color:#92C64B;\">.</span></h1><h1 class=\"hero-h\" style=\"margin:4px 0 0 0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:36px; line-height:44px; font-weight:800; letter-spacing:-1.2px; color:#5e5e66;\">{{H2}}</h1></td></tr><tr><td class=\"px\" style=\"padding:24px 6% 0 6%; mso-padding-alt:24px 48px 0 48px;\"><p class=\"pl\" style=\"margin:0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:18px; line-height:28px; color:#c0c0c0;\">{{JOBLINE}}</p></td></tr><tr><td class=\"px\" style=\"padding:28px 6% 0 6%; mso-padding-alt:28px 48px 0 48px;\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#000000\" style=\"background:#000000; border:1px solid #2e2f34; border-radius:18px;\"><tr><td style=\"padding:22px 24px 24px 24px; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif;\"><p style=\"margin:0 0 10px 0; font-size:13px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; color:#92C64B;\">&#9679;&nbsp; {{CARDLABEL}}</p><p class=\"pj\" style=\"margin:0; font-size:20px; line-height:28px; font-weight:800; letter-spacing:-0.3px; color:#ffffff;\">{{PROJECT}}</p></td></tr></table></td></tr>{{BTNROW}}</table></td></tr><tr><td height=\"14\" style=\"height:14px; line-height:14px; font-size:0;\">&nbsp;</td></tr><tr><td><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#0b0c0e\" style=\"background:#0b0c0e; border:1px solid #232428; border-radius:24px;\"><tr><td class=\"px\" style=\"padding:40px 6% 40px 6%; mso-padding-alt:40px 48px 40px 48px;\"><h2 class=\"sec-h\" style=\"margin:0 0 16px 0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:28px; line-height:34px; font-weight:800; letter-spacing:-0.8px; color:#ffffff;\">{{SECTION}}</h2><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td style=\"border-left:3px solid #92C64B; padding:2px 0 2px 22px;\"><p class=\"p\" style=\"margin:0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:17px; line-height:26px; color:#c0c0c0;\">{{NOTES}}</p></td></tr></table></td></tr></table></td></tr><tr><td height=\"14\" style=\"height:14px; line-height:14px; font-size:0;\">&nbsp;</td></tr><tr><td><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"#0b0c0e\" style=\"background:#0b0c0e; border:1px solid #232428; border-radius:24px;\"><tr><td class=\"px\" style=\"padding:40px 6% 42px 6%; mso-padding-alt:40px 48px 42px 48px;\"><h2 class=\"sec-h\" style=\"margin:0 0 14px 0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:28px; line-height:34px; font-weight:800; letter-spacing:-0.8px; color:#ffffff;\">Need ground control?</h2><p class=\"p\" style=\"margin:0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:17px; line-height:26px; color:#c0c0c0;\">{{GCLINE}}</p><p class=\"p\" style=\"margin:24px 0 0 0; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:17px; line-height:26px; color:#c0c0c0;\">Proud to be your partner,<br><strong style=\"color:#ffffff;\">{{PM}}</strong><br>{{PMTITLE}}</p></td></tr></table></td></tr><tr><td height=\"14\" style=\"height:14px; line-height:14px; font-size:0;\">&nbsp;</td></tr><tr><td align=\"center\" style=\"padding:26px 24px 0 24px;\"><a href=\"https://www.agcflow.com\" target=\"_blank\"><img src=\"https://static.wixstatic.com/media/5dd3dc_40827cf919964c68927194f4c4de0976~mv2.png\" width=\"44\" height=\"45\" alt=\"AGC\" style=\"display:block; width:44px; height:45px; border:0; margin:0 auto;\"></a></td></tr><tr><td align=\"center\" style=\"padding:14px 24px 0 24px; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif;\"><p style=\"margin:0 0 6px 0; font-size:22px; line-height:28px; font-weight:800; letter-spacing:-0.6px; color:#ffffff;\">One Partner. <span style=\"color:#5e5e66;\">Every Location<span style=\"color:#92C64B;\">.</span></span></p><p class=\"fl\" style=\"margin:0 0 18px 0; font-size:15px; line-height:24px;\"><a href=\"https://www.agcflow.com\" target=\"_blank\" style=\"color:#c0c0c0; text-decoration:underline;\">agcflow.com</a><br><a href=\"https://www.americangraphiccontractors.com/terms\" target=\"_blank\" style=\"color:#c0c0c0; text-decoration:underline;\">Terms &amp; Conditions</a></p></td></tr><tr><td align=\"center\" class=\"px\" style=\"padding:22px 4.5% 0 4.5%; mso-padding-alt:22px 36px 0 36px; border-top:1px solid #1a1b1e; font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif; font-size:15px; line-height:23px; color:#8a8a92;\">{{FOOT}}</td></tr></table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>";
@@ -56,9 +60,10 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     {k: 'closeout', re: /closeout|close-out|close out/i, and: /(photos|uploaded|received)/i, title: 'Closeout photos received', pill: 'Closeout Received', intro: 'This is to confirm we received your closeout photos.'},
     {k: 'track', re: /tracking/i, and: /(shipped|shipment|tracking number)/i, title: 'Shipment tracking', pill: 'Tracking', intro: 'This is the tracking information for your shipment.'},
     {k: 'docs', re: /(form|document)/i, and: /(received your|we received|got your)/i, title: 'Documents received', pill: 'Documents Received', intro: 'This is to confirm we received your documents.', partnerLevel: true},
+    {k: 'ack', re: /\b(I've|I have|we've|we have) (got|received|now got)\b|\bgot (the|your) (remaining |updated |new |final )?(mock-?ups?|files?|artwork|proofs?|drawings?|layouts?|photos?)\b/i, title: 'Files received', pill: 'Received', clientOnly: true},
     {k: 'bday', re: /happy birthday/i, title: 'Happy birthday', pill: 'Celebration', intro: '', person: true},
     {k: 'anniv', re: /happy anniversary/i, title: 'Happy anniversary', pill: 'Celebration', intro: '', person: true}];
-  const pKind = (text, subj) => { const t = text + ' ' + subj; for (const K of KINDS) if (K.re.test(t) && (!K.and || K.and.test(t))) return K;
+  const pKind = (text, subj, aud) => { const t = text + ' ' + subj; for (const K of KINDS) if (K.re.test(t) && (!K.and || K.and.test(t)) && (!K.clientOnly || aud === 'client')) return K;
     return {k: 'update', title: 'Project update', pill: 'Project Update', intro: 'This is a project update.'}; };
   // ---------- message text ----------
   const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut);
@@ -100,9 +105,10 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const phone = dig.length === 10 ? '(' + dig.slice(0, 3) + ') ' + dig.slice(3, 6) + '-' + dig.slice(6) : '1 (877) 395-7435', tel = dig.length === 10 ? '+1' + dig : '+18773957435';
     const gc = dig.length === 10 && !/^8(00|33|44|55|66|77|88)/.test(dig) && pS(b.gcFirst);
     const GCLINE = gc ? 'Call ' + pE(b.gcFirst) + ' at <a href="tel:' + tel + '" style="color:#ffffff; font-weight:800; text-decoration:none; white-space:nowrap;">' + pE(phone) + '</a>, or just reply to this email.' : 'Just reply to this email and we will get right back to you.';
-    const V = {TITLE: pE(b.title), PRE: pE(b.pre), PILL: pE(b.pill), H1: pE(b.h1), H2: pE(b.h2), JOBLINE: b.lead, CARDLABEL: pE(b.card), PROJECT: pE(b.project), BTNROW: '<tr><td style="height:36px; line-height:36px; font-size:0;">&nbsp;</td></tr>',
+    const V = {TITLE: pE(b.title), PRE: pE(b.pre), PILL: pE(b.pill), H1: pE(b.h1), H2: pE(b.h2), JOBLINE: b.lead, CARDLABEL: pE(b.card), PROJECT: b.projectHtml != null ? b.projectHtml : pE(b.project), BTNROW: '<tr><td style="height:36px; line-height:36px; font-size:0;">&nbsp;</td></tr>',
       SECTION: '', NOTES: '', GCLINE, PMPHONE: pE(phone), PMTEL: tel, PM: pE(b.signName || 'Team AGC'), PMTITLE: '<span style="color:#8a8a92;">' + pE(b.signTitle || 'American Graphic Contractors') + '</span>',
       FOOT: 'Questions? Just reply to this email.', LINK: 'https://www.agcflow.com'};
+    if (!b.h2) tpl = tpl.replace(/<h1 class="hero-h" style="margin:4px 0 0 0;[^>]*>\{\{H2\}\}<\/h1>/, '');
     let html = tpl.replace(/\{\{([A-Z0-9]+)\}\}/g, (m, k) => (k in V ? V[k] : m));
     if (b.action) html = html.replace('color:#92C64B;">&#9679;&nbsp; ' + pE(b.card) + '</p>', 'color:' + ORANGE + ';">&#9679;&nbsp; ' + pE(b.card) + '</p>');
     const left = html.match(/\{\{[A-Z0-9]+\}\}/g); if (left) throw new Error('unfilled ' + left.join(', '));
@@ -121,53 +127,87 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (paras.length) { const g = plain(paras[0][0]); const m = g.match(/^(hi|hey|hello|dear|good (morning|afternoon|evening))\s+([^,!.]{1,40})[,!.]?\s*(.*)$/i);
       if (m && g.length <= 80) { first = pS(m[3]); if (pS(m[4])) paras[0][0] = m[4]; else paras[0].shift(); if (!paras[0].length) paras.shift(); } }
     const text = paras.map(p => plain(p.join(' '))).join(' ');
-    const K = T.kind ? (KINDS.find(x => x.k === T.kind) || pKind(text, '')) : pKind(text, '');
     const agcM = (subj + ' ' + text).match(/\bAGC\s*#?\s*(\d{5})\b/); const agc = agcM ? agcM[1] : '';
     const inst = await pInstaller(to), cli = inst ? null : await pClient(to);
     let aud = globalThis.P1_PREVIEW_AUD || T.aud || (inst ? 'partner' : cli ? 'client' : 'partner');
     if (aud === 'auto') aud = inst ? 'partner' : cli ? 'client' : 'partner';
     const partner = aud === 'partner';
-    const projTied = !!agc && !(K.partnerLevel && !/\binstall/i.test(text));
-    const proj = projTied ? await pProject(agc) : null;
+    let K = T.kind ? (KINDS.find(x => x.k === T.kind) || pKind(text, '', aud)) : pKind(text, '', aud);
+    if (K.k === 'ack') { const nm = (text.match(/\b(mock-?ups?|files?|artwork|proofs?|drawings?|layouts?|photos?)\b/i) || [])[1]; if (nm) K = Object.assign({}, K, {title: nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase() + (/s$/i.test(nm) || /artwork/i.test(nm) ? '' : 's') + ' received'}); }
+    // v4.2 (Chris, Dec 21): COI and W-9 are PARTNER-level, never tied to a job; the AGC # shows once, in the mission box only.
+    const coi = /^coi/.test(K.k);
+    const projTied = !!agc && !K.partnerLevel;
+    const proj = agc ? await pProject(agc) : null;
+    const fmtD = v => { try { return new Date(v.length <= 10 ? v + 'T12:00:00Z' : v).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}); } catch (e) { return v; } };
     // the message: thanks lines out, partner pay-date line out, sentence case, each detail once
     const seenMoney = new Set();
     paras = paras.map(p => p.map(l => pThx(l)).map(l => partner ? l.replace(/\s*Payment terms are[^.]*\.\s*/gi, ' ').trim() : l).filter(l => plain(l)));
     paras = paras.filter(p => p.length).map(p => { p[0] = p[0].replace(/^([a-z])/, c => c.toUpperCase()); return p; });
-    if (K.k === 'coiRenew') paras = paras.map(p => p.map(l => l.replace(/need one change before we can approve it/i, 'need your renewed certificate before we can approve it')));
-    const msg = [], det = [];
+    const msg = [];
     const normT = x => plain(x).toLowerCase().replace(/\bagc\b|#|[\u00b7:|\/()'-]/g, ' ').replace(/\s+/g, ' ').trim();
     const projN = normT('AGC ' + agc + ' ' + (proj ? proj.title : '') + ' ' + subj);
+    const noAgc = l => !projTied ? l : l.replace(new RegExp('\\s*\\(\\s*AGC\\s*#?\\s*' + agc + '\\s*\\)', 'g'), '')
+      .replace(new RegExp('(?:the\\s+)?(?:AGC\\s+)?(?:mission|project|job)?\\s*AGC\\s*#?\\s*' + agc + '(?:\\s*\\([^)]*\\))?', 'g'), ' the mission below').replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
     for (const p of paras) { const keep = [];
       for (const l0 of p) { let l = l0.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-        if (isDetail(l)) { let v = l.replace(/^(\u2022|-|\*)\s*/, ''); const money = (plain(v).match(/\$[\d,]+(\.\d{2})?/g) || []);
-          for (const mny of money) { if (seenMoney.has(mny)) v = v.replace(new RegExp('\\s*[:\u00b7-]\\s*' + mny.replace(/[$.]/g, '\\$&') + '(\\s*[A-Z]{3})?\\s*$'), ''); seenMoney.add(mny); }
-          const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv))) continue;
+        if (isDetail(l)) { let v = l.replace(/^(\u2022|-|\*)\s*/, '');
+          if (projTied) v = v.replace(new RegExp('^\\s*AGC\\s*#?\\s*' + agc + '\\s*[\u00b7:\\/-]?\\s*[^:]*:\\s*'), '');
+          const money = (plain(v).match(/\$[\d,]+(\.\d{2})?/g) || []);
+          for (const mny of money) { if (seenMoney.has(mny)) v = v.replace(new RegExp('\\s*[:\u00b7-]?\\s*' + mny.replace(/[$.]/g, '\\$&') + '(\\s*[A-Z]{3})?\\s*$'), ''); seenMoney.add(mny); }
+          v = v.replace(/^(\s*(?:<[^>]+>)?\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
+          const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv)) || /^scheduled\b/i.test(plain(v))) continue;
           keep.push('<span style="display:inline-block; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 ? ' white-space:nowrap;' : '') + '">' + v + '</span>'); }
-        else keep.push(l); }
+        else keep.push(noAgc(l)); }
       if (keep.length) msg.push(keep.join('<br>')); }
-    if (!msg.length && !det.length) throw new Error('empty body');
-    // details block: project line + install date (green) + the detail lines, each once
+    // ---------- one sentence that states the news (kinds Chris reworked) ----------
+    const DSRC = DATE_RE.source;
+    const dAfter = re => { const m = text.match(new RegExp(re, 'i')); if (!m) return ''; const rest = text.slice(m.index + m[0].length); const d = rest.match(new RegExp('^\\s*(' + DSRC + ')')); return d ? d[1].trim() : ''; };
+    const future = v => { const t = Date.parse(v.length <= 10 ? v + 'T23:59:00Z' : v); return !t || t >= Date.now() - 864e5; };
+    const nextInstall = proj && proj.date && future(proj.date) ? fmtD(proj.date) : (dAfter('install[^.]*?\\bon') || dAfter('scheduled'));
+    let ask = '', composed = null, title = K.title, pill = K.pill;
+    if (coi) {
+      const exp = dAfter('expired(?:\\s+on)?') || dAfter('expires(?:\\s+on)?'), expired = /\bexpired\b/i.test(text) && !!exp;
+      const holder = /only as certificate holder/i.test(text);
+      const addr = (text.match(/American Graphic Contractors LLC,?\s*(30 N Gould[^.]*?USA)/i) || [])[1] || '';
+      let s1 = exp ? 'The certificate of insurance we have on file for you ' + (expired ? 'expired on ' + exp + (holder ? ' and names AGC only as certificate holder' : nextInstall ? ', and your next install is ' + nextInstall : '')
+        : 'expires ' + exp + (nextInstall ? ', before your next install on ' + nextInstall : '')) + '.'
+        : 'We need an up to date certificate of insurance on file for you' + (nextInstall ? ' before your next install on ' + nextInstall : '') + '.';
+      composed = [pE(s1), '<span style="color:' + GREEN + '; font-weight:800;">Please have your broker name American Graphic Contractors LLC' + (addr ? ', ' + pE(addr) + ',' : '') + ' as additional insured.</span>'];
+      title = expired ? 'Insurance certificate renewal' : 'Insurance certificate needed'; pill = expired ? 'Insurance Renewal' : 'Insurance Needed';
+      ask = 'Upload your renewed certificate in MY PORTAL'; }
+    else if (K.k === 'w9') {
+      const form = (text.match(/\bW-?8\s?BEN(?:-E)?\b|\bW-?8\b/i) || ['another tax form'])[0].toUpperCase().replace(/^W8/, 'W-8');
+      const pay = /pay run/i.test(text) ? (text.match(/\(every [A-Za-z]+\)/) || [''])[0] : null;
+      composed = [pE('We received your ' + form + ', but US partners need a signed W-9 instead.' + (pay !== null ? ' Once it\'s in, you\'ll be added to the next pay run' + (pay ? ' ' + pay : '') + '.' : ''))];
+      ask = 'Upload a signed W-9 in MY PORTAL'; }
+    else if (K.k === 'closeout') {
+      const what = (text.match(/\bfor ((?:SDM|store|location|site)\s*#?\s*\d+)/i) || [])[1];
+      composed = [pE('Your closeout photos' + (what ? ' for ' + what : '') + ' landed safely and the mission is logged as touchdown; we\'ll reach out only if anything else is needed.')]; }
+    else if (K.k === 'poNeed' && projTied && (text.match(/\bAGC\s*#?\s*\d{5}/g) || []).length <= 1) {
+      composed = ['We still need your purchase order for the mission below, before the install date.']; ask = 'Reply with your purchase order'; }
+    else if (K.k === 'dateChange') { const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+([^.,?]+)/i) || [])[1]; ask = 'Reply with the date that works' + (ds ? ': ' + ds.trim() : ''); }
+    else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
+    else if (K.action && K.doc) ask = 'Upload your ' + K.doc + ' in MY PORTAL';
+    const body = composed || msg; if (!body.length) throw new Error('empty body');
+    // details block (inside the box): mission line when the box is a next step, install date (green), each once
     const rows = [], seen = new Set(); const add = (k, v) => { const key = plain(v).toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); rows.push([k, v]); };
-    if (proj && proj.date && !/^(closeout|invRcpt|poRcpt)$/.test(K.k)) { let ds = proj.date; try { ds = new Date(proj.date.length <= 10 ? proj.date + 'T12:00:00Z' : proj.date).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}); } catch (e) {}
-      add('Install date', '<span style="color:' + GREEN + '; font-weight:800;">' + pE(ds + (proj.time ? ', ' + proj.time : '')) + '</span>'); }
-    for (const v of det) add('', green(v));
+    const projLine = projTied ? (proj ? 'AGC ' + proj.agc + (proj.title ? ' / ' + proj.title : '') : 'AGC ' + agc) : '';
+    if (ask && projLine) add('Mission', pE(projLine));
+    if (projTied && proj && proj.date && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k)) add('Install date', '<span style="color:' + GREEN + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
     // header texts
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
-    const projLine = proj ? 'AGC ' + proj.agc + (proj.title ? ' / ' + proj.title : '') : agc && projTied ? 'AGC ' + agc : '';
     const name = first || (inst && inst.first) || (cli && cli.first) || '';
-    const intro = K.k === 'update' ? 'This is a project update' + (projLine ? ' for AGC ' + agc : '') + '.' : K.k === 'dateChange' && agc ? 'This is an install date change for AGC ' + agc + '.' : K.intro;
-    const lead0 = (introA) => (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + (introA ? '<b style="color:#ffffff;">' + pE(introA) + '</b><br><br>' : '') + green(msg.join('<br><br>'));
+    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'));
     const mid = partner
-      ? card('Your AGC partner portal', 'Log into your partner portal for the most up to date information' + ((K.partnerLevel && !projTied) || K.person ? '.' : ' on this job.') + (K.doc ? ' You can upload your ' + pE(K.doc) + ' there too, with the MY PORTAL button below.' : ''), false) +
-        partnerTiles(inst ? inst.portal : '', K.partnerLevel && !projTied ? '' : proj ? proj.photos : '', K.partnerLevel && !projTied ? '' : proj ? proj.files : '')
+      ? card('Your AGC partner portal', 'Log into your partner portal for the most up to date information' + (projTied ? ' on this job.' : '.'), false) +
+        partnerTiles(inst ? inst.portal : '', projTied && proj ? proj.photos : '', projTied && proj ? proj.files : '')
       : '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr><tr><td>' + P1_CLIENT_TILES + '</td></tr>';
-    let title = K.title; let introX = intro; let pill = K.pill;
-    if (/^coi/.test(K.k) && projTied) { title = 'Insurance certificate needed'; pill = 'Insurance Needed'; introX = 'This is a request for an up to date certificate of insurance before your install.'; }
-    const lead = lead0(introX);
-    return pBrand({title, pre: introX || title, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : projLine ? 'AGC ' + agc : company,
-      lead, card: projLine ? (K.action ? 'Action needed' : 'Mission') : K.person ? 'Today' : 'Partner file', action: !!K.action,
-      project: K.person ? (name ? 'For ' + name : 'A note from the team') : projLine || company, details: rowsHtml(rows), mid, client: !partner,
+    const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
+    const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
+    const projectHtml = ask ? green(pE(ask)) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
+    return pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
+      lead, card: label, action: !!ask, projectHtml, details: rowsHtml(rows), mid, client: !partner,
       phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? 'Partner Success Manager' : 'Client Success Manager') : 'American Graphic Contractors'}); };
   globalThis.fetch = async (u, o) => {
     try { if (/missiveapp\.com\/v1\/drafts\/?$/.test(String(u)) && o && /POST/i.test(String(o.method)) && typeof o.body === 'string') {
@@ -176,7 +216,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const to = [...(d.to_fields || [])].map(x => pL(x && x.address));
         const test = /\b18341\b/.test(pS(d.subject) + ' ' + pS(d.conversation_subject) + ' ' + d.body) || to.includes('misterdecals@gmail.com');
         if (!P1_BRAND_TEST_ONLY || test) {
-          try { d.body = await pWrap(d, o); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4: branded'); }
+          try { d.body = await pWrap(d, o); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.2: branded'); }
           catch (e) { console.log('🎨 P1 brand skipped, plain draft kept: ' + e.message); } } } } } catch (e) { console.log('p1 brand: ' + e); }
     return __p1F(u, o); }; }
 // 🎨 end P1 BRAND WRAP
