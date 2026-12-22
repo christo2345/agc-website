@@ -68,13 +68,13 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     {k: 'invRcpt', re: /invoice/i, and: /(well received|received your invoice|invoice received|got your invoice)/i, title: 'Invoice receipt', pill: 'Invoice Receipt', intro: 'This is a receipt for your invoice.'},
     {k: 'poRcpt', re: /(\bPO\b|purchase order)/i, and: /(well received|received your (PO|purchase order)|PO received|got your (PO|purchase order))/i, title: 'Purchase order received', pill: 'PO Received', intro: 'This is to confirm we received your purchase order.'},
     {k: 'poNeed', re: /(\bPO\b|purchase order)/i, and: /(following up|send it|forward|don't have a PO|no PO|need(ed)? (a|the|your) (PO|purchase order)|could you please send)/i, title: 'Purchase order needed', pill: 'PO Needed', intro: 'This is a request for your purchase order.', action: true},
-    {k: 'closeout', re: /closeout|close-out|close out/i, and: /(photos|uploaded|received)/i, title: 'Closeout photos received', pill: 'Closeout Received', intro: 'This is to confirm we received your closeout photos.'},
+    {k: 'closeout', re: /closeout|close-out|close out/i, and: /(photos|uploaded|received)/i, title: 'Closeout photos received', pill: 'Closeout Received', intro: 'This is to confirm we received your closeout photos.', partnerOnly: true},
     {k: 'track', re: /tracking/i, and: /(shipped|shipment|tracking number)/i, title: 'Shipment tracking', pill: 'Tracking', intro: 'This is the tracking information for your shipment.'},
     {k: 'docs', re: /(form|document)/i, and: /(received your|we received|got your)/i, title: 'Documents received', pill: 'Documents Received', intro: 'This is to confirm we received your documents.', partnerLevel: true},
     {k: 'ack', re: /\b(I've|I have|we've|we have) (got|received|now got)\b|\bgot (the|your) (remaining |updated |new |final )?(mock-?ups?|files?|artwork|proofs?|drawings?|layouts?|photos?)\b/i, title: 'Files received', pill: 'Received', clientOnly: true},
     {k: 'bday', re: /happy birthday/i, title: 'Happy birthday', pill: 'Celebration', intro: '', person: true},
     {k: 'anniv', re: /happy anniversary/i, title: 'Happy anniversary', pill: 'Celebration', intro: '', person: true}];
-  const pKind = (text, subj, aud) => { const t = text + ' ' + subj; for (const K of KINDS) if (K.re.test(t) && (!K.and || K.and.test(t)) && (!K.clientOnly || aud === 'client')) return K;
+  const pKind = (text, subj, aud) => { const t = text + ' ' + subj; for (const K of KINDS) if (K.re.test(t) && (!K.and || K.and.test(t)) && (!K.clientOnly || aud === 'client') && (!K.partnerOnly || aud !== 'client')) return K;   // v4.7: a client mission update that mentions closeout photos is not a partner 'closeout received' email (writing rules preview, relay recExFnZ8pGKin72S)
     return {k: 'update', title: 'Project update', pill: 'Project Update', intro: 'This is a project update.'}; };
   // ---------- message text ----------
   const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut);
