@@ -107,6 +107,62 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       '<div style="' + AF + ' font-size: 13px; line-height: 18px; color: #8a8a92; padding: 4px 0px 16px 0px;">' + (one ? 'Every detail of your jobs, and all your AGC paperwork.' : 'One tap. No digging through email.') + '</div>' +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; table-layout: fixed;"><tr>' + cells + '</tr></table>' +
       (tiles[0].i === 'portal' ? '<div style="' + AF + ' font-size: 12px; line-height: 16px; color: #5e5e66; text-align: center; padding-top: 14px;">Your private portal link. Please don\'t forward this email.</div>' : '') + '</td></tr></table></td></tr>'; };
+  // 🛰️ Mission Tracker (same block as the approved close-out email, Chris Dec 10 2026)
+  const __MT = (() => {
+    const IMG = 'https://christo2345.github.io/agc-website/email/agc-mission-';
+    const ST = [['Transmission received', '#F2B33D', '1-transmission'], ['Flight plan sent', '#F27A3D', '2-flightplan'], ['Cleared for launch', '#E5487F', '3-cleared'],
+      ['Crew assigned', '#9B5DE5', '4-crew'], ['Payload in transit', '#4C7EF3', '5-payload'], ['Launch day', '#1FB8A6', '6-launch'], ['Mission complete', '#92C64B', '7-complete']];
+    const F = "font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif;";
+    const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const mix = (a, b) => '#' + hex(a).map((v, i) => Math.round((v + hex(b)[i]) / 2).toString(16).padStart(2, '0')).join('');
+    const seg = (from, to, on) => on
+      ? '<td height="5" bgcolor="' + mix(from, to) + '" style="height:5px; background-color:' + mix(from, to) + '; background-image:linear-gradient(90deg,' + from + ',' + to + '); font-size:0; line-height:0;">&nbsp;</td>'
+      : '<td height="5" bgcolor="#2e2f34" style="height:5px; background-color:#2e2f34; font-size:0; line-height:0;">&nbsp;</td>';
+    const empty = '<td height="5" style="height:5px; font-size:0; line-height:0;">&nbsp;</td>';
+    const bar = cur => {
+      cur = Math.max(1, Math.min(7, Number(cur) || 1)); const n = ST.length;
+      const cells = ST.map(([name, col, img], i) => {
+        const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
+        const prev = i > 0 ? mix(ST[i - 1][1], col) : col, nxt = i < n - 1 ? mix(col, ST[i + 1][1]) : col;
+        const L = i === 0 ? empty : seg(prev, col, k <= cur), R = i === n - 1 ? empty : seg(col, nxt, k < cur);
+        const circ = tada
+          ? '<td width="56" height="56" align="center" valign="middle" class="pb-tc" style="width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); font-size:0; line-height:0;"><img src="' + IMG + '7-tada.png" width="56" height="56" alt="Mission complete" class="pb-tada" style="display:block; width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); border:0;"></td>'
+          : done
+          ? '<td width="34" height="34" align="center" valign="middle" bgcolor="' + col + '" class="pb-c" style="width:34px; height:34px; background:' + col + '; border:2px solid #000000; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + 'check.png" width="18" height="18" alt="Done" class="pb-i" style="display:block; width:18px; height:18px; margin:0 auto; border:0;"></td>'
+          : now
+          ? '<td width="32" height="32" align="center" valign="middle" bgcolor="#000000" class="pb-cn" style="width:32px; height:32px; background:#000000; border:3px solid ' + col + '; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + img + '.png" width="20" height="20" alt="' + name + '" class="pb-i" style="display:block; width:20px; height:20px; margin:0 auto; border:0;"></td>'
+          : '<td width="34" height="34" align="center" valign="middle" bgcolor="#0b0c0e" class="pb-c" style="width:34px; height:34px; background:#0b0c0e; border:2px solid #2e2f34; border-radius:999px; ' + F + ' font-size:14px; font-weight:800; color:#5e5e66; line-height:34px;">' + k + '</td>';
+        const w = tada ? 56 : 40, pct = (100 / n).toFixed(2);
+        return '<td width="' + pct + '%" valign="top" align="center" style="width:' + pct + '%; padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+          '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + L + '</tr></table></td>' +
+          '<td width="' + w + '" height="56" align="center" valign="middle" class="pb-row" style="width:' + w + 'px; width:min(' + w + 'px, 11vw); height:56px; padding:0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>' + circ + '</tr></table></td>' +
+          '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + R + '</tr></table></td></tr></table>' +
+          '<p class="pb-lbl" style="margin:2px 4px 0 4px; ' + F + ' font-size:12px; line-height:16px; word-break:normal; overflow-wrap:normal; hyphens:none; overflow:hidden; max-height:none; max-height:max(0px, calc((100vw - 760px) * 9999)); font-weight:' + (now ? '800' : '700') + '; color:' + (now ? '#ffffff' : done ? '#c0c0c0' : '#5e5e66') + ';">' + name + '</p></td>';
+      }).join('');
+      // phones: one line under the bar, the current stage name only, under its own icon (left under stages 1 and 2, right under 6 and 7)
+      const pc = (100 / n).toFixed(2);
+      const capCells = ST.map(([name], i) => {
+        const k = i + 1, al = k <= 2 ? 'left' : k >= 6 ? 'right' : 'center';
+        return '<td width="' + pc + '%" valign="top" align="' + al + '" style="width:' + pc + '%; padding:0;">' + (k !== cur ? '&nbsp;' :
+          '<p style="margin:0;' + (al === 'center' ? ' margin-left:-80px; margin-right:-80px;' : al === 'left' ? ' margin-right:-240px;' : ' margin-left:-240px;') + ' padding:10px 0 0 0; ' + F + ' font-size:14px; line-height:20px; font-weight:800; color:#ffffff; white-space:nowrap; text-align:' + al + ';">' + name + '</p>') + '</td>';
+      }).join('');
+      return '<style>@media only screen and (max-width:759px){ .pb-lbl{display:none !important;} .pb-c{width:26px !important; height:26px !important; line-height:26px !important; font-size:12px !important;} .pb-cn{width:24px !important; height:24px !important;} .pb-i{width:14px !important; height:14px !important;} .pb-tada,.pb-tc{width:38px !important; height:38px !important;} .pb-row{height:38px !important;} }</style>' +
+        '<tr><td class="px" style="padding:30px 6% 0 6%; mso-padding-alt:30px 48px 0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + cells + '</tr></table>' +
+        '<div class="pb-cap" style="max-height:0; max-height:max(0px, calc((760px - 100vw) * 9999)); overflow:hidden; mso-hide:all;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + capCells + '</tr></table></div></td></tr>';
+    };
+    // the mission number box every branded client template shares (QUICK REPLY, CLOSE-OUT, AGC_TPL emails)
+    const ANCHOR = '<tr><td class="px" style="padding:28px 6% 0 6%; mso-padding-alt:28px 48px 0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background:#000000; border:1px solid #2e2f34; border-radius:18px;">';
+    // the <style> goes in the email's <head> when there is one, else just before the bar
+    const insert = (html, stage) => {
+      const s = String(html || ''), i = s.indexOf(ANCHOR);
+      if (i < 0 || s.includes('class="pb-row"')) return s;            // no mission number box, or already has a bar: unchanged
+      const b = bar(stage), css = b.slice(0, b.indexOf('</style>') + 8), row = b.slice(css.length);
+      let out = s.slice(0, i) + row + s.slice(i);
+      out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, css + '</head>') : css + out;
+      return out;
+    };
+    return {bar, insert, ANCHOR};
+  })();
   const pBrand = b => {
     let tpl = P1_TPL; const sp = '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr>';
     const i1 = tpl.indexOf(sp), i2 = tpl.indexOf(sp, i1 + 1); if (i1 < 0 || i2 < 0 || tpl.indexOf('{{PROJECT}}</p>') < 0) throw new Error('template changed');
@@ -238,9 +294,12 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
     const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
     const projectHtml = ask ? green(pE(ask), ORANGE) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
-    return pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
+    const __html = pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
       lead, card: label, action: !!ask, projectHtml, details: rowsHtml(rows), mid, client: !partner,
-      phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? __PMT.partner : __PMT.client) : 'American Graphic Contractors'}); };
+      phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? __PMT.partner : __PMT.client) : 'American Graphic Contractors'});
+    // v4.7 (Chris, relay recExFnZ8pGKin72S): a client project update carries the Mission Tracker like every client email (stage: P1_MT_STAGE, else Launch day when an install date is set, else Crew assigned)
+    const __stage = !partner && K.k === 'update' && projTied ? (globalThis.P1_MT_STAGE || (proj && proj.date ? 6 : 4)) : 0;
+    return __stage ? __MT.insert(__html, __stage) : __html; };
   globalThis.fetch = async (u, o) => {
     try { if (/missiveapp\.com\/v1\/drafts\/?$/.test(String(u)) && o && /POST/i.test(String(o.method)) && typeof o.body === 'string') {
       const j = JSON.parse(o.body), d = j && j.drafts;
