@@ -58,7 +58,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     return best; };
   // ---------- what the email IS ----------
   const KINDS = [
-    {k: 'taxInc', re: /\b(W-?8\s?BEN(-E)?|W-?9)\b/i, and: /(signed last page is missing|last page is missing|only (received )?page 1)/i, title: 'Complete tax form needed', pill: 'Tax Form', intro: 'This is a request to complete your tax form.', action: true, partnerLevel: true},   // v4.7 (P1, Dec 22, relay recyYSljIxnEFyauj): incomplete tax form, the solution (online form link) right after the problem
+    {k: 'taxInc', re: /\b(W-?8\s?BEN(-E)?|W-?9)\b/i, and: /(here is what is missing|signed last page is missing|last page is missing|only (received )?page 1)/i, title: 'Almost there: your tax form needs one more thing', pill: 'Tax Form', intro: 'This is a request to complete your tax form.', action: true, partnerLevel: true, noCard: true},   // v4.7 (P1, Dec 22, relay recyYSljIxnEFyauj): incomplete tax form, the solution (online form link) right after the problem
     {k: 'w9', re: /\bW-?9\b/i, and: /(cannot be accepted|can't be accepted|not accepted|wrong form|need a new|needs a W-?9|W-?8)/i, title: 'W-9 needed', pill: 'W-9 Needed', intro: 'This is a request for a W-9. The form we received can\'t be accepted.', action: true, partnerLevel: true, doc: 'W-9'},
     {k: 'coiRenew', re: /(certificate of insurance|\bCOI\b|insurance policy|your certificate)/i, and: /\bexpired\b/i, title: 'Insurance certificate renewal', pill: 'Insurance Renewal', intro: 'This is a request for your renewed certificate of insurance.', action: true, partnerLevel: true, doc: 'renewed certificate'},
     {k: 'coiFix', re: /(certificate of insurance|\bCOI\b)/i, and: /(one change|need(s)? (a|one) (change|fix|correction)|correct(ed|ion)|fix)/i, title: 'Insurance certificate fix', pill: 'Insurance Fix', intro: 'This is a request to fix one detail on your certificate of insurance.', action: true, partnerLevel: true, doc: 'corrected certificate'},
@@ -167,6 +167,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     let tpl = P1_TPL; const sp = '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr>';
     const i1 = tpl.indexOf(sp), i2 = tpl.indexOf(sp, i1 + 1); if (i1 < 0 || i2 < 0 || tpl.indexOf('{{PROJECT}}</p>') < 0) throw new Error('template changed');
     tpl = tpl.slice(0, i1) + '[[MID]]' + tpl.slice(i2); tpl = tpl.replace('{{PROJECT}}</p>', '{{PROJECT}}</p>[[DETAILS]]');
+    if (b.noCard) tpl = tpl.replace(/<tr><td class="px" style="padding:28px 6% 0 6%;[^>]*><table [^>]*border-radius:18px;"><tr><td [^>]*><p [^>]*>&#9679;&nbsp; \{\{CARDLABEL\}\}<\/p><p class="pj"[^>]*>\{\{PROJECT\}\}<\/p>\[\[DETAILS\]\]<\/td><\/tr><\/table><\/td><\/tr>/, '');   // v4.7: no card box (taxInc)
     if (b.client) tpl = tpl.replace('</style></head>', P1_CLIENT_TILECSS + '</style></head>');
     const dig = pS(b.phone).replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
     const phone = dig.length === 10 ? '(' + dig.slice(0, 3) + ') ' + dig.slice(3, 6) + '-' + dig.slice(6) : '1 (877) 395-7435', tel = dig.length === 10 ? '+1' + dig : '+18773957435';
@@ -231,7 +232,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
           v = v.replace(/^(\s*(?:<[^>]+>)?\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
           const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv)) || /^scheduled\b/i.test(plain(v))) continue;
           { const sp = '<span style="display:inline-block; max-width:100%; overflow-wrap:anywhere; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 && !/\S{15,}/.test(plain(v)) ? ' white-space:nowrap;' : '') + '">' + v + '</span>';
-          keep.push(K.k === 'update' ? '<span style="display:block; padding-left:22px; text-indent:-22px;"><span style="color:' + GREEN + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;&nbsp;<span style="color:#ffffff; font-weight:700; overflow-wrap:anywhere;">' + v + '</span></span>' : sp); } }   /* v4.7: mission update lists = green squares lined up with the text */   /* v4.5: a long number (tracking) wraps on phones */
+          keep.push((K.k === 'update' || K.k === 'taxInc') ? '<span style="display:block; padding-left:22px; text-indent:-22px;"><span style="color:' + (K.k === 'taxInc' ? ORANGE : GREEN) + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;&nbsp;<span style="color:#ffffff; font-weight:700; overflow-wrap:anywhere;">' + v + '</span></span>' : sp); } }   /* v4.7: mission update lists = green squares lined up with the text */   /* v4.5: a long number (tracking) wraps on phones */
         else { for (const mny of (plain(l).match(/\$[\d,]+(\.\d{2})?/g) || [])) seenMoney.add(mny); keep.push(noAgc(l)); } }   // v4.5: an amount already in the text is not repeated in a detail line (Chris, recB47dFQ7mlUdot0 item 9)
       if (keep.length) msg.push(keep.join('<br>')); }
     // ---------- one sentence that states the news (kinds Chris reworked) ----------
@@ -260,10 +261,16 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       const pay = /pay run/i.test(text) ? (text.match(/\(every [A-Za-z]+\)/) || [''])[0] : null;
       composed = [pE('We received your ' + form + ', but US partners need a signed W-9 instead.')];   /* v4.5 (Dec 22): no pay run line, partners are never promised a payment time */
       ask = 'Upload a signed W-9 in MY PORTAL'; }
-    else if (K.k === 'taxInc') {   // v4.7 (Chris, Dec 22): 'We never want to highlight a problem without showing them the solution.' The solution paragraph (online form link) is orange; one thing to do
-      const form = ((text.match(/\bW-?8\s?BEN-E\b|\bW-?8\s?BEN\b|\bW-?9\b/i) || ['tax form'])[0]).toUpperCase().replace(/^W-?8\s?BEN/, 'W-8BEN').replace(/^W-?9/, 'W-9');
-      composed = msg.map(p => /complete and sign/i.test(plain(p)) ? '<span style="color:' + ORANGE + '; font-weight:800;">' + p + '</span>' : p);
-      ask = 'Sign your ' + form + ' online with the link above'; }
+    else if (K.k === 'taxInc') {   // v4.7 (Chris, Dec 22, relay recV9ASmxaMnssH3h): every problem as a bullet (orange squares only), no orange text, no blue link:
+      // a brushed gray 'Redo my form' button to the right online form, the line under it, and no Next step box (it only repeated the ask)
+      const nProb = msg.join('<br>').split(/<br>/).filter(l => /&#9632;/.test(l)).length;
+      title = nProb > 1 ? 'Almost there: your tax form needs a few more things' : 'Almost there: your tax form needs one more thing';
+      const BTN = (href, label) => '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 0 0;"><tr><td style="border-radius:12px; background:#46484d; box-shadow:0 14px 26px -8px rgba(0,0,0,.75);"><!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="' + href + '" style="height:58px;v-text-anchor:middle;width:260px;" arcsize="20%" stroke="f" fillcolor="#46484d"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:bold;letter-spacing:2px;">' + label.toUpperCase() + '</center></v:roundrect><![endif]--><!--[if !mso]><!--><a class="btn" href="' + href + '" target="_blank" style="display:inline-block; padding:20px 28px; ' + F + ' font-size:15px; line-height:18px; font-weight:800; letter-spacing:1.5px; text-decoration:none; white-space:nowrap; text-transform:uppercase; color:#ffffff; background:#46484d; background-image:linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%); border-radius:12px; text-shadow:0 1px 1px rgba(0,0,0,.5);">' + label + '</a><!--<![endif]--></td></tr></table>';
+      composed = msg.map(p => { const m = p.match(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+        if (!m || !/redo my form/i.test(plain(m[2]))) return p;
+        const rest = plain(p.replace(m[0], '')).replace(/^[\s.:]+/, '').trim();
+        return BTN(m[1], 'Redo my form') + (rest ? '<br>' + pE(rest) : ''); });
+      ask = ''; }
     else if (K.k === 'closeout') {
       const what = (text.match(/\bfor ((?:SDM|store|location|site)\s*#?\s*\d+)/i) || [])[1];
       composed = [pE('Your closeout photos' + (what ? ' for ' + what : '') + ' landed safely and the mission is logged as touchdown; we\'ll reach out only if anything else is needed.')]; }
@@ -295,7 +302,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
     const projectHtml = ask ? green(pE(ask), ORANGE) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
     const __html = pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
-      lead, card: label, action: !!ask, projectHtml, details: rowsHtml(rows), mid, client: !partner,
+      lead, card: label, action: !!ask || K.k === 'taxInc', noCard: !!K.noCard, projectHtml, details: rowsHtml(rows), mid, client: !partner,
       phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? __PMT.partner : __PMT.client) : 'American Graphic Contractors'});
     // v4.7 (Chris, relay recExFnZ8pGKin72S): a client project update carries the Mission Tracker like every client email (stage: P1_MT_STAGE, else Launch day when an install date is set, else Crew assigned)
     const __stage = !partner && K.k === 'update' && projTied ? (globalThis.P1_MT_STAGE || (proj && proj.date ? 6 : 4)) : 0;
