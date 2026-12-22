@@ -30,9 +30,9 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   const green = (h, col) => { const ps = String(h).split(/(<[^>]+>)/); let skip = 0; return ps.map(p => { if (p.startsWith('<')) { if (/data-hl=/.test(p)) skip++; else if (skip && /^<\/span>/i.test(p)) skip--; return p; } return skip ? p : p.replace(DATE_RE, m => '<span data-hl="1" style="color:' + (col || GREEN) + '; font-weight:800; white-space:nowrap;">' + m + '</span>'); }).join(''); };   // v4.7: a date already coloured (inside a box) keeps its colour
   // v4.7 (Chris, Dec 22, relays recJEHfRXcwq7P3ex + recPqU98vxDxhFGSR): ONE COLOUR RULE. Green box = done / confirmed / on track; orange box = must act, warning, delay, reschedule.
   // A box = coloured line down the left, coloured heading, coloured square bullets, key dates in the box colour. Normal text stays white / light gray. No empty boxes.
-  const pBox = (secs, col) => !secs.length ? '' : '<span style="display:block; border-left:3px solid ' + col + '; padding:4px 0 4px 20px; margin:6px 0;">' + secs.map((x, i) =>
+  const pBox = (secs, col) => !secs.length ? '' : '<span style="display:block; border-left:3px solid ' + col + '; padding:4px 0 4px 20px; margin:8px 0 10px 0;">' + secs.map((x, i) =>
       (x.h ? '<span style="display:block; ' + (i ? 'margin-top:16px; ' : '') + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</span>' : '') +
-      green(String(x.body).replace(/^(<br>)+/, '').split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;'), col)).join('') + '</span>';
+      green(String(x.body).replace(/^(<br>)+/, '').replace(/(<br>)+$/, '').replace(/<\/span><br>(?=<span)/g, '</span><span style="display:block; height:8px; line-height:8px; font-size:0;">&nbsp;</span>').split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;'), col)).join('') + '</span><!--box-->';
   const isWarnH = h => /(reschedul|delay|weather|holding|postpon|need|missing|action|waiting|issue|hold)/i.test(plain(h));   // v4.3: orange when the email asks for something
   // ---------- lookups (cached) ----------
   const C = {};
@@ -303,7 +303,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
     const name = first || (inst && inst.first) || (cli && cli.first) || '';
-    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'), HL);
+    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'), HL).replace(/<!--box--><br>/g, '').replace(/<!--box-->/g, '');
     // v4.4 (Chris, Dec 22): a partner email that talks about a job (insurance included) ends with all three tiles; MY PORTAL alone only when no job is named.
     const tileProj = projTied && proj ? proj : (coiJob && coiJob.agc ? await pProject(coiJob.agc) : null);
     const mid = partner
