@@ -1,4 +1,4 @@
-// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.4 (Dec 22: only the dot orange, ADDITIONAL INSURED underlined, three tiles when a job is named, approved kinds live; built on v4.3).
+// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.4 (Dec 22: only the dot orange, ADDITIONAL INSURED underlined, three tiles when a job is named, approved kinds live; built on v4.3). v4.5 (Dec 22, relay rec7CjqajaZIqBfQs): W-9 email no longer names a pay run.
 // TEST_ONLY: only drafts for test project 18341 (or Chris's test inbox misterdecals@gmail.com) are branded until Chris approves;
 // every other draft leaves exactly as before. If anything fails, the plain draft goes out unchanged. A draft with send:true is never touched.
 // v4 rules (Chris, Dec 21 feedback): plain title that says what the email IS (receipt, request, update), greeting then one plain line, then the news,
@@ -170,7 +170,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
           for (const mny of money) { if (seenMoney.has(mny)) v = v.replace(new RegExp('\\s*[:\u00b7-]?\\s*' + mny.replace(/[$.]/g, '\\$&') + '(\\s*[A-Z]{3})?\\s*$'), ''); seenMoney.add(mny); }
           v = v.replace(/^(\s*(?:<[^>]+>)?\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
           const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv)) || /^scheduled\b/i.test(plain(v))) continue;
-          keep.push('<span style="display:inline-block; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 ? ' white-space:nowrap;' : '') + '">' + v + '</span>'); }
+          keep.push('<span style="display:inline-block; max-width:100%; overflow-wrap:anywhere; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 && !/\S{15,}/.test(plain(v)) ? ' white-space:nowrap;' : '') + '">' + v + '</span>'); }   /* v4.5: a long number (tracking) wraps on phones */
         else keep.push(noAgc(l)); }
       if (keep.length) msg.push(keep.join('<br>')); }
     // ---------- one sentence that states the news (kinds Chris reworked) ----------
@@ -197,7 +197,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     else if (K.k === 'w9') {
       const form = (text.match(/\bW-?8\s?BEN(?:-E)?\b|\bW-?8\b/i) || ['another tax form'])[0].toUpperCase().replace(/^W8/, 'W-8');
       const pay = /pay run/i.test(text) ? (text.match(/\(every [A-Za-z]+\)/) || [''])[0] : null;
-      composed = [pE('We received your ' + form + ', but US partners need a signed W-9 instead.' + (pay !== null ? ' Once it\'s in, you\'ll be added to the next pay run' + (pay ? ' ' + pay : '') + '.' : ''))];
+      composed = [pE('We received your ' + form + ', but US partners need a signed W-9 instead.')];   /* v4.5 (Dec 22): no pay run line, partners are never promised a payment time */
       ask = 'Upload a signed W-9 in MY PORTAL'; }
     else if (K.k === 'closeout') {
       const what = (text.match(/\bfor ((?:SDM|store|location|site)\s*#?\s*\d+)/i) || [])[1];
@@ -239,7 +239,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const to = [...(d.to_fields || [])].map(x => pL(x && x.address));
         const test = /\b18341\b/.test(pS(d.subject) + ' ' + pS(d.conversation_subject) + ' ' + d.body) || to.includes('misterdecals@gmail.com');
         { const liveOnly = P1_BRAND_TEST_ONLY && !test;
-          try { d.body = await pWrap(d, o, liveOnly); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.4: branded'); }
+          try { d.body = await pWrap(d, o, liveOnly); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.5: branded'); }
           catch (e) { console.log('🎨 P1 brand skipped, plain draft kept: ' + e.message); } } } } } catch (e) { console.log('p1 brand: ' + e); }
     return __p1F(u, o); }; }
 // 🎨 end P1 BRAND WRAP
