@@ -30,9 +30,19 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   const green = (h, col) => { const ps = String(h).split(/(<[^>]+>)/); let skip = 0; return ps.map(p => { if (p.startsWith('<')) { if (/data-hl=/.test(p)) skip++; else if (skip && /^<\/span>/i.test(p)) skip--; return p; } return skip ? p : p.replace(DATE_RE, m => '<span data-hl="1" style="color:' + (col || GREEN) + '; font-weight:800; white-space:nowrap;">' + m + '</span>'); }).join(''); };   // v4.7: a date already coloured (inside a box) keeps its colour
   // v4.7 (Chris, Dec 22, relays recJEHfRXcwq7P3ex + recPqU98vxDxhFGSR): ONE COLOUR RULE. Green box = done / confirmed / on track; orange box = must act, warning, delay, reschedule.
   // A box = coloured line down the left, coloured heading, coloured square bullets, key dates in the box colour. Normal text stays white / light gray. No empty boxes.
-  const pBox = (secs, col) => !secs.length ? '' : '<span style="display:block; border-left:3px solid ' + col + '; padding:4px 0 4px 20px; margin:8px 0 16px 0;">' + secs.map((x, i) =>
-      (x.h ? '<span style="display:block; ' + (i ? 'margin-top:16px; ' : '') + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</span>' : '') +
-      green(String(x.body).replace(/^(<br>)+/, '').replace(/(<br>)+$/, '').replace(/<\/span><br>(?=<span)/g, '</span><span style="display:block; height:8px; line-height:8px; font-size:0;">&nbsp;</span>').split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;'), col)).join('') + '</span><!--box-->';
+  // v4.7b (Chris, Dec 22, relay recMNodfzrZrD4OUk): the box is a real table with one <div> per line, so Missive and every mail app keep
+  // each point on its own line (display:block spans were flattened into one line). The lead <p> is closed before the table and reopened after it.
+  const PL = '<p class="pl" style="margin:0; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">';
+  const pBox = (secs, col) => { if (!secs.length) return '';
+    const gap = '<div style="height:8px; line-height:8px; font-size:0;">&nbsp;</div>';
+    const rows = secs.map((x, i) => {
+      let b = String(x.body).replace(/^(<br>)+/, '').replace(/(<br>)+$/, '')
+        .split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;');
+      b = b.replace(/<span style="display:block; height:8px; line-height:8px; font-size:0;">&nbsp;<\/span>/g, '<br>');
+      b = b.replace(/<span style="display:block; padding-left:22px; text-indent:-22px;">((?:(?!<span style="display:block)[\s\S])*?<\/span>(?:(?!<span style="display:block)[\s\S])*?<\/span>)<\/span>/g, '<div style="padding-left:22px; text-indent:-22px;">$1</div>');
+      const parts = b.split(/<br>(?=<div)|(?<=<\/div>)<br>/).map(p => p.trim()).filter(Boolean).map(p => /^<div/.test(p) ? p : '<div>' + p + '</div>');
+      return (x.h ? (i ? '<div style="height:16px; line-height:16px; font-size:0;">&nbsp;</div>' : '') + '<div style="' + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</div>' : '') + parts.join(gap); }).join('');
+    return '</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;"><tr><td style="border-left:3px solid ' + col + '; padding:4px 0 4px 20px; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">' + green(rows, col) + '</td></tr></table>' + PL + '<!--box-->'; };
   const isWarnH = h => /(reschedul|delay|weather|holding|postpon|need|missing|action|waiting|issue|hold)/i.test(plain(h));   // v4.3: orange when the email asks for something
   // ---------- lookups (cached) ----------
   const C = {};
@@ -41,11 +51,18 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const r = rs.find(x => pL(x.getCellValueAsString('fldNqCuxttmg4GsWn')) === e); return r ? {id: r.id, portal: pS(r.getCellValueAsString('fldCruLA8P1U5UVyj')).replace(/\\/g, ''), company: pS(r.getCellValueAsString('fld1tWSQG0N6eUkAy')), first: pS(r.getCellValueAsString('fldy6FqMqAnbn3aAY'))} : null; };
   const pClient = async email => { const e = pL(email); if (!e) return null; const rs = await pTable('cli', 'tbluPxLbv2umXMK01', ['fldpi1M74PzpRsBWW', 'fld2SmWWJA3BAqZyC', 'fldrUn9yebdxfX4B7']);
     const r = rs.find(x => pL(x.getCellValueAsString('fldpi1M74PzpRsBWW')) === e); return r ? {id: r.id, company: pS(r.getCellValueAsString('fld2SmWWJA3BAqZyC')).split(' - ')[0], first: pS(r.getCellValueAsString('fldrUn9yebdxfX4B7'))} : null; };
-  const pProject = async agc => { if (!agc) return null; try { const q = await base.getTable('tblziZ2NmNH2m3HfJ').selectRecordsAsync({fields: ['fldun3cFC3XoZgKbq', 'fldX3JuLARQL4lEek', 'fldA1kSKZSDYL7mpp', 'fld2jPpuCG3ooais9', 'fld44KuWIqRkEqaN5', 'fldQNt116RYLhv393', 'fldrb3xNJ25Q9pe3t', 'fld2vCkGYGAFZg7vY']});
+  const pProject = async agc => { if (!agc) return null; try { const q = await base.getTable('tblziZ2NmNH2m3HfJ').selectRecordsAsync({fields: ['fldun3cFC3XoZgKbq', 'fldX3JuLARQL4lEek', 'fldA1kSKZSDYL7mpp', 'fld2jPpuCG3ooais9', 'fld44KuWIqRkEqaN5', 'fldQNt116RYLhv393', 'fldrb3xNJ25Q9pe3t', 'fld2vCkGYGAFZg7vY', 'fldLpwJGWII49fUGk']});
       const r = q.records.find(x => pS(x.getCellValueAsString('fldun3cFC3XoZgKbq')) === String(agc)); if (!r) return null;
       const urlOf = v => { const m = pS(v).replace(/\\/g, '').match(/https:\/\/[^\s)"'<>\]]+/); return m ? m[0] : ''; };
-      return {rec: r, agc: String(agc), title: pS(r.getCellValueAsString('fldX3JuLARQL4lEek')).replace(/^[\d\s()\/]+/, ''), date: pS(r.getCellValueAsString('fldA1kSKZSDYL7mpp')), time: pS(r.getCellValueAsString('fld2jPpuCG3ooais9')),
-        photos: urlOf(JSON.stringify(r.getCellValue('fld44KuWIqRkEqaN5') || '') + ' ' + r.getCellValueAsString('fld44KuWIqRkEqaN5')), files: urlOf(JSON.stringify(r.getCellValue('fldQNt116RYLhv393') || '') + ' ' + r.getCellValueAsString('fldQNt116RYLhv393')), pm: pS(r.getCellValueAsString('fldrb3xNJ25Q9pe3t')), inst: (r.getCellValue('fld2vCkGYGAFZg7vY') || []).map(x => x.id)}; } catch (e) { console.log('p1 project: ' + e); return null; } };
+      const o = {rec: r, agc: String(agc), title: pS(r.getCellValueAsString('fldX3JuLARQL4lEek')).replace(/^[\d\s()\/]+/, ''), date: pS(r.getCellValueAsString('fldA1kSKZSDYL7mpp')), time: pS(r.getCellValueAsString('fld2jPpuCG3ooais9')),
+        photos: urlOf(JSON.stringify(r.getCellValue('fld44KuWIqRkEqaN5') || '') + ' ' + r.getCellValueAsString('fld44KuWIqRkEqaN5')), files: urlOf(JSON.stringify(r.getCellValue('fldQNt116RYLhv393') || '') + ' ' + r.getCellValueAsString('fldQNt116RYLhv393')), pm: pS(r.getCellValueAsString('fldrb3xNJ25Q9pe3t')), inst: (r.getCellValue('fld2vCkGYGAFZg7vY') || []).map(x => x.id), ist: pS(r.getCellValueAsString('fldLpwJGWII49fUGk')),
+        // v4.7b (Chris, Dec 22, relay recMNodfzrZrD4OUk): a location whose PROJECT FILES cell has no link (19147 had only 'CLICK HERE') takes its
+        // MASTER project's folder ('19147 / 19145 / ...' -> 19145), so PROJECT FILES opens Drive for every partner, never the portal by mistake.
+      };
+      if (!o.files) { const mm = pS(r.getCellValueAsString('fldX3JuLARQL4lEek')).match(/^\s*\d+\s*\/\s*(\d{5})\s*\//);
+        const m = mm && mm[1] !== String(agc) ? q.records.find(x => pS(x.getCellValueAsString('fldun3cFC3XoZgKbq')) === mm[1]) : null;
+        if (m) o.files = urlOf(JSON.stringify(m.getCellValue('fldQNt116RYLhv393') || '') + ' ' + m.getCellValueAsString('fldQNt116RYLhv393')); }
+      return o; } catch (e) { console.log('p1 project: ' + e); return null; } };
   const pTeam = async () => { if (C.team) return C.team; C.team = {}; const rs = await pTable('teamrs', 'tblJgtBhj1HMe6ynw', ['fld7rNEsbv0Q6dj0y', 'fldYguDQLLoipFvt3']);
     for (const r of rs) { const n = pS(r.getCellValueAsString('fld7rNEsbv0Q6dj0y')), ph = pS(r.getCellValueAsString('fldYguDQLLoipFvt3'));
       if (/^rand/i.test(n) && !C.team.randy) C.team.randy = {name: n, phone: ph, first: 'Randy'}; if (/^robert/i.test(n) && !C.team.robert) C.team.robert = {name: n, phone: ph, first: 'Robert'}; } return C.team; };
@@ -171,6 +188,60 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     };
     return {bar, insert, ANCHOR};
   })();
+  // v4.7b (Chris, Dec 22, relay recMNodfzrZrD4OUk): the INSTALLER Mission Tracker, copied as is from 💸 PAYOUT CLEARED (desk 4.1 stages, the same
+  // tracker as Robert's 'Insurance certificate needed' email): 1 Installation request · 2 Mission accepted · 3 Payload in transit · 4 T-minus 1 ·
+  // 5 Touchdown · 6 Flight log filed · 7 Payout cleared. Nothing new built.
+  const __IT = (() => {
+    const IMG = 'https://christo2345.github.io/agc-website/email/agc-mission-';
+    // 🏆 the APPROVED installer trophy with sparkles (desk 4.1 sandbox inst-7-tada.png, final per Chris Dec 10 ~2:45 PM MT), hosted in AGC's Wix media
+    // (Round 2, Dec 10: re-uploaded, the first upload was corrupted and showed blank, which is why stage 7 looked missing; 44px so 7 stages fit a phone)
+    const TADA = 'https://static.wixstatic.com/media/5dd3dc_453313469715485aba4dc141b2935ad5~mv2.png';
+    const ST = [['Installation request', '#F2B33D', '1-transmission'], ['Mission accepted', '#F27A3D', '2-flightplan'], ['Payload in transit', '#E5487F', '5-payload'],
+      ['T-minus 1', '#9B5DE5', '6-launch'], ['Touchdown', '#4C7EF3', '4-crew'], ['Flight log filed', '#1FB8A6', '3-cleared'], ['Payout cleared', '#92C64B', '7-complete']];
+    const F = "font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif;";
+    const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const mix = (a, b) => '#' + hex(a).map((v, i) => Math.round((v + hex(b)[i]) / 2).toString(16).padStart(2, '0')).join('');
+    const seg = (from, to, on) => on
+      ? '<td height="5" bgcolor="' + mix(from, to) + '" style="height:5px; background-color:' + mix(from, to) + '; background-image:linear-gradient(90deg,' + from + ',' + to + '); font-size:0; line-height:0;">&nbsp;</td>'
+      : '<td height="5" bgcolor="#2e2f34" style="height:5px; background-color:#2e2f34; font-size:0; line-height:0;">&nbsp;</td>';
+    const empty = '<td height="5" style="height:5px; font-size:0; line-height:0;">&nbsp;</td>';
+    const bar = cur => {
+      cur = Math.max(1, Math.min(7, Number(cur) || 1)); const n = ST.length;
+      const cells = ST.map(([name, col, img], i) => {
+        const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
+        const prev = i > 0 ? mix(ST[i - 1][1], col) : col, nxt = i < n - 1 ? mix(col, ST[i + 1][1]) : col;
+        const L = i === 0 ? empty : seg(prev, col, k <= cur), R = i === n - 1 ? empty : seg(col, nxt, k < cur);
+        const circ = tada
+          ? '<td width="44" height="44" align="center" valign="middle" class="pb-tc" style="width:44px; height:44px; font-size:0; line-height:0;"><img src="' + TADA + '" width="44" height="44" alt="Payout cleared" class="pb-tada" style="display:block; width:44px; height:44px; border:0;"></td>'
+          : done
+          ? '<td width="34" height="34" align="center" valign="middle" bgcolor="' + col + '" class="pb-c" style="width:34px; height:34px; background:' + col + '; border:2px solid #000000; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + 'check.png" width="18" height="18" alt="Done" class="pb-i" style="display:block; width:18px; height:18px; margin:0 auto; border:0;"></td>'
+          : now
+          ? '<td width="32" height="32" align="center" valign="middle" bgcolor="#000000" class="pb-cn" style="width:32px; height:32px; background:#000000; border:3px solid ' + col + '; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + img + '.png" width="20" height="20" alt="' + name + '" class="pb-i" style="display:block; width:20px; height:20px; margin:0 auto; border:0;"></td>'
+          : '<td width="34" height="34" align="center" valign="middle" bgcolor="#0b0c0e" class="pb-c" style="width:34px; height:34px; background:#0b0c0e; border:2px solid #2e2f34; border-radius:999px; ' + F + ' font-size:14px; font-weight:800; color:#5e5e66; line-height:34px;">' + k + '</td>';
+        const w = tada ? 44 : 40, pct = (100 / n).toFixed(2);
+        return '<td width="' + pct + '%" valign="top" align="center" style="width:' + pct + '%; padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+          '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + L + '</tr></table></td>' +
+          '<td width="' + w + '" height="56" align="center" valign="middle" class="pb-row" style="width:' + w + 'px; height:56px; padding:0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>' + circ + '</tr></table></td>' +
+          '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + R + '</tr></table></td></tr></table>' +
+          '<p class="pb-lbl" style="margin:2px 2px 0 2px; ' + F + ' font-size:12px; line-height:16px; word-break:normal; overflow-wrap:normal; hyphens:none; overflow:hidden; max-height:none; max-height:max(0px, calc((100vw - 760px) * 9999)); font-weight:' + (now ? '800' : '700') + '; color:' + (now ? '#ffffff' : done ? '#c0c0c0' : '#5e5e66') + ';">' + name + '</p></td>';
+      }).join('');
+      return '<style>@media only screen and (max-width:759px){ .pb-lbl{display:none !important;} .pb-c{width:26px !important; height:26px !important; line-height:26px !important; font-size:12px !important;} .pb-cn{width:24px !important; height:24px !important;} .pb-i{width:14px !important; height:14px !important;} .pb-tada,.pb-tc{width:38px !important; height:38px !important;} .pb-row{height:38px !important;} .pb-cap{max-height:none !important; overflow:visible !important;} } @media only screen and (min-width:760px){ .pb-cap{max-height:0 !important; overflow:hidden !important;} }</style>' +
+        '<tr><td class="px" style="padding:30px 6% 0 6%; mso-padding-alt:30px 48px 0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + cells + '</tr></table>' +
+        '<div class="pb-cap" style="max-height:0; max-height:max(0px, calc((760px - 100vw) * 9999)); overflow:hidden; mso-hide:all; text-align:center;"><p style="margin:0; padding:12px 0 0 0; ' + F + ' font-size:15px; line-height:20px; font-weight:800; color:#ffffff; white-space:nowrap; word-break:normal; overflow-wrap:normal;">' + ST[cur - 1][0] +
+          '</p></div></td></tr>'; // Round 2 (Chris): on phones ONLY the current stage name, one line
+    };
+    const ANCHOR = '<tr><td class="px" style="padding:28px 6% 0 6%; mso-padding-alt:28px 48px 0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background:#000000; border:1px solid #2e2f34; border-radius:18px;">';
+    const insert = (html, stage) => {
+      const s = String(html || ''), i = s.indexOf(ANCHOR);
+      if (i < 0 || s.includes('class="pb-row"')) return s;
+      const b = bar(stage), css = b.slice(0, b.indexOf('</style>') + 8), row = b.slice(css.length);
+      let out = s.slice(0, i) + row + s.slice(i);
+      out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, css + '</head>') : css + out;
+      return out;
+    };
+    return {bar, insert, ANCHOR};
+  })();
+
   const pBrand = b => {
     let tpl = P1_TPL; const sp = '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr>';
     const i1 = tpl.indexOf(sp), i2 = tpl.indexOf(sp, i1 + 1); if (i1 < 0 || i2 < 0 || tpl.indexOf('{{PROJECT}}</p>') < 0) throw new Error('template changed');
@@ -292,7 +363,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (K.k === 'update' && !composed) {   // v4.7: a project update's status blocks go in a green box (done / on track) and an orange box (delayed, rescheduled, action), green first
       const secs = [], idx = [];
       msg.forEach((p, i) => { const m = p.match(/^<b>([^<]{2,80})<\/b>((?:<br>)?[\s\S]*)$/); if (m && /&#9632;/.test(m[2])) { secs.push({h: m[1], body: m[2]}); idx.push(i); } });
-      if (secs.length) { const boxes = pBox(secs.filter(x => !isWarnH(x.h)), GREEN) + pBox(secs.filter(x => isWarnH(x.h)), ORANGE);
+      if (secs.length) { const boxes = [pBox(secs.filter(x => !isWarnH(x.h)), GREEN), pBox(secs.filter(x => isWarnH(x.h)), ORANGE)].filter(Boolean).join('&nbsp;');
         composed = [...msg.slice(0, idx[0]), boxes, ...msg.filter((p, i) => i > idx[0] && !idx.includes(i))]; } }
     const body = composed || msg; if (!body.length) throw new Error('empty body');
     // details block (inside the box): mission line when the box is a next step, install date (green), each once
@@ -320,6 +391,9 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       lead, card: label, action: !!ask || K.k === 'taxInc', noCard: !!K.noCard, projectHtml, details: rowsHtml(rows), mid, client: !partner,
       phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? __PMT.partner : __PMT.client) : 'American Graphic Contractors'});
     // v4.7 (Chris, relay recExFnZ8pGKin72S): a client project update carries the Mission Tracker like every client email (stage: P1_MT_STAGE, else Launch day when an install date is set, else Crew assigned)
+    const __ist = proj ? proj.ist : '', __soon = proj && proj.date ? (Date.parse(proj.date.length <= 10 ? proj.date + 'T12:00:00Z' : proj.date) - Date.now()) / 864e5 : 99;
+    const __pStage = /PAID|NO CHARGE/i.test(__ist) ? 7 : /PHOTOS|INVOICE/i.test(__ist) ? 6 : /WORK IN PROGRESS/i.test(__ist) ? 5 : /VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? (__soon <= 1.5 && __soon > -1 ? 4 : 2) : 1;
+    if (partner && projTied && K.k === 'insOk') return __IT.insert(__html, __pStage);   // v4.7b: installer tracker with this job's real stage
     const __stage = !partner && K.k === 'update' && projTied ? (globalThis.P1_MT_STAGE || (proj && proj.date ? 6 : 4)) : 0;
     return __stage ? __MT.insert(__html, __stage) : __html; };
   globalThis.fetch = async (u, o) => {
