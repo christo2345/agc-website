@@ -66,6 +66,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   const KINDS = [
     {k: 'taxInc', re: /\b(W-?8\s?BEN(-E)?|W-?9)\b/i, and: /(here is what is missing|signed last page is missing|last page is missing|only (received )?page 1)/i, title: 'Almost there: your tax form needs one more thing', pill: 'Tax Form', intro: 'This is a request to complete your tax form.', action: true, partnerLevel: true, noCard: true},   // v4.7 (P1, Dec 22, relay recyYSljIxnEFyauj): incomplete tax form, the solution (online form link) right after the problem
     {k: 'w9', re: /\bW-?9\b/i, and: /(cannot be accepted|can't be accepted|not accepted|wrong form|need a new|needs a W-?9|W-?8)/i, title: 'W-9 needed', pill: 'W-9 Needed', intro: 'This is a request for a W-9. The form we received can\'t be accepted.', action: true, partnerLevel: true, doc: 'W-9'},
+    {k: 'insOk', re: /(certificate of insurance|\bCOI\b|insurance certificate|your certificate)/i, and: /\b(is|was|has been|been) approved\b/i, title: 'Insurance approved', pill: 'Insurance Approved', intro: 'This is to confirm your insurance certificate is approved.'},   // v4.7 (Chris, Dec 22, relay recCbfj2Nele9GhbR): approved certificate, green only, from AGC Accounting
     {k: 'coiRenew', re: /(certificate of insurance|\bCOI\b|insurance policy|your certificate)/i, and: /\bexpired\b/i, title: 'Insurance certificate renewal', pill: 'Insurance Renewal', intro: 'This is a request for your renewed certificate of insurance.', action: true, partnerLevel: true, doc: 'renewed certificate'},
     {k: 'coiFix', re: /(certificate of insurance|\bCOI\b)/i, and: /(one change|need(s)? (a|one) (change|fix|correction)|correct(ed|ion)|fix)/i, title: 'Insurance certificate fix', pill: 'Insurance Fix', intro: 'This is a request to fix one detail on your certificate of insurance.', action: true, partnerLevel: true, doc: 'corrected certificate'},
     {k: 'coiReq', re: /(certificate of insurance|\bCOI\b)/i, and: /(send|upload|need|could you|please)/i, title: 'Insurance certificate request', pill: 'Insurance Request', intro: 'This is a request for an up to date certificate of insurance.', action: true, partnerLevel: true, doc: 'certificate'},
@@ -211,9 +212,9 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (aud === 'auto') aud = inst ? 'partner' : cli ? 'client' : 'partner';
     const partner = aud === 'partner';
     let K = T.kind ? (KINDS.find(x => x.k === T.kind) || pKind(text, '', aud)) : pKind(text, '', aud);
-    if (liveOnly && !P1_BRAND_LIVE_KINDS.includes(K.k)) throw new Error('kind ' + K.k + ' stays on 18341 until Chris approves it');
+    if (liveOnly && !P1_BRAND_LIVE_KINDS.includes(K.k) && globalThis.P1_ONE_REAL_PREVIEW !== K.k) throw new Error('kind ' + K.k + ' stays on 18341 until Chris approves it');
     // v4.6 (Chris, Dec 22, preview 2, relay recCUjhPRtFsH4EOL): a revised invoice request always comes from AGC Accounting (accounting@), never a PM, so the reply goes to accounting@; made with the accounting login
-    if (K.k === 'invFix' && !/^accounting@/i.test(pS(d.from_field && d.from_field.address))) { d.from_field = {address: 'accounting@americangraphiccontractors.com', name: 'AGC Accounting'};
+    if ((K.k === 'invFix' || K.k === 'insOk') && !/^accounting@/i.test(pS(d.from_field && d.from_field.address))) { d.from_field = {address: 'accounting@americangraphiccontractors.com', name: 'AGC Accounting'};
       try { const __t = pS(input.secret('MISSIVE_TOKEN')), __h = o && o.headers; if (__t && __h) { if (typeof __h.set === 'function') __h.set('Authorization', 'Bearer ' + __t); else { delete __h.authorization; __h.Authorization = 'Bearer ' + __t; } } } catch (e) { console.log('invFix sender: ' + e); } }
     if (K.k === 'ack') { const nm = (text.match(/\b(mock-?ups?|files?|artwork|proofs?|drawings?|layouts?|photos?)\b/i) || [])[1]; if (nm) K = Object.assign({}, K, {title: nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase() + (/s$/i.test(nm) || /artwork/i.test(nm) ? '' : 's') + ' received'}); }
     // v4.2 (Chris, Dec 21): COI and W-9 are PARTNER-level, never tied to a job; the AGC # shows once, in the mission box only.
@@ -239,7 +240,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
           v = v.replace(/^(\s*(?:<[^>]+>)?\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
           const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv)) || /^scheduled\b/i.test(plain(v))) continue;
           { const sp = '<span style="display:inline-block; max-width:100%; overflow-wrap:anywhere; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 && !/\S{15,}/.test(plain(v)) ? ' white-space:nowrap;' : '') + '">' + v + '</span>';
-          keep.push((K.k === 'update' || K.k === 'taxInc') ? '<span style="display:block; padding-left:22px; text-indent:-22px;"><span style="color:' + (K.k === 'taxInc' ? ORANGE : GREEN) + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;&nbsp;<span style="color:#ffffff; font-weight:700; overflow-wrap:anywhere;">' + v + '</span></span>' : sp); } }   /* v4.7: mission update lists = green squares lined up with the text */   /* v4.5: a long number (tracking) wraps on phones */
+          keep.push((K.k === 'update' || K.k === 'taxInc' || K.k === 'insOk') ? '<span style="display:block; padding-left:22px; text-indent:-22px;"><span style="color:' + (K.k === 'taxInc' ? ORANGE : GREEN) + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;&nbsp;<span style="color:#ffffff; font-weight:700; overflow-wrap:anywhere;">' + v + '</span></span>' : sp); } }   /* v4.7: mission update lists = green squares lined up with the text */   /* v4.5: a long number (tracking) wraps on phones */
         else { for (const mny of (plain(l).match(/\$[\d,]+(\.\d{2})?/g) || [])) seenMoney.add(mny); keep.push(noAgc(l)); } }   // v4.5: an amount already in the text is not repeated in a detail line (Chris, recB47dFQ7mlUdot0 item 9)
       if (keep.length) msg.push(keep.join('<br>')); }
     // ---------- one sentence that states the news (kinds Chris reworked) ----------
@@ -287,6 +288,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     else if (K.k === 'dateChange') { const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+([^.,?]+)/i) || [])[1]; ask = 'Reply with the date that works' + (ds ? ': ' + ds.trim() : ''); }
     else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
     else if (K.action && K.doc) ask = 'Upload your ' + K.doc + ' in MY PORTAL';
+    if (K.k === 'insOk' && !composed) composed = msg.map(p => /&#9632;/.test(p) ? pBox([{h: '', body: p}], GREEN) : p);   // v4.7: the approval facts sit in a green box
     if (K.k === 'update' && !composed) {   // v4.7: a project update's status blocks go in a green box (done / on track) and an orange box (delayed, rescheduled, action), green first
       const secs = [], idx = [];
       msg.forEach((p, i) => { const m = p.match(/^<b>([^<]{2,80})<\/b>((?:<br>)?[\s\S]*)$/); if (m && /&#9632;/.test(m[2])) { secs.push({h: m[1], body: m[2]}); idx.push(i); } });
