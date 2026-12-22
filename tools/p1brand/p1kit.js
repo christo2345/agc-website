@@ -27,7 +27,13 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   const MON = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
   const DAY = '(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)[a-z]*';
   const DATE_RE = new RegExp('\\b(?:' + DAY + ',?\\s+)?' + MON + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*(?:or|and|to|-)\\s*\\d{1,2}(?:st|nd|rd|th)?)?(?:,?\\s+\\d{4})?(?:,?\\s+(?:at\\s+)?\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM|am|pm))?', 'g');
-  const green = (h, col) => String(h).split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(DATE_RE, m => '<span style="color:' + (col || GREEN) + '; font-weight:800; white-space:nowrap;">' + m + '</span>')).join('');   // v4.3: orange when the email asks for something
+  const green = (h, col) => { const ps = String(h).split(/(<[^>]+>)/); let skip = 0; return ps.map(p => { if (p.startsWith('<')) { if (/data-hl=/.test(p)) skip++; else if (skip && /^<\/span>/i.test(p)) skip--; return p; } return skip ? p : p.replace(DATE_RE, m => '<span data-hl="1" style="color:' + (col || GREEN) + '; font-weight:800; white-space:nowrap;">' + m + '</span>'); }).join(''); };   // v4.7: a date already coloured (inside a box) keeps its colour
+  // v4.7 (Chris, Dec 22, relays recJEHfRXcwq7P3ex + recPqU98vxDxhFGSR): ONE COLOUR RULE. Green box = done / confirmed / on track; orange box = must act, warning, delay, reschedule.
+  // A box = coloured line down the left, coloured heading, coloured square bullets, key dates in the box colour. Normal text stays white / light gray. No empty boxes.
+  const pBox = (secs, col) => !secs.length ? '' : '<span style="display:block; border-left:3px solid ' + col + '; padding:4px 0 4px 20px; margin:6px 0;">' + secs.map((x, i) =>
+      (x.h ? '<span style="display:block; ' + (i ? 'margin-top:16px; ' : '') + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</span>' : '') +
+      green(String(x.body).replace(/^(<br>)+/, '').split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;'), col)).join('') + '</span>';
+  const isWarnH = h => /(reschedul|delay|weather|holding|postpon|need|missing|action|waiting|issue|hold)/i.test(plain(h));   // v4.3: orange when the email asks for something
   // ---------- lookups (cached) ----------
   const C = {};
   const pTable = async (key, tid, fields) => { if (C[key]) return C[key]; C[key] = []; try { C[key] = (await base.getTable(tid).selectRecordsAsync({fields})).records; } catch (e) { console.log('p1 lookup ' + key + ': ' + e); } return C[key]; };
@@ -266,7 +272,8 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       const nProb = msg.join('<br>').split(/<br>/).filter(l => /&#9632;/.test(l)).length;
       title = nProb > 1 ? 'Almost there: your tax form needs a few more things' : 'Almost there: your tax form needs one more thing';
       const BTN = (href, label) => '<span style="display:inline-block; margin:8px 0 6px 0; border-radius:12px; box-shadow:0 14px 26px -8px rgba(0,0,0,.75);"><a class="btn" href="' + href + '" target="_blank" style="display:inline-block; padding:20px 28px; ' + F + ' font-size:15px; line-height:18px; font-weight:800; letter-spacing:1.5px; text-decoration:none; white-space:nowrap; text-transform:uppercase; color:#ffffff; background:#46484d; background-image:linear-gradient(180deg,#5d5f65 0%,#46484d 46%,#35363a 100%); border-radius:12px; text-shadow:0 1px 1px rgba(0,0,0,.5);">' + label + '</a></span>';   // inline (no table) so the text after it keeps its colour
-      composed = msg.map(p => { const m = p.match(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      composed = msg.map(p => { if (/&#9632;/.test(p)) { const i = p.indexOf('<span style="display:block; padding-left:22px'); return i > 0 ? p.slice(0, i).replace(/(<br>)+$/, '') + pBox([{h: '', body: p.slice(i)}], ORANGE) : pBox([{h: '', body: p}], ORANGE); }
+        const m = p.match(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
         if (!m || !/redo my form/i.test(plain(m[2]))) return p;
         const rest = plain(p.replace(m[0], '')).replace(/^[\s.:]+/, '').trim();
         return BTN(m[1], 'Redo my form') + (rest ? '<br>' + pE(rest) : ''); });
@@ -279,6 +286,11 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     else if (K.k === 'dateChange') { const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+([^.,?]+)/i) || [])[1]; ask = 'Reply with the date that works' + (ds ? ': ' + ds.trim() : ''); }
     else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
     else if (K.action && K.doc) ask = 'Upload your ' + K.doc + ' in MY PORTAL';
+    if (K.k === 'update' && !composed) {   // v4.7: a project update's status blocks go in a green box (done / on track) and an orange box (delayed, rescheduled, action), green first
+      const secs = [], idx = [];
+      msg.forEach((p, i) => { const m = p.match(/^<b>([^<]{2,80})<\/b>((?:<br>)?[\s\S]*)$/); if (m && /&#9632;/.test(m[2])) { secs.push({h: m[1], body: m[2]}); idx.push(i); } });
+      if (secs.length) { const boxes = pBox(secs.filter(x => !isWarnH(x.h)), GREEN) + pBox(secs.filter(x => isWarnH(x.h)), ORANGE);
+        composed = [...msg.slice(0, idx[0]), boxes, ...msg.filter((p, i) => i > idx[0] && !idx.includes(i))]; } }
     const body = composed || msg; if (!body.length) throw new Error('empty body');
     // details block (inside the box): mission line when the box is a next step, install date (green), each once
     const rows = [], seen = new Set(); const add = (k, v) => { const key = plain(v).toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); rows.push([k, v]); };
