@@ -1,4 +1,4 @@
-// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.2.
+// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.3 (Dec 22: orange for every to-do, one insurance email).
 // TEST_ONLY: only drafts for test project 18341 (or Chris's test inbox misterdecals@gmail.com) are branded until Chris approves;
 // every other draft leaves exactly as before. If anything fails, the plain draft goes out unchanged. A draft with send:true is never touched.
 // v4 rules (Chris, Dec 21 feedback): plain title that says what the email IS (receipt, request, update), greeting then one plain line, then the news,
@@ -23,7 +23,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   const MON = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
   const DAY = '(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)[a-z]*';
   const DATE_RE = new RegExp('\\b(?:' + DAY + ',?\\s+)?' + MON + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*(?:or|and|to|-)\\s*\\d{1,2}(?:st|nd|rd|th)?)?(?:,?\\s+\\d{4})?(?:,?\\s+(?:at\\s+)?\\d{1,2}(?::\\d{2})?\\s?(?:AM|PM|am|pm))?', 'g');
-  const green = h => String(h).split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(DATE_RE, m => '<span style="color:' + GREEN + '; font-weight:800; white-space:nowrap;">' + m + '</span>')).join('');
+  const green = (h, col) => String(h).split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(DATE_RE, m => '<span style="color:' + (col || GREEN) + '; font-weight:800; white-space:nowrap;">' + m + '</span>')).join('');   // v4.3: orange when the email asks for something
   // ---------- lookups (cached) ----------
   const C = {};
   const pTable = async (key, tid, fields) => { if (C[key]) return C[key]; C[key] = []; try { C[key] = (await base.getTable(tid).selectRecordsAsync({fields})).records; } catch (e) { console.log('p1 lookup ' + key + ': ' + e); } return C[key]; };
@@ -46,6 +46,12 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     let k = auth && tok('MISSIVE_TOKEN_RANDY') && auth.includes(tok('MISSIVE_TOKEN_RANDY')) ? 'randy' : auth && tok('MISSIVE_TOKEN_ROBERT') && auth.includes(tok('MISSIVE_TOKEN_ROBERT')) ? 'robert' : '';
     if (!k && proj && /rand/i.test(proj.pm)) k = 'randy'; if (!k && proj && /robert/i.test(proj.pm)) k = 'robert';
     return k && T[k] ? Object.assign({pm: true}, T[k]) : {name: 'Team AGC', phone: '', first: '', pm: false}; };
+  const pNext = async instId => { if (!instId) return null; const rs = await pTable('proj', 'tblziZ2NmNH2m3HfJ', ['fldun3cFC3XoZgKbq', 'fldX3JuLARQL4lEek', 'fldA1kSKZSDYL7mpp', 'fld2vCkGYGAFZg7vY']);
+    const now = Date.now() - 864e5; let best = null;
+    for (const r of rs) { const ids = (r.getCellValue('fld2vCkGYGAFZg7vY') || []).map(x => x.id); if (!ids.includes(instId)) continue;
+      const d = pS(r.getCellValueAsString('fldA1kSKZSDYL7mpp')); const t = Date.parse(d.length <= 10 ? d + 'T23:59:00Z' : d); if (!t || t < now) continue;
+      if (!best || t < best.t) best = {t, agc: pS(r.getCellValueAsString('fldun3cFC3XoZgKbq')), title: pS(r.getCellValueAsString('fldX3JuLARQL4lEek')).replace(/^[\d\s()\/]+/, ''), date: d}; }
+    return best; };
   // ---------- what the email IS ----------
   const KINDS = [
     {k: 'w9', re: /\bW-?9\b/i, and: /(cannot be accepted|can't be accepted|not accepted|wrong form|need a new|needs a W-?9|W-?8)/i, title: 'W-9 needed', pill: 'W-9 Needed', intro: 'This is a request for a W-9. The form we received can\'t be accepted.', action: true, partnerLevel: true, doc: 'W-9'},
@@ -110,7 +116,10 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       FOOT: 'Questions? Just reply to this email.', LINK: 'https://www.agcflow.com'};
     if (!b.h2) tpl = tpl.replace(/<h1 class="hero-h" style="margin:4px 0 0 0;[^>]*>\{\{H2\}\}<\/h1>/, '');
     let html = tpl.replace(/\{\{([A-Z0-9]+)\}\}/g, (m, k) => (k in V ? V[k] : m));
-    if (b.action) html = html.replace('color:#92C64B;">&#9679;&nbsp; ' + pE(b.card) + '</p>', 'color:' + ORANGE + ';">&#9679;&nbsp; ' + pE(b.card) + '</p>');
+    if (b.action) { html = html.replace('color:#92C64B;">&#9679;&nbsp; ' + pE(b.card) + '</p>', 'color:' + ORANGE + ';">&#9679;&nbsp; ' + pE(b.card) + '</p>');
+      // v4.3 (Chris, Dec 21, relay recuXRdV30VH5UaXj): anything they must act on is ORANGE (status dot, status, title dot); green only when all is good
+      html = html.replace('<span style="color:#92C64B;">&#9679;</span>&nbsp; ' + pE(b.pill) + '</td>', '<span style="color:' + ORANGE + ';">&#9679;</span>&nbsp; <span style="color:' + ORANGE + ';">' + pE(b.pill) + '</span></td>')
+        .replace(pE(b.h1) + '<span style="color:#92C64B;">.</span></h1>', pE(b.h1) + '<span style="color:' + ORANGE + ';">.</span></h1>'); }
     const left = html.match(/\{\{[A-Z0-9]+\}\}/g); if (left) throw new Error('unfilled ' + left.join(', '));
     if (/[\u2014\u2013]|&mdash;|&ndash;|thank you|thanks/i.test(html)) throw new Error('writing rules check failed');
     html = html.replace('[[DETAILS]]', b.details || '').replace('[[MID]]', b.mid || '');
@@ -164,17 +173,22 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const dAfter = re => { const m = text.match(new RegExp(re, 'i')); if (!m) return ''; const rest = text.slice(m.index + m[0].length); const d = rest.match(new RegExp('^\\s*(' + DSRC + ')')); return d ? d[1].trim() : ''; };
     const future = v => { const t = Date.parse(v.length <= 10 ? v + 'T23:59:00Z' : v); return !t || t >= Date.now() - 864e5; };
     const nextInstall = proj && proj.date && future(proj.date) ? fmtD(proj.date) : (dAfter('install[^.]*?\\bon') || dAfter('scheduled'));
-    let ask = '', composed = null, title = K.title, pill = K.pill;
+    let ask = '', composed = null, title = K.title, pill = K.pill, coiJob = null;
     if (coi) {
+      // v4.3 (Chris, Dec 21, relays recuXRdV30VH5UaXj + recBMOlhEYLIkeEXq): ONE insurance email for every case (expired, expiring before an install,
+      // AGC named only as certificate holder); the install is said once, and the mission it affects is named in the box.
       const exp = dAfter('expired(?:\\s+on)?') || dAfter('expires(?:\\s+on)?'), expired = /\bexpired\b/i.test(text) && !!exp;
       const holder = /only as certificate holder/i.test(text);
       const addr = (text.match(/American Graphic Contractors LLC,?\s*(30 N Gould[^.]*?USA)/i) || [])[1] || '';
-      let s1 = exp ? 'The certificate of insurance we have on file for you ' + (expired ? 'expired on ' + exp + (holder ? ' and names AGC only as certificate holder' : nextInstall ? ', and your next install is ' + nextInstall : '')
-        : 'expires ' + exp + (nextInstall ? ', before your next install on ' + nextInstall : '')) + '.'
-        : 'We need an up to date certificate of insurance on file for you' + (nextInstall ? ' before your next install on ' + nextInstall : '') + '.';
-      composed = [pE(s1), '<span style="color:' + GREEN + '; font-weight:800;">Please have your broker name American Graphic Contractors LLC' + (addr ? ', ' + pE(addr) + ',' : '') + ' as additional insured.</span>'];
-      title = expired ? 'Insurance certificate renewal' : 'Insurance certificate needed'; pill = expired ? 'Insurance Renewal' : 'Insurance Needed';
-      ask = 'Upload your renewed certificate in MY PORTAL'; }
+      const job = (proj && proj.date && future(proj.date)) ? {agc: proj.agc, title: proj.title, date: proj.date} : await pNext(inst && inst.id);
+      const before = job ? ' before your next install' : '';
+      let s1 = exp ? 'The certificate of insurance we have on file for you ' + (expired ? 'expired on ' + exp : 'expires ' + exp)
+          + (holder ? ' and names AGC only as certificate holder' : '') + (job ? (holder ? '. We need a current one' : ', and we need a current one') + before : '') + '.'
+        : 'We need an up to date certificate of insurance on file for you' + before + '.';
+      composed = [pE(s1), '<span style="color:' + ORANGE + '; font-weight:800;">Please have your broker name American Graphic Contractors LLC' + (addr ? ', ' + pE(addr) + ',' : '') + ' as additional insured.</span>'];
+      title = 'Insurance certificate needed'; pill = 'Insurance Needed';
+      if (job) { coiJob = job; }
+      ask = 'Upload your updated certificate in MY PORTAL'; }
     else if (K.k === 'w9') {
       const form = (text.match(/\bW-?8\s?BEN(?:-E)?\b|\bW-?8\b/i) || ['another tax form'])[0].toUpperCase().replace(/^W8/, 'W-8');
       const pay = /pay run/i.test(text) ? (text.match(/\(every [A-Za-z]+\)/) || [''])[0] : null;
@@ -192,20 +206,22 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     // details block (inside the box): mission line when the box is a next step, install date (green), each once
     const rows = [], seen = new Set(); const add = (k, v) => { const key = plain(v).toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); rows.push([k, v]); };
     const projLine = projTied ? (proj ? 'AGC ' + proj.agc + (proj.title ? ' / ' + proj.title : '') : 'AGC ' + agc) : '';
+    const ACT = !!ask, HL = ACT ? ORANGE : GREEN;
     if (ask && projLine) add('Mission', pE(projLine));
-    if (projTied && proj && proj.date && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k)) add('Install date', '<span style="color:' + GREEN + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
+    if (coiJob) { add('Mission', pE('AGC ' + coiJob.agc + (coiJob.title ? ' / ' + coiJob.title : ''))); add('Install date', '<span style="color:' + ORANGE + '; font-weight:800;">' + pE(fmtD(coiJob.date)) + '</span>'); }
+    if (projTied && proj && proj.date && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k)) add('Install date', '<span style="color:' + HL + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
     // header texts
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
     const name = first || (inst && inst.first) || (cli && cli.first) || '';
-    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'));
+    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'), HL);
     const mid = partner
       ? card('Your AGC partner portal', 'Log into your partner portal for the most up to date information' + (projTied ? ' on this job.' : '.'), false) +
         partnerTiles(inst ? inst.portal : '', projTied && proj ? proj.photos : '', projTied && proj ? proj.files : '')
       : '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr><tr><td>' + P1_CLIENT_TILES + '</td></tr>';
     const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
     const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
-    const projectHtml = ask ? green(pE(ask)) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
+    const projectHtml = ask ? green(pE(ask), ORANGE) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
     return pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
       lead, card: label, action: !!ask, projectHtml, details: rowsHtml(rows), mid, client: !partner,
       phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? 'Partner Success Manager' : 'Client Success Manager') : 'American Graphic Contractors'}); };
@@ -216,7 +232,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const to = [...(d.to_fields || [])].map(x => pL(x && x.address));
         const test = /\b18341\b/.test(pS(d.subject) + ' ' + pS(d.conversation_subject) + ' ' + d.body) || to.includes('misterdecals@gmail.com');
         if (!P1_BRAND_TEST_ONLY || test) {
-          try { d.body = await pWrap(d, o); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.2: branded'); }
+          try { d.body = await pWrap(d, o); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.3: branded'); }
           catch (e) { console.log('🎨 P1 brand skipped, plain draft kept: ' + e.message); } } } } } catch (e) { console.log('p1 brand: ' + e); }
     return __p1F(u, o); }; }
 // 🎨 end P1 BRAND WRAP
