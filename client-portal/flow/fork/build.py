@@ -162,6 +162,9 @@ sub_in('agc-page-projects',
        "canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; done(); };",
        "canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; try{ if(!phone()&&canvasEl.dataset.isThumb!=='1'&&window.cfSharp) window.cfSharp(url,canvasEl); }catch(e){} done(); };")
 
+# 12. PM title (relay recZUiHAwer2XBVaB, Dec 22): clients see the PM as Client Success Manager (same wording as PM SETTINGS row title.client).
+sub_in('agc-page-projects', '>AGC Project Manager</div>', '>Client Success Manager</div>')
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)

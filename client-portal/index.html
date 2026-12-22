@@ -9763,7 +9763,7 @@ function renderPhotosTab(){
    if(p.pm||p.pmDirect){
      pmBox.innerHTML=
        '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">'+
-         (p.pm?'<div style="display:flex;flex-direction:column;gap:2px;"><div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#6b6b6b;">AGC Project Manager</div><div style="font-size:13px;font-weight:700;color:#fff;">'+esc(p.pm)+'</div></div>':'')+
+         (p.pm?'<div style="display:flex;flex-direction:column;gap:2px;"><div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#6b6b6b;">Client Success Manager</div><div style="font-size:13px;font-weight:700;color:#fff;">'+esc(p.pm)+'</div></div>':'')+
          (p.pmDirect?'<div style="display:flex;flex-direction:column;gap:2px;"><div style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#6b6b6b;">Phone Number</div><a href="tel:'+esc(p.pmDirect)+'" style="font-size:13px;font-weight:700;color:#92C64B;text-decoration:none;">'+esc(p.pmDirect)+'</a></div>':'')+
        '</div>';
      pmBox.style.display='flex';
