@@ -115,6 +115,7 @@ html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
   .agc-lock-input input{width:100%;height:clamp(46px,6.4vh,56px);padding:0 54px 0 18px;border-radius:12px;background:#000;color:#fff;font:inherit;font-size:16px;letter-spacing:.3px;
     border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 8px 22px rgba(0,0,0,.35);outline:none;transition:border-color .15s,box-shadow .15s}
   .agc-lock-input input::placeholder{color:#6d6d74}
+  #agc-lock-user{padding-right:18px;color:#bdbdc4;cursor:default}   /* 6.403: the read-only saved username */
   .agc-lock-input input:focus{border-color:rgba(146,198,75,.75);box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 0 3px rgba(146,198,75,.2)}
   .agc-lock-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#a9a9b0;background:none;border:0;cursor:pointer}
   .agc-lock-eye svg{width:21px;height:21px}
@@ -8319,6 +8320,10 @@ setTimeout(function(){if(box.classList.contains('open'))return;tag.classList.add
       <div class="agc-lock-spin" id="agc-lock-spin" aria-hidden="true"></div>
     </div>
     <div class="agc-lock-body" id="agc-lock-body" hidden>
+      <label class="agc-lock-field" id="agc-lock-user-row" hidden><!-- 6.403 (Dec 22 2026, P2, Chris: password managers): the saved username. Masked email + first name, a label only, never sent -->
+        <span class="agc-lock-label">Signing in as</span>
+        <span class="agc-lock-input"><input type="hidden" id="agc-lock-user" readonly tabindex="-1"/></span>
+      </label>
       <label class="agc-lock-field" id="agc-lock-email-row" hidden>
         <span class="agc-lock-label">Email</span>
         <span class="agc-lock-input"><input type="hidden" id="agc-lock-email"/></span>
@@ -44136,6 +44141,14 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     gel('body').hidden = (mode === 'wait' || mode === 'nohost' || mode === 'badlink');
     gel('new').hidden = mode !== 'email';
     gel('email-row').hidden = mode !== 'email';
+    if (gate.armed) { var uu = gel('user'); if (mode === 'email') { uu.name = ''; uu.removeAttribute('autocomplete'); } else { uu.name = 'username'; uu.setAttribute('autocomplete', 'username'); } }
+    /* 6.403 (Dec 22 2026, P2, Chris): on a personal link the password managers (Chrome, LastPass, Apple Keychain) get a proper username
+       box, so they save the username WITH the password and two partners on one computer don't overwrite each other. It holds the MASKED
+       email the backend already sends (never the full email) plus the first name, so two look-alike masked emails stay apart. It is a
+       label only: read-only, never sent; signing in still works by the personal link + password. */
+    var uName = (gate.linked && gate.emailHint) ? gate.emailHint + (gate.name ? ' (' + gate.name + ')' : '') : '';
+    gel('user').value = uName;
+    gel('user-row').hidden = !(uName && (mode === 'enter' || mode === 'create' || mode === 'temp'));
     gel('pw-row').hidden = !form;
     gel('pw2-row').hidden = !create;
     gel('pw-label').textContent = create ? 'Create password (' + PW_MIN + '+ characters)' : (mode === 'temp' ? 'Temporary password' : 'Password');
@@ -44146,7 +44159,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     gel('forgot').textContent = mode === 'temp' ? 'Email me my temporary password' : 'Forgotten your password?';   /* 6.136: the code comes by email */
     gel('flip').hidden = true;
     gel('dev').hidden = true;
-    gel('hint').textContent = (form && message) ? message : ((mode === 'enter' && gate.emailHint) ? 'Signing in as ' + gate.emailHint : (mode === 'temp' ? 'No temporary password? Press "Email me my temporary password" below, or call AGC at 1 (877) 395-7435.' : ''));
+    gel('hint').textContent = (form && message) ? message : ((mode === 'enter' && gate.emailHint && gel('user-row').hidden) ? 'Signing in as ' + gate.emailHint : (mode === 'temp' ? 'No temporary password? Press "Email me my temporary password" below, or call AGC at 1 (877) 395-7435.' : ''));
     gel('pw').value = ''; gel('pw2').value = '';
     gateErr(''); gateBusy(false);
     clearTimeout(gate.hideT);
@@ -44172,6 +44185,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     a.type = 'password'; a.name = 'password'; a.setAttribute('autocomplete', gate.create ? 'new-password' : 'current-password');
     b.type = 'password'; b.name = 'confirm'; b.setAttribute('autocomplete', 'new-password');
     m.type = 'email'; m.name = 'email'; m.setAttribute('autocomplete', 'username');
+    var u = gel('user'); u.type = 'text'; u.name = 'username'; u.setAttribute('autocomplete', 'username'); u.readOnly = true;   /* 6.403 */
+    if (gate.mode === 'email') { u.name = ''; u.removeAttribute('autocomplete'); }
     document.getElementById('agc-lock').classList.add('is-armed');
     if (!gate.open && !gel('pw-row').hidden && !gel('body').hidden) setTimeout(function(){ try { (gate.mode === 'email' ? m : a).focus(); } catch (e) {} }, 80);
   }
@@ -45465,7 +45480,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6402;   /* 6.402 (Dec 22 2026, P1, relay recS0rvoHbh858Da2): PM label = Partner Success Manager */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6403;   /* 6.403 (Dec 22 2026, P2, relay recscGsBKB6HY4AGU): saved username for password managers on the sign-in screen (masked email + first name, never sent) + partner privacy filter (backend) */ var AGC_BUILD_PREV = 6402;   /* 6.402 (Dec 22 2026, P1, relay recS0rvoHbh858Da2): PM label = Partner Success Manager */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

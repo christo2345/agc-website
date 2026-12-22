@@ -191,6 +191,10 @@ function cleanCloseout(rec, inst) {
   const f = (rec && rec.fields) || {}, out = {};
   for (const k of CLOSEOUT_READABLE) if (f[k] !== undefined) out[k] = f[k];
   if (out['INSTALLER'] !== undefined) out['INSTALLER'] = linkIds(out['INSTALLER']).filter((x) => x === inst.id);   // never the other installers
+  // 6.403 (Dec 22 2026): the project's scope and files looked up here get the same partner view as cleanProject
+  const pvAny = (v, fn) => (Array.isArray(v) && v.length && typeof v[0] === 'string' ? v.map(fn) : (typeof v === 'string' ? fn(v) : v));
+  if (out['PROJECT SCOPE: (from RELATED PROJECT)'] !== undefined) out['PROJECT SCOPE: (from RELATED PROJECT)'] = pvAny(out['PROJECT SCOPE: (from RELATED PROJECT)'], pvCleanText);
+  if (out['LAYOUTS & PLANS (from RELATED PROJECT)'] !== undefined) out['LAYOUTS & PLANS (from RELATED PROJECT)'] = pvCleanFiles(out['LAYOUTS & PLANS (from RELATED PROJECT)']);
   return { id: rec.id, createdTime: rec.createdTime, fields: out };
 }
 // Mine = I filed it; a closeout nobody is named on counts for every installer on that job (older rows).
@@ -268,6 +272,72 @@ const SHARED_JOB_HIDDEN = ['TOTAL BUDGET', 'BUDGET 1', 'BUDGET 2', 'BUDGET 3', '
   'DETAILS 1', 'DETAILS 2', 'DETAILS 3', 'DETAILS 4', 'DETAILS 5', 'BUDGET TYPE', 'BUDGET TYPE 2', 'BUDGET TYPE 3', 'BUDGET TYPE 4', 'BUDGET TYPE 5'];
 const linkIds = (a) => (Array.isArray(a) ? a : []).map((x) => (typeof x === 'string' ? x : (x && x.id) || '')).filter(Boolean);
 const selName = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? String(v.name || '') : String(v == null ? '' : v));
+// ─── PARTNER VIEW PRIVACY (portal privacy parts 1 to 4, Chris Dec 22 2026, relays recHeNePYOYdTCRMB + rechN2YygK7WLV6p6) ───
+// Applied in cleanProject only, so the PORTAL and Field Ops ALFRED never see these bits. Nothing is deleted in Airtable:
+// the client still sees his own terms on the estimate. IMPORTANT NOTES FOR INSTALLER is NEVER filtered (the partner's own terms live there).
+// 1) Our money in DETAILS 1 to 5 and PROJECT SCOPE: / AGC REQUIREMENTS: retail prices, profit / margin, AGC's own rate or price next to
+//    the partner's, client terms (billed at / charged at rate / per hour / per visit cancellations / minimum charges / night or rush rate),
+//    client PO amounts, "no profit" talk, the client's price card Q&A. Only the bad bit goes; the rest of the line stays word for word.
+// 2) Files: quotes, estimates, pricing sheets, bid forms, purchase orders and BOM quotes are not sent in LAYOUTS & PLANS, PROJECT BRIEF
+//    or PROJECT FILES - INSTALLER.
+// 3) INSTALLER CLOSEOUT NOTES: blocks copied from client emails ('CLIENT TO AGC', 'AGC TO CLIENT', 'Client update') are not sent.
+const PV_TEXT_FIELDS = ['DETAILS 1', 'DETAILS 2', 'DETAILS 3', 'DETAILS 4', 'DETAILS 5', 'PROJECT SCOPE:', 'AGC REQUIREMENTS'];
+const PV_DROP_LINE = [
+  /\bretail\s*price\b|\btotal\s+retail\b|^\W*#*\s*RETAIL\s*:|\bRETAIL\s*&\s*BUDGET\b/i,      // retail prices (never store names like 'Labatt Retail')
+  /\bgross\s+profit\b|\bprofit\s+margin\b|\bmargin\s*:\s*\d/i,                                   // profit / margin
+  /^\W*AGC\s*(rate\b|[-–:]?\s*\(?\$|[-–]\s*\d|x\s*\$)/i,                                          // a line that IS AGC's price ('AGC - 213 sq/ft x $4.00', 'AGC $5.00', 'AGC rate - $125')
+  /\(AGC\s+rate\b/i,                                                                             // '... (AGC rate $130)'
+  /\bpricing\s+card\b|\bwhat\s+ICON\s+is\s+charging\b|\bcharging\s+to\s+CFL\b/i                 // the client's price card Q&A (17288 group)
+];
+const PV_HAS_MONEY = /\$\s?\d|\d\s?%/;                                                        // a terms line goes only when it carries an amount
+const PV_TERMS_LINE = [
+  /\bbilled\s+(at|hourly|back|on\s+actual)\b|\bwill\s+be\s+billed\b|\bcharged\s*(@|at)\s*(an\s+hourly\s+)?rate\b|\bcharged\s+@/i, // client terms
+  /\$\s?\d[\d,.]*\s*(\/\s*|\s+per\s+|\s*p\/|\s*x\s*\d+\s*hrs?\s+per\s+)(hr|hour|h|man[- ]?hour|technician)\b|\$\d[\d,.]*\s*hr\b|\bp\/hr\b/i,
+  /\bcancell?ations?\b[^\n]*\$\d|\$\d[\d,.]*\s*per\s+visit\b/i,
+  /\bmin(imum)?\.?\s+(site\s+survey\s+)?charge\b|\bmin(imum)?\s+site\s+survey\b|\bminimum\s+charge\b/i,
+  /\b(night|rush|overtime|weekend)\s+rate\b/i,
+];
+const PV_KEEP_LINE = /\binstaller\s*(budget|:)|\bvendor\s+rate\b/i;                               // the partner's own budget line always stays
+const PV_CUT = [                                                                                 // only this piece goes, the rest of the line stays
+  [/\s*\/\s*\$[\d.,]+\s*\/\s*h(r|our)?\s*\(AGC\s+rate\s+to\s+client\)/ig, ''],                   // 17343 '/ $90/h (AGC rate to client)'
+  [/\s*\/\s*AGC\s*[-–]?\s*\$[\d,.]+/ig, ''],                                                     // 17737 '$375 / AGC - $525'
+  [/\bAGC\s*\$[\d,.]+\s*\/\s*/ig, ''],                                                            // 17078 / 17778 'AGC $400.00 / PETER - $150'
+  [/(\bPO\s*#?\s*\d+\W*)\s*\(\$[\d,.]+\)/ig, '$1'],                                               // 18975 'PO #98251 ($2,700)'
+  [/[^.!?\n]*\bno\s+profit\b[^.!?\n]*[.!?]?/ig, '']                                               // 18356 'AGC is doing this project at no profit ...'
+];
+function pvCleanText(v) {
+  if (v == null || typeof v !== 'string') return v;
+  const out = [];
+  for (let line of v.split('\n')) {
+    for (const [re, to] of PV_CUT) line = line.replace(re, to);
+    if (!PV_KEEP_LINE.test(line) && (PV_DROP_LINE.some((re) => re.test(line)) || (PV_HAS_MONEY.test(line) && PV_TERMS_LINE.some((re) => re.test(line))))) continue;
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+const PV_FILE_FIELDS = ['LAYOUTS & PLANS', 'PROJECT BRIEF', 'PROJECT FILES - INSTALLER'];
+const PV_BAD_FILE = /\bquote\b|\bquotation\b|\bestimate\b|\bpricing\b|\bprice\s*(response|list|sheet)\b|\bbid\s*form\b|\bpurchase\s*order\b|\bBOM\b|\bcosting\b/i;
+function pvCleanFiles(a) { return Array.isArray(a) ? a.filter((x) => !PV_BAD_FILE.test(String((x && x.filename) || '').replace(/[_+.\-]+/g, ' '))) : a; }
+const PV_CLIENT_BLOCK = /^\W*(CLIENT\s+TO\s+AGC|AGC\s+TO\s+CLIENT|CLIENT\s+UPDATE|AGC\s+TO\s+(THE\s+)?CLIENT)\b/i;
+const PV_HEADING = /^\s*(-\s*)?(\*\*[^*]|#{1,6}\s)/;
+const PV_OTHER_BLOCK = /^\W*(AGC\s+TO\s+INSTALLER|INSTALLER\s+TO\s+AGC|INSTALLER\s+UPDATE|AGC\s+TO\s+[A-Z][a-z]+|UPDATE\s+FROM)\b/i;
+function pvCleanCloseout(v) {
+  if (v == null || typeof v !== 'string') return v;
+  const out = []; let skip = false;
+  for (const line of v.split('\n')) {
+    if (PV_CLIENT_BLOCK.test(line)) { skip = true; continue; }
+    if (skip && (PV_OTHER_BLOCK.test(line) || PV_HEADING.test(line))) skip = false;   // the next heading ends the client block
+    if (!skip) out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+function partnerView(out) {
+  for (const k of PV_TEXT_FIELDS) if (out[k] != null) out[k] = pvCleanText(out[k]);
+  for (const k of PV_FILE_FIELDS) if (out[k] != null) out[k] = pvCleanFiles(out[k]);
+  if (out['INSTALLER CLOSEOUT NOTES'] != null) out['INSTALLER CLOSEOUT NOTES'] = pvCleanCloseout(out['INSTALLER CLOSEOUT NOTES']);
+  return out;
+}
+// ─── PARTNER VIEW PRIVACY END ───
 function cleanProject(rec, inst) {
   const f = (rec && rec.fields) || {};
   const out = {};
@@ -292,6 +362,7 @@ function cleanProject(rec, inst) {
   const upd = pmUpdatesFor(f, me);   // Dec 3 2026: this installer's own "Updates from AGC" (the raw field never goes out)
   if (upd.length) out['AGC UPDATES'] = upd;
   out['AGC HAS ITEMS'] = linkIds(f['INSTALLATION ITEMS']).length > 0;   // yes / no only (a count would hint at other installers' items)
+  partnerView(out);   // 6.403 (Dec 22 2026): our money, quote files and client email blocks never reach the partner (see PARTNER VIEW PRIVACY)
   return { id: rec.id, createdTime: rec.createdTime, fields: out };
 }
 const PM_FIELDS = ['AGC PROJECT MANAGER', 'AGC PROJECT MANAGER:', 'PM Name', 'PM Direct'];

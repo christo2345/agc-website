@@ -27,3 +27,8 @@ Dec 17 2026 (desk Alfred, Chris approved the preview, relay rec6PI5HPadYn2dON): 
 project record: 'Shipment report updated for a job [recXXX]' and 'Invoice uploaded for a job [recXXX]' (post_patchProject and
 post_uploadInvoiceAttachment). Only those 3 strings were edited in the live file (matched once each, checked before and after), then
 published. PORTAL VISIT SUMMARY (wflN1xmwRsJCtAafL) reads the tag and drafts the confirmation as a reply in that job's own Missive thread.
+
+Dec 22 2026 (desk Alfred P2, portal 6.403, relays recHeNePYOYdTCRMB + rechN2YygK7WLV6p6, Chris yes): PARTNER VIEW PRIVACY block added before
+cleanProject (partnerView(out) called at its end) and the same filter on the closeout lookups (PROJECT SCOPE / LAYOUTS & PLANS from RELATED
+PROJECT) in cleanCloseout. Only those 3 places were changed in the live file (each anchor matched once, applied in the Wix editor model).
+IMPORTANT NOTES FOR INSTALLER is never filtered. Nothing is deleted in Airtable; it is the partner's view only.
