@@ -174,7 +174,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
           for (const mny of money) { if (seenMoney.has(mny)) v = v.replace(new RegExp('\\s*[:\u00b7-]?\\s*' + mny.replace(/[$.]/g, '\\$&') + '(\\s*[A-Z]{3})?\\s*$'), ''); seenMoney.add(mny); }
           v = v.replace(/^(\s*(?:<[^>]+>)?\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
           const nv = normT(v); if (!nv || (nv.length > 6 && projN.includes(nv)) || /^scheduled\b/i.test(plain(v))) continue;
-          keep.push('<span style="display:inline-block; max-width:100%; overflow-wrap:anywhere; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 && !/\S{15,}/.test(plain(v)) ? ' white-space:nowrap;' : '') + '">' + v + '</span>'); }   /* v4.5: a long number (tracking) wraps on phones */
+          keep.push((K.k === 'update' ? '<span style="color:' + GREEN + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;' : '') + '<span style="display:inline-block; max-width:100%; overflow-wrap:anywhere; color:#ffffff; font-weight:700;' + (plain(v).length <= 44 && !/\S{15,}/.test(plain(v)) ? ' white-space:nowrap;' : '') + '">' + v + '</span>'); }   /* v4.5: a long number (tracking) wraps on phones */
         else { for (const mny of (plain(l).match(/\$[\d,]+(\.\d{2})?/g) || [])) seenMoney.add(mny); keep.push(noAgc(l)); } }   // v4.5: an amount already in the text is not repeated in a detail line (Chris, recB47dFQ7mlUdot0 item 9)
       if (keep.length) msg.push(keep.join('<br>')); }
     // ---------- one sentence that states the news (kinds Chris reworked) ----------
@@ -222,7 +222,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const ACT = !!ask, HL = ACT ? ORANGE : GREEN;
     if (ask && projLine) add('Mission', pE(projLine));
     if (coiJob) { add('Mission', pE('AGC ' + coiJob.agc + (coiJob.title ? ' / ' + coiJob.title : ''))); if (coiJob.date) add('Install date', '<span style="color:' + ORANGE + '; font-weight:800;">' + pE(fmtD(coiJob.date)) + '</span>'); }
-    if (projTied && proj && proj.date && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k)) add('Install date', '<span style="color:' + HL + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
+    if (projTied && proj && proj.date && future(proj.date) && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k))   /* v4.7: a past install date is never shown as the install date */ add('Install date', '<span style="color:' + HL + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
     // header texts
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
