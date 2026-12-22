@@ -185,7 +185,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       const exp = dAfter('expired(?:\\s+on)?') || dAfter('expires(?:\\s+on)?'), expired = /\bexpired\b/i.test(text) && !!exp;
       const holder = /only as certificate holder/i.test(text);
       const addr = (text.match(/American Graphic Contractors LLC,?\s*(30 N Gould[^.]*?USA)/i) || [])[1] || '';
-      const job = (proj && proj.date && future(proj.date)) ? {agc: proj.agc, title: proj.title, date: proj.date} : await pNext(inst && inst.id);
+      const job = proj ? {agc: proj.agc, title: proj.title, date: proj.date && future(proj.date) ? proj.date : ''} : await pNext(inst && inst.id);   /* v4.5: an insurance email about a project names THAT project, never another job */
       const before = job ? ' before your next install' : '';
       let s1 = exp ? 'The certificate of insurance we have on file for you ' + (expired ? 'expired on ' + exp : 'expires ' + exp)
           + (holder ? ' and names AGC only as certificate holder' : '') + (job ? (holder ? '. We need a current one' : ', and we need a current one') + before : '') + '.'
@@ -213,7 +213,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const projLine = projTied ? (proj ? 'AGC ' + proj.agc + (proj.title ? ' / ' + proj.title : '') : 'AGC ' + agc) : '';
     const ACT = !!ask, HL = ACT ? ORANGE : GREEN;
     if (ask && projLine) add('Mission', pE(projLine));
-    if (coiJob) { add('Mission', pE('AGC ' + coiJob.agc + (coiJob.title ? ' / ' + coiJob.title : ''))); add('Install date', '<span style="color:' + ORANGE + '; font-weight:800;">' + pE(fmtD(coiJob.date)) + '</span>'); }
+    if (coiJob) { add('Mission', pE('AGC ' + coiJob.agc + (coiJob.title ? ' / ' + coiJob.title : ''))); if (coiJob.date) add('Install date', '<span style="color:' + ORANGE + '; font-weight:800;">' + pE(fmtD(coiJob.date)) + '</span>'); }
     if (projTied && proj && proj.date && !/^(closeout|invRcpt|poRcpt|dateChange)$/.test(K.k)) add('Install date', '<span style="color:' + HL + '; font-weight:800;">' + pE(fmtD(proj.date) + (proj.time ? ', ' + proj.time : '')) + '</span>');
     // header texts
     const who = await pWho(o, d, aud, proj);
