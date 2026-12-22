@@ -6,6 +6,8 @@
 //      import { clientFlowPreflight, clientFlowHandle } from 'backend/clientFlowApi';
 //      export function options_clientFlow(request) { return clientFlowPreflight(request); }
 //      export function post_clientFlow(request) { return clientFlowHandle(request); }
+//  Phones (Dec 22 2026, P1): one more line serves the whole Client Flow as a page, like the partner portal's partnerPortal:
+//      export function get_clientFlowPage(request) { return clientFlowPage(request); }   (import clientFlowPage too)
 //  The page sends   POST /_functions/clientFlow   { action, ... }   with   Authorization: Bearer <token>.
 //
 //  WHO the client is comes from the session token (backend/clientFlowSession.js), never from the request.
@@ -17,6 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { response } from 'wix-http-functions';
 import { getSecret } from 'wix-secrets-backend';
+import { fetch } from 'wix-fetch';
 import { clientFlowLookup, clientFlowLogin, clientFlowCheckTemp, clientFlowSendTemp, clientFlowCreatePassword, clientFlowForgotPassword, clientFlowInit, clientFlowOpen, clientFlowLogout } from 'backend/clientFlow.web';
 import { sessionClient, clientProjectIds, airtable, BASE, CLIENTS, IF, isRecId, HANDS_OFF } from 'backend/clientFlowSession';
 
@@ -407,3 +410,34 @@ export async function clientFlowGate(request) {
   return out(request, 200, { messages: outMsgs });
 }
 
+
+// ─── PHONE PAGE (Dec 22 2026, desk P1, relay recDBOBivDrEF9UsW): the whole Client Flow as one page, served from this site ─────
+//   https://www.americangraphiccontractors.com/_functions/clientFlowPage?client=recXXXXXXXXXXXXXX&code=XXXXXXXXXX
+//   (and the same path on portal.americangraphiccontractors.com). Same as the partner portal's get_partnerPortal: the server reads the
+//   newest Client Flow file from GitHub (version.json first, so a new version shows at once), keeps it 10 minutes in memory and sends it
+//   as the page. No Wix site engine in the phone's memory. The page itself reads ?client= and &code= and signs in through clientFlowGate.
+const CF_RAW = 'https://raw.githubusercontent.com/christo2345/agc-website/main/client-portal/flow/fork/';
+let cfCache = { v: 0, html: '', at: 0 };
+async function clientFlowHtml() {
+  const now = Date.now();
+  let v = 0;
+  try { const r = await fetch(CF_RAW + 'version.json?t=' + now, { method: 'GET' }); if (r.ok) { const j = await r.json(); v = Number(j && j.v) || 0; } } catch (e) { v = 0; }
+  if (cfCache.html && (v ? v === cfCache.v : now - cfCache.at < 10 * 60 * 1000)) return cfCache.html;
+  const r = await fetch(CF_RAW + 'index.html?v=' + (v || now), { method: 'GET' });
+  if (!r.ok) { if (cfCache.html) return cfCache.html; throw new Error('client flow file ' + r.status); }
+  const html = await r.text();
+  if (html.length < 500000 || html.indexOf('AGC_CLIENT_FLOW') < 0) { if (cfCache.html) return cfCache.html; throw new Error('not client flow'); }
+  cfCache = { v: v, html: html, at: now };
+  return html;
+}
+export async function clientFlowPage(request) {
+  if (devBlocked(request)) return response({ status: 404, headers: { 'Content-Type': 'text/plain' }, body: 'not found' });
+  try {
+    const html = await clientFlowHtml();
+    return response({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, body: html });
+  } catch (e) {
+    return response({ status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#000;color:#ddd;font:16px Arial;padding:32px;text-align:center">' +
+            'Client Flow could not be loaded just now. Please try again in a moment.</body>' });
+  }
+}
