@@ -229,7 +229,7 @@ const PROJECT_READABLE = new Set([
   'SERVICE TYPE', 'PRODUCT / SERVICE 1', 'PRODUCT / SERVICE 2', 'PRODUCT / SERVICE 3', 'PRODUCT / SERVICE 4', 'PRODUCT / SERVICE 5',
   'DATA SHEET', 'LAYOUTS & PLANS', 'PROJECT FILES - INSTALLER', 'INSTALLER PHOTOS', 'INSTALLER CLOSEOUT NOTES',
   'TOTAL BUDGET', 'BUDGET 1', 'BUDGET 2', 'BUDGET 3', 'BUDGET 4', 'BUDGET 5',
-  'DETAILS 1', 'DETAILS 2', 'DETAILS 3', 'DETAILS 4', 'DETAILS 5',
+  // Dec 22 2026 (P2, Chris, relay recbMATBrTttRz0Lc): DETAILS 1 to 5 never go to the partner side (portal or Field Ops ALFRED). Internal notes, stay in Airtable.
   'BUDGET TYPE', 'BUDGET TYPE 2', 'BUDGET TYPE 3', 'BUDGET TYPE 4', 'BUDGET TYPE 5', 'INSTALLER CURRENCY',
   'SHIPPING TO:', 'SHIPPING CO.', 'TRACKING NUMBER', 'Number of PKGS', 'SHIPPING ADDRESS:', 'ONSITE CONTACT',
   'SHIPMENT CONDITION', 'SHIPMENT NOTES', 'SHIPMENT PHOTOS', ' INVOICE FOR REVIEW',
@@ -1087,7 +1087,7 @@ export async function get_alfredAiContext(request) {
 // out; and, as a second lock, any field whose name sounds like a rating, a score, a work style / people profile or an internal note
 // is dropped even if someone adds it to an allow-list later. Notes that DO reach the AI: installer PORTAL NOTES (their own words);
 // project IMPORTANT NOTES FOR INSTALLER, INSTALLER CLOSEOUT NOTES, SHIPMENT NOTES, PROJECT SCOPE:, PROJECT BRIEF, AGC DIRECTIVES:,
-// AGC REQUIREMENTS, AGC Photo Requirements, DETAILS 1 to 5 (their own budget lines, never on shared jobs).
+// AGC REQUIREMENTS, AGC Photo Requirements. DETAILS 1 to 5 never (Dec 22 2026, Chris: internal notes, not sent at all).
 const SERVICES_TABLE = 'tblIA61JoHA5owTg2';   // ⚙️ SERVICE TYPES
 const HOLIDAY_TABLE = 'tblN3LmMIb3auuWMQ';   // AGC Holiday Calendar (only the "AGC CLOSED" rows are read)
 const EQUIPMENT_TABLE = 'tbla3ZKTLFAA13UnF';   // 🧰 EQUIPMENT RULES (RULE, WHAT TO BRING, STATUS)
@@ -1096,7 +1096,7 @@ const AI_SERVICE_FIELDS = ['PRODUCT / SERVICE 1', 'PRODUCT / SERVICE 2', 'PRODUC
 const AI_INSTALLER_OUT = new Set(['FIRST NAME:', 'LAST NAME:', 'ACCOUNTING EMAIL:', 'BILLING ADDRESS:', 'NAME OF BANK:', 'BANK COUNTRY:', 'CURRENCY:',
   'ACCOUNT NAME:', 'ACCOUNT TYPE:', 'ACCOUNT NUMBER:', 'TRANSIT NUMBER:', 'INSTITUTION NUMBER:', 'ACH ROUTING NUMBER:', 'VOID CHECK:',
   'SIGNATURE', 'VENDOR PORTAL URL', 'PROFILE PHOTO']);
-const AI_NEVER = /RATING|SCORE|STYLE|PEOPLE PROFILE|PERSONALITY|INTERNAL|PM NOTE|AGC NOTE|SENIOR PM|PARTNER STATUS|INSURANCE AGENT|^NOTES$|VENDOR PORTAL NOTES/i;
+const AI_NEVER = /^DETAILS\s*\d|RATING|SCORE|STYLE|PEOPLE PROFILE|PERSONALITY|INTERNAL|PM NOTE|AGC NOTE|SENIOR PM|PARTNER STATUS|INSURANCE AGENT|^NOTES$|VENDOR PORTAL NOTES/i;
 function aiInstaller(f) { const o = {}; for (const k of Object.keys(f || {})) if (!AI_INSTALLER_OUT.has(k) && !AI_NEVER.test(k)) o[k] = f[k]; return o; }
 function aiProject(p) { const o = {}; for (const k of Object.keys(p.fields || {})) if (!AI_NEVER.test(k)) o[k] = p.fields[k]; return { id: p.id, createdTime: p.createdTime, fields: o }; }
 
