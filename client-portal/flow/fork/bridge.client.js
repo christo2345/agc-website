@@ -68,7 +68,7 @@
        Airtable's thumbnails.large.url for the first-page picture of a PDF, so it is given that shape too. */
     Object.keys(f).forEach(function(k){
       var v = f[k]; if (!Array.isArray(v)) return;
-      v.forEach(function(a){ if (a && typeof a === 'object' && a.url && a.thumb && !a.thumbnails) a.thumbnails = { large: { url: a.thumb }, full: { url: a.thumb }, small: { url: a.thumb } }; });
+      v.forEach(function(a){ if (a && typeof a === 'object' && a.url && a.thumb && !a.thumbnails) { a.thumbnails = { large: { url: a.thumb }, small: { url: a.thumb } }; if (/^image\//i.test(a.type || '')) a.thumbnails.full = { url: a.url }; } });   /* 0.2.2 (relay recc0Ruyi8BPjOzwM): full screen = the original picture, never the stretched 512 px copy */
     });
     return p;
   }

@@ -145,6 +145,23 @@ for pid in ('agc-page-home', 'agc-page-projects', 'agc-page-profile'):
 k = s.rindex('</body>'); s = s[:k] + '<script id="cf-i18n">' + I18N + '</script>\n' + s[k:]   # 0.2.1 (relay recMnWFQ2EL4ZKOQp): no EN/FR/ES switch, like the partner portal
 
 s = s.replace('<!DOCTYPE html>', f'<!DOCTYPE html>\n<!-- AGC CLIENT FLOW {VER}: built from the vendor portal {vendor[0]}.{vendor[1:]} by client-portal/flow/fork/build.py. Do not edit by hand. -->', 1)
+# 11. Layouts & Plans pictures (relay recObkYdkQOZL3mZT, client portal only since the vendor went back to 6.401 on Dec 21, 2df375c):
+#     every screen shows Airtable's first-page picture of a PDF at once; on desktop the main view then fades to the sharp PDF page
+#     (pdf.js), and keeps the picture if the PDF can't be read (relay recc0Ruyi8BPjOzwM: no fuzzy big view).
+sub_in('agc-page-projects',
+       "      if(!phone()||!canvasEl) return rp.apply(this,arguments);\n      if(canvasEl.dataset.isThumb==='1'||!canvasEl.getClientRects().length){ canvasEl.dataset.agcSkipped='1'; return Promise.resolve(); }   /* hidden strip */\n",
+       "      /* Client Flow 0.2.2: Airtable's picture on every screen, then the sharp page on desktop (window.cfSharp, projects.client.html) */\n"
+       "      window.__cfRp=rp;\n"
+       "      if(!canvasEl) return rp.apply(this,arguments);\n"
+       "      if(phone()&&(canvasEl.dataset.isThumb==='1'||!canvasEl.getClientRects().length)){ canvasEl.dataset.agcSkipped='1'; return Promise.resolve(); }   /* hidden strip (phones) */\n")
+sub_in('agc-page-projects',
+       "            g.fillStyle='#1c1c1c'; g.fillRect(0,0,canvasEl.width,canvasEl.height); g.imageSmoothingQuality='high';\n",
+       "            if(canvasEl.dataset.isThumb==='1'){ k=Math.max(canvasEl.width/im.naturalWidth,canvasEl.height/im.naturalHeight); w=im.naturalWidth*k; h=im.naturalHeight*k; }   /* strip tiles fill their square */\n"
+       "            g.fillStyle='#1c1c1c'; g.fillRect(0,0,canvasEl.width,canvasEl.height); g.imageSmoothingQuality='high';\n")
+sub_in('agc-page-projects',
+       "canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; done(); };",
+       "canvasEl.dataset.rendered='1'; }catch(e){} im.src=''; try{ if(!phone()&&canvasEl.dataset.isThumb!=='1'&&window.cfSharp) window.cfSharp(url,canvasEl); }catch(e){} done(); };")
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)

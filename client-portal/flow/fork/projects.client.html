@@ -48,6 +48,7 @@
   var full = {};
   function project(id){
     if (!full[id]) full[id] = (window.AGC_CLIENT_CALL ? window.AGC_CLIENT_CALL('project', { projectId: id }) : Promise.reject()).catch(function(e){ delete full[id]; throw e; });
+    try { if (!full[id].__t) { full[id].__t = 1; var pr = full[id]; pr.then(function(v){ pr.__v = v; }, function(){}); } } catch (e) {}
     return full[id];
   }
   function itemsHtml(d){
@@ -98,7 +99,7 @@
     var ph = (d.photos || []).concat((p.raw && p.raw['INSTALLATION PHOTOS']) || []);
     var seen = {}; ph = ph.filter(function(a){ if (!a || !a.url || seen[a.url]) return false; seen[a.url] = 1; return true; });
     if (!ph.length) return '<div class="cf-empty">' + E(L('Photos of the finished work will show here after the installation.')) + '</div>';
-    return '<div class="cf-photos">' + ph.map(function(a){ return '<a href="' + E(a.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + E(a.thumb || a.url) + '" alt=""></a>'; }).join('') + '</div>';
+    return '<div class="cf-photos">' + ph.map(function(a){ return '<a href="' + E(a.url) + '" data-cf-img="' + E(a.url) + '" data-cf-name="' + E(a.filename || 'Photo') + '" target="_blank" rel="noopener"><img loading="lazy" src="' + E(a.thumb || a.url) + '" alt=""></a>'; }).join('') + '</div>';
   }
   function asyncSection(id, label, fill){
     return { id: id, label: label, icon: '', render: function(){
@@ -119,8 +120,103 @@
   function hasPricing(p){ var pr = F(p)['PRICING'] || {}; return !!((pr.lines && pr.lines.length) || pr.total || pr.invoiceNumber || has(F(p)['AGC ESTIMATE'])); }
   function hasNotes(p){ return !!notesHtml(null, p); }
   function hasAddress(p){ return !!(p && ((p.allAddresses && p.allAddresses.some(Boolean)) || p.address)); }
+
+  /* ── 0.2.2 (relay recc0Ruyi8BPjOzwM): full screen pictures are the ORIGINAL file. The small copy shows at once (soft), the original
+     fades in over it as soon as it has loaded. Grids keep their small copies for speed. ── */
+  function allAtts(){
+    var out = [], f = (cur && cur.raw) || {};
+    Object.keys(f).forEach(function(k){ var v = f[k]; if (Array.isArray(v)) v.forEach(function(a){ if (a && a.url) out.push(a); }); });
+    try { var d = cur && full[cur.id]; if (d && d.__v) (d.__v.photos || []).forEach(function(a){ if (a && a.url) out.push(a); }); } catch (e) {}
+    return out;
+  }
+  function attFor(url){
+    var hit = null; allAtts().forEach(function(a){ if (hit) return; var t = a.thumbnails || {};
+      if (a.url === url || a.thumb === url || (t.large && t.large.url === url) || (t.full && t.full.url === url) || (t.small && t.small.url === url)) hit = a; });
+    return hit;
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('[data-cf-img]'); if (!a) return;
+    e.preventDefault(); try { openLightbox(a.getAttribute('data-cf-img'), a.getAttribute('data-cf-name')); } catch (x) { window.open(a.href, '_blank', 'noopener'); }
+  });
+  if (typeof window.openLightbox === 'function') {
+    var olb = window.openLightbox;
+    window.openLightbox = function(url, filename){
+      var r = olb.apply(this, arguments);
+      try {
+        var pdf = /\.pdf$/i.test(filename || '') || /\.pdf(\?|$)/i.test(url || '');
+        var im = document.querySelector('#lb-body img');
+        if (!pdf && im) {
+          var a = attFor(url), hi = (a && a.url) || url, lo = (a && (a.thumb || (a.thumbnails && a.thumbnails.large && a.thumbnails.large.url))) || '';
+          var dl = document.getElementById('lb-download'); if (dl && hi) dl.href = hi;
+          im.style.transition = 'filter 1.2s ease, opacity 1.2s ease';
+          if (lo && lo !== hi) { im.src = lo; im.style.filter = 'blur(5px)'; }
+          else { im.style.opacity = '0'; }
+          var x = new Image();
+          x.onload = function(){ if (!im.isConnected) return; im.src = hi; requestAnimationFrame(function(){ requestAnimationFrame(function(){ im.style.filter = 'none'; im.style.opacity = '1'; }); }); };
+          x.onerror = function(){ im.style.filter = 'none'; im.style.opacity = '1'; };
+          x.src = hi;
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+  /* Desktop: the big Layouts & Plans view starts as Airtable's picture of page 1, then fades to the sharp PDF page when it can be read. */
+  window.cfSharp = function(url, c){
+    var rp = window.__cfRp, par = c && c.parentElement; if (!rp || !par || c.__cfSharp === url) return; c.__cfSharp = url;
+    if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    var o = document.createElement('canvas'); o.width = 1; o.height = 1;
+    o.style.cssText = 'position:absolute;left:' + c.offsetLeft + 'px;top:' + c.offsetTop + 'px;width:' + c.offsetWidth + 'px;height:' + c.offsetHeight + 'px;opacity:0;transition:opacity 1.1s ease;pointer-events:none;';
+    par.appendChild(o);
+    Promise.resolve().then(function(){ return rp.call(window, url, o); }).then(function(){
+      if (o.width > 1 && c.isConnected && c.__cfSharp === url) {
+        o.style.left = c.offsetLeft + 'px'; o.style.top = c.offsetTop + 'px'; o.style.width = c.offsetWidth + 'px'; o.style.height = c.offsetHeight + 'px';
+        requestAnimationFrame(function(){ o.style.opacity = '1'; });
+        setTimeout(function(){ try { if (c.isConnected) { c.width = o.width; c.height = o.height; c.getContext('2d').drawImage(o, 0, 0); } } catch (e) {} o.remove(); }, 1300);
+      } else o.remove();
+    }, function(){ o.remove(); });
+  };
+
+  /* ── 0.2.2 (relay recGPhFAX3gCcp42t): two columns on a wide screen. LEFT: Layouts & Plans (the PDF). RIGHT: every other section, picked
+     in the menu. Phones and tablets stay one column. ── */
+  var WIDE = window.matchMedia ? matchMedia('(min-width: 1280px) and (pointer: fine)') : null;
+  function twoCol(){ return !!(WIDE && WIDE.matches); }
+  var st2 = document.createElement('style');
+  st2.textContent = 'body.cf-two #nav-layouts{display:none!important}'
+    + '#cf-left{display:none;min-width:0;flex:1.15 1 0%;margin-right:12px;opacity:0;transition:opacity .7s ease;overflow:hidden}'
+    + 'body.cf-two #m-navcol{width:200px!important}'
+    + 'body.cf-two #cf-left.on{display:flex;flex-direction:column}'
+    + 'body.cf-two #cf-left.show{opacity:1}'
+    + 'body.cf-two .cf-right{flex:1 1 0%!important;min-width:0!important}'
+    + '#detail-content-panel.cf-in{animation:cfIn .6s ease}@keyframes cfIn{from{opacity:0}to{opacity:1}}';
+  document.head.appendChild(st2);
+  function leftCol(){
+    var l = document.getElementById('cf-left'); if (l) return l;
+    var dp = document.getElementById('detail-panel'), pd = document.getElementById('pane-details'); if (!dp || !pd) return null;
+    var box = pd.parentElement; while (box && box.parentElement !== dp) box = box.parentElement; if (!box) return null;
+    l = document.createElement('div'); l.id = 'cf-left'; l.className = box.className; box.classList.add('cf-right');
+    try { var cs = getComputedStyle(box); ['backgroundImage', 'backgroundColor', 'border', 'borderRadius', 'boxShadow', 'padding'].forEach(function(k){ l.style[k] = cs[k]; }); } catch (e) {}
+    dp.insertBefore(l, box); return l;
+  }
+  var leftFor = null;
+  function resetLeft(){ leftFor = null; var l = document.getElementById('cf-left'); if (l) { l.classList.remove('on', 'show'); l.innerHTML = ''; } document.body.classList.toggle('cf-two', twoCol()); }
+  function toLeft(){
+    var el = panel(), l = leftCol(); if (!el || !l || !twoCol()) return false;
+    var wrap = document.createElement('div'); wrap.id = 'cf-left-panel'; wrap.className = el.className; wrap.style.cssText = 'height:100%;display:flex;flex-direction:column;';
+    while (el.firstChild) wrap.appendChild(el.firstChild);
+    l.innerHTML = ''; l.appendChild(wrap); l.classList.add('on'); leftFor = cur && cur.id;
+    requestAnimationFrame(function(){ l.classList.add('show'); });
+    return true;
+  }
+  function firstRight(){ var b = [].find.call(document.querySelectorAll('.d-nav-btn'), function(x){ return x.id !== 'nav-layouts' && x.style.display !== 'none' && /^nav-/.test(x.id) && !/nav-(map|photos)$/.test(x.id); }); return b ? b.id : 'nav-scope'; }
+  if (WIDE && WIDE.addEventListener) WIDE.addEventListener('change', function(){ resetLeft(); try { if (cur && typeof selectProject === 'function') selectProject(cur.id); } catch (e) {} });
   window.AGC_CF_SECTIONS = function(sections, p){
-    cur = p;
+    cur = p; if (leftFor !== (p && p.id) || !twoCol()) resetLeft();
+    sections.forEach(function(s){
+      if (s.id !== 'layouts' || s._cf2) return; s._cf2 = 1; var r = s.render;
+      s.render = function(){ var out = r.apply(this, arguments);
+        if (twoCol()) { var me = this; setTimeout(function(){ try { if (toLeft()) { navDispatch(firstRight()); var pc = panel(); if (pc) { pc.classList.remove('cf-in'); void pc.offsetWidth; pc.classList.add('cf-in'); } } } catch (e) {} }, 0); }
+        return out; };
+    });
     for (var i = sections.length - 1; i >= 0; i--) {
       var sid = sections[i].id;
       if (/^(updates|closeout|photos)$/.test(sid) || (sid === 'shipping' && !hasShipping(p)) || (sid === 'weather' && !hasAddress(p))) sections.splice(i, 1);
