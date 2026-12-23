@@ -6,8 +6,16 @@
 // everything else (installers, unknown, Mister Decals, AGC test addresses) = Partner Success Manager.
 // No client list and no hidden code ever goes into the email: only the finished card.
 // Paste this whole file into the agent script (like p1kit.js) and call agcPmCardHtml({...}).
+// v1.3 (Dec 23, relay reckYT02B58oXO0su): the agent hook looks for our branding ONLY above the first quote (agcPmCardHead):
+//   a branded email quoted below, at any depth, never blocks the card. Safety net in the hook: a plain PM draft is never
+//   saved with no card and no signature; the PM's normal Missive signature goes in above the quote instead.
+// v1.4 (Dec 23, Chris): a client card from a PM ends with the 'One Partner. Every Location.' agcflow banner (tilesHtml empty).
+//   The 'Everything for your account' tiles belong to accounting. Installer cards keep MY PORTAL / UPLOAD PHOTOS / PROJECT FILES.
 
-const AGC_PM_CARD_VERSION = 'pmcard v1.2';
+const AGC_PM_CARD_VERSION = 'pmcard v1.4';
+
+// v1.3: only what WE wrote, above the first quote ('On ... wrote:' header, missive_quote, gmail_quote or blockquote).
+function agcPmCardHead(b) { b = String(b || ''); const i = b.search(/missive_quote|gmail_quote|<blockquote|\bOn [^<>]{0,90}\d{4}[^<>]{0,80}wrote:/i); return i >= 0 ? b.slice(0, i) : b; }
 
 // true only when the TO address is a client email in AGC CLIENTS. clientEmails: Set of lower-case emails read from
 // AGC CLIENTS by the agent (never written into the email). Mister Decals addresses are never clients here.
