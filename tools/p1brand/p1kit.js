@@ -269,9 +269,10 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const T = P1_BRAND_TYPE || {}; const subj = pS(d.subject) || pS(d.conversation_subject);
     const to = pL(((d.to_fields || [])[0] || {}).address);
     let paras = pParas(d.body).map(p => p.map(l => pDash(l)));
+    if (paras.length) { const lp = paras[paras.length - 1]; const k = lp.findIndex(l => /^proud to (be your partner|partner with you|work with you)\b/i.test(plain(l))); if (k >= 0 && lp.length - k <= 3) { lp.splice(k); if (!lp.length) paras.pop(); } }   // v4.7c (Chris via P2, Dec 23): the template signs 'Proud to be your partner,' once
     // sign-off out (the manager signs once inside the template)
     for (let i = 0; i < 4 && paras.length; i++) { const t = plain(paras[paras.length - 1].join(' '));
-      if (t.split(/\s+/).length <= 6 && /^(best|cheers|regards|kind regards|warm regards|talk soon|sincerely|thanks|thank you|many thanks|have a great|randy|randall|robert|chris|christian|team agc|agc accounting|agc support|the agc team|the team at agc|american graphic contractors)\b/i.test(t)) paras.pop(); else break; }
+      if (t.split(/\s+/).length <= 6 && /^(best|cheers|regards|kind regards|warm regards|talk soon|sincerely|thanks|thank you|many thanks|have a great|proud to be your partner|proud to partner with you|randy|randall|robert|chris|christian|team agc|agc accounting|agc support|the agc team|the team at agc|american graphic contractors)\b/i.test(t)) paras.pop(); else break; }
     // greeting out (we write our own)
     let first = '';
     if (paras.length) { const g = plain(paras[0][0]); const m = g.match(/^(hi|hey|hello|dear|good (morning|afternoon|evening))\s+([^,!.]{1,40})[,!.]?\s*(.*)$/i);
