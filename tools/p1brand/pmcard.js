@@ -1,4 +1,4 @@
-// AGC PM card block v1.1 (Dec 23 2026, desk P1, relays recraUMdvZTZVQMz8 + reckYT02B58oXO0su: tiles inside the card, card above the quote).
+// AGC PM card block v1.2 (Dec 23 2026, desk P1, relays recraUMdvZTZVQMz8 + reckYT02B58oXO0su). Agents: the decision (client / partner / can't tell) is made once per draft in the agent hook.
 // The one place for the PM card that agents put at the bottom of PLAIN drafts sent as a PM (Ping Pong, Smart Reply, ...).
 // Not a Missive signature: the agent writes the finished HTML into the draft, so the draft must be made with NO Missive
 // signature and no typed name/title above it. Branded emails never use this block (they sign off inside the email).
@@ -7,7 +7,7 @@
 // No client list and no hidden code ever goes into the email: only the finished card.
 // Paste this whole file into the agent script (like p1kit.js) and call agcPmCardHtml({...}).
 
-const AGC_PM_CARD_VERSION = 'pmcard v1.1';
+const AGC_PM_CARD_VERSION = 'pmcard v1.2';
 
 // true only when the TO address is a client email in AGC CLIENTS. clientEmails: Set of lower-case emails read from
 // AGC CLIENTS by the agent (never written into the email). Mister Decals addresses are never clients here.
