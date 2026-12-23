@@ -1,4 +1,4 @@
-// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.4 (Dec 22: only the dot orange, ADDITIONAL INSURED underlined, three tiles when a job is named, approved kinds live; built on v4.3). v4.5 (Dec 22, relays rec7CjqajaZIqBfQs + recZBOMTv6QsRJEti): W-9 email names no pay run; long numbers wrap; LLC address line in the footer; an amount shows once; a job always gets all three partner tiles.
+// 🎨 P1 BRAND WRAP (P1, Dec 21 2026, Chris, DESK RELAY recez8Y8Fru3jB0CO + recB47dFQ7mlUdot0 + recFtp6lyyCMNB3WI). v4.4 (Dec 22: only the dot orange, ADDITIONAL INSURED underlined, three tiles when a job is named, approved kinds live; built on v4.3). v4.8 (Dec 23, relay reckey0GhwAdSvdtW: pending lines in mission updates orange). v4.5 (Dec 22, relays rec7CjqajaZIqBfQs + recZBOMTv6QsRJEti): W-9 email names no pay run; long numbers wrap; LLC address line in the footer; an amount shows once; a job always gets all three partner tiles.
 // TEST_ONLY: only drafts for test project 18341 (or Chris's test inbox misterdecals@gmail.com) are branded until Chris approves;
 // every other draft leaves exactly as before. If anything fails, the plain draft goes out unchanged. A draft with send:true is never touched.
 // v4 rules (Chris, Dec 21 feedback): plain title that says what the email IS (receipt, request, update), greeting then one plain line, then the news,
@@ -44,6 +44,8 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       return (x.h ? (i ? '<div style="height:16px; line-height:16px; font-size:0;">&nbsp;</div>' : '') + '<div style="' + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</div>' : '') + parts.join(gap); }).join('');
     return '</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;"><tr><td style="border-left:3px solid ' + col + '; padding:4px 0 4px 20px; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">' + green(rows, col) + '</td></tr></table>' + PL + '<!--box-->'; };
   const isWarnH = h => /(reschedul|delay|weather|holding|postpon|need|missing|action|waiting|issue|hold)/i.test(plain(h));   // v4.3: orange when the email asks for something
+  // v4.8 (Chris, Dec 18 team meeting, relay reckey0GhwAdSvdtW): anything still pending in a mission update is ORANGE so the client sees it is not finished (e.g. 'completion photos are being processed and will be in your folder shortly'); done lines keep the normal style
+  const isPend = t => /(incoming|being processed|processing|pending|shortly|in progress|not yet|awaiting|waiting|on (?:its|their|the) way|to follow|to be confirmed|\btb[cd]\b|coming soon|will be (?:in|sent|uploaded|ready|shared|added)|still (?:need|to|waiting|missing))/i.test(plain(t));
   // ---------- lookups (cached) ----------
   const C = {};
   const pTable = async (key, tid, fields) => { if (C[key]) return C[key]; C[key] = []; try { C[key] = (await base.getTable(tid).selectRecordsAsync({fields})).records; } catch (e) { console.log('p1 lookup ' + key + ': ' + e); } return C[key]; };
@@ -364,8 +366,12 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (K.k === 'update' && !composed) {   // v4.7: a project update's status blocks go in a green box (done / on track) and an orange box (delayed, rescheduled, action), green first
       const secs = [], idx = [];
       msg.forEach((p, i) => { const m = p.match(/^<b>([^<]{2,80})<\/b>((?:<br>)?[\s\S]*)$/); if (m && /&#9632;/.test(m[2])) { secs.push({h: m[1], body: m[2]}); idx.push(i); } });
-      if (secs.length) { const boxes = [pBox(secs.filter(x => !isWarnH(x.h)), GREEN), pBox(secs.filter(x => isWarnH(x.h)), ORANGE)].filter(Boolean).join('&nbsp;');
+      if (secs.length) { const g = [], o = [];   // v4.8: a section with pending lines splits: done lines stay in the green box, pending lines go to the orange box under the same heading
+        secs.forEach(x => { if (isWarnH(x.h) || isPend(x.h)) { o.push(x); return; } const it = String(x.body).split('<br>'); const pend = it.filter(l => /&#9632;/.test(l) && isPend(l));
+          if (!pend.length) { g.push(x); return; } const done = it.filter(l => !pend.includes(l)); if (done.some(l => /&#9632;/.test(l))) g.push({h: x.h, body: done.join('<br>')}); o.push({h: x.h, body: pend.join('<br>')}); });
+        const boxes = [pBox(g, GREEN), pBox(o, ORANGE)].filter(Boolean).join('&nbsp;');
         composed = [...msg.slice(0, idx[0]), boxes, ...msg.filter((p, i) => i > idx[0] && !idx.includes(i))]; } }
+    if (K.k === 'update') { const base0 = composed || msg; composed = base0.map(p => (!/<!--box-->|<table/.test(p) && isPend(p)) ? pBox([{h: '', body: p}], ORANGE) : p); }   // v4.8: a plain pending sentence in an update gets the orange box too
     const body = composed || msg; if (!body.length) throw new Error('empty body');
     // details block (inside the box): mission line when the box is a next step, install date (green), each once
     const rows = [], seen = new Set(); const add = (k, v) => { const key = plain(v).toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); rows.push([k, v]); };
