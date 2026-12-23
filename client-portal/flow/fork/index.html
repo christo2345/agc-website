@@ -41235,7 +41235,9 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
   function _agcBankStatus(state, text){
     const el = document.getElementById('agc-bank-save-status');
     const T = { dirty: '', none: '', saving: 'Saving securely…',
-      saved: 'Saved. For your security, AGC confirms bank changes with you by phone before the next payment.',
+      saved: (function(){ let l='en'; try{ const docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} for(const d of docs){ const el=d.querySelector('[data-lang]'); const v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ l=v; break; } } }catch(e){}
+        /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q, Chris: 'that's not true', nobody phones): plain fact, EN / FR / ES */
+        return ({ en: 'Saved. AGC Accounting has your new bank details.', fr: 'Enregistré. La comptabilité d’AGC a vos nouvelles coordonnées bancaires.', es: 'Guardado. Contabilidad de AGC ya tiene sus nuevos datos bancarios.' })[l]; })(),
       error: 'Could not save. Please try again in a moment.' };
     if (el) { el.textContent = text != null ? text : (T[state] || ''); el.setAttribute('data-state', state); }
   }

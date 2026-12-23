@@ -40525,7 +40525,9 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
   function _agcBankStatus(state, text){
     const el = document.getElementById('agc-bank-save-status');
     const T = { dirty: '', none: '', saving: 'Saving securely…',
-      saved: 'Saved. For your security, AGC confirms bank changes with you by phone before the next payment.',
+      saved: (function(){ let l='en'; try{ const docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} for(const d of docs){ const el=d.querySelector('[data-lang]'); const v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ l=v; break; } } }catch(e){}
+        /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q, Chris: 'that's not true', nobody phones): plain fact, EN / FR / ES */
+        return ({ en: 'Saved. AGC Accounting has your new bank details.', fr: 'Enregistré. La comptabilité d’AGC a vos nouvelles coordonnées bancaires.', es: 'Guardado. Contabilidad de AGC ya tiene sus nuevos datos bancarios.' })[l]; })(),
       error: 'Could not save. Please try again in a moment.' };
     if (el) { el.textContent = text != null ? text : (T[state] || ''); el.setAttribute('data-state', state); }
   }
@@ -45512,7 +45514,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ var AGC_BUILD_PREV = 6403;   /* 6.403 (Dec 22 2026, P2, relay recscGsBKB6HY4AGU): saved username for password managers + partner privacy filter (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
