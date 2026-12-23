@@ -1,4 +1,4 @@
-// AGC PM card block v1.0 (Dec 23 2026, desk P1, relay recraUMdvZTZVQMz8).
+// AGC PM card block v1.1 (Dec 23 2026, desk P1, relays recraUMdvZTZVQMz8 + reckYT02B58oXO0su: tiles inside the card, card above the quote).
 // The one place for the PM card that agents put at the bottom of PLAIN drafts sent as a PM (Ping Pong, Smart Reply, ...).
 // Not a Missive signature: the agent writes the finished HTML into the draft, so the draft must be made with NO Missive
 // signature and no typed name/title above it. Branded emails never use this block (they sign off inside the email).
@@ -7,7 +7,7 @@
 // No client list and no hidden code ever goes into the email: only the finished card.
 // Paste this whole file into the agent script (like p1kit.js) and call agcPmCardHtml({...}).
 
-const AGC_PM_CARD_VERSION = 'pmcard v1.0';
+const AGC_PM_CARD_VERSION = 'pmcard v1.1';
 
 // true only when the TO address is a client email in AGC CLIENTS. clientEmails: Set of lower-case emails read from
 // AGC CLIENTS by the agent (never written into the email). Mister Decals addresses are never clients here.
@@ -30,7 +30,7 @@ function agcPmCardEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp
 
 // name: PM full name (e.g. "Randall Moffatt"); phone: PM direct phone as shown (e.g. "1 (917) 410-0970");
 // isClient: from agcPmCardIsClient; now: Date (holiday line shows until Jan 3 2027, Mexico City time).
-function agcPmCardHtml({name, phone, isClient, now}) {
+function agcPmCardHtml({name, phone, isClient, now, tilesHtml}) {
   const title = isClient ? 'Client Success Manager' : 'Partner Success Manager';
   const tel = String(phone || '').replace(/[^0-9+]/g, '');
   const d = now || new Date();
@@ -49,7 +49,19 @@ function agcPmCardHtml({name, phone, isClient, now}) {
     + '<a href="https://www.americangraphiccontractors.com/emailterms" style="color:#95c83e;font-weight:bold;text-decoration:none;">Terms &amp; Conditions</a></p>'
     + '</td></tr></table></td></tr>'
     + '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:0 28px 0 28px;line-height:1px;font-size:1px;"><div style="border-top:1px solid #4a4a4a;margin:0;padding:0;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>'
-    + '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:0;line-height:0;font-size:0;' + (holiday ? '' : 'border-radius:0 0 12px 12px;') + '"><a href="https://www.agcflow.com" target="_blank" style="display:block;line-height:0;"><img src="https://christo2345.github.io/agc-website/brand/email-signature-banner-agcflow.png" alt="One Partner. Every Location. agcflow.com" width="600" height="210" style="width:100% !important;max-width:600px !important;height:auto !important;display:block;border:0;' + (holiday ? '' : 'border-radius:0 0 12px 12px;') + '"></a></td></tr>'
+    + (tilesHtml
+      ? '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:14px 20px ' + (holiday ? '2px' : '18px') + ' 20px;' + (holiday ? '' : 'border-radius:0 0 12px 12px;') + '">' + tilesHtml + '</td></tr>'
+      : '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:0;line-height:0;font-size:0;' + (holiday ? '' : 'border-radius:0 0 12px 12px;') + '"><a href="https://www.agcflow.com" target="_blank" style="display:block;line-height:0;"><img src="https://christo2345.github.io/agc-website/brand/email-signature-banner-agcflow.png" alt="One Partner. Every Location. agcflow.com" width="600" height="210" style="width:100% !important;max-width:600px !important;height:auto !important;display:block;border:0;' + (holiday ? '' : 'border-radius:0 0 12px 12px;') + '"></a></td></tr>')
     + (holiday ? '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:12px 28px 16px 28px;border-radius:0 0 12px 12px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;color:#8a8a8a;"><em>Holiday hours: AGC will be closed December 24 to 28 and December 31 to January 3. We are open December 29 and 30. We appreciate your business and wish you and yours a happy and healthy holiday season.</em></td></tr>' : '')
     + '</tbody></table>';
+}
+// v1.1: puts the card right under the response: before the quoted email ('On ... wrote:' header + missive_quote / blockquote / gmail_quote), never after it.
+function agcPmCardInsert(body, cardHtml) {
+  const b = String(body || ''), trim = x => x.replace(/(\s|&nbsp;|<br\s*\/?>|<p>\s*<\/p>|<div>\s*(<br\s*\/?>)?\s*<\/div>)+$/i, '');
+  const q = b.search(/<div[^>]*class="?[^">]*(missive_quote|gmail_quote)|<blockquote/i);
+  if (q < 0) return trim(b) + cardHtml;
+  const top = b.slice(0, q);
+  const m = top.match(/(?:<div>\s*<br\s*\/?>\s*<\/div>\s*)*<div>\s*On [^<]{0,400}wrote:\s*<\/div>\s*$/i);
+  const cut = m ? m.index : q;
+  return trim(top.slice(0, cut)) + cardHtml + top.slice(cut) + b.slice(q);
 }
