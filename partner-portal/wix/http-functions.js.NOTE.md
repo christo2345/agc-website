@@ -32,3 +32,7 @@ Dec 22 2026 (desk Alfred P2, portal 6.403, relays recHeNePYOYdTCRMB + rechN2YygK
 cleanProject (partnerView(out) called at its end) and the same filter on the closeout lookups (PROJECT SCOPE / LAYOUTS & PLANS from RELATED
 PROJECT) in cleanCloseout. Only those 3 places were changed in the live file (each anchor matched once, applied in the Wix editor model).
 IMPORTANT NOTES FOR INSTALLER is never filtered. Nothing is deleted in Airtable; it is the partner's view only.
+
+Dec 23 2026 (desk Alfred P2, portal 6.404, relay rechcgLIsyi3mPK3k, Chris yes): banking alert wording (no phone call: update Plooto, then mark the
+task done; hold kept until done), new first-time banking task (BANKING ADDED, no hold) and the needVoidCheque flag on post_patchInstaller.
+Only those 5 places were changed in the live file (each anchor matched once, applied in the Wix editor model, no editor errors in the new lines), then published.
