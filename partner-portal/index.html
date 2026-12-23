@@ -39508,6 +39508,11 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
         if (r.ok) {
           console.log('AGC: ✅ saved to Airtable');
           Object.assign(_lastAirtableFields, fields);
+          /* 6.404 (Dec 23 2026, Chris, relay recfA0rbJDV9JiTtA): bank NUMBERS changed without a new void cheque = ask for one now,
+             so the numbers and the document always match. The backend says so (needVoidCheque); a void cheque uploaded in the
+             last 30 minutes of this visit counts as new. English, French and Spanish. */
+          try { const _vj = await (r.clone ? r.clone() : r).json().catch(() => null);
+            if (_vj && _vj.needVoidCheque && !(window._agcVoidUploadedAt && Date.now() - window._agcVoidUploadedAt < 30 * 60 * 1000)) _agcAskVoidCheque(); } catch (_e) {}
           // Use the existing _currentStepNum() helper (defined later in this
           // IIFE) to identify which step the user was on when the save fired.
           // Wrapped in typeof so an early save (before _currentStepNum is
@@ -39529,6 +39534,32 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
         else console.error('AGC: create failed:',JSON.stringify(res));
       }
     }catch(e){console.warn('AGC: sync error',e); window._agcLastSaveOk = false;}
+  }
+
+  /* 6.404 (Dec 23 2026): the 'new void cheque, please' message after a bank number change */
+  function _agcAskVoidCheque(){
+    try{
+      let lang='en'; try{ const docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} try{ if(window.top&&window.top!==window) docs.push(window.top.document); }catch(e){}
+        for(const d of docs){ const el=d.querySelector('[data-lang]'); const v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ lang=v; break; } } }catch(e){}
+      const us = (typeof _s3!=='undefined' && _s3 && _s3.country==='usa');
+      const T = {
+        en: { t: 'One more step: a new void ' + (us ? 'check' : 'cheque'), b: 'You changed your bank numbers. Please upload a void ' + (us ? 'check' : 'cheque') + ' or a bank letter for the new account, so we can match the numbers before your next payment.', k: 'Upload it now', c: 'Later' },
+        fr: { t: 'Une dernière étape : un nouveau chèque annulé', b: 'Vous avez changé vos numéros bancaires. Téléversez un chèque annulé ou une lettre de votre banque pour le nouveau compte, afin que nous puissions vérifier les numéros avant votre prochain paiement.', k: 'Le téléverser maintenant', c: 'Plus tard' },
+        es: { t: 'Un paso más: un nuevo cheque anulado', b: 'Cambiaste tus números bancarios. Sube un cheque anulado o una carta de tu banco de la nueva cuenta, para que podamos verificar los números antes de tu próximo pago.', k: 'Subirlo ahora', c: 'Más tarde' }
+      }[lang];
+      let box=document.getElementById('agc-void-ask'); if(box) box.remove();
+      box=document.createElement('div'); box.id='agc-void-ask';
+      box.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);font-family:\'Wix Madefor Display\',Arial,sans-serif;');
+      box.innerHTML='<div style="max-width:420px;margin:16px;background:#0b0c0e;border:1px solid #2e2f34;border-radius:18px;padding:24px;color:#c0c0c0;">'
+        +'<div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:10px;"></div><div style="font-size:15px;line-height:22px;margin-bottom:18px;"></div>'
+        +'<div style="display:flex;gap:10px;justify-content:flex-end;"><button type="button" data-k="c" style="background:transparent;border:1px solid #46484d;color:#c0c0c0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;"></button>'
+        +'<button type="button" data-k="k" style="background:#46484d;border:1px solid #6b6d73;color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;"></button></div></div>';
+      const d=box.firstChild; d.children[0].textContent=T.t; d.children[1].textContent=T.b;
+      d.querySelector('[data-k="c"]').textContent=T.c; d.querySelector('[data-k="k"]').textContent=T.k;
+      d.querySelector('[data-k="c"]').onclick=()=>box.remove();
+      d.querySelector('[data-k="k"]').onclick=()=>{ box.remove(); try{ const z=document.getElementById('void-check-zone')||document.getElementById('void-check-input'); const inp=document.getElementById('void-check-input')||(z&&z.querySelector('input[type=file]')); if(z&&z.scrollIntoView) z.scrollIntoView({behavior:'smooth',block:'center'}); if(inp) inp.click(); }catch(e){} };
+      document.body.appendChild(box);
+    }catch(e){ console.warn('AGC: void cheque ask failed', e); }
   }
 
   function scheduleSave(){
@@ -41212,6 +41243,7 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
       _upNotice('Uploading your void cheque...', 'busy');
       try{
         await _upSend(file, FM.b_void);
+        window._agcVoidUploadedAt = Date.now();   /* 6.404 */
         console.log('AGC: void check uploaded to Airtable ✅'); _broadcastInstallerChanged('void check upload (step 3)');
         _upNotice('Void cheque saved.', 'ok');
       }catch(e){
