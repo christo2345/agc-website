@@ -513,6 +513,7 @@ export async function post_patchInstaller(request) {
     if (insChanged || (statusSent && selName(fields['INSURANCE STATUS']) !== selName(old['INSURANCE STATUS']))) fields['INSURANCE STATUS'] = insuranceStatusFor(Object.assign({}, old, fields));
     else if (statusSent) delete fields['INSURANCE STATUS'];
     const changed = bankingChanges(old, fields);
+    const added = bankingFirstTime(old, fields);   // Dec 23 2026: first-time bank details
     const r = await airtablePATCH('/' + BASE + '/' + INSTALLERS_TABLE + '/' + inst.id, fields);
     if (!r.ok) {
       console.warn('patchInstaller airtable error', r.status);
@@ -521,7 +522,10 @@ export async function post_patchInstaller(request) {
     }
     await noteVisit(inst.id, visitLabelsFor(old, fields));   // 🧭 PORTAL VISITS (Dec 11 2026)
     if (changed.length) { try { await flagBankingChange(inst.id, old, fields, changed); } catch (e) { console.error('banking change alert failed', e && e.message); } }
-    return okJson({ id: r.body.id, fields: cleanInstaller(r.body.fields) }, request);
+    if (added.length) { try { await flagBankingFirstTime(inst.id, old, fields, added); } catch (e) { console.error('first-time banking alert failed', e && e.message); } }
+    // Dec 23 2026 (Chris): numbers changed without a new void cheque in the same save = the portal asks for one now
+    const needVoidCheque = changed.some((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0) && changed.indexOf('VOID CHECK:') < 0;
+    return okJson({ id: r.body.id, fields: cleanInstaller(r.body.fields), needVoidCheque }, request);
   } catch (e) { console.error('patchInstaller', e); return serverErrorJson(null, request); }
 }
 
@@ -562,6 +566,14 @@ function bankingChanges(old, next) {
   }
   return out;
 }
+// Dec 23 2026 (Chris, relay recfA0rbJDV9JiTtA): FIRST-TIME bank details are flagged too (a flag only, no payment hold).
+// First time = no bank NUMBER was on file before this save, and this save brings at least one.
+function bankingFirstTime(old, next) {
+  const hadAny = BANK_NUMBER_FIELDS.some((k) => plainVal(old[k]).replace(/\D/g, ''));
+  if (hadAny) return [];
+  return BANK_NUMBER_FIELDS.filter((k) => Object.prototype.hasOwnProperty.call(next, k) && plainVal(next[k]).replace(/\D/g, ''));
+}
+const longDay = (ms) => { try { return new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Mexico_City', month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } };
 const last4 = (v) => { const d = String(v == null ? '' : v).replace(/\s+/g, ''); return d ? '••••' + d.slice(-4) : '(empty)'; };
 // Dec 10 2026 (Chris: 22 alert emails in one minute while By SQFT - Maryland edited banking, portal 6.396):
 //  • the "is a task already waiting?" read asked Airtable for fields[] on a single record, which Airtable refuses, so it always
@@ -586,17 +598,16 @@ async function flagBankingChange(instId, old, next, changed) {
   if (memHot || stampHot) { if (!pending) await stamp(); return; }   // cooldown: hold kept, no second alert
   await stamp();   // the payment hold: set (or moved to this change) before the alert
   const who = [old['COMPANY'], [old['FIRST NAME'], old['LAST NAME']].filter(Boolean).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(' · ') || 'Installation partner';
-  const lines = changed.map((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0
+  // Dec 23 2026 (Chris, relay recfA0rbJDV9JiTtA): no phone call. Flavz updates Plooto, then marks the task done; marking it done
+  // clears the payment hold by itself (BANKING CHANGED automation). The alert says whether a new void cheque came with the change.
+  const numbersChanged = changed.some((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0);
+  const newDoc = changed.indexOf('VOID CHECK:') >= 0;
+  const lines = changed.filter((k) => k !== 'VOID CHECK:').map((k) => BANK_NUMBER_FIELDS.indexOf(k) >= 0
     ? '- **' + k.replace(/:$/, '') + '**: ' + last4(old[k]) + ' → ' + last4(next[k])
-    : (k === 'VOID CHECK:' ? '- **VOID CHECK**: a new file was uploaded'
-      : '- **' + k.replace(/:$/, '') + '**: ' + (plainVal(old[k]) || '(empty)') + ' → ' + (plainVal(next[k]) || '(empty)')));
-  const phoneBefore = String(old['PHONE'] || '').trim() || 'no phone on file: call the number from an earlier invoice or email signature';
-  const phoneNote = Object.prototype.hasOwnProperty.call(next, 'PHONE') && plainVal(next['PHONE']) !== plainVal(old['PHONE'])
-    ? '\n\n⚠️ The phone number was changed in the same save. Do NOT use the new number to verify.' : '';
-  const details = '**' + who + '** changed details that were already on file, in the Partner Portal (' + now.replace('T', ' ').slice(0, 16) + ' UTC):\n\n' +
-    lines.join('\n') + '\n\n**Before the next payment to this partner:** phone them on the number we had BEFORE this change: **' + phoneBefore + '**' +
-    ' and confirm they made it. Then clear 🏦 BANKING CHANGED (VERIFY BEFORE PAYING) on their record and complete this task.' +
-    ' If they did not make the change: do not pay, set their portal password aside (clear PORTAL PASSWORD) and tell Chris.' + phoneNote;
+    : '- **' + k.replace(/:$/, '') + '**: ' + (plainVal(old[k]) || '(empty)') + ' → ' + (plainVal(next[k]) || '(empty)'));
+  const docLine = newDoc ? '- New void cheque attached.' : numbersChanged ? '- Numbers changed, no new void cheque yet. The portal asked the partner to upload one.' : '';
+  const details = '**' + who + '** changed banking details in the Partner Portal on ' + longDay(nowMs) + '.\n\n' +
+    lines.concat(docLine ? [docLine] : []).join('\n') + '\n\n**Update it in Plooto before the next payment, then mark this task done.** Payments to this partner stay on hold until it is done.';
   const today = now.slice(0, 10);
   const task = { fields: {
     'fldXJVLGXZjvRMkLM': ('🏦 BANKING CHANGED · ' + who).slice(0, 200),
@@ -614,6 +625,38 @@ async function flagBankingChange(instId, old, next, changed) {
   } };
   const r = await fetch(AIRTABLE_API + '/' + BASE + '/' + TASKS_TABLE, { method: 'POST', headers, body: JSON.stringify({ records: [task], typecast: true }) });
   if (!r.ok) console.error('banking change task not created', r.status);
+}
+
+// Dec 23 2026 (Chris, relay recfA0rbJDV9JiTtA): FIRST-TIME bank details make the same kind of task and alert for Flavz and Chris,
+// worded as new. A flag only: no payment hold. Last 4 digits at most. Same 10 minute cooldown per partner as changes.
+async function flagBankingFirstTime(instId, old, next, added) {
+  const nowMs = Date.now(), now = new Date(nowMs).toISOString(), key = 'new:' + instId;
+  if (nowMs - (_bankAlertAt.get(key) || 0) < BANK_ALERT_COOLDOWN_MS) return;
+  _bankAlertAt.set(key, nowMs);   // claimed before any await
+  const headers = await airtableHeaders();
+  const who = [old['COMPANY'], [old['FIRST NAME'], old['LAST NAME']].filter(Boolean).join(' ')].map((x) => String(x || '').trim()).filter(Boolean).join(' · ') || 'Installation partner';
+  const lines = added.map((k) => '- **' + k.replace(/:$/, '') + '**: ' + last4(next[k]));
+  const hasDoc = !!plainVal(next['VOID CHECK:'] !== undefined ? next['VOID CHECK:'] : old['VOID CHECK:']);
+  const details = '**' + who + '** added banking details for the first time in the Partner Portal on ' + longDay(nowMs) + '.\n\n' +
+    lines.concat([hasDoc ? '- Void cheque on file.' : '- No void cheque uploaded yet.']).join('\n') +
+    '\n\n**Set them up in Plooto before the first payment, then mark this task done.**';
+  const today = now.slice(0, 10);
+  const task = { fields: {
+    'fldXJVLGXZjvRMkLM': ('🏦 BANKING ADDED · ' + who).slice(0, 200),
+    'fldGVwaKbbsAk4cea': details,
+    'fldg7azRhBZTsixKN': '🎯 TO DO',
+    'fldiQJqg0fyb2DAyM': '🔥🔥 ASAP',
+    'fldrlJJTHPXjANJkH': 'BANKING',
+    'fld0nYElmjeRIzPoa': today,
+    'flddIZv2nRPZpJyTe': today,
+    'fld1o6wbfTzMs4pnf': [FLAVZ_TEAM],
+    'fldudYmKtg4aOfCA9': [{ id: FLAVZ_USER }],
+    'fldsumEq0CP3ygPGu': true,
+    'fldj9vuceoZ1uY9Hk': [instId],
+    'fldsZl3j82mV91xAi': '🧑‍🔧 PARTNER PORTAL · first-time banking alert (Dec 23, 2026)'
+  } };
+  const r = await fetch(AIRTABLE_API + '/' + BASE + '/' + TASKS_TABLE, { method: 'POST', headers, body: JSON.stringify({ records: [task], typecast: true }) });
+  if (!r.ok) console.error('first-time banking task not created', r.status);
 }
 
 // POST /_functions/createInstaller
