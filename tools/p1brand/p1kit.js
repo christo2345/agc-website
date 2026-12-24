@@ -153,14 +153,13 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
         const prev = i > 0 ? mix(ST[i - 1][1], col) : col, nxt = i < n - 1 ? mix(col, ST[i + 1][1]) : col;
         const L = i === 0 ? empty : seg(prev, col, k <= cur), R = i === n - 1 ? empty : seg(col, nxt, k < cur);
-        const circ = tada
-          ? '<td width="56" height="56" align="center" valign="middle" class="pb-tc" style="width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); font-size:0; line-height:0;"><img src="' + IMG + '7-tada.png" width="56" height="56" alt="Mission complete" class="pb-tada" style="display:block; width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); border:0;"></td>'
+        // 💓 the current stage pulses (Chris, Dec 24 2026: "exactly perfect ... make this a standard"). GIF, first frame = the still icon (Outlook)
+        const circ = now
+          ? '<td width="56" height="56" align="center" valign="middle" class="pb-tc" style="width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); font-size:0; line-height:0;"><img src="' + IMG + 'pulse-client-' + k + '.gif" width="56" height="56" alt="' + name + '" class="pb-tada" style="display:block; width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); border:0;"></td>'
           : done
           ? '<td width="34" height="34" align="center" valign="middle" bgcolor="' + col + '" class="pb-c" style="width:34px; height:34px; background:' + col + '; border:2px solid #000000; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + 'check.png" width="18" height="18" alt="Done" class="pb-i" style="display:block; width:18px; height:18px; margin:0 auto; border:0;"></td>'
-          : now
-          ? '<td width="32" height="32" align="center" valign="middle" bgcolor="#000000" class="pb-cn" style="width:32px; height:32px; background:#000000; border:3px solid ' + col + '; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + img + '.png" width="20" height="20" alt="' + name + '" class="pb-i" style="display:block; width:20px; height:20px; margin:0 auto; border:0;"></td>'
           : '<td width="34" height="34" align="center" valign="middle" bgcolor="#0b0c0e" class="pb-c" style="width:34px; height:34px; background:#0b0c0e; border:2px solid #2e2f34; border-radius:999px; ' + F + ' font-size:14px; font-weight:800; color:#5e5e66; line-height:34px;">' + k + '</td>';
-        const w = tada ? 56 : 40, pct = (100 / n).toFixed(2);
+        const w = now ? 56 : 40, pct = (100 / n).toFixed(2);
         return '<td width="' + pct + '%" valign="top" align="center" style="width:' + pct + '%; padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
           '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + L + '</tr></table></td>' +
           '<td width="' + w + '" height="56" align="center" valign="middle" class="pb-row" style="width:' + w + 'px; width:min(' + w + 'px, 11vw); height:56px; padding:0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>' + circ + '</tr></table></td>' +
@@ -214,17 +213,16 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
         const prev = i > 0 ? mix(ST[i - 1][1], col) : col, nxt = i < n - 1 ? mix(col, ST[i + 1][1]) : col;
         const L = i === 0 ? empty : seg(prev, col, k <= cur), R = i === n - 1 ? empty : seg(col, nxt, k < cur);
-        const circ = tada
-          ? '<td width="44" height="44" align="center" valign="middle" class="pb-tc" style="width:44px; height:44px; font-size:0; line-height:0;"><img src="' + TADA + '" width="44" height="44" alt="Payout cleared" class="pb-tada" style="display:block; width:44px; height:44px; border:0;"></td>'
+        // 💓 the current stage pulses (Chris, Dec 24 2026: "exactly perfect ... make this a standard"). GIF, first frame = the still icon (Outlook)
+        const circ = now
+          ? '<td width="56" height="56" align="center" valign="middle" class="pb-tc" style="width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); font-size:0; line-height:0;"><img src="' + IMG + 'pulse-partner-' + k + '.gif" width="56" height="56" alt="' + name + '" class="pb-tada" style="display:block; width:56px; width:min(56px, 11vw); height:56px; height:min(56px, 11vw); border:0;"></td>'
           : done
           ? '<td width="34" height="34" align="center" valign="middle" bgcolor="' + col + '" class="pb-c" style="width:34px; height:34px; background:' + col + '; border:2px solid #000000; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + 'check.png" width="18" height="18" alt="Done" class="pb-i" style="display:block; width:18px; height:18px; margin:0 auto; border:0;"></td>'
-          : now
-          ? '<td width="32" height="32" align="center" valign="middle" bgcolor="#000000" class="pb-cn" style="width:32px; height:32px; background:#000000; border:3px solid ' + col + '; border-radius:999px; font-size:0; line-height:0;"><img src="' + IMG + img + '.png" width="20" height="20" alt="' + name + '" class="pb-i" style="display:block; width:20px; height:20px; margin:0 auto; border:0;"></td>'
           : '<td width="34" height="34" align="center" valign="middle" bgcolor="#0b0c0e" class="pb-c" style="width:34px; height:34px; background:#0b0c0e; border:2px solid #2e2f34; border-radius:999px; ' + F + ' font-size:14px; font-weight:800; color:#5e5e66; line-height:34px;">' + k + '</td>';
-        const w = tada ? 44 : 40, pct = (100 / n).toFixed(2);
+        const w = now ? 56 : 40, pct = (100 / n).toFixed(2);
         return '<td width="' + pct + '%" valign="top" align="center" style="width:' + pct + '%; padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
           '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + L + '</tr></table></td>' +
-          '<td width="' + w + '" height="56" align="center" valign="middle" class="pb-row" style="width:' + w + 'px; height:56px; padding:0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>' + circ + '</tr></table></td>' +
+          '<td width="' + w + '" height="56" align="center" valign="middle" class="pb-row" style="width:' + w + 'px; width:min(' + w + 'px, 11vw); height:56px; padding:0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>' + circ + '</tr></table></td>' +
           '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + R + '</tr></table></td></tr></table>' +
           '<p class="pb-lbl" style="margin:2px 2px 0 2px; ' + F + ' font-size:12px; line-height:16px; word-break:normal; overflow-wrap:normal; hyphens:none; overflow:hidden; max-height:none; max-height:max(0px, calc((100vw - 760px) * 9999)); font-weight:' + (now ? '800' : '700') + '; color:' + (now ? '#ffffff' : done ? '#c0c0c0' : '#5e5e66') + ';">' + name + '</p></td>';
       }).join('');
