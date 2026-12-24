@@ -53,11 +53,11 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const r = rs.find(x => pL(x.getCellValueAsString('fldNqCuxttmg4GsWn')) === e); return r ? {id: r.id, portal: pS(r.getCellValueAsString('fldCruLA8P1U5UVyj')).replace(/\\/g, ''), company: pS(r.getCellValueAsString('fld1tWSQG0N6eUkAy')), first: pS(r.getCellValueAsString('fldy6FqMqAnbn3aAY'))} : null; };
   const pClient = async email => { const e = pL(email); if (!e) return null; const rs = await pTable('cli', 'tbluPxLbv2umXMK01', ['fldpi1M74PzpRsBWW', 'fld2SmWWJA3BAqZyC', 'fldrUn9yebdxfX4B7']);
     const r = rs.find(x => pL(x.getCellValueAsString('fldpi1M74PzpRsBWW')) === e); return r ? {id: r.id, company: pS(r.getCellValueAsString('fld2SmWWJA3BAqZyC')).split(' - ')[0], first: pS(r.getCellValueAsString('fldrUn9yebdxfX4B7'))} : null; };
-  const pProject = async agc => { if (!agc) return null; try { const q = await base.getTable('tblziZ2NmNH2m3HfJ').selectRecordsAsync({fields: ['fldun3cFC3XoZgKbq', 'fldX3JuLARQL4lEek', 'fldA1kSKZSDYL7mpp', 'fld2jPpuCG3ooais9', 'fld44KuWIqRkEqaN5', 'fldQNt116RYLhv393', 'fldrb3xNJ25Q9pe3t', 'fld2vCkGYGAFZg7vY', 'fldLpwJGWII49fUGk', 'fldKcFGWk92vCg2cu']});
+  const pProject = async agc => { if (!agc) return null; try { const q = await base.getTable('tblziZ2NmNH2m3HfJ').selectRecordsAsync({fields: ['fldun3cFC3XoZgKbq', 'fldX3JuLARQL4lEek', 'fldA1kSKZSDYL7mpp', 'fld2jPpuCG3ooais9', 'fld44KuWIqRkEqaN5', 'fldQNt116RYLhv393', 'fldrb3xNJ25Q9pe3t', 'fld2vCkGYGAFZg7vY', 'fldLpwJGWII49fUGk', 'fldKcFGWk92vCg2cu', 'fld2EdrcwjVcO0qN6']});
       const r = q.records.find(x => pS(x.getCellValueAsString('fldun3cFC3XoZgKbq')) === String(agc)); if (!r) return null;
       const urlOf = v => { const m = pS(v).replace(/\\/g, '').match(/https:\/\/[^\s)"'<>\]]+/); return m ? m[0] : ''; };
       const o = {rec: r, agc: String(agc), title: pS(r.getCellValueAsString('fldX3JuLARQL4lEek')).replace(/^[\d\s()\/]+/, ''), date: pS(r.getCellValueAsString('fldA1kSKZSDYL7mpp')), time: pS(r.getCellValueAsString('fld2jPpuCG3ooais9')),
-        photos: urlOf(JSON.stringify(r.getCellValue('fld44KuWIqRkEqaN5') || '') + ' ' + r.getCellValueAsString('fld44KuWIqRkEqaN5')), files: urlOf(JSON.stringify(r.getCellValue('fldQNt116RYLhv393') || '') + ' ' + r.getCellValueAsString('fldQNt116RYLhv393')), pm: pS(r.getCellValueAsString('fldrb3xNJ25Q9pe3t')), inst: (r.getCellValue('fld2vCkGYGAFZg7vY') || []).map(x => x.id), ist: pS(r.getCellValueAsString('fldLpwJGWII49fUGk')), wx: !!pS(r.getCellValueAsString('fldKcFGWk92vCg2cu')),   /* v4.9: an outdoor job with weather checks = install 'weather dependent' */
+        photos: urlOf(JSON.stringify(r.getCellValue('fld44KuWIqRkEqaN5') || '') + ' ' + r.getCellValueAsString('fld44KuWIqRkEqaN5')), files: urlOf(JSON.stringify(r.getCellValue('fldQNt116RYLhv393') || '') + ' ' + r.getCellValueAsString('fldQNt116RYLhv393')), pm: pS(r.getCellValueAsString('fldrb3xNJ25Q9pe3t')), inst: (r.getCellValue('fld2vCkGYGAFZg7vY') || []).map(x => x.id), ist: pS(r.getCellValueAsString('fldLpwJGWII49fUGk')), wx: !!pS(r.getCellValueAsString('fldKcFGWk92vCg2cu')), po: pS(r.getCellValueAsString('fld2EdrcwjVcO0qN6')),   /* v5.2: client PO number(s) on file */   /* v4.9: an outdoor job with weather checks = install 'weather dependent' */
         // v4.7b (Chris, Dec 22, relay recMNodfzrZrD4OUk): a location whose PROJECT FILES cell has no link (19147 had only 'CLICK HERE') takes its
         // MASTER project's folder ('19147 / 19145 / ...' -> 19145), so PROJECT FILES opens Drive for every partner, never the portal by mistake.
       };
@@ -290,7 +290,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       html = html.replace('<span style="color:#92C64B;">&#9679;</span>&nbsp; ' + pE(b.pill) + '</td>', '<span style="color:' + ORANGE + ';">&#9679;</span>&nbsp; ' + pE(b.pill) + '</td>')   // v4.4 (Chris, Dec 22): only the DOT is orange, the label keeps its color
         .replace(pE(b.h1) + '<span style="color:#92C64B;">.</span></h1>', pE(b.h1) + '<span style="color:' + ORANGE + ';">.</span></h1>'); }
     const left = html.match(/\{\{[A-Z0-9]+\}\}/g); if (left) throw new Error('unfilled ' + left.join(', '));
-    if (/[\u2014\u2013]|&mdash;|&ndash;|thank you|thanks/i.test(html)) throw new Error('writing rules check failed');
+    if (/[\u2014\u2013]|&mdash;|&ndash;|thank you|thanks/i.test(html.replace(/Thank you for your purchase order/g, ''))) throw new Error('writing rules check failed');   // v5.2: Chris's own opening line for a PO receipt is allowed
     html = html.replace('[[DETAILS]]', b.details || '').replace('[[MID]]', b.mid || '');
     return '<div style="background:#000000; width:100%; max-width:100%; overflow:hidden;">' + html + '</div>'; };
   const pWrap = async (d, o, liveOnly) => {
@@ -387,6 +387,19 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       composed = ['We still need your purchase order for the mission below, before the install date.']; ask = 'Reply with your purchase order'; }
     else if (K.k === 'dateChange') { const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+([^.,?]+)/i) || [])[1]; ask = 'Reply with the date that works' + (ds ? ': ' + ds.trim() : ''); }
     else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
+    else if (K.k === 'poRcpt' && !partner && projTied) {   // v5.2 (Chris, Dec 24, relay rechoMw9R9U1IuGZ7): the body is always about the purchase order
+      const poNo = (proj && proj.po) || ((text.match(/\b(?:PO|purchase order)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9][A-Z0-9-]{2,})/i) || [])[1] || '');
+      const done = proj && (/PAID|NO CHARGE|PHOTOS|INVOICE|WORK IN PROGRESS/i.test(proj.ist) || (proj.date && !future(proj.date)));
+      const lines = [];
+      lines.push('Thank you for your purchase order' + (poNo && !/,/.test(poNo) ? ', ' + pE(poNo) : '') + '.');
+      // the PM's / AI's own sentences that belong to the purchase order stay (dates, amounts, questions); nothing about installers or crews
+      for (const p of msg) { if (/<table|<!--box-->/.test(p)) continue; for (const s of plain(p).split(/(?<=[.!?])\s+/)) { const x = s.trim(); if (!x) continue;
+        if (/install(er|ation crew)|crew|partner/i.test(x) && !/\?$/.test(x)) continue;
+        if (/\b(received|got|thank)/i.test(x) && /\b(PO|purchase order)\b/i.test(x)) continue;
+        if (/\?$|\$\s?\d|\d{1,2}[\/.-]\d{1,2}|\b(PO|purchase order|invoice|amount|total|date)\b/i.test(x) && !lines.includes(x)) lines.push(pE(x)); } }
+      if (!done && !lines.some(l => /install(ation)? (is )?(booked|set|scheduled)|confirm the date/i.test(plain(l))))
+        lines.push(proj && proj.date && future(proj.date) ? 'Your installation is booked for <span style="color:' + GREEN + '; font-weight:800;">' + pE(fmtD(proj.date)) + '</span>.' : 'We are lining up your installation and will confirm the date with you.');
+      composed = lines; }
     else if (K.k === 'poCheck') { composed = msg.map(p => /&#9632;|please check/i.test(p) ? pBox([{h: '', body: p}], ORANGE) : p); ask = 'Reply with a corrected PO'; }   // v4.9
     else if (K.action && K.doc) ask = 'Upload your ' + K.doc + ' in MY PORTAL';
     if (K.k === 'insOk' && !composed) composed = msg.map(p => /&#9632;/.test(p) ? pBox([{h: '', body: p}], GREEN) : p);   // v4.7: the approval facts sit in a green box
