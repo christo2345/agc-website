@@ -13,7 +13,7 @@ html='''<meta charset=utf-8><style>@font-face{font-family:W;font-weight:800;src:
 body{margin:0;width:1200px;height:400px;background:url(bg.png) 0 0/1200px 400px;font-family:W;color:#fff}
 h1{position:absolute;left:66px;top:82px;margin:0;font-size:96px;line-height:.98;letter-spacing:-.047em;font-weight:800}h1 span{color:#8f8f97}h1 i{display:inline-block;width:.14em;height:.14em;margin-left:.055em;vertical-align:baseline;line-height:0;background:#92C64B;font-size:1em;overflow:hidden;color:transparent}
 p{position:absolute;left:72px;top:288px;margin:0;font-size:25px;font-weight:600;letter-spacing:-.005em;color:#e2e4e2}</style>
-<h1>T minus<br><span>one<i></i></span></h1><p>Your installation is tomorrow.</p>'''
+<h1>T-minus<br><span>one<i></i></span></h1><p>Your mission is tomorrow.</p>'''
 open('t.html','w').write(html)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);q=b.new_page(viewport=dict(width=1200,height=400),device_scale_factor=2)
