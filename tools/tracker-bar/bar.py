@@ -10,9 +10,9 @@ PARTNER=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','5-
 WHO=sys.argv[1] if len(sys.argv)>1 else 'client'
 LB=['Transmission received','Flight plan sent','Cleared for launch','Crew assigned','Payload in transit','Launch day','Mission complete']
 H=72;FPS=12.5;SEG=10;LEAD=5;PUL=32;FADE=9
-def html(W): return '''<meta charset=utf-8><style>*{box-sizing:border-box}body{margin:0;background:#000;width:%dpx}.r{position:relative;height:%dpx}.bar{position:absolute;top:33px;height:5px}.n{position:absolute;top:36px;width:0;height:0}.n>*{position:absolute;left:0;top:0;transform-origin:0 0}
-.g{width:38px;height:38px;margin:-19px;border:2px solid #2e2f34;border-radius:50%%;background:#0b0c0e;color:#5e5e66;font:800 14px/34px Arial;text-align:center}.gap{width:46px;height:20px;margin:-10px -20px;background:#000;width:40px}.z{width:56px;height:56px;margin:-28px;transform-origin:50%% 50%%!important}
-.z>*{position:absolute}.ring{left:9px;top:9px;width:38px;height:38px;border-radius:50%%;background:#000;border:3px solid}.ring img{position:absolute;left:6px;top:6px;width:20px;height:20px}.dk{left:11px;top:11px;width:34px;height:34px;border-radius:50%%}.dk img{position:absolute;left:8px;top:8px;width:18px;height:18px}.td{left:0;top:0;width:56px;height:56px}</style><div id=o></div><script>
+def html(W): return '''<meta charset=utf-8><style>*{box-sizing:border-box}body{margin:0;background:#0b0c0e;width:%dpx}.r{position:relative;height:%dpx}.bar{position:absolute;top:33px;height:5px}.n{position:absolute;top:36px;width:0;height:0}.n>*{position:absolute;left:0;top:0;transform-origin:0 0}
+.g{width:38px;height:38px;margin:-19px;border:2px solid #2e2f34;border-radius:50%%;background:#0b0c0e;color:#5e5e66;font:800 14px/34px Arial;text-align:center}.gap{width:46px;height:20px;margin:-10px -20px;background:#0b0c0e;width:40px}.z{width:56px;height:56px;margin:-28px;transform-origin:50%% 50%%!important}
+.z>*{position:absolute}.ring{left:9px;top:9px;width:38px;height:38px;border-radius:50%%;background:#0b0c0e;border:3px solid}.ring img{position:absolute;left:6px;top:6px;width:20px;height:20px}.dk{left:11px;top:11px;width:34px;height:34px;border-radius:50%%}.dk img{position:absolute;left:8px;top:8px;width:18px;height:18px}.td{left:0;top:0;width:56px;height:56px}</style><div id=o></div><script>
 const W=%d,H=%d,IC=%s,CK=%s,C=['#F2B33D','#F27A3D','#E5487F','#9B5DE5','#4C7EF3','#1FB8A6','#92C64B'];
 const cx=i=>(i+.5)*W/7,ss=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
 o.innerHTML=[1,2,3,4,5,6,7].map(s=>{const x0=cx(0),x1=cx(6);let h=`<div class=r data-s=${s}><div class=bar style="left:${x0}px;width:${x1-x0}px;background:#2e2f34"></div><div class="bar f" style="left:${x0}px;width:${x1-x0}px;background:linear-gradient(90deg,${C.join(',')})"></div>`;
@@ -28,7 +28,12 @@ window.draw=(f,SEG,LEAD,PUL)=>document.querySelectorAll('.r').forEach(r=>{const 
 def enc(seq,out,scale):
     d='seq_'+os.path.basename(out)[:-4];shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
     for i,p in enumerate(seq): os.symlink(os.path.abspath(p),f'{d}/{i:04d}.png')
-    subprocess.run(['ffmpeg','-v','error','-y','-framerate',str(FPS),'-i',d+'/%04d.png','-lavfi','split[a][b];[a]palettegen=max_colors=200:reserve_transparent=1[p];[b][p]paletteuse=dither=none:diff_mode=rectangle','-loop','0',out],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-framerate',str(FPS),'-i',d+'/%04d.png','-vf','palettegen=max_colors=200:reserve_transparent=1',d+'.pal.png'],check=True)
+    im=Image.open(d+'.pal.png').convert('RGBA');px=im.load()          # CARDFIX: the background is exactly the email card colour #0b0c0e
+    L=[(max(abs(px[x,y][0]-11),abs(px[x,y][1]-12),abs(px[x,y][2]-14)),x,y) for y in range(im.height) for x in range(im.width) if px[x,y][3]];m=min(L)[0]
+    for v,x,y in L:
+        if v<=max(m,2): px[x,y]=(11,12,14,255)
+    im.save(d+'.pal.png');subprocess.run(['ffmpeg','-v','error','-y','-framerate',str(FPS),'-i',d+'/%04d.png','-i',d+'.pal.png','-lavfi','paletteuse=dither=none:diff_mode=rectangle','-loop','0',out],check=True)
     B=bytearray(open(out,'rb').read());k=B.find(b'\x21\xf9\x04');B[k+4:k+6]=(2).to_bytes(2,'little');open(out,'wb').write(B);print(out,os.path.getsize(out)//1024,'KB',len(seq))
 if __name__=='__main__':
     os.makedirs('out',exist_ok=True)
