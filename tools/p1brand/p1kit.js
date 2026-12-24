@@ -147,7 +147,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       ? '<td height="5" bgcolor="' + mix(from, to) + '" style="height:5px; background-color:' + mix(from, to) + '; background-image:linear-gradient(90deg,' + from + ',' + to + '); font-size:0; line-height:0;">&nbsp;</td>'
       : '<td height="5" bgcolor="#2e2f34" style="height:5px; background-color:#2e2f34; font-size:0; line-height:0;">&nbsp;</td>';
     const empty = '<td height="5" style="height:5px; font-size:0; line-height:0;">&nbsp;</td>';
-    const bar = cur => {
+    const bar0 = cur => {
       cur = Math.max(1, Math.min(7, Number(cur) || 1)); const n = ST.length;
       const cells = ST.map(([name, col, img], i) => {
         const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
@@ -180,6 +180,27 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     // the mission number box every branded client template shares (QUICK REPLY, CLOSE-OUT, AGC_TPL emails)
     const ANCHOR = '<tr><td class="px" style="padding:28px 6% 0 6%; mso-padding-alt:28px 48px 0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background:#000000; border:1px solid #2e2f34; border-radius:18px;">';
     // the <style> goes in the email's <head> when there is one, else just before the bar
+    // 📈 MISSION TRACKER v2 (Chris, Dec 24 2026, relay recnjFiqHKZTX2SJx): the whole bar grows left to right, each icon zooms into a check, the current stage keeps pulsing.
+    // ONE picture for the row of circles and the bar (first frame = finished bar, for old Outlook); labels stay real text. Desktop or phone picture switched INLINE (no style block).
+    const bar = (cur, partner) => {
+      if (partner) return bar0(cur, partner);   // partner steps keep today's look here
+      cur = Math.max(1, Math.min(7, Number(cur) || 1));
+      const G = 'https://christo2345.github.io/agc-website/email/agc-tracker-client-', FF = "font-family:'Wix Madefor Display', Arial, Helvetica, sans-serif;";
+      const NM = ['Transmission received', 'Flight plan sent', 'Cleared for launch', 'Crew assigned', 'Payload in transit', 'Launch day', 'Mission complete'];
+      const alt = 'Mission Tracker: ' + NM[cur - 1], pc = (100 / 7).toFixed(2);
+      const lbl = NM.map((nm, i) => { const k = i + 1, now = k === cur, done = k < cur;
+        return '<td width="' + pc + '%" valign="top" align="center" style="width:' + pc + '%; padding:0 2px;"><p style="margin:2px 0 0 0; ' + FF + ' font-size:12px; line-height:16px; text-align:center; word-break:normal; overflow-wrap:normal; hyphens:none; font-weight:' + (now ? '800' : '700') + '; color:' + (now ? '#ffffff' : done ? '#c0c0c0' : '#5e5e66') + ';">' + nm + '</p></td>'; }).join('');
+      const cap = NM.map((nm, i) => { const k = i + 1, al = k <= 2 ? 'left' : k >= 6 ? 'right' : 'center';
+        return '<td width="' + pc + '%" valign="top" align="' + al + '" style="width:' + pc + '%; padding:0;">' + (k !== cur ? '&nbsp;' :
+          '<p style="margin:0;' + (al === 'center' ? ' margin-left:-80px; margin-right:-80px;' : al === 'left' ? ' margin-right:-240px;' : ' margin-left:-240px;') + ' padding:6px 0 0 0; ' + FF + ' font-size:14px; line-height:20px; font-weight:800; color:#ffffff; white-space:nowrap; text-align:' + al + ';">' + nm + '</p>') + '</td>'; }).join('');
+      const desk = '<div class="pb-row" style="overflow:hidden; max-height:none; max-height:max(0px, calc((100vw - 760px) * 9999));"><table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:880px; margin:0 auto;"><tr><td style="padding:0; font-size:0; line-height:0;">' +
+        '<img src="' + G + cur + '-desktop.gif" width="704" alt="' + alt + '" style="display:block; width:100%; max-width:880px; height:auto; border:0;"></td></tr>' +
+        '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + lbl + '</tr></table></td></tr></table></div>';
+      const phone = '<!--[if !mso]><!--><div style="max-height:0; max-height:max(0px, calc((760px - 100vw) * 9999)); overflow:hidden; mso-hide:all;"><table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:350px; margin:0 auto;"><tr><td style="padding:0; font-size:0; line-height:0;">' +
+        '<img src="' + G + cur + '-phone.gif" width="350" alt="' + alt + '" style="display:block; width:100%; max-width:350px; height:auto; border:0;"></td></tr>' +
+        '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + cap + '</tr></table></td></tr></table></div><!--<![endif]-->';
+      return '<style></style><tr><td class="px" style="padding:30px 6% 0 6%; mso-padding-alt:30px 48px 0 48px;">' + desk + phone + '</td></tr>';
+    };
     const insert = (html, stage) => {
       const s = String(html || ''), i = s.indexOf(ANCHOR);
       if (i < 0 || s.includes('class="pb-row"')) return s;            // no mission number box, or already has a bar: unchanged
@@ -384,7 +405,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const __hero = partner ? null
       : K.k === 'poRcpt' && projTied ? {src: HERO + 'purchase-order-received.gif', alt: 'Purchase order received. It\'s locked in with your project.', re: /\b(received|got|have|has)\b[^.!?]{0,40}\b(PO|purchase order)\b|\b(PO|purchase order)\b[^.!?]{0,40}\b(received|locked in|on file)\b/i}
       : K.k === 'dateChange' ? {src: HERO + 'new-mission-details.gif', alt: 'New mission details. Something has changed on your project.', re: /\b(has|have) (been )?changed\b|\bthere('s| is| has been) (a |one )?change\b|\bmission details\b/i}
-      : K.k === 'track' ? {src: HERO + '5-payload-in-transit.gif', alt: 'Payload in transit. Your graphics are on their way.', re: /\b(shipped|on (its|their) way|in transit|have left|has left)\b/i}
+      // v5.1 (Chris, Dec 24): Payload in transit is a PARTNER header; the client tracking email keeps today's header
       : null;
     if (__hero) { body = body.map(p => { if (/<table|<!--box-->|&#9632;/.test(p)) return p;   // a sentence that only says what the picture says goes; one with a date, amount, number or link stays
         return p.split(/(?<=[.!?])\s+/).filter(s => !(__hero.re.test(plain(s)) && !/\d|<a\b/i.test(s))).join(' '); }).filter(p => plain(p).trim()); if (!body.length) body = composed || msg; }
