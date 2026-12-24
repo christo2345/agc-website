@@ -1,4 +1,4 @@
-# Mission complete: engine burns bright, slowly shuts down to nothing, stays dark, and it plays ONCE (Chris, Dec 24)
+# Mission complete: engine lights, burns bright, slowly shuts down; after that a tiny puff of smoke keeps coming out of the bottom (Chris, Dec 24). 24 s, then it starts again softly.
 from gifenc import enc
 import numpy as np,os,glob,subprocess
 from PIL import Image
@@ -17,20 +17,25 @@ import cv2
 _r=np.random.default_rng(4);nz=lambda g:cv2.GaussianBlur(_r.normal(size=(900,1300)).astype(np.float32),(0,0),g)
 def unit(a): a=a-a.mean();return a/a.std()
 TX=unit(unit(nz(11))+.55*unit(nz(5)));WX,WY=unit(nz(16)),unit(nz(16))
-puffs=[(3.9+j*.05+_r.uniform(0,.04),_r.uniform(-1,1),_r.uniform(.8,1.2),_r.uniform(.6,1.)) for j in range(30)]
-def look(a,sy): return cv2.remap(a,X+50,Y+sy,cv2.INTER_LINEAR)
+TE=24.0
+puffs=[(3.9+j*.05+_r.uniform(0,.04),_r.uniform(-1,1),_r.uniform(.8,1.2),_r.uniform(.6,1.),1.) for j in range(30)]
+# steady: a tiny puff about every .28 s, right through to the restart
+puffs+=[(t0+_r.uniform(-.05,.05),_r.uniform(-1,1),_r.uniform(.7,1.05),_r.uniform(.55,.95),.62) for t0 in np.arange(5.6,TE-.02,.28)]
+def look(a,sx,sy): return cv2.remap(a,(X+50+sx).astype(np.float32),(Y+sy).astype(np.float32),cv2.INTER_LINEAR)
 def smoke(F,T):
-    if not 3.9<T<8.4: return F
-    x_=X+7*look(WX,60+16*(T-3.9));y_=Y+7*look(WY,90+16*(T-3.9));A=np.zeros((400,1200),np.float32)
-    for t0,sd,sp,w in puffs:
-        u=T-t0
-        if 0<u<2.9:
-            v=u/2.9;x=cx+sd*(4+20*u**.8);y=cy-2+13*(1-np.exp(-2.5*u))-13*sp*max(0,u-.5)**1.3;rr=4+8.5*u**.8
-            A+=w*np.exp(-((x_-x)**2+(y_-y)**2)/(rr*rr))*float(ss(u/.35)*(1-ss((v-.25)/.75)))*(9/(rr+5))
-    A=A*np.clip(.75+.42*look(TX,40+22*(T-3.9)),.08,1.6);A=(.72*(1-np.exp(-A*.85)))[...,None];return F*(1-A)+np.array([188,190,193],np.float32)*A
-N=88;os.makedirs('f7',exist_ok=True);[os.remove(f) for f in glob.glob('f7/*')];log=[]
+    w_=2*np.pi*T/TE;cs,sn=np.cos(w_),np.sin(w_)
+    x_=X+7*look(WX,40*cs,200+60*sn);y_=Y+7*look(WY,40*sn,200+60*cs);A=np.zeros((400,1200),np.float32)
+    for t0,sd,sp,w,z in puffs:
+        for u in (T-t0,T+TE-t0):
+            if 0<u<2.9:
+                v=u/2.9;x=cx+sd*(4+20*u**.8)*z;y=cy-2+13*(1-np.exp(-2.5*u))-13*sp*max(0,u-.5)**1.3;rr=(4+8.5*u**.8)*z
+                A+=w*(1 if z==1 else .9)*np.exp(-((x_-x)**2+(y_-y)**2)/(rr*rr))*float(ss(u/.35)*(1-ss((v-.25)/.75)))*(9/(rr+5))
+    A=A*np.clip(.75+.42*look(TX,55*sn,180+70*cs),.08,1.6)
+    if T<1: A=A*float(1-ss(T/.7))          # the flame lights and blows the last puff away
+    A=(.72*(1-np.exp(-A*.85)))[...,None];return F*(1-A)+np.array([188,190,193],np.float32)*A
+N=240;os.makedirs('f7',exist_ok=True);[os.remove(f) for f in glob.glob('f7/*')];log=[]
 for i in range(N):
-    T=(i-1)/10;e=(1-ss((T-.4)/4.0)) if i else 0;q=(1-ss((T-7.3)/1.2)) if i else 0;log.append(round(float(e),2))
+    T=i/10;e=ss(T/.8)*(1-ss((T-.9)/3.6));q=ss(T/.8)*(1-ss((T-7.3)/1.2));log.append(round(float(e),2))
     t=(i/80*2)%1;G=np.zeros((400,1200),np.float32);H=G.copy()
     for m,h,p,g in M:
         z=np.cos(np.pi*(((t-p+.5)%1)-.5))**4;G+=q*m*(-.28+(.28+g)*z);H+=q*h*z*g*16
@@ -44,12 +49,12 @@ for i in range(N):
         z=np.cos(np.pi*(((t-p+.5)%1)-.5))**8;d2=(X-x*K)**2+(Y-y*K)**2
         L=np.clip(q*z*(np.exp(-d2/3.5)+.3*np.exp(-d2/30)),0,1)[...,None];F=255-(255-F)*(1-L*np.array([255,214,120],np.float32)/255)
     Image.fromarray(np.clip(F+.5,0,255).astype('uint8')).save(f'f7/{i:03d}.png',compress_level=1)
-out='../hero7/agc-hero-7-mission-complete.gif'
-enc('f7',out,'-1')
+out='../hero7/steady.gif'
+enc('f7',out,'0')
 # first picture = engine OFF (old Outlook shows only that one); shown for 0.02 s everywhere else
 b=bytearray(open(out,'rb').read());k=b.find(b'\x21\xf9\x04');b[k+4:k+6]=(2).to_bytes(2,'little');open(out,'wb').write(b)
 print(os.path.getsize(out),log[:6])
 W=Image.new('RGB',(1200,1080));g=Image.open(out);W.paste(g.convert('RGB'),(0,0))
-for j,i in enumerate((14,24,34,55)):
+for j,i in enumerate((12,46,120,200)):
     g.seek(i);W.paste(g.convert('RGB').crop((580,50,1200,400)).resize((595,336)),((j%2)*600,404+(j//2)*338))
 W.save('s7.png')
