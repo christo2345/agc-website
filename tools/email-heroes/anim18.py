@@ -1,5 +1,6 @@
 # Passport. 18 "Time to renew": the stamp spot is empty (dashed ring), a light keeps circling it, the star flashes each time it passes.
 # 19 "Documents approved": first picture = stamped; the stamp fades, then lands again and the star flashes.
+from gifenc import enc
 import numpy as np,cv2,os,glob,subprocess
 K=1200/2172
 rd=lambda n:cv2.resize(cv2.imread(f'../hero{n}/still2x.png'),(1200,400),interpolation=cv2.INTER_AREA).astype(np.float32)
@@ -17,8 +18,8 @@ for i in range(nd):
     cv2.polylines(G4,[np.int32(np.round(pts*16))],False,255,11,cv2.LINE_AA,4)
 dash=cv2.resize(G4,(1200,400),interpolation=cv2.INTER_AREA).astype(np.float32)/255
 glow=cv2.GaussianBlur(dash,(0,0),5)
-gold=np.array([70,176,236],np.float32)
-def dashed(F,k): return F*(1-.85*k*dash[...,None])+gold*.85*k*dash[...,None]+gold*(.28*k*glow[...,None])
+gold=np.array([70,176,236],np.float32);red=np.array([38,34,226],np.float32)
+def dashed(F,k,gold=red): return F*(1-.85*k*dash[...,None])+gold*.85*k*dash[...,None]+gold*(.28*k*glow[...,None])
 dx,dy=X-star[0],Y-star[1];r=np.hypot(dx,dy);fade=np.clip(1-r/196,0,1)**1.5
 def ray(a,L,wd):
     c,s=np.cos(a),np.sin(a);uu=np.abs(dx*c+dy*s);w=np.abs(-dx*s+dy*c)
@@ -31,16 +32,15 @@ def dots(F,t):
         d=np.hypot(X-x*K,Y-y*K);q*=K;m=np.clip((q+2.5-d)/4,0,1);z=np.cos(np.pi*(((t-p+.5)%1)-.5))**4;F=F*(1+m*(-.28+(.28+g)*z))[...,None]
     return F
 def save(fd,out,n):
-    subprocess.run(['ffmpeg','-v','error','-y','-framerate','10','-i',fd+'/%03d.png','-lavfi','split[a][b];[a]palettegen=max_colors=255:stats_mode=full:reserve_transparent=1[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle','-loop','0',out],check=True);print(out,os.path.getsize(out))
+    enc(fd,out);print(out,os.path.getsize(out))
 def prep(fd): os.makedirs(fd,exist_ok=True);[os.remove(f) for f in glob.glob(fd+'/*')]
 prep('f18');N=56
 for i in range(N):
     t=i/N;q=(2*t+.5)%1;F=dots(dashed(A.copy(),1.),t)
     up=float(ss(q/.10)*(1-ss((q-.14)/.50)))
-    if up>0:F=scr(F,layer(up*.8)*up*fade*1.15,[120,214,255])
     for j in range(16):
         x,y=pos(q-j*.012);d2=((X-x)**2+(Y-y)**2)/3.4
-        F=scr(F,(1-j/16)**1.3*(.9*np.exp(-d2/10)+.13*np.exp(-d2/150)),[150,226,255])
+        L=np.clip((1-j/16)**1.3*(.95*np.exp(-d2/10)+.16*np.exp(-d2/150)),0,1)[...,None];F=F*(1-L)+L*np.array([40,140,255],np.float32)   # orange light, no star (Chris, Dec 24)
     cv2.imwrite(f'f18/{i:03d}.png',np.clip(F+.5,0,255).astype('uint8'))
 save('f18','../hero18/agc-hero-18-time-to-renew.gif',N)
 prep('f19');N=64
@@ -50,7 +50,7 @@ B=S*(1-near[...,None])+A*near[...,None]
 F0,F1,L0,L1=.22,.36,.44,.545               # stamp fades out / comes down
 for i in range(N):
     t=i/N;F=B.copy()
-    gone=ss((t-F0)/(F1-F0))*(1-ss((t-L1)/.03));F=dashed(F,gone)
+    gone=ss((t-F0)/(F1-F0))*(1-ss((t-L1)/.03));F=dashed(F,gone,gold)
     if t<F1: F=F+St*(1-ss((t-F0)/(F1-F0)))
     elif t>=L0:
         v=min((t-L0)/(L1-L0),1);sc=1+.75*(1-ss(v)**1.0)**1.4;op=ss(v/.7)

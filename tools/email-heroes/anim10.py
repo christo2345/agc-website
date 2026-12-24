@@ -1,4 +1,5 @@
 # Mission request: the light never stops, it circles the ring for ever (2 laps per loop); the star flashes each time it passes.
+from gifenc import enc
 import numpy as np,os,glob,subprocess
 from PIL import Image
 from anim import C,K,X,Y,N,ss
@@ -33,9 +34,10 @@ for i in range(N):
     if up>0:
         L=np.clip(layer(up)*up*fade*1.25,0,1)[...,None];F=255-(255-F)*(1-L*np.array([255,214,120],np.float32)/255)
     for j in range(20):
-        z=q-j*.009;x,y=pos(z);d2=((X-x)**2+(Y-y)**2)/4.4
+        z=-(q-j*.009);x,y=pos(z)   # clockwise (Chris, Dec 24)
+        d2=((X-x)**2+(Y-y)**2)/4.4
         L=np.clip(vis(z)*(1-j/20)**1.3*(.8*np.exp(-d2/10)+.12*np.exp(-d2/150)),0,1)[...,None]
-        F=255-(255-F)*(1-L*np.array([255,226,150],np.float32)/255)
+        F=F*(1-L)+L*np.array([255,250,236],np.float32)
     Image.fromarray(np.clip(F+.5,0,255).astype('uint8')).save(f'f10/{i:03d}.png',compress_level=1)
 out='../hero10/agc-hero-10-mission-request.gif'
-subprocess.run(['ffmpeg','-v','error','-y','-framerate','10','-i','f10/%03d.png','-lavfi','split[a][b];[a]palettegen=max_colors=255:stats_mode=full:reserve_transparent=1[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle','-loop','0',out],check=True);print(out,os.path.getsize(out))
+enc('f10',out);print(out,os.path.getsize(out))
