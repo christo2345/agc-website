@@ -387,7 +387,12 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       composed = [pE('Your closeout photos' + (what ? ' for ' + what : '') + ' landed safely and the mission is logged as touchdown; we\'ll reach out only if anything else is needed.')]; }
     else if (K.k === 'poNeed' && projTied && (text.match(/\bAGC\s*#?\s*\d{5}/g) || []).length <= 1) {
       composed = ['We still need your purchase order for the mission below, before the install date.']; ask = 'Reply with your purchase order'; }
-    else if (K.k === 'dateChange') { const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+([^.,?]+)/i) || [])[1]; ask = 'Reply with the date that works' + (ds ? ': ' + ds.trim() : ''); }
+    else if (K.k === 'dateChange') {   // v5.4 (relay rechoMw9R9U1IuGZ7): a full date stays whole ('Friday, January 8, 2027'); a new date from AGC is confirmed, no date yet = they pick one
+      const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+((?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|[^.,?]+)/i) || [])[1];
+      ask = ds ? 'Reply to confirm ' + ds.trim() : 'Reply with the date that works';
+      // the Next step box already asks: a body sentence that only asks them to reply / confirm (no date or number in it) goes, so nothing is said twice
+      composed = msg.map(p => /<table|<!--box-->/.test(p) ? p : p.split(/(?<=[.!?])\s+/).filter(s => !(/^(please\s+)?(reply|let us know|confirm|can you confirm|could you confirm)\b/i.test(plain(s).trim()) && !/\d/.test(plain(s)))).join(' ')).filter(p => plain(p).trim());
+      if (!composed.length) composed = null; }
     else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
     else if (K.k === 'poRcpt' && !partner && projTied) {   // v5.2 (Chris, Dec 24, relay rechoMw9R9U1IuGZ7): the body is always about the purchase order
       const poNo = (proj && proj.po) || ((text.match(/\b(?:PO|purchase order)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9][A-Z0-9-]{2,})/i) || [])[1] || '');
