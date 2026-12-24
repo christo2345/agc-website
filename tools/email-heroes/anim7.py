@@ -13,7 +13,7 @@ for x,y,q,p,g in D:
     d=np.hypot(X-x*K,Y-y*K);q*=K;M.append((np.clip((q+2.5-d)/4,0,1),np.exp(-(np.maximum(d-q,0)/9)**2)*(d>q-2),p,g))
 N=80;os.makedirs('f7',exist_ok=True);[os.remove(f) for f in glob.glob('f7/*')];log=[]
 for i in range(N):
-    T=i/10;e=1-ss((T-.4)/4.0);q=1-ss((T-6.6)/1.2);log.append(round(float(e),2))
+    T=(i-1)/10;e=(1-ss((T-.4)/4.0)) if i else 0;q=(1-ss((T-6.6)/1.2)) if i else 0;log.append(round(float(e),2))
     t=(i/N*2)%1;G=np.zeros((400,1200),np.float32);H=G.copy()
     for m,h,p,g in M:
         z=np.cos(np.pi*(((t-p+.5)%1)-.5))**4;G+=q*m*(-.28+(.28+g)*z);H+=q*h*z*g*16
@@ -28,7 +28,9 @@ for i in range(N):
     Image.fromarray(np.clip(F+.5,0,255).astype('uint8')).save(f'f7/{i:03d}.png',compress_level=1)
 out='../hero7/agc-hero-7-mission-complete.gif'
 subprocess.run(['ffmpeg','-v','error','-y','-framerate','10','-i','f7/%03d.png','-lavfi','split[a][b];[a]palettegen=max_colors=255:stats_mode=full:reserve_transparent=1[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle','-loop','-1',out],check=True)
-print(os.path.getsize(out),log)
+# first picture = engine OFF (old Outlook shows only that one); shown for 0.02 s everywhere else
+b=bytearray(open(out,'rb').read());k=b.find(b'\x21\xf9\x04');b[k+4:k+6]=(2).to_bytes(2,'little');open(out,'wb').write(b)
+print(os.path.getsize(out),log[:6])
 W=Image.new('RGB',(1200,1080));g=Image.open(out);W.paste(g.convert('RGB'),(0,0))
 for j,i in enumerate((14,24,34,55)):
     g.seek(i);W.paste(g.convert('RGB').crop((580,50,1200,400)).resize((595,336)),((j%2)*600,404+(j//2)*338))
