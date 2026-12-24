@@ -258,6 +258,11 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       SECTION: '', NOTES: '', GCLINE, PMPHONE: pE(phone), PMTEL: tel, PM: pE(b.signName || 'Team AGC'), PMTITLE: '<span style="color:#8a8a92;">' + pE(b.signTitle || 'American Graphic Contractors') + '</span>',
       FOOT: 'Questions? Just reply to this email.', LINK: 'https://www.agcflow.com'};
     if (!b.h2) tpl = tpl.replace(/<h1 class="hero-h" style="margin:4px 0 0 0;[^>]*>\{\{H2\}\}<\/h1>/, '');
+    // v5.0 (Chris, Dec 24, relay rec8DSYVaNxzMjL5Q): a stage header picture carries the words (title + one line, alt text = the same words), so the headline under it goes
+    if (b.hero && b.hero.src) { const hi = tpl.indexOf('agc-email-hero.jpg'), s0 = tpl.lastIndexOf('<img src="', hi), s1 = tpl.indexOf('>', hi); if (hi < 0 || s0 < 0 || s1 < 0) throw new Error('template changed (hero)');
+      tpl = tpl.slice(0, s0) + '<img src="' + b.hero.src + '" width="1098" alt="' + pE(b.hero.alt) + '" style="display:block; width:100%; max-width:1098px; height:auto; border:0; border-radius:23px 23px 0 0;">' + tpl.slice(s1 + 1);
+      const h0 = tpl.indexOf('<tr><td class="px" style="padding:44px 6% 0 6%;'), h1e = tpl.indexOf('</td></tr>', tpl.indexOf('{{H1}}')); if (h0 < 0 || h1e < 0) throw new Error('template changed (h1)');
+      tpl = tpl.slice(0, h0) + tpl.slice(h1e + 10).replace('<tr><td class="px" style="padding:24px 6% 0 6%; mso-padding-alt:24px 48px 0 48px;"><p class="pl"', '<tr><td class="px" style="padding:40px 6% 0 6%; mso-padding-alt:40px 48px 0 48px;"><p class="pl"'); }
     let html = tpl.replace(/\{\{([A-Z0-9]+)\}\}/g, (m, k) => (k in V ? V[k] : m));
     if (b.action) { html = html.replace('color:#92C64B;">&#9679;&nbsp; ' + pE(b.card) + '</p>', 'color:' + ORANGE + ';">&#9679;&nbsp; ' + pE(b.card) + '</p>');
       // v4.3 (Chris, Dec 21, relay recuXRdV30VH5UaXj): anything they must act on is ORANGE (status dot, status, title dot); green only when all is good
@@ -373,7 +378,16 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         const boxes = [pBox(g, GREEN), pBox(o, ORANGE)].filter(Boolean).join('&nbsp;');
         composed = [...msg.slice(0, idx[0]), boxes, ...msg.filter((p, i) => i > idx[0] && !idx.includes(i))]; } }
     if (K.k === 'update') { const base0 = composed || msg; composed = base0.map(p => (!/<!--box-->|<table/.test(p) && isPend(p)) ? pBox([{h: '', body: p}], ORANGE) : p); }   // v4.8: a plain pending sentence in an update gets the orange box too
-    const body = composed || msg; if (!body.length) throw new Error('empty body');
+    let body = composed || msg; if (!body.length) throw new Error('empty body');
+    // v5.0 (Chris, Dec 24, relay rec8DSYVaNxzMjL5Q): client emails get the header picture of what they are about. Only emails with an approved picture; the rest keep the AGC header for now.
+    const HERO = 'https://christo2345.github.io/agc-website/email/agc-hero-';
+    const __hero = partner ? null
+      : K.k === 'poRcpt' && projTied ? {src: HERO + 'purchase-order-received.gif', alt: 'Purchase order received. It\'s locked in with your project.', re: /\b(received|got|have|has)\b[^.!?]{0,40}\b(PO|purchase order)\b|\b(PO|purchase order)\b[^.!?]{0,40}\b(received|locked in|on file)\b/i}
+      : K.k === 'dateChange' ? {src: HERO + 'new-mission-details.gif', alt: 'New mission details. Something has changed on your project.', re: /\b(has|have) (been )?changed\b|\bthere('s| is| has been) (a |one )?change\b|\bmission details\b/i}
+      : K.k === 'track' ? {src: HERO + '5-payload-in-transit.gif', alt: 'Payload in transit. Your graphics are on their way.', re: /\b(shipped|on (its|their) way|in transit|have left|has left)\b/i}
+      : null;
+    if (__hero) { body = body.map(p => { if (/<table|<!--box-->|&#9632;/.test(p)) return p;   // a sentence that only says what the picture says goes; one with a date, amount, number or link stays
+        return p.split(/(?<=[.!?])\s+/).filter(s => !(__hero.re.test(plain(s)) && !/\d|<a\b/i.test(s))).join(' '); }).filter(p => plain(p).trim()); if (!body.length) body = composed || msg; }
     // details block (inside the box): mission line when the box is a next step, install date (green), each once
     const rows = [], seen = new Set(); const add = (k, v) => { const key = plain(v).toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); rows.push([k, v]); };
     const projLine = projTied ? (proj ? 'AGC ' + proj.agc + (proj.title ? ' / ' + proj.title : '') : 'AGC ' + agc) : '';
@@ -395,14 +409,14 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
     const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
     const projectHtml = ask ? green(pE(ask), ORANGE) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
-    const __html = pBrand({title, pre, pill, h1: title, h2: K.person ? 'From all of us at AGC.' : '',
+    const __html = pBrand({title, pre, pill, h1: title, hero: __hero, h2: K.person ? 'From all of us at AGC.' : '',
       lead, card: label, action: !!ask || K.k === 'taxInc', noCard: !!K.noCard, projectHtml, details: rowsHtml(rows), mid, client: !partner,
       phone: who.phone, gcFirst: who.first, signName: who.name, signTitle: who.pm ? (partner ? __PMT.partner : __PMT.client) : 'American Graphic Contractors'});
     // v4.7 (Chris, relay recExFnZ8pGKin72S): a client project update carries the Mission Tracker like every client email (stage: P1_MT_STAGE, else Launch day when an install date is set, else Crew assigned)
     const __ist = proj ? proj.ist : '', __soon = proj && proj.date ? (Date.parse(proj.date.length <= 10 ? proj.date + 'T12:00:00Z' : proj.date) - Date.now()) / 864e5 : 99;
     const __pStage = /PAID|NO CHARGE/i.test(__ist) ? 7 : /PHOTOS|INVOICE/i.test(__ist) ? 6 : /WORK IN PROGRESS/i.test(__ist) ? 5 : /VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? (__soon <= 1.5 && __soon > -1 ? 4 : 2) : 1;
     if (partner && projTied && K.k === 'insOk') return __IT.insert(__html, __pStage);   // v4.7b: installer tracker with this job's real stage
-    const __stage = !partner && K.k === 'update' && projTied ? (globalThis.P1_MT_STAGE || (proj && proj.date ? 6 : 4)) : !partner && K.k === 'poRcpt' && projTied ? (/VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? 4 : 3) : 0;   // v4.9: client PO receipt = Cleared for launch (3), Crew assigned (4) once the installer confirmed
+    const __stage = !partner && K.k === 'update' && projTied ? (globalThis.P1_MT_STAGE || (proj && proj.date && String(proj.date).slice(0, 10) === new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10) ? 6 : 4))   /* v5.0 (relay rec8DSYVaNxzMjL5Q): stage 6 Launch day only on the install day itself (Mexico City date), else 4 */ : !partner && K.k === 'poRcpt' && projTied ? (/VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? 4 : 3) : 0;   // v4.9: client PO receipt = Cleared for launch (3), Crew assigned (4) once the installer confirmed
     return __stage ? __MT.insert(__html, __stage) : __html; };
   globalThis.fetch = async (u, o) => {
     try { if (/missiveapp\.com\/v1\/drafts\/?$/.test(String(u)) && o && /POST/i.test(String(o.method)) && typeof o.body === 'string') {
