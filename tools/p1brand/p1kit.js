@@ -389,7 +389,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     else if (K.k === 'invFix') ask = 'Reply with a revised invoice';
     else if (K.k === 'poRcpt' && !partner && projTied) {   // v5.2 (Chris, Dec 24, relay rechoMw9R9U1IuGZ7): the body is always about the purchase order
       const poNo = (proj && proj.po) || ((text.match(/\b(?:PO|purchase order)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9][A-Z0-9-]{2,})/i) || [])[1] || '');
-      const done = proj && (/PAID|NO CHARGE|PHOTOS|INVOICE|WORK IN PROGRESS/i.test(proj.ist) || (proj.date && !future(proj.date)));
+      const done = proj && /PAID|NO CHARGE|PHOTOS|INVOICE|WORK IN PROGRESS/i.test(proj.ist);   // done = the job's status says so (a past date alone is not done)
       const lines = [];
       lines.push('Thank you for your purchase order' + (poNo && !/,/.test(poNo) ? ', ' + pE(poNo) : '') + '.');
       // the PM's / AI's own sentences that belong to the purchase order stay (dates, amounts, questions); nothing about installers or crews
