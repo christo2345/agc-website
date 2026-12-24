@@ -33,6 +33,9 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
   // v4.7b (Chris, Dec 22, relay recMNodfzrZrD4OUk): the box is a real table with one <div> per line, so Missive and every mail app keep
   // each point on its own line (display:block spans were flattened into one line). The lead <p> is closed before the table and reopened after it.
   const PL = '<p class="pl" style="margin:0; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">';
+  // ACTION FRAME (Chris, Dec 24 2026, relay rec1mXgFcPHPhD0Zh): a whole block the client must act on (e.g. 'Purchase order needed') sits in a thin orange outline,
+  // same corners as the cards, room inside; only the frame, the dot and key words are orange, the text stays white / light gray. Never an empty frame.
+  const P1_ACTION_FRAME = 'border:2px solid #F2B33D; border-radius:24px;';
   const pBox = (secs, col) => { if (!secs.length) return '';
     const gap = '<div style="height:8px; line-height:8px; font-size:0;">&nbsp;</div>';
     const rows = secs.map((x, i) => {
