@@ -9,12 +9,14 @@
 //
 //   /            -> Wix /_functions/partnerPortal   (phone Partner Portal, ?id=rec... as before)
 //   /office      -> Wix /_functions/office          (3D Virtual Office)
+//   /client      -> Wix /_functions/clientFlowPage  (phone Client Portal, ?client=rec...&code=... ; Dec 25 2026, not deployed yet)
 //   /_functions/* and /_functions-dev/* -> passed through to the Wix backend as is
 //   ?agcdev=1    -> uses /_functions-dev (saved, unpublished Wix code) for testing
 //   anything else -> sent to the main website
 
 const WIX = 'https://www.americangraphiccontractors.com';
-const PAGES = { '/': 'partnerPortal', '/portal': 'partnerPortal', '/partnerPortal': 'partnerPortal', '/office': 'office' };
+const PAGES = { '/': 'partnerPortal', '/portal': 'partnerPortal', '/partnerPortal': 'partnerPortal', '/office': 'office',
+  '/client': 'clientFlowPage', '/client-portal': 'clientFlowPage' };   // Dec 25 2026 (P3, relay recDBOBivDrEF9UsW): client portal on phones, NOT deployed until Chris's yes
 const PASS_HEADERS = ['content-type', 'authorization', 'accept', 'accept-language'];
 
 export default {
