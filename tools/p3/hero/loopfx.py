@@ -105,7 +105,8 @@ for f in range(P):
         br = 0.5 + 0.5 * math.sin(2 * math.pi * (t + ph + 0.25))
         img += glow(cy + dy, cx + dx, r * 0.9, (60, 150, 40), 0.18 + 0.22 * br)
     # the light on the top green line: slow pulse
-    p = 0.5 + 0.5 * math.sin(2 * math.pi * t)
-    img += glow(ty, tx, 10 * sx, (255, 220, 120), 0.25 + 0.55 * p)
-    img += glow(ty, tx, 30 * sx, (255, 200, 80), 0.06 + 0.16 * p)
+    # Chris, Dec 27 (recd8X5Uz4FVTpZOL): a clear blink, quicker and brighter, still smooth: 4 blinks per 6 s cycle, sharp peak, soft fall
+    p = (0.5 + 0.5 * math.sin(2 * math.pi * 4 * t)) ** 3
+    img += glow(ty, tx, 9 * sx, (255, 235, 160), 0.15 + 1.35 * p)
+    img += glow(ty, tx, 26 * sx, (255, 210, 90), 0.04 + 0.45 * p)
     cycle.append(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)))
