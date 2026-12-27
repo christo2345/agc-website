@@ -64,3 +64,20 @@ export async function fillW8BEN(bytes, d) {
   await F.sign(P + 'f_20[0]', d.sig); F.text(P + 'Date[0]', mdY(d.date)); F.text(P + 'f_21[0]', d.printName || d.name);
   return F.done();
 }
+
+// W-8BEN-E (Rev. October 2021), Canadian companies: Corporation (line 4) and Active NFFE (line 5, Part XXV line 39).
+// d: {name, country (incorporation), address, city, residence, mailAddress, mailCity, mailCountry, usTin, foreignTin, sig, printName, date}
+export async function fillW8BENE(bytes, d) {
+  const F = await filler(bytes); const P1 = 'topmostSubform[0].Page1[0].', P2 = 'topmostSubform[0].Page2[0].';
+  F.text(P1 + 'f1_1[0]', d.name); F.text(P1 + 'f1_2[0]', d.country || 'Canada');
+  F.check(P1 + 'c1_1[0]');                     // 4: Corporation
+  F.check(P1 + 'Col2[0].c1_3[13]');            // 5: Active NFFE (complete Part XXV)
+  F.text(P1 + 'f1_4[0]', d.address); F.text(P1 + 'f1_5[0]', d.city); F.text(P1 + 'f1_6[0]', d.residence || 'Canada');
+  if (d.mailAddress) { F.text(P1 + 'f1_7[0]', d.mailAddress); F.text(P1 + 'f1_8[0]', d.mailCity); F.text(P1 + 'f1_9[0]', d.mailCountry || 'Canada'); }
+  F.text(P2 + 'f2_1[0]', d.usTin); F.text(P2 + 'Line9b_ReadOrder[0].f2_3[0]', d.foreignTin);
+  F.check('topmostSubform[0].Page7[0].c7_5[0]');   // Part XXV, line 39: active NFFE certification
+  F.check('topmostSubform[0].Page8[0].c8_3[0]');   // capacity to sign
+  await F.sign('topmostSubform[0].Page8[0].f8_30[0]', d.sig);
+  F.text('topmostSubform[0].Page8[0].f8_31[0]', d.printName || d.signer || ''); F.text('topmostSubform[0].Page8[0].f8_32[0]', mdY(d.date));
+  return F.done();
+}
