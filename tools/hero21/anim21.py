@@ -32,9 +32,12 @@ PX,PY,PRr=PC[0]*K,PC[1]*K,PR*K
 pd=np.hypot(X-PX,Y-PY);disc=np.clip((PRr-1-pd)/3,0,1)
 def glint(x,y,v):   # Chris, Dec 27 (3rd round): the light casts a soft reflection on the planet as it goes round
     near=np.exp(-max(np.hypot(x-PX,y-PY)-PRr,0)/38.)
+    # Chris, Dec 27 (4th round): glow ONLY while the light is on the FRONT (visible) half of the ring, never behind the planet
+    xf,yf=x/K,y/K; front=float(np.clip((yf-axis(xf))/40.+.5,0,1))*v
+    near*=front
     if near<.02: return 0
     d2=(X-x)**2+(Y-y)**2
-    return disc*near*(.22*np.exp(-d2/(2*50.**2))+.22*np.exp(-d2/(2*16.**2))*(.35+.65*v))
+    return disc*near*(.22*np.exp(-d2/(2*50.**2))+.22*np.exp(-d2/(2*16.**2))*1.0)
 def flash(q): return float(ss(q/.10)*(1-ss((q-.14)/.50)))
 fd='f21';os.makedirs(fd,exist_ok=True);[os.remove(f) for f in glob.glob(fd+'/*')]
 LAPS=2
