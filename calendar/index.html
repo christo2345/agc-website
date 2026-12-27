@@ -14,48 +14,88 @@
 /* AGC · ADD TO MY CALENDAR · v1 · Nov 13 2026
    The installer opens this from the Installation Request email. The job travels in the link itself (after the #):
    nothing is stored on GitHub, no prices are in it. The page asks "Add this project to your calendar?" and hands the
-   event to Google Calendar, Outlook or the phone's own calendar (an .ics file), then confirms. */
+   event to Google Calendar, Outlook or the phone's own calendar (an .ics file), then confirms.
+   v2 · Dec 27 2026 (Chris, relay rec6uTZSn34oPO6C3): only the AGC logo at the top (no company name), the logo turns like the
+   website's (slow coin spin, 7 s), and the page fits the screen height with no scrolling on desktop and phone (sizes follow the screen height). */
 :root{--green:#92C64B;--green-dark:#4f7f1d;--ink:#141414;--ink-2:#262626;--line:#2a2a2a;--d1:#0d0d0d;--d2:#161616;--d3:#1f1f1f;--font:'Wix Madefor Display',Arial,Helvetica,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--d1);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 40px}
-.wrap{width:100%;max-width:560px}
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-.brand img{width:40px;height:40px}
-.brand .co{font-weight:800;font-size:14px;letter-spacing:.05em}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--d1);color:#fff;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:clamp(10px,2.4vh,28px) 14px clamp(8px,2vh,24px)}
+.wrap{width:100%;max-width:560px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.brand{display:flex;align-items:center;justify-content:center;margin-bottom:clamp(8px,2vh,22px);flex:none}
+.brand img{width:clamp(30px,5.2vh,44px);height:clamp(30px,5.2vh,44px);transform-origin:50% 50%;animation:agcCoin 7s linear infinite;will-change:transform}
+@keyframes agcCoin{0%{transform:perspective(600px) rotateY(0deg)}100%{transform:perspective(600px) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.brand img{animation:none}}
+#app{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+#app>.card{max-height:100%;display:flex;flex-direction:column}
+.ask-part{display:flex;flex-direction:column;min-height:0;flex:1}
 .card{background:var(--d2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.card .top{padding:22px 22px 18px;border-bottom:4px solid var(--green)}
+.card .top{padding:clamp(12px,2.6vh,22px) 22px clamp(10px,2.2vh,18px);border-bottom:4px solid var(--green);flex:none}
 .ask{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
-h1{font-size:24px;line-height:1.25;margin-top:8px}
-.agc{display:inline-block;background:var(--green);color:var(--d1);font-weight:800;font-size:13px;border-radius:999px;padding:3px 11px;margin-top:12px;letter-spacing:.04em}
-.rows{padding:16px 22px 6px}
-.row{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(19px,3.2vh,24px);line-height:1.25;margin-top:clamp(4px,1vh,8px)}
+.agc{display:inline-block;background:var(--green);color:var(--d1);font-weight:800;font-size:13px;border-radius:999px;padding:3px 11px;margin-top:clamp(6px,1.4vh,12px);letter-spacing:.04em}
+.rows{padding:clamp(6px,1.6vh,16px) 22px clamp(2px,.6vh,6px);flex:1 1 auto;min-height:0;overflow:auto}
+.row{display:flex;gap:14px;padding:clamp(5px,1.2vh,10px) 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .k{flex:0 0 96px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#bdbdbd;padding-top:2px}
-.row .v{font-size:16px;line-height:1.45;color:#f2f2f2;min-width:0;overflow-wrap:anywhere}
+.row .v{font-size:clamp(14px,2.2vh,16px);line-height:1.4;color:#f2f2f2;min-width:0;overflow-wrap:anywhere}
 .row .v b{color:#fff}
 .row .v small{display:block;color:#cfcfcf;font-size:14px}
-.btns{padding:14px 22px 22px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{font-family:inherit;font-size:15px;font-weight:800;border-radius:12px;padding:14px 12px;cursor:pointer;border:1px solid #333;background:var(--d3);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,border-color .15s}
+.btns{padding:clamp(8px,1.6vh,14px) 22px clamp(10px,2.2vh,22px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.2vh,10px);flex:none}
+.btn{font-family:inherit;font-size:15px;font-weight:800;border-radius:12px;padding:clamp(8px,1.7vh,14px) 12px;cursor:pointer;border:1px solid #333;background:var(--d3);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,border-color .15s}
 .btn:hover{transform:translateY(-1px);border-color:var(--green)}
-.btn.main{grid-column:1 / -1;background:var(--green);border-color:var(--green);color:var(--d1);font-size:17px;padding:16px}
+.btn.main{grid-column:1 / -1;background:var(--green);border-color:var(--green);color:var(--d1);font-size:17px;padding:clamp(10px,2vh,16px)}
 .btn svg{width:20px;height:20px;flex:none}
-.note{padding:0 22px 20px;font-size:13px;color:#cfcfcf;line-height:1.5;text-align:center}
-.done{display:none;padding:26px 22px 24px;text-align:center}
+.note{padding:0 22px clamp(10px,2.2vh,20px);flex:none;font-size:13px;color:#cfcfcf;line-height:1.5;text-align:center}
+.done{display:none;padding:clamp(16px,3.4vh,26px) 22px clamp(14px,3vh,24px);text-align:center;overflow:auto}
 .done .tick{width:58px;height:58px;border-radius:50%;background:var(--green);color:var(--d1);font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
 .done h2{font-size:22px}
 .done p{font-size:15px;color:#e6e6e6;line-height:1.5;margin-top:8px}
 .done .again{margin-top:16px;background:none;border:0;color:var(--green);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline}
 .card.added .ask-part{display:none}
 .card.added .done{display:block}
-.foot{margin-top:22px;text-align:center;font-size:13px;color:#bdbdbd;line-height:1.6}
+.foot{margin-top:clamp(8px,2vh,22px);flex:none;text-align:center;font-size:clamp(11px,1.7vh,13px);color:#bdbdbd;line-height:1.5}
 .foot b{color:var(--green)}
+/* v2: when the job does not fit the screen, the page steps down (fit1, fit2, fit3): the four other calendars sit two by two, then tighter
+   spacing and smaller text, until the whole job shows without scrolling (set by fitPage below, again on resize / rotate) */
+body.fit1 .btn:not(.main){grid-column:auto!important;font-size:13.5px;line-height:1.2;padding:clamp(7px,1.3vh,11px) 8px;gap:7px;text-align:left}
+body.fit1 .btn:not(.main) svg{width:18px;height:18px}
+body.fit1 .btn.main{font-size:16px}
+body.fit1 .row .k{flex-basis:78px}
+body.fit1 .row .v small{font-size:13px}
+body.fit1 .note{font-size:12px;line-height:1.4}
+body.fit1 .card .top{padding-left:18px;padding-right:18px}
+body.fit1 .rows,body.fit1 .btns,body.fit1 .note{padding-left:18px;padding-right:18px}
+body.fit2 h1{font-size:18px}
+body.fit2 .ask{font-size:12px}
+body.fit2 .row{padding:4px 0}
+body.fit2 .row .v{font-size:14px;line-height:1.35}
+body.fit2 .btns{gap:6px;padding-top:8px;padding-bottom:10px}
+body.fit2 .btn.main{padding:9px;font-size:15px}
+body.fit2 .btn:not(.main){padding:6px 8px;font-size:12.5px}
+body.fit2 .note{padding-bottom:8px}
+body.fit2 .brand{margin-bottom:8px}
+body.fit2 .brand img{width:28px;height:28px}
+body.fit3 h1{font-size:16px;line-height:1.2}
+body.fit3 .card .top{padding-top:9px;padding-bottom:8px}
+body.fit3 .agc{margin-top:5px;font-size:12px;padding:2px 9px}
+body.fit3 .rows{padding-top:4px}
+body.fit3 .row{padding:3px 0;gap:10px}
+body.fit3 .row .k{flex-basis:66px;font-size:11px}
+body.fit3 .row .v{font-size:13px;line-height:1.3}
+body.fit3 .row .v small{font-size:12px}
+body.fit3 .btn.main{padding:8px;font-size:14px}
+body.fit3 .btn:not(.main){padding:5px 7px;font-size:12px}
+body.fit3 .note{font-size:11px;padding-bottom:6px}
+body.fit3 .foot{font-size:10.5px;margin-top:6px}
+body.fit3{padding-top:8px;padding-bottom:6px}
 .msg{text-align:center;padding:40px 10px;font-size:16px;line-height:1.6;color:#e6e6e6}
 .msg h1{margin-bottom:8px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="../estimate/agc-mark.webp" alt="AGC"><div class="co">AMERICAN GRAPHIC CONTRACTORS</div></div>
+  <div class="brand"><img src="../estimate/agc-mark.webp" alt="AGC"></div>
   <div id="app"></div>
   <div class="foot"><b>americangraphiccontractors.com</b> · projects@americangraphiccontractors.com · 1 (877) 395-7435</div>
 </div>
@@ -148,6 +188,13 @@ h1{font-size:24px;line-height:1.25;margin-top:8px}
     '<div class="done"><div class="tick">&#10003;</div><h2 id="done-h">AGC ' + esc(D.n) + ' is going into your calendar</h2><p id="done-p"></p>' +
       '<button class="again" id="again">Use a different calendar</button></div>' +
   '</div>';
+  // v2: fit the screen (no page scroll): step down until the job details show in full
+  var fitPage = function(){ var b = document.body, rows = document.querySelector('.rows'); if (!rows) return;
+    b.classList.remove('fit1', 'fit2', 'fit3');
+    var lv = ['fit1', 'fit2', 'fit3'], k = 0;
+    while (rows.scrollHeight > rows.clientHeight + 1 && k < lv.length) { b.classList.add(lv[k]); k++; } };
+  fitPage(); addEventListener('resize', fitPage); addEventListener('orientationchange', fitPage);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPage);
   var card = document.getElementById('card');
   var confirm = function(how){
     var p = {g: 'Google Calendar opened in a new tab with the job filled in. Tap <b>Save</b> there and it is in your calendar.',
