@@ -38,7 +38,7 @@ for i in range(N):
         z=np.cos(np.pi*(((t-p+.5)%1)-.5))**4;G+=m*(-.28+(.28+g)*z);H+=hh*z*g*16
     F=B*(1+G[...,None])+H[...,None]*np.array([.62,.85,.12],np.float32)
     head=qn+DIR*((t*LAPS+.55)%1)                       # the head passes the nose at .45 of each lap
-    up=0   # no flash over the rocket (Chris, Dec 27: the light stays behind it, never over it)
+    up=flash((t*LAPS+.55)%1)   # Chris, Dec 27 (2nd round): the nose flashes again as the light reaches it, like the other headers
     if up>0:
         L=np.clip(layer(up)*up*fade*1.25,0,1)[...,None];F=255-(255-F)*(1-L*np.array([255,214,120],np.float32)/255)
     for j in range(22):
