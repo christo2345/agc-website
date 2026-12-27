@@ -36,3 +36,5 @@ IMPORTANT NOTES FOR INSTALLER is never filtered. Nothing is deleted in Airtable;
 Dec 23 2026 (desk Alfred P2, portal 6.404, relay rechcgLIsyi3mPK3k, Chris yes): banking alert wording (no phone call: update Plooto, then mark the
 task done; hold kept until done), new first-time banking task (BANKING ADDED, no hold) and the needVoidCheque flag on post_patchInstaller.
 Only those 5 places were changed in the live file (each anchor matched once, applied in the Wix editor model, no editor errors in the new lines), then published.
+
+Dec 27 2026 (P1, relay rec8nAyQbWXK59QOs, Chris yes): INSTALLER_WRITABLE gets '🎂 BIRTHDAY (DAY + MONTH)' (one name added in the live file, nothing else), published 3:23 PM Mexico City, with portal 6.406 (optional Birthday in My Profile, Notes part).
