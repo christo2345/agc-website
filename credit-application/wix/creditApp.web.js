@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-//  backend/creditApp.web.js · AGC CREDIT APPLICATION v1.0.0 (Dec 9, 2026, desk Alfred 4.3)
+//  backend/creditApp.web.js · AGC CREDIT APPLICATION v1.1.0 (Dec 27 2026, P3: wired to Chris's CREDIT APPLICATIONS base appjOeEyWm0IQnJHp) · was v1.0.0 (Dec 9, 2026, desk Alfred 4.3)
 //  The standalone /credit-application page (NOT the client portal, Chris Dec 9). Called only by its page code
 //  (credit-application.page.js), which relays the form in the HTML box (christo2345.github.io/agc-website/credit-application/).
 //
@@ -26,9 +26,9 @@ const AIRTABLE_SECRET_NAME = 'AGCCreditAppAirtable'; // its OWN Airtable token (
 const AT = 'https://api.airtable.com/v0/', AT_CONTENT = 'https://content.airtable.com/v0/';
 const BASE = 'app7LeveIY3JoIqBp', CLIENTS = 'tbluPxLbv2umXMK01', AR = 'tblINZSYWi3Sbc5Gw';
 // 🔒 AGC CREDIT FILES (set when Chris has created / approved it; until then every send is refused and NOTHING is stored)
-const FILES_BASE = '';      // appXXXXXXXXXXXXXX
-const FILES_TABLE = '';     // tblXXXXXXXXXXXXXX  (CREDIT APPLICATIONS)
-const FILES_PDF_FIELD = ''; // fldXXXXXXXXXXXXXX  (SIGNED PDF)
+const FILES_BASE = 'appjOeEyWm0IQnJHp';      // CREDIT APPLICATIONS base (Chris, Dec 27 2026; Chris + Flavz only)
+const FILES_TABLE = 'tbl4EveqLpS8LwVkc';     // table CREDIT APPLICATIONS
+const FILES_PDF_FIELD = 'fldDk7qlZgnZw93mL'; // PDF COPY
 const CR = { status: 'fldPn9MYp19xHZmt8', submitted: 'fldIFHY32rbmzYvpe', by: 'fldQ0HIhkBSHJUorJ', log: 'fldajEnwhAWGPxmuN',
   name: 'fldPNmlpJptovkXfR', limit: 'fldgGPHgWlQhr2RDQ', terms: 'fldLC8jAwy1Bh7vK1' };
 const CR_STATUSES = ['Not started', 'Submitted', 'Approved'];
@@ -173,8 +173,8 @@ async function submit(clientId, { answers, hp, openedMs }, captchaToken) {
   if (!(Number(openedMs) >= CR_MIN_FILL_MS)) await refuse(rec, key, 'sent too fast', who, 'That was quick. Please check your answers, then send again.');
   const now = Date.now();
   const busy = 'We are getting a lot of applications right now. Please try again later, or email accounting@americangraphiccontractors.com.';
-  const recent = await airtable(`${FILES_BASE}/${FILES_TABLE}?pageSize=100&fields%5B%5D=SUBMITTED&fields%5B%5D=MATCH&filterByFormula=${encodeURIComponent("IS_AFTER({SUBMITTED}, DATEADD(NOW(), -1, 'days'))")}`);
-  const rows = (recent.records || []).map(r => ({ t: Date.parse(r.fields.SUBMITTED), un: statusName(r.fields.MATCH) === 'UNVERIFIED' }));
+  const recent = await airtable(`${FILES_BASE}/${FILES_TABLE}?pageSize=100&fields%5B%5D=DATE%20RECEIVED&fields%5B%5D=MATCH&filterByFormula=${encodeURIComponent("IS_AFTER({DATE RECEIVED}, DATEADD(NOW(), -1, 'days'))")}`);
+  const rows = (recent.records || []).map(r => ({ t: Date.parse(r.fields['DATE RECEIVED']), un: statusName(r.fields.MATCH) === 'UNVERIFIED' }));
   const lastHour = rows.filter(r => now - r.t < 3600000);
   if (lastHour.length >= SITE_MAX_PER_HOUR) await refuse(rec, key, 'site-wide hourly limit', who, busy);
   if (!verified && (lastHour.filter(r => r.un).length >= UNMATCHED_MAX_PER_HOUR || rows.filter(r => r.un).length >= UNMATCHED_MAX_PER_DAY)) await refuse(rec, key, 'unverified limit', who, busy);
@@ -191,9 +191,14 @@ async function submit(clientId, { answers, hp, openedMs }, captchaToken) {
     '\n\nSIGNED\n  ' + a.signer + ', ' + a.title + ' (' + a.email + '), ' + iso + '\n  Identified by: ' + (client ? how + ', contact ' + client.id : 'no AGC contact matched') + (verified ? '' : '\n  UNVERIFIED: Flavz confirms who sent this before the A/R status changes');
   // 1) the private base: answers + signed PDF (Chris + Flavz only)
   const row = await airtable(`${FILES_BASE}/${FILES_TABLE}`, { method: 'POST', body: { typecast: true, records: [{ fields: {
-    'APPLICATION': (a.legal + ' · ' + iso.slice(0, 10)).slice(0, 200), 'A/R RECORD ID': rec ? rec.id : '', 'COMPANY': a.legal, 'SUBMITTED': iso,
-    'SIGNED BY': a.signer + ', ' + a.title, 'SIGNER EMAIL': a.email, 'CONTACT RECORD ID': client ? client.id : '', 'REQUESTED LIMIT': Number(a.limit),
-    'ANSWERS': text, 'MATCH': verified ? 'VERIFIED' : 'UNVERIFIED', 'HOW IDENTIFIED': client ? how : 'no match' } }] } });
+    // P3, Dec 27 2026: the fields of Chris's CREDIT APPLICATIONS base (by field ID), plus MATCH / A/R RECORD ID / CONTACT RECORD ID / ANSWERS (Chris: yes)
+    fldyFoNxFuRIA4Kyq: a.legal, fldwZOIhOp0fiG0zt: a.dba, fldeJMjXI3vjK0hpI: rec ? String(rec.fields[CR.name] || '').trim() : '', fldovTHABZb4YJciR: a.address,
+    fldoV8TtngrteTfAK: a.apName, fldtukViMQLE2ef00: a.apEmail, fldYYHv8bDFoUe2zC: a.apPhone, fldm9ejCVIgBMqinq: a.years ? Number(a.years) : null,
+    fldLegNqOJbuWeyUh: Number(a.limit), fldmG2eVYGFrvIhwb: [a.r1co, a.r1ct].filter(Boolean).join('\n'), fldjBSL895Bv67LxN: [a.r2co, a.r2ct].filter(Boolean).join('\n'),
+    fldkjph4BZMXd7iPf: [a.r3co, a.r3ct].filter(Boolean).join('\n'), fld7gZJ0FhSiTZzmh: a.bank, fldHjeYTFXYS5UINr: a.signer, fldkIEeMqJfvM1Gsi: a.title, fldad9p9AthteSLjB: a.signer,
+    fldLTj7knIHZ9UsYU: iso.slice(0, 10), fldjakV1sNo3YXUBN: iso, fldJb5OQSnadjRGQs: 'RECEIVED',
+    fldGKvmVoQQsQFVlz: verified ? 'VERIFIED' : 'UNVERIFIED', fldK8581AxuyErzdA: rec ? rec.id : '', fldUdES0uMoRpLKlA: client ? client.id : '',
+    fldBEb6WiugdF71c0: text + '\n  How identified: ' + (client ? how : 'no match') } }] } });
   const rowId = row.records && row.records[0] && row.records[0].id;
   await airtable(`${FILES_BASE}/${rowId}/${FILES_PDF_FIELD}/uploadAttachment`, { method: 'POST', host: AT_CONTENT,
     body: { contentType: 'application/pdf', file: Buffer.from(pdf.bytes).toString('base64'), filename: pdf.name } });
