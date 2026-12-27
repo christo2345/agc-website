@@ -1,4 +1,4 @@
-// DESK P3 one-off (Dec 27 2026, relay recHzcBrD1QB2VkhD, Chris: each of the 20 emails one by one with its phone header): PREVIEW 1 of 20,
+// DESK P3 one-off (Dec 27 2026, relay recHzcBrD1QB2VkhD, Chris: each of the 20 emails one by one with its phone header): PREVIEW 1 of 20 (v2, with the kit footer fix),
 // 'Transmission received' = the PARSE QUICK REPLY (new job received), built from the LIVE PARSE step (wfltf7As9x3GOkt6y) with the header switched
 // the kit v5.5 way (870e616): wide header above 760 px, phone header below, status pill hidden on phones, headline under the picture gone.
 // Test project 18341, test inbox only, assigned to Chris, never sent. Nothing live changes.
@@ -16,6 +16,17 @@ function phoneHero(html) {
   if (h0 < 0 || hs < 0 || h1e < 0 || hs - h0 > 200) throw new Error('template changed (h1)');
   t = t.slice(0, h0) + t.slice(h1e + 10).replace('<tr><td class="px" style="padding:24px 6% 0 6%; mso-padding-alt:24px 48px 0 48px;"><p class="pl"', '<tr><td class="px" style="padding:40px 6% 0 6%; mso-padding-alt:40px 48px 0 48px;"><p class="pl"');
   if (/class="hero-h"/.test(t)) throw new Error('headline still there');
+  // v2 (Chris, Dec 27 'I want to see the fixes', relay reciBklJzP9eXFwow): the shared kit's footer: logo links and the site line go to agcflow.com,
+  // Terms link as in the kit, company address line under it (same as P1_TPL in tools/p1brand/p1kit.js).
+  const LOGO = '<a href="https://www.americangraphiccontractors.com" target="_blank"><img src="https://static.wixstatic.com/media/5dd3dc_40827cf919964c68927194f4c4de0976~mv2.png"';
+  const nL = t.split(LOGO).length - 1; if (nL < 2) throw new Error('template changed (logos ' + nL + ')');
+  t = t.split(LOGO).join('<a href="https://www.agcflow.com" target="_blank"><img src="https://static.wixstatic.com/media/5dd3dc_40827cf919964c68927194f4c4de0976~mv2.png"');
+  const SITE = '<a href="https://www.americangraphiccontractors.com" target="_blank" style="color:#c0c0c0; text-decoration:underline;">americangraphiccontractors.com</a>';
+  if (t.split(SITE).length !== 2) throw new Error('template changed (site line)');
+  t = t.replace(SITE, '<a href="https://www.agcflow.com" target="_blank" style="color:#c0c0c0; text-decoration:underline;">agcflow.com</a>');
+  const TERMS = 'Terms &amp; Conditions</a></p>';
+  if (t.split(TERMS).length !== 2) throw new Error('template changed (terms)');
+  t = t.replace(TERMS, 'Terms &amp; Conditions</a><br><span style="color:#8a8a92; text-decoration:none;">American Graphic Contractors LLC, 30 N Gould St Ste R, Sheridan, WY 82801, USA</span></p>');
   return t;
 }
 // 🚫 NO EMOJIS IN CLIENT / PARTNER EMAILS (Chris, Dec 11 2026, desk 4.2 EMOJI SWEEP): emojis were a workaround before the branded rebrand.
