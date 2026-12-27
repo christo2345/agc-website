@@ -1,4 +1,4 @@
-// DESK P3 one-off (Dec 27 2026, relay recSxi7JvyeAD1p81, Chris yes by voice): PREVIEW 'Time to renew' with its phone header. Built on P1's preview harness
+// DESK P3 one-off (Dec 27 2026, relay recSxi7JvyeAD1p81, Chris yes by voice): PREVIEW 'Time to renew' (v2, Chris's 2 fixes) with its phone header. Built on P1's preview harness
 // with the shared kit v5.7 (stage-headers c2d3ef3). PREVIEW ONLY: the kit is patched in memory so a PARTNER certificate renewal (kit kind coiRenew, only when the
 // certificate has EXPIRED) gets the approved 'Time to renew' header (wide above 760 px, phone below, pill hidden on phones, headline under it gone).
 // Nothing live changes. To the AGC test inbox only, never sends.
@@ -11,6 +11,15 @@ if (!kit.includes('MISSION TRACKER v2') || !kit.includes('v5.7')) throw new Erro
 const __HOOK = 'const __hero = partner || !__HL.includes(K.k) ? null';
 if (kit.split(__HOOK).length !== 2) throw new Error('kit changed (hero line)');
 kit = kit.replace(__HOOK, "const __hero = (partner && K.k === 'coiRenew' && __HL.includes('coiRenew')) ? {src: HERO + 'time-to-renew.gif', alt: 'Time to renew. One of your documents needs an update.', re: /\\b(time to renew|needs? (an )?update)\\b/i} : partner || !__HL.includes(K.k) ? null");
+// v2 (Chris, Dec 27, relay reczpWRIqE9DxAmmz): only 'American Graphic Contractors LLC' and 'ADDITIONAL INSURED' in colour, the rest of that sentence plain;
+// the job box label on a certificate email says 'Next mission'.
+const __B0 = `'<span style="color:' + ORANGE + '; font-weight:800;">Please have your broker name American Graphic Contractors LLC' + (addr ? ', ' + pE(addr) + ',' : '') + ' as <span style="text-decoration:underline;">ADDITIONAL INSURED</span>.</span>'`;
+const __B1 = `'Please have your broker name <span style="color:' + ORANGE + '; font-weight:800;">American Graphic Contractors LLC</span>' + (addr ? ', ' + pE(addr) + ',' : '') + ' as <span style="color:' + ORANGE + '; font-weight:800; text-decoration:underline;">ADDITIONAL INSURED</span>.'`;
+if (kit.split(__B0).length !== 2) throw new Error('kit changed (broker line)');
+kit = kit.replace(__B0, __B1);
+const __M0 = "if (coiJob) { add('Mission', pE('AGC ' + coiJob.agc";
+if (kit.split(__M0).length !== 2) throw new Error('kit changed (job box label)');
+kit = kit.replace(__M0, "if (coiJob) { add('Next mission', pE('AGC ' + coiJob.agc");
 globalThis.P1_HERO_LIVE = ['poRcpt', 'coiRenew'];   // preview only: Time to renew is not live yet
 kit = "// \ud83c\udff7\ufe0f PM TITLE (P1, Dec 22 2026, Chris, DESK RELAY recZUiHAwer2XBVaB): the PM's title comes from ONE place, \ud83c\udf9b\ufe0f PM SETTINGS rows\n// title.client (client emails) and title.partner (partner / installer emails), Chris only. No template keeps its own copy.\nconst PM_TITLE = {client: '', partner: ''};\ntry { const __pmtQ = await base.getTable('tblrVn898qlCNo878').selectRecordsAsync({fields: ['fldGtaf7STRt1Rkv1', 'fldJiuhIxtnpeZl6v']}); for (const r of __pmtQ.records) { const k = r.getCellValueAsString('fldGtaf7STRt1Rkv1').trim(); if (k === 'title.client' || k === 'title.partner') PM_TITLE[k.slice(6)] = r.getCellValueAsString('fldJiuhIxtnpeZl6v').trim(); } } catch (e) { console.log('PM title read: ' + e); }\n" + kit; // PM TITLE header, as in every live automation (relay recZUiHAwer2XBVaB)
 kit = kit.split('__P1TYPE__').join('{}').split('const T = P1_BRAND_TYPE || {};').join('const T = globalThis.__P1T || {};');
