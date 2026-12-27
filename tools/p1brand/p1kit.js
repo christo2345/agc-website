@@ -477,5 +477,13 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         { const liveOnly = P1_BRAND_TEST_ONLY && !test;
           try { d.body = await pWrap(d, o, liveOnly); d.add_default_signature = false; d.quote_previous_message = false; o = Object.assign({}, o, {body: JSON.stringify(j)}); console.log('🎨 P1 brand v4.6: branded'); }
           catch (e) { console.log('🎨 P1 brand skipped, plain draft kept: ' + e.message); } } } } } catch (e) { console.log('p1 brand: ' + e); }
+    // 🔗 v5.7 AGC FOOTER (Chris, Dec 27, relay recMdfwVFDztggZF9): every draft this script makes (branded or not) shows agcflow.com, never
+    // americangraphiccontractors.com: the site link and logo links go to agcflow.com; real pages (Terms, credit app, payments, portals) keep their addresses.
+    try { if (/missiveapp\.com\/v1\/drafts/.test(String(u)) && o && typeof o.body === 'string' && /americangraphiccontractors\.com/i.test(o.body)) {
+      const j = JSON.parse(o.body), d = j && j.drafts;
+      if (d && !Array.isArray(d) && typeof d.body === 'string') { const b = d.body
+          .replace(/href="https?:\/\/(?:www\.)?americangraphiccontractors\.com\/?"/g, 'href="https://www.agcflow.com"')
+          .replace(/>(?:https?:\/\/)?(?:www\.)?americangraphiccontractors\.com\/?<\/a>/g, '>agcflow.com</a>');
+        if (b !== d.body) { d.body = b; o = Object.assign({}, o, {body: JSON.stringify(j)}); } } } } catch (e) { console.log('agc footer: ' + e); }
     return __p1F(u, o); }; }
 // 🎨 end P1 BRAND WRAP
