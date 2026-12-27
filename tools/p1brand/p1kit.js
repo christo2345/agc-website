@@ -398,7 +398,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       composed = ['We still need your purchase order for the mission below, before the install date.']; ask = 'Reply with your purchase order'; }
     else if (K.k === 'dateChange') {   // v5.4 (relay rechoMw9R9U1IuGZ7): a full date stays whole ('Friday, January 8, 2027'); a new date from AGC is confirmed, no date yet = they pick one
       const ds = (text.match(/reschedul\w*\s+(?:for|to)\s+((?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|[^.,?]+)/i) || [])[1];
-      ask = ds ? 'Reply to confirm ' + ds.trim() : 'Reply with the date that works';
+      ask = !partner ? '' : ds ? 'Reply to confirm ' + ds.trim() : 'Reply with the date that works';   /* v5.8 (Chris, Dec 27, relay recmjwOZjiPRKeMWb): a CLIENT date change is information only: no Next step, no orange, all green. Partners still confirm the new date. */
       // the Next step box already asks: a body sentence that only asks them to reply / confirm (no date or number in it) goes, so nothing is said twice
       composed = msg.map(p => /<table|<!--box-->/.test(p) ? p : p.split(/(?<=[.!?])\s+/).filter(s => !(/^(please\s+)?(reply|let us know|confirm|can you confirm|could you confirm)\b/i.test(plain(s).trim()) && !/\d/.test(plain(s)))).join(' ')).filter(p => plain(p).trim());
       if (!composed.length) composed = null; }
@@ -430,7 +430,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (K.k === 'update') { const base0 = composed || msg; composed = base0.map(p => (!/<!--box-->|<table/.test(p) && isPend(p)) ? pBox([{h: '', body: p}], ORANGE) : p); }   // v4.8: a plain pending sentence in an update gets the orange box too
     let body = composed || msg; if (!body.length) throw new Error('empty body');
     // v5.0 (Chris, Dec 24, relay rec8DSYVaNxzMjL5Q): client emails get the header picture of what they are about. Only emails with an approved picture; the rest keep the AGC header for now.
-    const HERO = 'https://christo2345.github.io/agc-website/email/agc-hero-', __HL = globalThis.P1_HERO_LIVE || ['poRcpt', 'dateChange'];   /* v5.7 (Chris, Dec 27, relay recLlMzadKslsLBin): client Install date change gets New mission details */   // v5.3: live only for the headers Chris approved (PO received, Dec 24); previews set P1_HERO_LIVE
+    const HERO = 'https://christo2345.github.io/agc-website/email/agc-hero-', __HL = globalThis.P1_HERO_LIVE || ['poRcpt'];   /* v5.8 (Chris, Dec 27, relay recmjwOZjiPRKeMWb): New mission details is for INSTALLER emails only, so the client date change no longer uses it */   // v5.3: live only for the headers Chris approved (PO received, Dec 24); previews set P1_HERO_LIVE
     const __hero = partner || !__HL.includes(K.k) ? null
       : K.k === 'poRcpt' && projTied ? {src: HERO + 'purchase-order-received.gif', alt: 'Purchase order received. It\'s locked in with your project.', re: /\b(received|got|have|has)\b[^.!?]{0,40}\b(PO|purchase order)\b|\b(PO|purchase order)\b[^.!?]{0,40}\b(received|locked in|on file)\b/i}
       : K.k === 'dateChange' ? {src: HERO + 'new-mission-details.gif', alt: 'New mission details. Something has changed on your project.', re: /\b(has|have) (been )?changed\b|\bthere('s| is| has been) (a |one )?change\b|\bmission details\b/i}
