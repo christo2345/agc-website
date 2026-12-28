@@ -1,7 +1,7 @@
 // 🧪 DESK 4.4 (Archibald) ONE-OFF, Dec 28 2026: CLIENT date change preview round 2 (relay rec5aRrHo7x0StTbw), kit v5.9 on stage-headers.
 // Test project 18341, to the AGC test inbox only, never sends. 1) deletes Humphrey's old preview draft (conversation 70d53b1a…, Chris asked for it)
 // 2) makes ONE new preview draft. Keep this automation OFF, run only with Test.
-const KIT_URL = 'https://raw.githubusercontent.com/christo2345/agc-website/a24c454/tools/p1brand/p1kit.js';
+const KIT_URL = 'https://raw.githubusercontent.com/christo2345/agc-website/7682621/tools/p1brand/p1kit.js';
 const TEST_TO = 'misterdecals@gmail.com', API = 'https://public.missiveapp.com/v1';
 const TOK = input.secret('MISSIVE_TOKEN'); const H = {Authorization: 'Bearer ' + TOK, 'Content-Type': 'application/json'};
 const S = v => (v == null ? '' : String(v)).trim();
