@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGC tax form</title>
+<meta name="robots" content="noindex">
+<!-- One-form tax system prototype (P1, Dec 27 2026, relay recg80B0f1eL5nwFd). Goes into My Profile, US Tax Forms step, after Chris's preview. -->
+<style>
+  :root { --bg:#0b0c0e; --card:#16171a; --line:#2e2f34; --text:#e8e8ea; --muted:#8a8a92; --green:#92C64B; --orange:#F2B33D; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Wix Madefor Display', Arial, sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:24px; margin:0 0 4px; } h1 b { color:var(--green); }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 18px; }
+  .lang { float:right; display:flex; gap:6px; } .lang button { background:#232428; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-weight:800; cursor:pointer; }
+  .lang button.on { color:#fff; border-color:var(--green); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; transition:opacity .5s ease, transform .5s ease; }
+  .card.hide { display:none; }
+  label { display:block; font-size:12px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin:12px 0 6px; }
+  input, select { width:100%; padding:12px; font-size:16px; color:#fff; background:#0f1012; border:1px solid var(--line); border-radius:10px; }
+  input:focus, select:focus { outline:none; border-color:var(--green); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pick { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pick button { padding:14px; border-radius:12px; border:1px solid var(--line); background:#0f1012; color:#fff; font-size:15px; font-weight:800; cursor:pointer; transition:border-color .4s, background .4s; }
+  .pick button.on { border-color:var(--green); background:#1c2414; }
+  .note { font-size:13px; color:var(--muted); margin-top:8px; line-height:1.45; }
+  .formname { color:var(--green); font-weight:800; }
+  canvas { width:100%; height:140px; background:#fff; border-radius:10px; touch-action:none; display:block; }
+  .sigtabs { display:flex; gap:8px; margin-bottom:8px; } .sigtabs button { flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0f1012; color:#fff; font-weight:800; cursor:pointer; }
+  .sigtabs button.on { border-color:var(--green); }
+  .btn { width:100%; padding:16px; border:0; border-radius:14px; font-size:16px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,#5d5f65,#35363a); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+  .btn[disabled] { opacity:.45; cursor:default; }
+  .err { color:var(--orange); font-size:14px; margin-top:10px; min-height:18px; }
+  .ok { color:var(--green); font-weight:800; }
+  .link { color:var(--muted); font-size:13px; text-decoration:underline; background:none; border:0; cursor:pointer; padding:0; }
+  @media (max-width:420px) { .row { grid-template-columns:1fr; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="look.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="lang"><button data-l="en" class="on">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div>
+  <h1 data-t="title">US tax form<b>.</b></h1>
+  <p class="sub" data-t="sub">Answer a few questions. We fill in the right official IRS form for you and you sign it here.</p>
+
+  <div class="card" id="c1">
+    <label data-t="q_country">Where is your business based?</label>
+    <div class="pick" id="country"><button data-v="US" data-t="us">United States</button><button data-v="CA" data-t="ca">Canada</button></div>
+    <label data-t="q_type">Who gets paid?</label>
+    <div class="pick" id="type"><button data-v="ind" data-t="ind">Me, as a person or sole proprietor</button><button data-v="co" data-t="co">My company</button></div>
+    <p class="note" id="which"></p>
+    <!-- Dec 28 (Humphrey, relay reccAClAefSTf4t0r): the partner answers these; nothing is ticked or filled in for them -->
+    <div id="w_ben" style="display:none">
+      <label for="cit" data-t="q_cit">Country of citizenship</label>
+      <select id="cit"><option value="Canada" data-t="ca">Canada</option><option value="United States" data-t="us">United States</option><option value="other" data-t="other">Other</option></select>
+      <div id="w_citother" style="display:none"><label for="citother" data-t="q_citother">Which country?</label><input id="citother" autocomplete="country-name"></div>
+      <label data-t="q_res">Do you live in Canada for tax purposes?</label>
+      <div class="pick" id="res"><button data-v="yes" data-t="yes">Yes</button><button data-v="no" data-t="no">No</button></div>
+    </div>
+    <div id="w_bene" style="display:none">
+      <label data-t="q_corp">Is your company a corporation (incorporated)?</label>
+      <div class="pick" id="corp"><button data-v="yes" data-t="yes">Yes</button><button data-v="no" data-t="no">No</button></div>
+      <label data-t="q_active">Does your company earn most of its money from its own work, not from rent, interest or investments?</label>
+      <div class="pick" id="active"><button data-v="yes" data-t="yes">Yes</button><button data-v="no" data-t="no">No</button></div>
+    </div>
+    <p class="err" id="stop"></p>
+  </div>
+
+  <div class="card hide" id="c2">
+    <label for="name" id="l_name" data-t="name">Legal name</label><input id="name" autocomplete="name">
+    <div id="w_business"><label for="business" data-t="business">Business name, if different (optional)</label><input id="business" autocomplete="organization"></div>
+    <div id="w_cls"><label for="cls" data-t="cls">Tax classification</label>
+      <select id="cls"><option value="individual" data-t="cls_ind">Individual or sole proprietor</option><option value="llc_s" data-t="cls_llcs">LLC taxed as an S corporation</option><option value="llc_c" data-t="cls_llcc">LLC taxed as a C corporation</option><option value="llc_p" data-t="cls_llcp">LLC taxed as a partnership</option><option value="scorp" data-t="cls_s">S corporation</option><option value="ccorp" data-t="cls_c">C corporation</option><option value="partnership" data-t="cls_p">Partnership</option></select></div>
+    <div id="w_signer"><label for="signer" data-t="signer">Your name (the person signing for the company)</label><input id="signer" autocomplete="name"></div>
+    <label for="address" data-t="address">Street address (no P.O. box)</label><input id="address" autocomplete="street-address">
+    <label for="city" data-t="city">City, state or province, postal code</label><input id="city" autocomplete="address-level2">
+    <div id="w_dob"><label for="dob" data-t="dob">Date of birth</label><input id="dob" type="date"></div>
+    <label for="tin" id="l_tin" data-t="tin_us">SSN or EIN</label><input id="tin" inputmode="numeric" autocomplete="off" spellcheck="false">
+    <p class="note" data-t="tin_note">Your number goes only into the signed form. We never show it back or store it anywhere else.</p>
+  </div>
+
+  <div class="card hide" id="c3">
+    <label data-t="sign">Sign</label>
+    <div class="sigtabs"><button data-s="draw" class="on" data-t="draw">Draw</button><button data-s="type" data-t="typeit">Type</button></div>
+    <canvas id="pad"></canvas><button class="link" id="clear" data-t="clear">Clear</button>
+    <input id="typed" class="hide" style="display:none" autocomplete="off">
+    <p class="note" data-t="cert">By signing you confirm, under penalties of perjury, the certification printed on the form.</p>
+    <button class="btn" id="go" disabled data-t="go">Sign and send my form</button>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script type="module">
+import { fillW9, fillW8BEN, fillW8BENE } from './fill.js';
+// Dec 28 (privacy): the signed PDF and the prefill only ever go between this page and our own partner portal.
+// PARENT is the embedding page's exact origin, and only when it is one of ours; anywhere else the page works standalone and sends nothing.
+const PORTAL_ORIGINS = ['https://christo2345.github.io', 'https://portal.americangraphiccontractors.com'];
+const PARENT = (() => { if (window.parent === window) return '';
+  let o = ''; try { o = (location.ancestorOrigins && location.ancestorOrigins[0]) || new URL(document.referrer).origin; } catch (e) { o = ''; }
+  return PORTAL_ORIGINS.includes(o) ? o : ''; })();
+const T = {
+  en: {},
+  fr: { title:'Formulaire fiscal américain', sub:'Répondez à quelques questions. Nous remplissons le bon formulaire officiel de l’IRS et vous le signez ici.', q_country:'Où est située votre entreprise ?', us:'États-Unis', ca:'Canada', q_type:'Qui est payé ?', ind:'Moi, en tant que particulier ou travailleur autonome', co:'Mon entreprise',
+    name:'Nom légal', signer:'Votre nom (la personne qui signe pour l’entreprise)', business:'Nom commercial, s’il est différent (facultatif)', cls:'Classification fiscale', address:'Adresse (pas de case postale)', city:'Ville, province, code postal', dob:'Date de naissance', tin_note:'Votre numéro va uniquement dans le formulaire signé. Nous ne l’affichons jamais et ne le conservons nulle part ailleurs.',
+    sign:'Signature', draw:'Dessiner', typeit:'Taper', clear:'Effacer', cert:'En signant, vous confirmez, sous peine de parjure, la certification imprimée sur le formulaire.', go:'Signer et envoyer mon formulaire',
+    q_cit:'Pays de citoyenneté', other:'Autre', q_citother:'Quel pays ?', q_res:'Vivez-vous au Canada aux fins de l’impôt ?', yes:'Oui', no:'Non',
+    q_corp:'Votre entreprise est-elle une société par actions (incorporée) ?', q_active:'Votre entreprise gagne-t-elle la plus grande partie de son argent par son propre travail, et non par des loyers, des intérêts ou des placements ?' },
+  es: { title:'Formulario fiscal de EE. UU.', sub:'Responda unas preguntas. Llenamos el formulario oficial correcto del IRS y usted lo firma aquí.', q_country:'¿Dónde está su empresa?', us:'Estados Unidos', ca:'Canadá', q_type:'¿Quién recibe el pago?', ind:'Yo, como persona o trabajador independiente', co:'Mi empresa',
+    name:'Nombre legal', signer:'Su nombre (la persona que firma por la empresa)', business:'Nombre comercial, si es distinto (opcional)', cls:'Clasificación fiscal', address:'Dirección (sin apartado postal)', city:'Ciudad, provincia o estado, código postal', dob:'Fecha de nacimiento', tin_note:'Su número va solo en el formulario firmado. Nunca lo mostramos ni lo guardamos en otro lugar.',
+    sign:'Firma', draw:'Dibujar', typeit:'Escribir', clear:'Borrar', cert:'Al firmar, confirma bajo pena de perjurio la certificación impresa en el formulario.', go:'Firmar y enviar mi formulario',
+    q_cit:'País de ciudadanía', other:'Otro', q_citother:'¿Qué país?', q_res:'¿Vive en Canadá a efectos fiscales?', yes:'Sí', no:'No',
+    q_corp:'¿Su empresa es una corporación (constituida)?', q_active:'¿Su empresa gana la mayor parte de su dinero con su propio trabajo, y no con alquileres, intereses o inversiones?' } };
+// what to say when an answer doesn't fit this form (never guess, never tick it anyway)
+const STOP = {
+  usCitizen: { en: 'US citizens sign a W-9, not a W-8BEN.', fr: 'Les citoyens américains signent un W-9, pas un W-8BEN.', es: 'Los ciudadanos de EE. UU. firman un W-9, no un W-8BEN.' },
+  toW9: { en: 'Use the W-9', fr: 'Utiliser le W-9', es: 'Usar el W-9' },
+  cantHere: { en: 'This form can’t be finished here. AGC Accounting will help you with it: accounting@americangraphiccontractors.com', fr: 'Ce formulaire ne peut pas être rempli ici. La comptabilité d’AGC vous aidera : accounting@americangraphiccontractors.com', es: 'Este formulario no se puede completar aquí. Contabilidad de AGC le ayudará: accounting@americangraphiccontractors.com' } };
+const EN = {}; document.querySelectorAll('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
+let lang = 'en';
+function applyLang() { document.querySelectorAll('[data-t]').forEach((e) => { const k = e.dataset.t; e.textContent = (T[lang][k]) || EN[k]; }); refresh(); }
+document.querySelectorAll('.lang button').forEach((b) => b.onclick = () => { lang = b.dataset.l; document.querySelectorAll('.lang button').forEach((x) => x.classList.toggle('on', x === b)); applyLang(); });
+
+const st = { country: '', type: '', sig: 'draw', res: '', corp: '', active: '' };
+const PRE = { person: '', company: '' };   // what My Profile already knows (names only)
+const $ = (id) => document.getElementById(id);
+function pick(groupId, key) { $(groupId).querySelectorAll('button').forEach((b) => b.onclick = () => { st[key] = b.dataset.v; $(groupId).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); refresh(); }); }
+pick('country', 'country'); pick('type', 'type'); pick('res', 'res'); pick('corp', 'corp'); pick('active', 'active');
+$('cit').onchange = () => refresh(); $('citother').addEventListener('input', () => refresh());
+const formOf = () => st.country === 'US' ? 'W-9' : st.country === 'CA' ? (st.type === 'co' ? 'W-8BEN-E' : st.type === 'ind' ? 'W-8BEN' : '') : '';
+const citizenship = () => $('cit').value === 'other' ? $('citother').value.trim() : $('cit').value;
+// answers for the form picked: 'ok', 'open' (not answered yet) or a stop reason
+function answers() {
+  const f = formOf();
+  if (f === 'W-8BEN') { const c = citizenship();
+    if (/^(united states|usa?|u\.s\.a?\.?|[eé]tats-unis|estados unidos)$/i.test(c)) return 'usCitizen';
+    if (st.res === 'no') return 'cantHere'; if (!c || !st.res) return 'open'; return 'ok'; }
+  if (f === 'W-8BEN-E') { if (st.corp === 'no' || st.active === 'no') return 'cantHere'; if (!st.corp || !st.active) return 'open'; return 'ok'; }
+  return f ? 'ok' : 'open';
+}
+function refresh() {
+  const f = formOf(), chosen = st.country && st.type, a = answers(), ready = chosen && a === 'ok';
+  const words = { en: 'Your form: ', fr: 'Votre formulaire : ', es: 'Su formulario: ' }[lang];
+  $('which').innerHTML = chosen ? words + '<span class="formname">' + f + '</span>' : '';
+  $('w_ben').style.display = f === 'W-8BEN' ? '' : 'none'; $('w_bene').style.display = f === 'W-8BEN-E' ? '' : 'none';
+  $('w_citother').style.display = $('cit').value === 'other' ? '' : 'none';
+  $('stop').textContent = '';
+  if (chosen && (a === 'usCitizen' || a === 'cantHere')) { $('stop').textContent = STOP[a][lang] + ' ';
+    if (a === 'usCitizen') { const b = document.createElement('button'); b.className = 'link'; b.textContent = STOP.toW9[lang]; b.onclick = () => { $('cit').value = 'Canada'; $('country').querySelector('button[data-v=US]').click(); }; $('stop').appendChild(b); } }
+  $('c2').classList.toggle('hide', !ready); $('c3').classList.toggle('hide', !ready);
+  $('w_business').style.display = st.country === 'US' ? '' : 'none';
+  $('w_cls').style.display = st.country === 'US' ? '' : 'none';
+  $('cls').value = st.type === 'ind' ? 'individual' : ($('cls').value === 'individual' ? 'llc_s' : $('cls').value);
+  $('w_dob').style.display = f === 'W-8BEN' ? '' : 'none';
+  $('w_signer').style.display = st.type === 'co' ? '' : 'none';
+  const tinLbl = { US: { en: 'SSN or EIN', fr: 'SSN ou EIN', es: 'SSN o EIN' }, CA: { ind: { en: 'SIN (Canadian social insurance number)', fr: 'NAS (numéro d’assurance sociale)', es: 'SIN (número de seguro social canadiense)' }, co: { en: 'Business number (BN)', fr: 'Numéro d’entreprise (NE)', es: 'Número de empresa (BN)' } } };
+  $('l_tin').textContent = st.country === 'US' ? tinLbl.US[lang] : st.type ? tinLbl.CA[st.type][lang] : '';
+  validate();
+}
+// signature pad
+const pad = $('pad'), ctx = pad.getContext('2d'); let drawn = false, down = false;
+function sizePad() { const r = pad.getBoundingClientRect(); pad.width = r.width * 2; pad.height = r.height * 2; ctx.scale(2, 2); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#0d1a59'; drawn = false; validate(); }
+new ResizeObserver(sizePad).observe(pad);
+const pt = (e) => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+pad.onpointerdown = (e) => { down = true; pad.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pt(e)); };
+pad.onpointermove = (e) => { if (!down) return; ctx.lineTo(...pt(e)); ctx.stroke(); drawn = true; validate(); };
+pad.onpointerup = () => { down = false; };
+$('clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; validate(); };
+document.querySelectorAll('.sigtabs button').forEach((b) => b.onclick = () => { st.sig = b.dataset.s; document.querySelectorAll('.sigtabs button').forEach((x) => x.classList.toggle('on', x === b));
+  pad.style.display = st.sig === 'draw' ? '' : 'none'; $('clear').style.display = st.sig === 'draw' ? '' : 'none'; $('typed').style.display = st.sig === 'type' ? '' : 'none'; if (st.sig === 'type' && !$('typed').value) $('typed').value = st.type === 'co' ? $('signer').value : $('name').value; validate(); });
+['name', 'signer', 'address', 'city', 'tin', 'dob', 'typed'].forEach((id) => $(id).addEventListener('input', validate));
+function problems() {
+  const p = [], f = formOf(), d = $('tin').value.replace(/\D/g, '');
+  if (!f) p.push('form'); if (answers() !== 'ok') p.push('answers'); if (!$('name').value.trim()) p.push('name'); if (!$('address').value.trim()) p.push('address'); if (!$('city').value.trim()) p.push('city');
+  if (f === 'W-9' && d.length !== 9) p.push('tin'); if (f !== 'W-9' && d.length < 9) p.push('tin'); if (f === 'W-8BEN' && !$('dob').value) p.push('dob'); if (st.type === 'co' && !$('signer').value.trim()) p.push('signer');
+  if (st.sig === 'draw' ? !drawn : !$('typed').value.trim()) p.push('sig');
+  return p;
+}
+function validate() { $('go').disabled = problems().length > 0; }
+async function blank(f) { const r = await fetch('blank/' + { 'W-9': 'fw9', 'W-8BEN': 'fw8ben', 'W-8BEN-E': 'fw8bene' }[f] + '.pdf'); if (!r.ok) throw new Error('blank form missing'); return new Uint8Array(await r.arrayBuffer()); }
+$('go').onclick = async () => {
+  const f = formOf(); $('err').textContent = ''; $('go').disabled = true;
+  try {
+    if (answers() !== 'ok') throw new Error(STOP.cantHere[lang]);
+    const sig = st.sig === 'draw' ? { png: new Uint8Array(await (await fetch(pad.toDataURL('image/png'))).arrayBuffer()) } : { typed: $('typed').value.trim() };
+    const tin = $('tin').value.replace(/[^\dA-Za-z ]/g, '').trim();
+    const base = { name: $('name').value.trim(), address: $('address').value.trim(), city: $('city').value.trim(), sig, printName: (st.type === 'co' ? $('signer').value : $('name').value).trim() };
+    let pdf;
+    if (f === 'W-9') { const c = $('cls').value; const cls = c.startsWith('llc_') ? 'llc' : c; pdf = await fillW9(await blank(f), Object.assign(base, { business: $('business').value.trim(), cls, llcCode: { llc_s: 'S', llc_c: 'C', llc_p: 'P' }[c], [c === 'individual' ? 'ssn' : 'ein']: tin })); }
+    else if (f === 'W-8BEN') { const [y, m, dd] = $('dob').value.split('-'); pdf = await fillW8BEN(await blank(f), Object.assign(base, { foreignTin: tin, dob: m + '-' + dd + '-' + y, citizenship: citizenship(), treatyResident: st.res === 'yes' })); }
+    else pdf = await fillW8BENE(await blank(f), Object.assign(base, { foreignTin: tin, corporation: st.corp === 'yes', activeNffe: st.active === 'yes' }));
+    $('tin').value = '';   // the number leaves the page; it is never kept here
+    window.__agcTaxPdf = { form: f, bytes: pdf };
+    if (PARENT) { window.parent.postMessage({ type: 'agc-tax-pdf', form: f, name: f + ' signed.pdf', bytes: pdf }, PARENT); }   // only to our own portal's exact address; My Profile saves it to US TAX FORMS
+    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    $('err').innerHTML = '<span class="ok">' + { en: 'Signed. Your ', fr: 'Signé. Votre ', es: 'Firmado. Su ' }[lang] + f + { en: ' is ready.', fr: ' est prêt.', es: ' está listo.' }[lang] + '</span> <a class="link" href="' + url + '" download="' + f + '.pdf">PDF</a>';
+  } catch (e) { $('err').textContent = String(e.message || e); $('go').disabled = false; }
+};
+window.addEventListener('message', (e) => {   // the portal passes what it already knows (never a tax number, date of birth or signature)
+  if (!PARENT || e.source !== window.parent || e.origin !== PARENT) return;
+  const d = e.data || {}; if (d.type !== 'agc-tax-prefill') return;
+  if (d.lang && T[d.lang]) { lang = d.lang; document.querySelectorAll('.lang button').forEach((x) => x.classList.toggle('on', x.dataset.l === lang)); }
+  if (d.country === 'US' || d.country === 'CA') document.querySelector('#country button[data-v=' + d.country + ']').click();
+  if (d.type2 === 'ind' || d.type2 === 'co') document.querySelector('#type button[data-v=' + d.type2 + ']').click();
+  const str = (x) => (typeof x === 'string' ? x.trim().slice(0, 200) : '');
+  PRE.person = str(d.person); PRE.company = str(d.company);
+  ['address', 'city'].forEach((k) => { if (str(d[k]) && !$(k).value) $(k).value = str(d[k]); });
+  if (PRE.person && !$('signer').value) $('signer').value = PRE.person;
+  fillNames(); applyLang(); });
+// names from My Profile follow the person / company choice, until the partner types their own
+function fillNames() { const want = st.type === 'co' ? (PRE.company || PRE.person) : PRE.person, mine = $('name').value;
+  if (want && (!mine || mine === PRE.person || mine === PRE.company)) $('name').value = want;
+  const b = st.type === 'ind' ? PRE.company : ''; if (!$('business').value || $('business').value === PRE.company) $('business').value = b; validate(); }
+$('type').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => fillNames()));
+if (PARENT) window.parent.postMessage({ type: 'agc-tax-ready' }, PARENT);
+applyLang();
+</script>
+<script src="look.js"></script>
+</body>
+</html>
