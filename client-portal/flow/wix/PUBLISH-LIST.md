@@ -1,6 +1,8 @@
 # Client portal (Client Flow 0.2.x): what goes on Wix, and the phone address
 
-Draft for Chris's publish decision (Dec 29 2026). P3, Dec 25 2026. Nothing below is done yet. Nothing is published without Chris's yes.
+Draft for Chris's publish decision (Dec 29 2026). P3, Dec 25 2026; updated to Client Flow 0.2.5 by Humphrey (4.3), Dec 28 2026 (relay recDBOBivDrEF9UsW). Nothing below is done yet. Nothing is published without Chris's yes.
+
+Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM Mexico City, when the January client email goes out with an 'Open my client portal' button.
 
 ## 1. Wix backend files (new, client portal only)
 - `backend/clientFlowSession.js` = `wix/clientFlowSession.js`
@@ -31,6 +33,7 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 - Anything that isn't Client Flow is named in the request, with its desk and relay row.
 - If such a change isn't approved, the publish waits.
 - List as of Dec 25: not taken yet. It needs the Wix editor in Chrome, which is blocked by a Chrome extension today. It is checked on Dec 29, right before the request.
+- Dec 28: still to take, in the Wix editor on Dec 29 (Humphrey), right before the QUESTION row to Chris.
 
 ## 5. Phone address (`portal.americangraphiccontractors.com/client`)
 - The Cloudflare `agc-portal` worker gets one route: `/client` and `/client-portal` go to `/_functions/clientFlowPage`.
@@ -45,6 +48,14 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 - Chris needs to: give one yes. No new DNS: `portal.` already points to `agc-portal`.
 - Order: Wix backend first (step 2), then the worker. Before that, `/client` would show "could not be loaded".
 
-## 6. Tests (GitHub, Dec 25)
+## 6. What changed since Dec 25 (0.2.3 to 0.2.5)
+- The Wix files in sections 1 to 3 are unchanged since this list was written (git diff a9ae132..HEAD on `wix/` is empty). The backend already has the `statement` action that ALFRED for Clients uses.
+- Everything else in 0.2.4 and 0.2.5 is on GitHub only (the page Wix loads), so it needs no Wix publish:
+  - 0.2.4: ALFRED for Clients is client-only (own buttons, answers, welcome and jokes, EN / FR / ES, logged as ALFRED for Clients).
+  - 0.2.5: questions the fixed answers don't understand go to P3's `alfredforclients` worker (already deployed, key already in). For Test Testerson only (`AI_CLIENTS` in `fork/alfred.client.js`). Open question for launch: switch it on for every client or keep it off at launch.
+  - The build is pinned to vendor 6.401 plus the 6.405 banking line, so later partner portal changes don't reach clients by accident.
+
+## 7. Tests (GitHub, Dec 25; rerun Dec 28)
 - `test/api-mock.test.mjs`: every check passes. It covers own and copied projects only, refuses hands-off projects, and confirms no internal, installer, password or credit field leaves.
 - `test/page.test.mjs`: 7 of 7 PASS (phone page).
+- Dec 28 rerun: `api-mock.test.mjs` passes (no leaks), `page.test.mjs` passes, `contact-sync.test.mjs` passes (hands-off untouched).
