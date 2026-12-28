@@ -11,7 +11,7 @@ Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM 
   - It adds a hidden page, CREDIT APPLICATION NEW (/credit-application), plus `creditApp.web.js`, `agcCreditPdf.js` and the @wix/captcha package.
   - It waits for P3's Test Testerson run.
   - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
-- So sections 1 to 3 below are done already. What is left for launch: the /client phone address (section 5) and the live tests.
+- So sections 1 to 3 below are done already. What is left for launch: the live tests on the personal link (computer, tablet, phone).
 
 ## 1. Wix backend files (new, client portal only)
 - `backend/clientFlowSession.js` = `wix/clientFlowSession.js`
@@ -44,7 +44,10 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 - List as of Dec 25: not taken yet. It needs the Wix editor in Chrome, which is blocked by a Chrome extension today. It is checked on Dec 29, right before the request.
 - Dec 28: still to take, in the Wix editor on Dec 29 (Humphrey), right before the QUESTION row to Chris.
 
-## 5. Phone address (`portal.americangraphiccontractors.com/client`)
+## 5. Phone address (`portal.americangraphiccontractors.com/client`): DROPPED
+- Chris, Dec 28: not wanted. Every client keeps the personal link from the client record (`/client-portal?client=...&code=...`). Branch `client-route` stays unmerged. The launch test checks that personal link on phone and tablet instead.
+
+Old notes:
 - The Cloudflare `agc-portal` worker gets one route: `/client` and `/client-portal` go to `/_functions/clientFlowPage`.
 - The change sits on branch `client-route` (commit 9600d90). It is not on main, because the worker could deploy from main.
 - Tested locally:
