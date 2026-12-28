@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 E='/home/claude/agc-website/email/'
 b=lambda f:'data:image/png;base64,'+base64.b64encode(open(E+f,'rb').read()).decode()
 IC=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','3-cleared','4-crew','5-payload','6-launch','7-tada')];CK=b('agc-mission-check.png')
-PARTNER=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','5-payload','6-launch','4-crew','3-cleared','3-cleared')]   # stage 7 (trophy) picture still missing
+PARTNER=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','5-payload','6-launch','4-crew','3-cleared','7-tada')]   # stage 7 Payout cleared = the same landed-rocket badge as the client's Mission complete (Chris, Dec 28)
 WHO=sys.argv[1] if len(sys.argv)>1 else 'client'
 LB=['Transmission received','Flight plan sent','Cleared for launch','Crew assigned','Payload in transit','Launch day','Mission complete']
 H=72;GAP=14;R=H+GAP;FPS=12.5;SEG=10;LEAD=5;PUL=32;FADE=9
@@ -45,7 +45,7 @@ if __name__=='__main__':
             for f in range(-1,M):
                 q.evaluate('([f,a,b,c])=>draw(f,a,b,c)',[f,SEG,LEAD,PUL]);im=Image.open(io.BytesIO(q.screenshot())).convert('RGB');im.save(f'{fd}/{f+1:03d}.png',compress_level=1)
                 for s in range(7): im.crop((0,s*R*S,W*S,(s+1)*R*S)).save(f'{fd}/s{s+1}_{f+1:03d}.png',compress_level=1)
-            for s in range(1,8 if WHO=='client' else 7):   # soft start: the finished bar fades to the empty one, then it grows
+            for s in range(1,8):   # soft start: the finished bar fades to the empty one, then it grows
                 A=Image.open(f'{fd}/s{s}_000.png');Z=Image.open(f'{fd}/s{s}_001.png')
                 for j in range(1,FADE+1):
                     v=j/(FADE+1);Image.blend(A,Z,v*v*(3-2*v)).save(f'{fd}/s{s}_f{j}.png',compress_level=1)
