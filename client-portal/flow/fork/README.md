@@ -22,6 +22,7 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   ALFRED answers both halves of a two-part question and never shows emojis or em / en dashes.
   0.2.8 (Dec 28 2026, Humphrey): the page hands its sign-in up to the Wix page so a reload keeps it (works once PUBLISH-LIST 0b is on Wix).
   0.2.9 (Dec 28 2026, Humphrey): the link (client + code) is remembered in the box window name, so a reload inside the box no longer shows "This link is no longer working".
+  0.3.0 (Dec 28 2026, Humphrey): My Account on a tablet (701 to 900 px) shows the menu names again, not bare numbers.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.

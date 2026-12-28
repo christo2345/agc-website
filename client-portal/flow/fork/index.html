@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.2.9: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.3.0: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -44665,6 +44665,9 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
 .cf-empty{color:#9a9a9a;font-style:italic}
 .cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
 @media (max-width:700px){#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
+/* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
+   numbers 1 to 5. Here the rail stays wide enough for the names. */
+@media (min-width:701px) and (max-width:900px){html:root body{--sidebar-w:172px!important}html:root body aside.sidebar{width:172px!important;min-width:172px!important;flex:0 0 172px!important}html:root body .step-label-wrap > div:not(.step-icon-wrap){display:block!important}html:root body .step-pill{justify-content:flex-start!important;padding:8px 10px!important}}
 </style>
 <script id="cf-acc-js">
 (function(){
@@ -46559,7 +46562,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 290; window.AGC_CLIENT_FLOW = "0.2.9"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 300; window.AGC_CLIENT_FLOW = "0.3.0"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

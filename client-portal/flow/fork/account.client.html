@@ -33,6 +33,9 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
 .cf-empty{color:#9a9a9a;font-style:italic}
 .cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
 @media (max-width:700px){#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
+/* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
+   numbers 1 to 5. Here the rail stays wide enough for the names. */
+@media (min-width:701px) and (max-width:900px){html:root body{--sidebar-w:172px!important}html:root body aside.sidebar{width:172px!important;min-width:172px!important;flex:0 0 172px!important}html:root body .step-label-wrap > div:not(.step-icon-wrap){display:block!important}html:root body .step-pill{justify-content:flex-start!important;padding:8px 10px!important}}
 </style>
 <script id="cf-acc-js">
 (function(){
