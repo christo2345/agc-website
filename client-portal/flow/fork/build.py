@@ -50,7 +50,8 @@ sub("var t = String(AGC_BUILD).replace(/^(\\d)(\\d{3})$/, '$1.$2');", "var t = '
 sub("      var get = function(name){ return fetch(fn + '/' + name, { headers: { Authorization: 'Bearer ' + tok }, credentials: 'omit' }).then(function(r){ if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); };\n"
     "      var p = Promise.all([get('getInstaller'), get('getProjects')]).then(function(a){ return { installer: a[0] || {}, projects: (a[1] && a[1].records) || [] }; });",
     "      var get = function(action){ return fetch(fn + '/clientFlow', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action }), credentials: 'omit' }).then(function(r){ if (!r.ok) throw new Error(action + ' ' + r.status); return r.json(); }); };\n"
-    "      var p = Promise.all([get('me'), get('projects')]).then(function(a){ var m = (a[0] && a[0].me) || {}; return { installer: { id: window.AGC_CLIENT_ID || '', fields: { 'FIRST NAME': m['NAME'] || '', 'SALUTATION': (String((a[0] && a[0].greeting) || '').match(/^(Mr|Miss)\\b/) || [''])[0], 'COMPANY NAME': m['BUSINESS'] || '' } }, projects: (a[1] && a[1].projects) || [] }; });")
+    "      var p = Promise.all([get('me'), get('projects'), get('statement').catch(function(){ return {}; })]).then(function(a){ var m = (a[0] && a[0].me) || {}; return { installer: { id: window.AGC_CLIENT_ID || '', fields: { 'FIRST NAME': m['NAME'] || '', 'SALUTATION': (String((a[0] && a[0].greeting) || '').match(/^(Mr|Miss)\\b/) || [''])[0], 'COMPANY NAME': m['BUSINESS'] || '' } }, projects: (a[1] && a[1].projects) || [], client: { me: a[0] || {}, statement: a[2] || {} } }; });")
+sub("return { installer: d.installer, projects: d.projects, steps: steps, open:", "return { client: d.client, installer: d.installer, projects: d.projects, steps: steps, open:")
 OFF = """<script>
 /* CLIENT FLOW (P1, Dec 21 2026): the vendor shell's installer services are switched off here. ALFRED answers from the client's own
    data only (AGC_ALFRED_DATA above, through /_functions/clientFlow); no AI service, no installer context, time off or ratings calls. */
@@ -175,6 +176,17 @@ sub_in('agc-page-profile', "      saved: 'Saved. For your security, AGC confirms
        "      saved: (function(){ let l='en'; try{ const docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} for(const d of docs){ const el=d.querySelector('[data-lang]'); const v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ l=v; break; } } }catch(e){}\n"
        "        /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q, Chris: 'that's not true', nobody phones): plain fact, EN / FR / ES */\n"
        "        return ({ en: 'Saved. AGC Accounting has your new bank details.', fr: 'Enregistré. La comptabilité d’AGC a vos nouvelles coordonnées bancaires.', es: 'Guardado. Contabilidad de AGC ya tiene sus nuevos datos bancarios.' })[l]; })(),\n")
+
+# 14. ALFRED for Clients (Humphrey, Dec 28 2026, relay recrt7TVy9YDrRI0y): the vendor ALFRED's installer quick buttons, welcome, jokes and
+#     answer engine are replaced by alfred.client.js (client questions, client answers from the client's own data, EN / FR / ES,
+#     every question logged in ALFRED Q&A as ALFRED for Clients). It loads right after the vendor engine, before the chat is built.
+ALF = open(os.path.join(HERE, 'alfred.client.js'), encoding='utf-8').read()
+sub("  return { answer: answer, back: back };\n})();\n\n</script>\n<script>/* WEBSITE · ALFRED",
+    "  return { answer: answer, back: back };\n})();\n\n</script>\n<script id=\"cf-alfred\">\n" + ALF.replace('</script', '<\\/script') + "\n</script>\n<script>/* WEBSITE · ALFRED")
+sub("function chipIds(){var on=onScreen(),", "function chipIds(){if(window.AGC_CF_CHIPS)return AGC_CF_CHIPS(onScreen());var on=onScreen(),")
+sub("set('hello',['Welcome in. You’ve just unlocked the full ALFRED.',", "set('hello',window.AGC_CF_HELLO?AGC_CF_HELLO():['Welcome in. You’ve just unlocked the full ALFRED.',")
+sub("  return ['Hey '+(n||'there')+', welcome in. You just unlocked the FULL ALFRED.',", "  if(window.AGC_CF_UNLOCK)return AGC_CF_UNLOCK(n);\n  return ['Hey '+(n||'there')+', welcome in. You just unlocked the FULL ALFRED.',")
+sub("scope:window.AGC_ALFRED_PORTAL?'installer-portal':SCOPE", "scope:window.AGC_ALFRED_PORTAL?(AGC_ALFRED_PORTAL.client?'client-portal':'installer-portal'):SCOPE")
 
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))

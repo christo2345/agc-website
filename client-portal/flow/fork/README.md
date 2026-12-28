@@ -9,6 +9,10 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
 - Sign-in: the shell always talks to `/_functions/clientFlowGate` (its `agc_partner_*` messages become `agc_client_*` and back),
   with `?client=` / `&code=` from the address or from the Wix box (`window.__CF_PARAMS`).
 - ALFRED: client data only; no AI service, no installer context, time off or ratings calls.
+  0.2.4 (Dec 28 2026, Humphrey, relay recrt7TVy9YDrRI0y): ALFRED for Clients is his own now (alfred.client.js, patch 14). Before, only his data source
+  was swapped, so he still showed Field Ops ALFRED's installer buttons, welcome and answers. Client buttons, client answers (status, install dates,
+  balance, how to pay, Client Success Manager, POs, files, shipping, store address, scope, price, invoice, details, terms), EN / FR / ES, every
+  question logged in ALFRED Q&A as ALFRED for Clients (/_functions/alfredAsk). The build is pinned to vendor 6.401 (2df375c).
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
