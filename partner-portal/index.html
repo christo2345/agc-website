@@ -38122,26 +38122,11 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
 <div class="tax-form-wrapper">
   <div class="tax-form-left">
     <div class="tax-forms-container">
-      <div class="tax-form-card">
+      <div class="tax-form-card" id="agc-onetax-card">
         <div class="tax-form-icon" style="color:#92C64B;"><svg viewBox="0 0 64 64" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 L40 4 L54 18 L54 60 L10 60 Z"/><path d="M40 4 L40 18 L54 18"/><circle cx="22" cy="30" r="4.5"/><path d="M14 42 c0 -4 4 -6 8 -6 s8 2 8 6"/><line x1="33" y1="30" x2="50" y2="30"/><line x1="33" y1="38" x2="46" y2="38"/><line x1="16" y1="50" x2="48" y2="50"/><line x1="16" y1="56" x2="42" y2="56"/></svg></div>
-        <h3 class="tax-form-title">Form W-9</h3>
-        <p class="tax-form-description">Request for Taxpayer Identification Number and Certification. Use this form if you are a U.S. citizen or resident alien.</p>
-        <button class="tax-complete-btn" onclick="showSignNowWarning('https://signnow.com/s/pt1eQTXm', this)">Complete Form</button>
-        <button class="tax-help-btn" onclick="window.open('https://www.youtube.com/watch?v=sbCYaDFjQFk&t=1s', '_blank')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20"/></svg>Need Help?</button>
-      </div>
-      <div class="tax-form-card">
-        <div class="tax-form-icon" style="color:#3b82f6;"><svg viewBox="0 0 64 64" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 L40 4 L54 18 L54 60 L10 60 Z"/><path d="M40 4 L40 18 L54 18"/><circle cx="22" cy="34" r="7"/><ellipse cx="22" cy="34" rx="7" ry="2.5"/><line x1="22" y1="27" x2="22" y2="41"/><line x1="33" y1="30" x2="50" y2="30"/><line x1="33" y1="38" x2="46" y2="38"/><line x1="16" y1="50" x2="48" y2="50"/><line x1="16" y1="56" x2="42" y2="56"/></svg></div>
-        <h3 class="tax-form-title">Form W-8BEN</h3>
-        <p class="tax-form-description">Certificate of Foreign Status of Beneficial Owner. Required for foreign individuals claiming treaty benefits.</p>
-        <button class="tax-complete-btn" onclick="showSignNowWarning('https://signnow.com/s/RvAZYMkQ', this)">Complete Form</button>
-        <button class="tax-help-btn" onclick="window.open('https://www.youtube.com/watch?v=sbCYaDFjQFk&t=1s', '_blank')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20"/></svg>Need Help?</button>
-      </div>
-      <div class="tax-form-card">
-        <div class="tax-form-icon" style="color:#f97316;"><svg viewBox="0 0 64 64" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 L40 4 L54 18 L54 60 L10 60 Z"/><path d="M40 4 L40 18 L54 18"/><rect x="14" y="26" width="16" height="16"/><line x1="18" y1="31" x2="20" y2="31"/><line x1="24" y1="31" x2="26" y2="31"/><line x1="18" y1="37" x2="20" y2="37"/><line x1="24" y1="37" x2="26" y2="37"/><line x1="33" y1="30" x2="50" y2="30"/><line x1="33" y1="38" x2="46" y2="38"/><line x1="16" y1="50" x2="48" y2="50"/><line x1="16" y1="56" x2="42" y2="56"/></svg></div>
-        <h3 class="tax-form-title">Form W-8BEN-E</h3>
-        <p class="tax-form-description">Certificate of Status of Beneficial Owner. Use this form if you are a foreign entity or business.</p>
-        <button class="tax-complete-btn" onclick="showSignNowWarning('https://signnow.com/s/5ni716yo', this)">Complete Form</button>
-        <button class="tax-help-btn" onclick="window.open('https://www.youtube.com/watch?v=sbCYaDFjQFk&t=1s', '_blank')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20"/></svg>Need Help?</button>
+        <h3 class="tax-form-title">Tax form</h3>
+        <p class="tax-form-description">Answer a few questions and sign on screen. We pick the right IRS form for you (W-9, W-8BEN or W-8BEN-E) and save it here.</p>
+        <button class="tax-complete-btn" onclick="agcOpenTaxForm()">Fill and sign</button>
       </div>
     </div>
   </div>
@@ -45536,7 +45521,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6407;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -45733,6 +45718,45 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function reset(){ T.forEach(clearTimeout); T=[]; [].forEach.call(document.querySelectorAll('#links .ap .ap-ic svg'),function(s){ s.style.removeProperty('transition'); s.style.removeProperty('color'); s.style.removeProperty('filter'); [].forEach.call(s.querySelectorAll('.m331-dk'),function(e){ e.style.removeProperty('fill'); e.style.removeProperty('transition'); e.classList.remove('m331-dk'); }); }); }
   function tick(){ if(!phone()) return; var L=document.getElementById('links'), on=!!(L&&L.classList.contains('open')); if(on){ if(!was){ unfit(); setTimeout(fit,180); setTimeout(sweep,120); } } else if(was){ reset(); unfit(); } was=on; }
   setInterval(tick,80);
+})();
+</script>
+
+<script>
+/* 6.407 one-form tax: one card opens partner-portal/taxform/ in an overlay; the signed PDF goes through the normal tax upload (US TAX FORMS). */
+(function(){
+  var ORIGIN='https://christo2345.github.io', URL=ORIGIN+'/agc-website/partner-portal/taxform/';
+  function v(id){ var e=document.getElementById(id); return e && e.value ? String(e.value).trim() : ''; }
+  function close(){ var o=document.getElementById('agc-onetax-ov'); if(o) o.remove(); }
+  window.agcOpenTaxForm=function(){
+    close();
+    var o=document.createElement('div'); o.id='agc-onetax-ov';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:12px';
+    o.innerHTML='<div style="position:relative;width:min(620px,100%);height:min(860px,100%);background:#0f1115;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)">'
+      +'<button aria-label="Close" onclick="document.getElementById(\'agc-onetax-ov\').remove()" style="position:absolute;top:8px;right:10px;z-index:2;background:#2a2d33;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">&#10005;</button>'
+      +'<iframe src="'+URL+'?v=6407" title="Tax form" style="border:0;width:100%;height:100%"></iframe></div>';
+    o.addEventListener('click',function(e){ if(e.target===o) close(); });
+    document.body.appendChild(o);
+  };
+  window.addEventListener('message',function(e){
+    if(e.origin!==ORIGIN) return; var d=e.data||{};
+    var fr=document.querySelector('#agc-onetax-ov iframe');
+    if(d.type==='agc-tax-ready' && fr){
+      var bc=(v('b-country')||'').toLowerCase();
+      fr.contentWindow.postMessage({type:'agc-tax-prefill',
+        country: /canad/.test(bc)?'CA':(/\b(us|usa|united states)\b/.test(bc)?'US':''),
+        name:[v('p1-fname'),v('p1-lname')].join(' ').trim(), signer:[v('p1-fname'),v('p1-lname')].join(' ').trim(),
+        business:v('p1-company'), address:v('p1-address')}, ORIGIN);
+      return;
+    }
+    if(d.type==='agc-tax-pdf' && d.bytes){
+      close();
+      try{
+        var file=new File([d.bytes], (d.name||'tax form.pdf'), {type:'application/pdf'});
+        var inp=document.getElementById('tax-file-input'); var dt=new DataTransfer(); dt.items.add(file); inp.files=dt.files;
+        window.handleTaxUpload(inp);
+      }catch(err){ console.error('AGC: one-form tax hand-off failed', err); alert('Your form is signed, but it could not be saved. Please try again.'); }
+    }
+  });
 })();
 </script>
 </body>
