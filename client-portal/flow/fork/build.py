@@ -201,6 +201,19 @@ sub_in('agc-page-projects',
        "function _shippingSetAction(action){\n const el=document.getElementById('shipping-right');\n if(!el)return;\n el.innerHTML=''; el.style.display='none'; return;   /* Client Flow: installers confirm receipt, clients don't */\n")
 sub_in('agc-page-projects', "'. When it lands, tap Received, or Issues if anything is wrong.'", "'. Your installer confirms it when it lands.'")
 
+# 16. Reload keeps the sign-in (Humphrey, Dec 28 2026, relay recDBOBivDrEF9UsW): the Wix box gets a new address on every load, so the page
+#     forgets its session. The sign-in token is handed up to the Wix page (agc_cf_keep, AGC's own site only), which keeps it for this tab
+#     (wix-storage-frontend session, gone when the tab closes) and hands it back with the link (__CF_PARAMS.tok). The server still checks
+#     it as before (1-day session, sign out everywhere, link must match), so an old or signed-out token just shows the sign-in screen.
+sub("    try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {} } catch (e) {}",
+    "    try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {}\n"
+    "    try { soloTok = /^[A-Za-z0-9._~+\\/=-]{20,2000}$/.test(String(CFP.tok || '')) ? String(CFP.tok) : ''; } catch (e) {} } catch (e) {}\n"
+    "  function cfKeep(t){ try { if (CF_INWIX) window.parent.postMessage({ type: 'agc_cf_keep', token: String(t || '') }, 'https://www.americangraphiccontractors.com'); } catch (e) {} }")
+sub("if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; window.AGC_CLIENT_ID = m.recordId || ''; }",
+    "if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; window.AGC_CLIENT_ID = m.recordId || ''; cfKeep(m.token); } if (m && m.type === 'agc_partner_login_required') { soloTok = ''; cfKeep(''); }")
+sub("    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; }",
+    "    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; cfKeep(''); }")
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)

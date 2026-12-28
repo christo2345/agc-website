@@ -13,6 +13,14 @@ Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM 
   - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
 - So sections 1 to 3 below are done already. What is left for launch: the live tests on the personal link (computer, tablet, phone).
 
+## 0b. NEW CHANGE TO PUBLISH, Dec 28 2026 (Humphrey): a reload keeps the sign-in
+Live test, Dec 28: every reload signed the client out, because the Wix box gets a new address on each load and forgets the session.
+Fix (Client Flow side already live in 0.2.7, it does nothing until the Wix part is published):
+- Page code `/client-portal`: paste the new `wix/client-flow.page.js` (adds `wix-storage-frontend` session: the token is kept for THIS TAB only, per client, and handed back with the link).
+- HTML box: paste the new `wix/client-flow-box.html` (passes `tok` through).
+- No backend change. The server still checks every token (1 day, sign out everywhere, the link must match). Closing the tab forgets it.
+- Test after publish on Test Testerson: sign in, reload, still signed in; Sign out, reload, sign-in screen.
+
 ## 1. Wix backend files (new, client portal only)
 - `backend/clientFlowSession.js` = `wix/clientFlowSession.js`
 - `backend/clientFlow.web.js` = `wix/clientFlow.web.js`

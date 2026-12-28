@@ -34,7 +34,7 @@
   window.addEventListener('message', function (e) {
     var m = e && e.data;
     if (m && typeof m === 'object' && m.type === 'agc_cf_params') {
-      params = { client: String(m.client || '').slice(0, 40), code: String(m.code || '').slice(0, 100), lang: String(m.lang || '').slice(0, 5) };
+      params = { client: String(m.client || '').slice(0, 40), code: String(m.code || '').slice(0, 100), lang: String(m.lang || '').slice(0, 5), tok: String(m.tok || '').slice(0, 2000) };   /* tok: Dec 28 2026, the tab's kept sign-in (page code) */
       go();
     }
   });

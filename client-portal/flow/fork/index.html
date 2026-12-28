@@ -44948,20 +44948,22 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
     var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}
     soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || String(CFP.client || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
     /* 6.342: the personal link's code (&code=) goes to the server with every sign-in message; no code or a wrong one = 'link no longer working' */
-    try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {} } catch (e) {}
+    try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {}
+    try { soloTok = /^[A-Za-z0-9._~+\/=-]{20,2000}$/.test(String(CFP.tok || '')) ? String(CFP.tok) : ''; } catch (e) {} } catch (e) {}
+  function cfKeep(t){ try { if (CF_INWIX) window.parent.postMessage({ type: 'agc_cf_keep', token: String(t || '') }, 'https://www.americangraphiccontractors.com'); } catch (e) {} }
   function soloSend(msg){
     var t = msg && msg.type; if (!t) return;
     if (t === 'agc_partner_viewport_request') { setTimeout(function(){ try { fromHost({ type: 'agc_partner_viewport', height: window.innerHeight }); } catch (e) {} }, 0); return; }
     if (t === 'agc_recordId' && /^rec[A-Za-z0-9]{14}$/.test(msg.recordId || '')) { soloLink = msg.recordId; soloCode = ''; try { history.replaceState(null, '', location.pathname + '?id=' + msg.recordId + (window.AGC_BARE ? '&bare=1' : '') + (window.AGC_QUIET ? '&quiet=1' : '') + (window.AGC_FLAT ? '&flat=' + window.AGC_FLAT : '')); } catch (e) {} }
     if (!/^agc_partner_/.test(t) && t !== 'agc_recordId') return;
     var outTok = '';
-    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; }   /* 6.348: the server signs out every device */
+    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; cfKeep(''); }   /* 6.348: the server signs out every device */
     if (t === 'agc_partner_ready') { if (soloBusy) return; soloBusy = true; }
     var body = {}; for (var k in msg) body[k] = msg[k]; body.type = String(t).replace(/^agc_partner_/, 'agc_client_'); body.client = soloLink; body.code = soloCode; body.token = outTok || soloTok || (gate && gate.token) || '';
     var dev = false; try { dev = /[?&]agcdev=1(&|$)/.test(location.search); } catch (e) {}
     fetch('https://www.americangraphiccontractors.com/_functions' + (dev ? '-dev' : '') + '/clientFlowGate', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function(r){ return r.json(); })
-      .then(function(d){ if (t === 'agc_partner_ready') soloBusy = false; (d && d.messages || []).forEach(function(m){ if (m && m.type) m.type = String(m.type).replace(/^agc_client_/, 'agc_partner_'); if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; window.AGC_CLIENT_ID = m.recordId || ''; } try { fromHost(m); } catch (e) {} }); },
+      .then(function(d){ if (t === 'agc_partner_ready') soloBusy = false; (d && d.messages || []).forEach(function(m){ if (m && m.type) m.type = String(m.type).replace(/^agc_client_/, 'agc_partner_'); if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; window.AGC_CLIENT_ID = m.recordId || ''; cfKeep(m.token); } if (m && m.type === 'agc_partner_login_required') { soloTok = ''; cfKeep(''); } try { fromHost(m); } catch (e) {} }); },
             function(){ if (t === 'agc_partner_ready') soloBusy = false; });
   }
   if (SOLO) host = { postMessage: function(msg){ soloSend(msg); } };
