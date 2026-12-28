@@ -212,7 +212,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     // desktop or phone picture switched INLINE (no style block). Stage 7 Payout cleared = the landed-rocket badge (agc-tracker-partner-7-*.gif). Old look kept as bar0.
     const bar = cur => {
       cur = Math.max(1, Math.min(7, Number(cur) || 1));
-      const G = 'https://christo2345.github.io/agc-website/email/agc-tracker-partner-', FF = F;
+      const G = 'https://christo2345.github.io/agc-website/email/agc-tracker-partner2-', FF = F;
       const NM = ['Installation request', 'Mission accepted', 'Payload in transit', 'T-minus 1', 'Touchdown', 'Flight log filed', 'Payout cleared'];
       const alt = 'Mission Tracker: ' + NM[cur - 1], pc = (100 / 7).toFixed(2);
       const lbl = NM.map((nm, i) => { const k = i + 1, now = k === cur, done = k < cur;
