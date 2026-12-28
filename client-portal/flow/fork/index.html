@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.3.1: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.3.2: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -33091,6 +33091,7 @@ function mdToHtml(s){
       if (!(d.items || []).length || !(d.itemColumns || []).length) hideNav('nav-items', 'items');
       var ph = (d.photos || []).concat(F(p)['INSTALLATION PHOTOS'] || []);
       if (!ph.length) hideNav('nav-cfphotos', 'cfphotos');
+      else if (!document.getElementById('nav-cfphotos') && !p.__cfPhotoRedraw) { p.__cfPhotoRedraw = 1; try { if (typeof selectProject === 'function') selectProject(p.id); } catch (x) {} }
     }, function(){});
     /* Scope: the AGC notes live in Closeout now, and the client can add shipping from here when there is none yet. */
     sections.forEach(function(s){
@@ -33102,6 +33103,7 @@ function mdToHtml(s){
       s.render = function(){ var out = r.apply(this, arguments); try { var el = panel(); if (el && window.__cfShipOK && !el.querySelector('.cf-ship-add')) el.insertAdjacentHTML('beforeend', '<div style="padding:0 16px 16px"><button type="button" class="cf-btn gray cf-ship-add" data-cf-ship="1">' + E(L('Edit shipping')) + '</button></div>'); } catch (e) {} return out; };
     });
   };
+  function hasPhotos(p){ try { var d = full[p.id] && full[p.id].__v; return !!(((F(p)['INSTALLATION PHOTOS'] || []).length) || (d && (d.photos || []).length)); } catch (e) { return false; } }
   function hideNav(nid, sid){
     var b = document.getElementById(nid); if (b) b.style.display = 'none';
     try { if (window._navItems) window._navItems = window._navItems.filter(function(x){ return x.id !== nid; }); } catch (e) {}
@@ -33157,7 +33159,9 @@ function mdToHtml(s){
     if (F(p)['INSTALLATION ITEMS']) after('nav-scope', { id: 'nav-items', label: 'Items', type: 'section', sectionId: 'items', icon: '<span class="d-nav-icon">🧾</span>' });
     if (hasPricing(p)) after(F(p)['INSTALLATION ITEMS'] ? 'nav-items' : 'nav-scope', { id: 'nav-pricing', label: 'Pricing', type: 'section', sectionId: 'pricing', icon: '<span class="d-nav-icon">💲</span>' });
     if (hasNotes(p)) out.push({ id: 'nav-cfcloseout', label: 'Closeout', type: 'section', sectionId: 'cfcloseout', icon: '<span class="d-nav-icon">✅</span>' });
-    out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
+    /* 0.3.2 (live test Dec 28: on a phone the Photos button showed and did nothing when there were no photos): the button only comes
+       when photos are known to be there; if the project's own photos arrive later, the project is drawn once more with it. */
+    if (hasPhotos(p)) out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
     return out;
   };
   /* Map (review #1 item 5): the installer pin is the installer's town (from the server, never a street or a name), not the client's own address. */
@@ -46562,7 +46566,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 310; window.AGC_CLIENT_FLOW = "0.3.1"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 320; window.AGC_CLIENT_FLOW = "0.3.2"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

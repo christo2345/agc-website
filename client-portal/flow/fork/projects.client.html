@@ -241,6 +241,7 @@
       if (!(d.items || []).length || !(d.itemColumns || []).length) hideNav('nav-items', 'items');
       var ph = (d.photos || []).concat(F(p)['INSTALLATION PHOTOS'] || []);
       if (!ph.length) hideNav('nav-cfphotos', 'cfphotos');
+      else if (!document.getElementById('nav-cfphotos') && !p.__cfPhotoRedraw) { p.__cfPhotoRedraw = 1; try { if (typeof selectProject === 'function') selectProject(p.id); } catch (x) {} }
     }, function(){});
     /* Scope: the AGC notes live in Closeout now, and the client can add shipping from here when there is none yet. */
     sections.forEach(function(s){
@@ -252,6 +253,7 @@
       s.render = function(){ var out = r.apply(this, arguments); try { var el = panel(); if (el && window.__cfShipOK && !el.querySelector('.cf-ship-add')) el.insertAdjacentHTML('beforeend', '<div style="padding:0 16px 16px"><button type="button" class="cf-btn gray cf-ship-add" data-cf-ship="1">' + E(L('Edit shipping')) + '</button></div>'); } catch (e) {} return out; };
     });
   };
+  function hasPhotos(p){ try { var d = full[p.id] && full[p.id].__v; return !!(((F(p)['INSTALLATION PHOTOS'] || []).length) || (d && (d.photos || []).length)); } catch (e) { return false; } }
   function hideNav(nid, sid){
     var b = document.getElementById(nid); if (b) b.style.display = 'none';
     try { if (window._navItems) window._navItems = window._navItems.filter(function(x){ return x.id !== nid; }); } catch (e) {}
@@ -307,7 +309,9 @@
     if (F(p)['INSTALLATION ITEMS']) after('nav-scope', { id: 'nav-items', label: 'Items', type: 'section', sectionId: 'items', icon: '<span class="d-nav-icon">🧾</span>' });
     if (hasPricing(p)) after(F(p)['INSTALLATION ITEMS'] ? 'nav-items' : 'nav-scope', { id: 'nav-pricing', label: 'Pricing', type: 'section', sectionId: 'pricing', icon: '<span class="d-nav-icon">💲</span>' });
     if (hasNotes(p)) out.push({ id: 'nav-cfcloseout', label: 'Closeout', type: 'section', sectionId: 'cfcloseout', icon: '<span class="d-nav-icon">✅</span>' });
-    out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
+    /* 0.3.2 (live test Dec 28: on a phone the Photos button showed and did nothing when there were no photos): the button only comes
+       when photos are known to be there; if the project's own photos arrive later, the project is drawn once more with it. */
+    if (hasPhotos(p)) out.push({ id: 'nav-cfphotos', label: 'Photos', type: 'section', sectionId: 'cfphotos', icon: '<span class="d-nav-icon">📸</span>' });
     return out;
   };
   /* Map (review #1 item 5): the installer pin is the installer's town (from the server, never a street or a name), not the client's own address. */
