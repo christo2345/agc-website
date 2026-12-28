@@ -45536,7 +45536,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -45733,6 +45733,65 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function reset(){ T.forEach(clearTimeout); T=[]; [].forEach.call(document.querySelectorAll('#links .ap .ap-ic svg'),function(s){ s.style.removeProperty('transition'); s.style.removeProperty('color'); s.style.removeProperty('filter'); [].forEach.call(s.querySelectorAll('.m331-dk'),function(e){ e.style.removeProperty('fill'); e.style.removeProperty('transition'); e.classList.remove('m331-dk'); }); }); }
   function tick(){ if(!phone()) return; var L=document.getElementById('links'), on=!!(L&&L.classList.contains('open')); if(on){ if(!was){ unfit(); setTimeout(fit,180); setTimeout(sweep,120); } } else if(was){ reset(); unfit(); } was=on; }
   setInterval(tick,80);
+})();
+</script>
+<script>
+/* 6.411 one-form tax, TEST TESTERSON ONLY (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r; Chris: "Yes. Humphrey should fix both problems").
+   For the partners in AGC_ONETAX_IDS the three SignNow cards in US Tax Forms become one "Tax form, Fill and sign" card (EN / FR / ES);
+   every other partner keeps today's step exactly as in 6.410. */
+window.AGC_ONETAX_IDS = ['rec2oUAo2Nv9Xqqoj'];   // Test Testerson's Installation Company (AGC INSTALLERS)
+(function(){
+  function lang(){ var l='en'; try{ var docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} for(var i=0;i<docs.length;i++){ var el=docs[i].querySelector('[data-lang]'); var v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ l=v; break; } } }catch(e){} return l; }
+  window.AGC_ONETAX_LANG = lang;
+  var TXT = { en:['Tax form','Answer a few questions and sign on screen. We pick the right IRS form for you (W-9, W-8BEN or W-8BEN-E) and save it here.','Fill and sign'],
+              fr:['Formulaire fiscal','R\u00e9pondez \u00e0 quelques questions et signez \u00e0 l\u2019\u00e9cran. Nous choisissons le bon formulaire de l\u2019IRS pour vous (W-9, W-8BEN ou W-8BEN-E) et le gardons ici.','Remplir et signer'],
+              es:['Formulario fiscal','Responda unas preguntas y firme en la pantalla. Elegimos el formulario correcto del IRS para usted (W-9, W-8BEN o W-8BEN-E) y lo guardamos aqu\u00ed.','Llenar y firmar'] };
+  function card(){ var t=TXT[lang()]||TXT.en; return '<div class="tax-form-card" id="agc-onetax-card">\n        <div class="tax-form-icon" style="color:#92C64B;"><svg viewBox="0 0 64 64" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 L40 4 L54 18 L54 60 L10 60 Z"/><path d="M40 4 L40 18 L54 18"/><circle cx="22" cy="30" r="4.5"/><path d="M14 42 c0 -4 4 -6 8 -6 s8 2 8 6"/><line x1="33" y1="30" x2="50" y2="30"/><line x1="33" y1="38" x2="46" y2="38"/><line x1="16" y1="50" x2="48" y2="50"/><line x1="16" y1="56" x2="42" y2="56"/></svg></div>\n        <h3 class="tax-form-title">'+t[0]+'</h3>\n        <p class="tax-form-description">'+t[1]+'</p>\n        <button class="tax-complete-btn" onclick="agcOpenTaxForm()">'+t[2]+'</button>\n      </div>'; }
+  function swap(){ try{ if(window.AGC_ONETAX_IDS.indexOf(window._airtableRecordId||'')<0) return; var c=document.querySelector('.tax-forms-container'); if(!c||c.getAttribute('data-onetax')) return; c.setAttribute('data-onetax','1'); c.innerHTML=card(); }catch(e){} }
+  new MutationObserver(swap).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<script>
+/* 6.411 one-form tax overlay + hand-off (only reachable from the Test Testerson card above). The signed PDF goes through the normal tax upload
+   (US TAX FORMS). Messages are taken only from the form's own frame at its exact address, and the prefill goes only to that address.
+   Prefill = what My Profile already knows; never a tax number, a date of birth or a signature. */
+(function(){
+  var ORIGIN='https://christo2345.github.io', URL=ORIGIN+'/agc-website/partner-portal/taxform/';
+  function v(id){ var e=document.getElementById(id); return e && e.value ? String(e.value).trim() : ''; }
+  function frame(){ return document.querySelector('#agc-onetax-ov iframe'); }
+  function close(){ var o=document.getElementById('agc-onetax-ov'); if(o) o.remove(); }
+  function country(){ var s=(v('b-country')+' '+v('p1-address')).toLowerCase(); if(/canad/.test(s)) return 'CA'; if(/\b(us|usa|united states|u\.s\.a?\.?)\b/.test(s)) return 'US'; return ''; }
+  function splitAddr(a){ var parts=String(a||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+    if(parts.length && /^(canada|usa|us|united states|u\.s\.a?\.?)$/i.test(parts[parts.length-1])) parts.pop();
+    return parts.length>1 ? { street: parts[0], city: parts.slice(1).join(', ') } : { street: parts[0]||'', city: '' }; }
+  window.agcOpenTaxForm=function(){
+    close();
+    var o=document.createElement('div'); o.id='agc-onetax-ov';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:12px;opacity:0;transition:opacity .45s ease';
+    o.innerHTML='<div style="position:relative;width:min(620px,100%);height:min(860px,100%);background:#0f1115;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)">'
+      +'<button aria-label="Close" onclick="document.getElementById(\'agc-onetax-ov\').remove()" style="position:absolute;top:8px;right:10px;z-index:2;background:#2a2d33;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">&#10005;</button>'
+      +'<iframe src="'+URL+'?v=6411" title="Tax form" style="border:0;width:100%;height:100%"></iframe></div>';
+    o.addEventListener('click',function(e){ if(e.target===o) close(); });
+    document.body.appendChild(o); requestAnimationFrame(function(){ o.style.opacity='1'; });
+  };
+  window.addEventListener('message',function(e){
+    var fr=frame(); if(!fr || e.origin!==ORIGIN || e.source!==fr.contentWindow) return;   // only our own form, in our own overlay
+    var d=e.data||{};
+    if(d.type==='agc-tax-ready'){
+      var who=[v('p1-fname'),v('p1-lname')].join(' ').trim(), co=v('p1-company'), ad=splitAddr(v('p1-address'));
+      fr.contentWindow.postMessage({type:'agc-tax-prefill', lang:(window.AGC_ONETAX_LANG?AGC_ONETAX_LANG():'en'), country:country(), type2:(co?'co':'ind'),
+        person:who, company:co, address:ad.street, city:ad.city}, ORIGIN);
+      return;
+    }
+    if(d.type==='agc-tax-pdf' && d.bytes){
+      close();
+      try{
+        var file=new File([d.bytes], (d.name||'tax form.pdf'), {type:'application/pdf'});
+        var inp=document.getElementById('tax-file-input'); var dt=new DataTransfer(); dt.items.add(file); inp.files=dt.files;
+        window.handleTaxUpload(inp);
+      }catch(err){ console.error('AGC: one-form tax hand-off failed', err); }
+    }
+  });
 })();
 </script>
 </body>
