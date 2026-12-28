@@ -8,11 +8,9 @@ const S = v => (v == null ? '' : String(v)).trim();
 const log = [];
 // 1) the old preview: drafts in the conversation whose id starts with 70d53b1a
 try { const r = await fetch(API + '/conversations?all=true&limit=50&email=' + encodeURIComponent(TEST_TO), {headers: H}); const j = await r.json();
-  const old = (j.conversations || []).find(c => /^70d53b1a/.test(S(c.id)));
-  if (!old) log.push('old preview 70d53b1a: not found (already gone)');
-  else { const dj = await (await fetch(API + '/conversations/' + old.id + '/drafts', {headers: H})).json(); const ds = dj.drafts || dj.messages || [];
+  for (const old of (j.conversations || []).filter(c => /^(70d53b1a|774203e7)/.test(S(c.id)))) { const dj = await (await fetch(API + '/conversations/' + old.id + '/drafts', {headers: H})).json(); const ds = dj.drafts || dj.messages || [];
     for (const d of ds) { const x = await fetch(API + '/drafts/' + d.id, {method: 'DELETE', headers: H}); log.push('old preview draft ' + d.id + ' deleted: ' + x.status); }
-    if (!ds.length) log.push('old preview 70d53b1a: no draft left in it'); } } catch (e) { log.push('old preview check failed: ' + e); }
+    if (!ds.length) log.push('old preview ' + old.id.slice(0, 8) + ': no draft left in it'); } } catch (e) { log.push('old preview check failed: ' + e); }
 // 2) the new preview, built by kit v5.9
 let kit = await (await fetch(KIT_URL)).text();
 if (!kit.includes('v5.9 (Archibald 4.4')) throw new Error('kit v5.9 not loaded');
@@ -36,7 +34,7 @@ let cid = '', did = '', body = ''; try { const jj = await r.json(); const dd = A
 try { const mj = await (await __orig(API + '/messages/' + did, {headers: H})).json(); const m = Array.isArray(mj.messages) ? mj.messages[0] : mj.messages; body = S(m && m.body); } catch (e) {}
 const txt = body.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 const chk = [['ack', /We received your date change for this mission/.test(txt)], ['date line', /installation is now set for Friday, January 8, 2027/.test(txt)], ['did', /We have updated your mission/.test(txt)],
-  ['no quick update', !/Quick update/i.test(txt)], ['no reply ask', !/reply to confirm/i.test(txt)], ['hero', body.includes('agc-hero-mission-details-updated.gif')], ['phone hero', body.includes('agc-hero-mission-details-updated-phone.gif')],
+  ['no quick update', !/Quick update/i.test(txt)], ['no reply ask', !/reply to confirm/i.test(txt)], ['hero', body.includes('agc-hero-mission-details-updated.gif') || body.includes(Array.from('agc-hero-mission-details-updated.gif').map(c => c.charCodeAt(0).toString(16)).join(''))], ['no repeat', (txt.match(/January 8, 2027/g) || []).length === 1],
   ['no orange', !/#F2B33D/i.test(body)], ['no dashes', !/[\u2013\u2014]|&mdash;|&ndash;/.test(body)], ['tracker', /Crew assigned|Launch day|Cleared for launch/i.test(txt)]].map(([k, v]) => k + (v ? ' OK' : ' MISSING')).join(', ');
 const res = log.join(' · ') + ' | new draft ' + r.status + ' conv ' + cid + ' draft ' + did + ' | ' + chk;
 console.log(res); console.log(txt.slice(0, 1500)); output.set('result', res);

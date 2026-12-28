@@ -411,7 +411,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         if (ds) lines.push('The installation is now set for <span style="color:' + GREEN + '; font-weight:800;">' + pE(ds.trim()) + '</span>.');
         for (const p of composed) { if (/<table|<!--box-->/.test(p)) { lines.push(p); continue; }
           const keep = p.split(/(?<=[.!?])\s+/).filter(x => { const t = plain(x).trim(); if (!t) return false;
-            if (ds && /\b(reschedul|moved? to|pushed back|now set|new (install )?date)\b/i.test(t)) return false;   // the date line above already says it
+            if (ds && /\b(reschedul\w*|moved? to|pushed back|now set|new (install )?date)/i.test(t)) return false;   // the date line above already says it
             if (/^(quick update|just a quick update|a quick update)\b[^.]*:?\s*$/i.test(t)) return false;
             return true; }).map(x => x.replace(/^(quick update|just a quick update|a quick update) on [^:]+:\s*/i, '')).join(' ');
           if (plain(keep).trim()) lines.push(keep); }
