@@ -122,6 +122,10 @@ const T = {
 const STOP = {
   usCitizen: { en: 'US citizens sign a W-9, not a W-8BEN.', fr: 'Les citoyens américains signent un W-9, pas un W-8BEN.', es: 'Los ciudadanos de EE. UU. firman un W-9, no un W-8BEN.' },
   toW9: { en: 'Use the W-9', fr: 'Utiliser le W-9', es: 'Usar el W-9' },
+  notCorp: { en: 'You said your company is not a corporation, and this form is only for corporations. If you work for yourself, sign as a person instead. If it is a partnership or a trust, AGC Accounting will help you: accounting@americangraphiccontractors.com', fr: 'Vous avez indiqué que votre entreprise n’est pas incorporée, et ce formulaire est réservé aux sociétés incorporées. Si vous êtes travailleur autonome, signez plutôt en tant que particulier. S’il s’agit d’une société de personnes ou d’une fiducie, la comptabilité d’AGC vous aidera : accounting@americangraphiccontractors.com', es: 'Indicó que su empresa no es una corporación, y este formulario es solo para corporaciones. Si trabaja por su cuenta, firme como persona. Si es una sociedad de personas o un fideicomiso, Contabilidad de AGC le ayudará: accounting@americangraphiccontractors.com' },
+  toPerson: { en: 'Sign as a person', fr: 'Signer en tant que particulier', es: 'Firmar como persona' },
+  notActive: { en: 'You said most of your company’s money comes from rent, interest or investments. That needs a different version of this form. AGC Accounting will help you with it: accounting@americangraphiccontractors.com', fr: 'Vous avez indiqué que la plus grande partie de l’argent de votre entreprise provient de loyers, d’intérêts ou de placements. Il faut alors une autre version de ce formulaire. La comptabilité d’AGC vous aidera : accounting@americangraphiccontractors.com', es: 'Indicó que la mayor parte del dinero de su empresa proviene de alquileres, intereses o inversiones. Eso requiere otra versión de este formulario. Contabilidad de AGC le ayudará: accounting@americangraphiccontractors.com' },
+  notResident: { en: 'You said you don’t live in Canada for tax purposes, and this form is set up for Canada. AGC Accounting will help you with the right one: accounting@americangraphiccontractors.com', fr: 'Vous avez indiqué que vous ne vivez pas au Canada aux fins de l’impôt, et ce formulaire est prévu pour le Canada. La comptabilité d’AGC vous aidera avec le bon formulaire : accounting@americangraphiccontractors.com', es: 'Indicó que no vive en Canadá a efectos fiscales, y este formulario está preparado para Canadá. Contabilidad de AGC le ayudará con el correcto: accounting@americangraphiccontractors.com' },
   cantHere: { en: 'This form can’t be finished here. AGC Accounting will help you with it: accounting@americangraphiccontractors.com', fr: 'Ce formulaire ne peut pas être rempli ici. La comptabilité d’AGC vous aidera : accounting@americangraphiccontractors.com', es: 'Este formulario no se puede completar aquí. Contabilidad de AGC le ayudará: accounting@americangraphiccontractors.com' } };
 const EN = {}; document.querySelectorAll('[data-t]').forEach((e) => { EN[e.dataset.t] = e.textContent; });
 let lang = 'en';
@@ -141,8 +145,8 @@ function answers() {
   const f = formOf();
   if (f === 'W-8BEN') { const c = citizenship();
     if (/^(united states|usa?|u\.s\.a?\.?|[eé]tats-unis|estados unidos)$/i.test(c)) return 'usCitizen';
-    if (st.res === 'no') return 'cantHere'; if (!c || !st.res) return 'open'; return 'ok'; }
-  if (f === 'W-8BEN-E') { if (st.corp === 'no' || st.active === 'no') return 'cantHere'; if (!st.corp || !st.active) return 'open'; return 'ok'; }
+    if (st.res === 'no') return 'notResident'; if (!c || !st.res) return 'open'; return 'ok'; }
+  if (f === 'W-8BEN-E') { if (st.corp === 'no') return 'notCorp'; if (st.active === 'no') return 'notActive'; if (!st.corp || !st.active) return 'open'; return 'ok'; }
   return f ? 'ok' : 'open';
 }
 function refresh() {
@@ -152,7 +156,8 @@ function refresh() {
   $('w_ben').style.display = f === 'W-8BEN' ? '' : 'none'; $('w_bene').style.display = f === 'W-8BEN-E' ? '' : 'none';
   $('w_citother').style.display = $('cit').value === 'other' ? '' : 'none';
   $('stop').textContent = '';
-  if (chosen && (a === 'usCitizen' || a === 'cantHere')) { $('stop').textContent = STOP[a][lang] + ' ';
+  if (chosen && a !== 'ok' && a !== 'open') { $('stop').textContent = STOP[a][lang] + ' ';   // says which answer stopped the form, and the way on when there is one
+    if (a === 'notCorp') { const b = document.createElement('button'); b.className = 'link'; b.textContent = STOP.toPerson[lang]; b.onclick = () => { $('corp').querySelectorAll('button').forEach((x) => x.classList.remove('on')); st.corp = ''; $('type').querySelector('button[data-v=ind]').click(); }; $('stop').appendChild(b); }
     if (a === 'usCitizen') { const b = document.createElement('button'); b.className = 'link'; b.textContent = STOP.toW9[lang]; b.onclick = () => { $('cit').value = 'Canada'; $('country').querySelector('button[data-v=US]').click(); }; $('stop').appendChild(b); } }
   $('c2').classList.toggle('hide', !ready); $('c3').classList.toggle('hide', !ready);
   $('w_business').style.display = st.country === 'US' ? '' : 'none';
