@@ -5,7 +5,12 @@ import os, re, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 VER = open(os.path.join(HERE, 'VERSION')).read().strip()            # e.g. 0.2.0
 BUILD = int(''.join(VER.split('.')[1:]).ljust(3, '0'))             # 0.2.0 -> 200 (version.json "v")
-src = open(os.path.join(ROOT, 'partner-portal', 'index.html'), encoding='utf-8').read()
+# Pinned vendor source (Humphrey, Dec 28 2026): the fork stays on vendor 6.401 (2df375c), the file it was made from, so later
+# partner portal releases never break or change the client build by surprise. Set CF_VENDOR=file to build from today's vendor file.
+import subprocess
+VENDOR_REV = os.environ.get('CF_VENDOR', '2df375c')
+src = open(os.path.join(ROOT, 'partner-portal', 'index.html'), encoding='utf-8').read() if VENDOR_REV == 'file' else \
+      subprocess.run(['git', '-C', ROOT, 'show', VENDOR_REV + ':partner-portal/index.html'], capture_output=True, check=True).stdout.decode('utf-8')
 vendor = re.search(r'var AGC_BUILD = (\d+);', src).group(1)
 s = src
 def sub(old, new, count=1, regex=False):
@@ -164,6 +169,12 @@ sub_in('agc-page-projects',
 
 # 12. PM title (relay recZUiHAwer2XBVaB, Dec 22): clients see the PM as Client Success Manager (same wording as PM SETTINGS row title.client).
 sub_in('agc-page-projects', '>AGC Project Manager</div>', '>Client Success Manager</div>')
+
+# 13. Banking 'Saved.' line (6.405, Dec 23 2026, relay rec1tnxl6EK1yN08Q: nobody phones), carried into the fork as a patch.
+sub_in('agc-page-profile', "      saved: 'Saved. For your security, AGC confirms bank changes with you by phone before the next payment.',\n",
+       "      saved: (function(){ let l='en'; try{ const docs=[document]; try{ if(window.parent&&window.parent!==window) docs.push(window.parent.document); }catch(e){} for(const d of docs){ const el=d.querySelector('[data-lang]'); const v=el&&String(el.getAttribute('data-lang')||'').slice(0,2).toLowerCase(); if(v==='fr'||v==='es'){ l=v; break; } } }catch(e){}\n"
+       "        /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q, Chris: 'that's not true', nobody phones): plain fact, EN / FR / ES */\n"
+       "        return ({ en: 'Saved. AGC Accounting has your new bank details.', fr: 'Enregistré. La comptabilité d’AGC a vos nouvelles coordonnées bancaires.', es: 'Guardado. Contabilidad de AGC ya tiene sus nuevos datos bancarios.' })[l]; })(),\n")
 
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
