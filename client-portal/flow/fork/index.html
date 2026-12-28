@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.2.8: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.2.9: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -44946,6 +44946,9 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   try { SOLO = !host && !!(window.matchMedia && matchMedia('(max-width:700px), (min-width:701px) and (pointer:coarse)').matches) && (/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || (/(^|\.)americangraphiccontractors\.com$/.test(location.hostname) && /^\/_functions(-dev)?\/partnerPortal/.test(location.pathname)) || /^portal\.americangraphiccontractors\.com$|^agc-portal-etm\.pages\.dev$|\.agc-portal-etm\.pages\.dev$/.test(location.hostname));   /* 6.297: or on AGC's own address (Chris: "i hate that i can see christo2345.github.io"). 6.298: Wix blocks inline code on /_functions pages, so phones get the portal at portal.americangraphiccontractors.com (Cloudflare Pages agc-portal) */
     SOLO = true;   /* Client Flow: always */
     var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}
+    try { var WN = /^agccf:/.test(window.name || '') ? JSON.parse(window.name.slice(6)) : {};
+      if (/rec[A-Za-z0-9]{14}/.test(String(CFP.client || ''))) window.name = 'agccf:' + JSON.stringify({ client: String(CFP.client).slice(0, 40), code: String(CFP.code || '').slice(0, 100), lang: String(CFP.lang || '').slice(0, 5) });
+      else if (WN && /^rec[A-Za-z0-9]{14}$/.test(String(WN.client || ''))) { var tk = CFP.tok; CFP = { client: WN.client, code: String(WN.code || ''), lang: String(WN.lang || ''), tok: tk }; } } catch (e) {}
     soloLink = (String(location.search).match(/rec[A-Za-z0-9]{14}/) || String(CFP.client || '').match(/rec[A-Za-z0-9]{14}/) || [''])[0];
     /* 6.342: the personal link's code (&code=) goes to the server with every sign-in message; no code or a wrong one = 'link no longer working' */
     try { soloCode = String(new URLSearchParams(location.search).get('code') || CFP.code || '').slice(0, 100); } catch (e) {}
@@ -46556,7 +46559,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 280; window.AGC_CLIENT_FLOW = "0.2.8"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 290; window.AGC_CLIENT_FLOW = "0.2.9"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

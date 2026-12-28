@@ -214,6 +214,15 @@ sub("if (m && m.type === 'agc_partner_init' && m.token) { soloTok = m.token; win
 sub("    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; }",
     "    if (t === 'agc_partner_logout') { outTok = soloTok || (gate && gate.token) || ''; soloTok = ''; cfKeep(''); }")
 
+# 17. 'This link is no longer working' after the page reloads itself (Humphrey, Dec 28 2026, live test): when Client Flow reloads inside the
+#     Wix box, the Wix page can no longer hand the link over (its channel to the box is gone), so the box opens with no client and no code.
+#     The link (client + code only, never the sign-in) is remembered in the box's window name, which survives the box reloading itself.
+sub("    var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}\n",
+    "    var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}\n"
+    "    try { var WN = /^agccf:/.test(window.name || '') ? JSON.parse(window.name.slice(6)) : {};\n"
+    "      if (/rec[A-Za-z0-9]{14}/.test(String(CFP.client || ''))) window.name = 'agccf:' + JSON.stringify({ client: String(CFP.client).slice(0, 40), code: String(CFP.code || '').slice(0, 100), lang: String(CFP.lang || '').slice(0, 5) });\n"
+    "      else if (WN && /^rec[A-Za-z0-9]{14}$/.test(String(WN.client || ''))) { var tk = CFP.tok; CFP = { client: WN.client, code: String(WN.code || ''), lang: String(WN.lang || ''), tok: tk }; } } catch (e) {}\n")
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
