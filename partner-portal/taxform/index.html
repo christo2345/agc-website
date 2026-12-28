@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AGC tax form</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap">
 <!-- One-form tax system prototype (P1, Dec 27 2026, relay recg80B0f1eL5nwFd). Goes into My Profile, US Tax Forms step, after Chris's preview. -->
 <style>
   :root { --bg:#0b0c0e; --card:#16171a; --line:#2e2f34; --text:#e8e8ea; --muted:#8a8a92; --green:#92C64B; --orange:#F2B33D; }
@@ -36,6 +38,11 @@
   .ok { color:var(--green); font-weight:800; }
   .link { color:var(--muted); font-size:13px; text-decoration:underline; background:none; border:0; cursor:pointer; padding:0; }
   @media (max-width:420px) { .row { grid-template-columns:1fr; } }
+</style>
+<link rel="stylesheet" href="look.css">   <!-- approved AGC look (Alfred, branch taxform-look 07c9819; Chris yes Dec 28) -->
+<style>/* icons for the yes / no questions, in the same line style as look.css */
+  .pick button[data-v=yes]{--ic:var(--i-check)}
+  .pick button[data-v=no]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9 9l6 6M15 9l-6 6'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -157,15 +164,21 @@ function refresh() {
   $('l_tin').textContent = st.country === 'US' ? tinLbl.US[lang] : st.type ? tinLbl.CA[st.type][lang] : '';
   validate();
 }
-// signature pad
-const pad = $('pad'), ctx = pad.getContext('2d'); let drawn = false, down = false;
-function sizePad() { const r = pad.getBoundingClientRect(); pad.width = r.width * 2; pad.height = r.height * 2; ctx.scale(2, 2); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#0d1a59'; drawn = false; validate(); }
+// signature pad. Dec 28 (Humphrey): the strokes are kept (as parts of the pad's width and height) and drawn again whenever the pad
+// changes size, so turning the phone sideways no longer wipes the signature.
+const pad = $('pad'), ctx = pad.getContext('2d'); let drawn = false, down = false, strokes = [], cur = null;
+function pen() { ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0d1a59'; }
+function redraw() { const r = pad.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height); pen();
+  for (const st2 of strokes) { if (!st2.length) continue; ctx.beginPath(); ctx.moveTo(st2[0][0] * r.width, st2[0][1] * r.height);
+    if (st2.length === 1) ctx.lineTo(st2[0][0] * r.width + 0.1, st2[0][1] * r.height); else for (const [x, y] of st2.slice(1)) ctx.lineTo(x * r.width, y * r.height); ctx.stroke(); } }
+function sizePad() { const r = pad.getBoundingClientRect(); if (!r.width || !r.height) return; pad.width = r.width * 2; pad.height = r.height * 2; ctx.setTransform(2, 0, 0, 2, 0, 0); redraw(); drawn = strokes.some((x) => x.length > 1); validate(); }
 new ResizeObserver(sizePad).observe(pad);
-const pt = (e) => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-pad.onpointerdown = (e) => { down = true; pad.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pt(e)); };
-pad.onpointermove = (e) => { if (!down) return; ctx.lineTo(...pt(e)); ctx.stroke(); drawn = true; validate(); };
-pad.onpointerup = () => { down = false; };
-$('clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; validate(); };
+const pt = (e) => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+pad.onpointerdown = (e) => { down = true; pad.setPointerCapture(e.pointerId); cur = [pt(e)]; strokes.push(cur); };
+pad.onpointermove = (e) => { if (!down) return; const r = pad.getBoundingClientRect(), a = cur[cur.length - 1], b = pt(e); cur.push(b);
+  pen(); ctx.beginPath(); ctx.moveTo(a[0] * r.width, a[1] * r.height); ctx.lineTo(b[0] * r.width, b[1] * r.height); ctx.stroke(); drawn = true; validate(); };
+pad.onpointerup = pad.onpointercancel = () => { down = false; cur = null; };
+$('clear').onclick = () => { strokes = []; ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; validate(); };
 document.querySelectorAll('.sigtabs button').forEach((b) => b.onclick = () => { st.sig = b.dataset.s; document.querySelectorAll('.sigtabs button').forEach((x) => x.classList.toggle('on', x === b));
   pad.style.display = st.sig === 'draw' ? '' : 'none'; $('clear').style.display = st.sig === 'draw' ? '' : 'none'; $('typed').style.display = st.sig === 'type' ? '' : 'none'; if (st.sig === 'type' && !$('typed').value) $('typed').value = st.type === 'co' ? $('signer').value : $('name').value; validate(); });
 ['name', 'signer', 'address', 'city', 'tin', 'dob', 'typed'].forEach((id) => $(id).addEventListener('input', validate));
@@ -215,5 +228,6 @@ $('type').querySelectorAll('button').forEach((b) => b.addEventListener('click', 
 if (PARENT) window.parent.postMessage({ type: 'agc-tax-ready' }, PARENT);
 applyLang();
 </script>
+<script src="look.js"></script>
 </body>
 </html>
