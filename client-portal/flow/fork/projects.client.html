@@ -179,7 +179,9 @@
   /* ── 0.2.2 (relay recGPhFAX3gCcp42t): two columns on a wide screen. LEFT: Layouts & Plans (the PDF). RIGHT: every other section, picked
      in the menu. Phones and tablets stay one column. ── */
   var WIDE = window.matchMedia ? matchMedia('(min-width: 1280px) and (pointer: fine)') : null;
-  function twoCol(){ return !!(WIDE && WIDE.matches); }
+  /* 0.2.6 (Chris, Dec 28 2026: 'When I click on scope, I should only see scope ... files is in all views now'): back to one view at a time on
+     every screen, like the vendor portal, with Files as its own button. The two columns stay switched off here. */
+  function twoCol(){ return false; }
   var st2 = document.createElement('style');
   st2.textContent = 'body.cf-two #nav-layouts{display:none!important}'
     + '#cf-left{display:none;min-width:0;flex:1.15 1 0%;margin-right:12px;opacity:0;transition:opacity .7s ease;overflow:hidden}'
