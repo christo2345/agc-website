@@ -181,6 +181,8 @@ sub_in('agc-page-profile', "      saved: 'Saved. For your security, AGC confirms
 #     answer engine are replaced by alfred.client.js (client questions, client answers from the client's own data, EN / FR / ES,
 #     every question logged in ALFRED Q&A as ALFRED for Clients). It loads right after the vendor engine, before the chat is built.
 ALF = open(os.path.join(HERE, 'alfred.client.js'), encoding='utf-8').read()
+# the client's sign-in token for the AI step only (alfred-clients worker), never stored
+sub("  var alfData = null, alfAt = 0, alfTok = '';", "  var alfData = null, alfAt = 0, alfTok = '';\n  window.AGC_CF_TOKEN = function(){ return gate.open && gate.token ? gate.token : ''; };")
 sub("  return { answer: answer, back: back };\n})();\n\n</script>\n<script>/* WEBSITE · ALFRED",
     "  return { answer: answer, back: back };\n})();\n\n</script>\n<script id=\"cf-alfred\">\n" + ALF.replace('</script', '<\\/script') + "\n</script>\n<script>/* WEBSITE · ALFRED")
 sub("function chipIds(){var on=onScreen(),", "function chipIds(){if(window.AGC_CF_CHIPS)return AGC_CF_CHIPS(onScreen());var on=onScreen(),")

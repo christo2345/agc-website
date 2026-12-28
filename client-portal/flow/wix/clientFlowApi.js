@@ -277,6 +277,40 @@ async function aStatement(client) {
   return { rows, balanceDue: totals, payUrl: PAY_URL };
 }
 
+// ─── ALFRED FOR CLIENTS, AI STEP (Humphrey, Dec 28 2026, relay recvTUIsKB9BdKp1t) ─────────────────────────
+// action 'aiContext' (= the clientAlfredAiContext endpoint): called by the alfred-clients worker on Cloudflare with the CLIENT'S OWN
+// sign-in token, never by anything else. It returns exactly what this client already sees in the portal (aMe + aProjects + aStatement,
+// the same allow-lists), cut down for the AI: no record ids, no file links, no logos. Off the switch = { enabled: false } and no data.
+// Switch: Test Testerson only until Chris says yes for every client (CLIENT_AI_ALL).
+const CLIENT_AI_ALL = false;
+const AI_PROJECT_KEEP = ['PROJECT NAME:', 'AGC #', 'PROJECT STATUS', 'PROGRESS', 'ACTION REQUIRED', 'DATE SCHEDULED:', 'DATE & TIME SCHEDULED', 'DUE DATE:', '📅 DATE STATUS',
+  'STORE NAME(s)', 'ADDRESS: (from STORE NAME(s) & ADDRESS(es))', 'PROJECT SCOPE:', 'GRAPHIC LOCATION', 'ONSITE CONTACT', 'NOTES FOR THE CLIENT', 'CLIENT UPDATES',
+  'SHIPPING CO.', 'SHIPPING TO:', 'TRACKING NUMBER', 'DATE SHIPPED', 'Number of PKGS', '📦 SHIPMENT STATUS', 'AGC PROJECT MANAGER:', 'PM Direct'];
+const AI_FILES = { 'LAYOUTS & PLANS': 'layouts', '📐 SITE SURVEY PDF': 'site survey', 'AGC ESTIMATE': 'estimate', '📒 QBO INVOICE PDF (A/R)': 'invoice', 'INSTALLATION PHOTOS': 'install photos' };
+async function aAiContext(client) {
+  if (!(CLIENT_AI_ALL || TEST_CONTACTS.includes(client.id))) return { enabled: false };
+  const [me, pr, st] = await Promise.all([aMe(client), aProjects(client), aStatement(client)]);
+  const flat = (v) => Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? S(x.name || x.label || '') : S(x))).filter(Boolean).join(', ') : v && typeof v === 'object' ? S(v.label || v.name || '') : S(v);
+  const projects = (pr.projects || []).slice(0, 40).map((p) => {
+    const f = p.fields || {}, o = {};
+    for (const k of AI_PROJECT_KEEP) { const v = flat(f[k]); if (v) o[k.replace(/:$/, '')] = v.slice(0, 1200); }
+    const files = Object.keys(AI_FILES).filter((k) => Array.isArray(f[k]) && f[k].length).map((k) => AI_FILES[k]);
+    if (files.length) o['FILES IN THE PORTAL'] = files.join(', ');
+    const g = f.PRICING || {};
+    o.PRICE = g.total ? { total: g.total, currency: g.currency || '', lines: (g.lines || []).map((l) => l.name + ': ' + l.amount), estimated: g.estimated || '', approved: g.approved || '' } : 'no price yet';
+    o.PURCHASE_ORDER = (g.po || []).length ? g.po.join(', ') : g.poReceived ? 'received' : 'none on file';
+    if (g.invoiceNumber || g.invoiced) o.INVOICE = { number: g.invoiceNumber || '', sent: g.invoiced || '', due: g.due || '', total: g.invoiceTotal || g.total || 0, paid: g.paid ? 'yes' : 'no', overdueDays: g.overdueDays || 0 };
+    return o;
+  });
+  const m = me.me || {}, c = me.company || {};
+  return { enabled: true, today: new Date().toISOString().slice(0, 10),
+    client: { name: S(m['NAME']), addressAs: S(me.greeting), company: S(m['BUSINESS']), email: S(m['EMAIL ADDRESS']), phone: S(m['Phone']), address: S(m['ADDRESS:']),
+      paymentTerms: S(c['TERMS:']), paymentType: S(c['PAYMENT TYPE']) },
+    projects,
+    statement: { balanceDue: st.balanceDue || {}, openInvoices: (st.rows || []).filter((r) => r.open).slice(0, 20).map((r) => ({ agc: r.agc, invoice: r.invoice, amount: r.amount, currency: r.currency, due: r.due, overdueDays: r.overdueDays })) },
+    howToPay: 'Make a Payment in the portal menu: card or bank transfer on AGC\'s secure payment page. AGC never asks for card or bank numbers in the portal or by email.' };
+}
+
 // ─── THE ENDPOINT ────────────────────────────────────────────────────────────
 export async function clientFlowHandle(request) {
   try {
@@ -291,6 +325,7 @@ export async function clientFlowHandle(request) {
     if (action === 'projects') return out(request, 200, await aProjects(client));
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'statement') return out(request, 200, await aStatement(client));
+    if (action === 'aiContext') return out(request, 200, await aAiContext(client));   // the alfred-clients worker only (Dec 28 2026)
     if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }
     return out(request, 400, { error: 'Unknown request.' });
   } catch (e) {

@@ -48,3 +48,7 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 ## 6. Tests (GitHub, Dec 25)
 - `test/api-mock.test.mjs`: every check passes. It covers own and copied projects only, refuses hands-off projects, and confirms no internal, installer, password or credit field leaves.
 - `test/page.test.mjs`: 7 of 7 PASS (phone page).
+
+
+Dec 28 2026 (Humphrey): clientFlowApi.js now also has action 'aiContext' (the clientAlfredAiContext endpoint for ALFRED for Clients' AI step,
+alfred-clients worker). No new http-functions lines: it rides on the existing /_functions/clientFlow endpoint. Test Testerson only (CLIENT_AI_ALL = false).

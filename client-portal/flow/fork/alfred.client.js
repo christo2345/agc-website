@@ -119,7 +119,7 @@
     ['pay', /\b(pay|paying|payment|card|transfer|e transfer|cheque|check|payer|paiement|carte|virement|pagar|pago|tarjeta|transferencia)\b/],
     ['invoice', /\b(invoice|invoices|bill|facture|factures|factura|facturas)\b/],
     ['po', /\b(po|p o|purchase order|bon de commande|bc|orden de compra|oc)\b/],
-    ['ship', /\b(ship|shipping|shipped|tracking|track|carrier|delivery|deliver|courier|expedi\w*|livr\w*|colis|suivi|envio|enviado|paquete|rastreo|entrega)\b/],
+    ['ship', /\b(ship|shipping|shipped|tracking|track (?:my|the|it|our)|tracking number|carrier|delivery|deliver|courier|expedi\w*|livr\w*|colis|suivi|envio|enviado|paquete|rastreo|entrega)\b/],
     ['csm', /\b(pm|manager|project manager|success manager|csm|contact|who do i|who is|call|phone|email|gestionnaire|charge de projet|joindre|gerente|contacto|llamar|quien)\b/],
     ['files', /\b(file|files|layout|layouts|plan|plans|drawing|survey|estimate|quote|photo|photos|pictures|fichier|maquette|releve de site|estimation|soumission|archivo|diseno|plano|cotizacion|foto|fotos)\b/],
     ['price', /\b(price|cost|how much|total|prix|cout|combien|precio|costo|cuanto cuesta)\b/],
@@ -128,7 +128,7 @@
     ['scope', /\b(scope|what are you installing|what is included|portee|travaux|alcance)\b/],
     ['terms', /\b(terms|net 30|modalites|condiciones)\b/],
     ['details', /\b(my details|my info|my account|my company|mes coordonnees|mon compte|mis datos|mi cuenta)\b/],
-    ['status', /\b(status|progress|update|projects?|how is|how s|where are we|statut|avancement|projet|projets|estado|avance|proyecto|proyectos)\b/]];
+    ['status', /\b(status|progress|on track|still on|update|projects?|how is|how s|where are we|statut|avancement|projet|projets|estado|avance|proyecto|proyectos)\b/]];
   function intentOf(q){ var t = norm(q); for (var i = 0; i < INTENT.length; i++) if (INTENT[i][1].test(t)) return INTENT[i][0]; return ''; }
   /* the project a question is about: an AGC number or the project's name in the text, else the project open on screen */
   function focusOf(q, ps, data){ var t = norm(q), hit = ps.filter(function(p){ var n = num(p); return n && t.indexOf(' ' + n + ' ') >= 0; });
@@ -152,9 +152,27 @@
       var res = kind && A[kind] ? A[kind](c) : null;
       if (!res) res = { paras: ['🤔 ' + W('I can only answer about your own projects and your account here, and I won’t guess.', 'Ici, je réponds seulement sur vos propres projets et votre compte, et je ne devine jamais.', 'Aquí solo respondo sobre sus propios proyectos y su cuenta, y nunca adivino.'),
         W('Your ' + CSM() + ' can help with anything else.', 'Votre ' + CSM() + ' peut vous aider pour tout le reste.', 'Su ' + CSM() + ' puede ayudarle con todo lo demás.')], acts: [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]], u: true };
+      if (res.u && !chip) return askAi(text, data).then(function(ai){ var r2 = ai || res; log(shown, r2, ai ? 'ai' + (ai.u ? ' unknown' : '') : 'unknown', data); return r2; });
       log(shown, res, res.u ? 'unknown' : kind, data);
       return res;
     });
+  }
+  /* 🤖 AI STEP (Dec 28 2026, relay recvTUIsKB9BdKp1t): a typed question the fixed answers don't understand goes to the alfred-clients worker
+     with the client's own sign-in token; the worker reads only this client's data from AGC (/_functions/clientFlow aiContext). Off for the
+     client, no key yet, an error or a slow answer = the fixed "I can only answer about..." reply stays. Never for buttons. */
+  var AI_URL = window.AGC_CF_AI_URL || 'https://alfred-clients.empty-truth-ddcb.workers.dev/ask';
+  function askAi(text, data){
+    var tok = ''; try { tok = window.AGC_CF_TOKEN ? String(window.AGC_CF_TOKEN() || '') : ''; } catch (e) {}
+    if (!tok || !window.fetch) return Promise.resolve(null);
+    var hist = []; try { hist = (window.AGC_ALFRED_HISTORY ? window.AGC_ALFRED_HISTORY() : []).slice(-6); } catch (e) {}
+    var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function(){ ac.abort(); }, 9000);
+    return fetch(AI_URL, { method: 'POST', credentials: 'omit', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, signal: ac ? ac.signal : undefined,
+      body: JSON.stringify({ question: String(text).slice(0, 600), history: hist, lang: L(), page: (data && data.screen && data.screen.view) || '', dev: /[?&]agcdev=1(&|$)/.test(location.search) }) })
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if (!j || j.off || !j.reply) return null;
+        var unknown = j.result === 'unknown' || j.result === 'limit';
+        return { paras: String(j.reply).split(/\n{2,}/), acts: unknown ? [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]] : [], u: unknown, ai: true };
+      }, function(){ return null; }).catch(function(){ return null; });
   }
   function startIds(on){ return on && (on.id || on.title) ? ['this', 'when', 'where', 'scope', 'price', 'invoice', 'ship', 'files', 'csm'] : on && on.view === 'profile' ? ['details', 'owe', 'pay', 'terms', 'csm', 'status'] : ['status', 'dates', 'owe', 'pay', 'csm', 'po', 'files', 'ship', 'joke']; }
   window.AGC_CF_CHIPS = function(on){ var k = kinds(); return startIds(on).map(function(id){ return { chip: k[id], q: 'cf:' + id }; }); };
