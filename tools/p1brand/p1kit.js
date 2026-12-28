@@ -207,7 +207,28 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
       ? '<td height="5" bgcolor="' + mix(from, to) + '" style="height:5px; background-color:' + mix(from, to) + '; background-image:linear-gradient(90deg,' + from + ',' + to + '); font-size:0; line-height:0;">&nbsp;</td>'
       : '<td height="5" bgcolor="#2e2f34" style="height:5px; background-color:#2e2f34; font-size:0; line-height:0;">&nbsp;</td>';
     const empty = '<td height="5" style="height:5px; font-size:0; line-height:0;">&nbsp;</td>';
+    // 📈 MISSION TRACKER v2, PARTNER (Humphrey, Dec 28 2026; Chris Dec 24 "make this a standard ... client facing and vendor facing", relay recnjFiqHKZTX2SJx):
+    // the same growing bar as the client emails: ONE picture for the circles and the bar (first frame = finished bar, for old Outlook), labels stay real text,
+    // desktop or phone picture switched INLINE (no style block). Stage 7 Payout cleared = the landed-rocket badge (agc-tracker-partner-7-*.gif). Old look kept as bar0.
     const bar = cur => {
+      cur = Math.max(1, Math.min(7, Number(cur) || 1));
+      const G = 'https://christo2345.github.io/agc-website/email/agc-tracker-partner-', FF = F;
+      const NM = ['Installation request', 'Mission accepted', 'Payload in transit', 'T-minus 1', 'Touchdown', 'Flight log filed', 'Payout cleared'];
+      const alt = 'Mission Tracker: ' + NM[cur - 1], pc = (100 / 7).toFixed(2);
+      const lbl = NM.map((nm, i) => { const k = i + 1, now = k === cur, done = k < cur;
+        return '<td width="' + pc + '%" valign="top" align="center" style="width:' + pc + '%; padding:0 2px;"><p style="margin:2px 0 0 0; ' + FF + ' font-size:12px; line-height:16px; text-align:center; word-break:normal; overflow-wrap:normal; hyphens:none; font-weight:' + (now ? '800' : '700') + '; color:' + (now ? '#ffffff' : done ? '#c0c0c0' : '#5e5e66') + ';">' + nm + '</p></td>'; }).join('');
+      const cap = NM.map((nm, i) => { const k = i + 1, al = k <= 2 ? 'left' : k >= 6 ? 'right' : 'center';
+        return '<td width="' + pc + '%" valign="top" align="' + al + '" style="width:' + pc + '%; padding:0;">' + (k !== cur ? '&nbsp;' :
+          '<p style="margin:0;' + (al === 'center' ? ' margin-left:-80px; margin-right:-80px;' : al === 'left' ? ' margin-right:-240px;' : ' margin-left:-240px;') + ' padding:6px 0 0 0; ' + FF + ' font-size:14px; line-height:20px; font-weight:800; color:#ffffff; white-space:nowrap; text-align:' + al + ';">' + nm + '</p>') + '</td>'; }).join('');
+      const desk = '<div class="pb-row" style="overflow:hidden; max-height:none; max-height:max(0px, calc((100vw - 760px) * 9999));"><table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:880px; margin:0 auto;"><tr><td style="padding:0; font-size:0; line-height:0;">' +
+        '<img src="' + G + cur + '-desktop.gif" width="704" alt="' + alt + '" style="display:block; width:100%; max-width:880px; height:auto; border:0;"></td></tr>' +
+        '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + lbl + '</tr></table></td></tr></table></div>';
+      const phone = '<!--[if !mso]><!--><div style="max-height:0; max-height:max(0px, calc((760px - 100vw) * 9999)); overflow:hidden; mso-hide:all;"><table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:350px; margin:0 auto;"><tr><td style="padding:0; font-size:0; line-height:0;">' +
+        '<img src="' + G + cur + '-phone.gif" width="350" alt="' + alt + '" style="display:block; width:100%; max-width:350px; height:auto; border:0;"></td></tr>' +
+        '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed; width:100%;"><tr>' + cap + '</tr></table></td></tr></table></div><!--<![endif]-->';
+      return '<style></style><tr><td class="px" style="padding:30px 6% 0 6%; mso-padding-alt:30px 48px 0 48px;">' + desk + phone + '</td></tr>';
+    };
+    const bar0 = cur => {
       cur = Math.max(1, Math.min(7, Number(cur) || 1)); const n = ST.length;
       const cells = ST.map(([name, col, img], i) => {
         const k = i + 1, done = k < cur, now = k === cur, tada = now && k === n;
