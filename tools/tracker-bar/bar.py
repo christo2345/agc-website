@@ -3,10 +3,20 @@
 import sys,os,io,json,subprocess,shutil,base64,glob
 from PIL import Image
 from playwright.sync_api import sync_playwright
-E='/home/claude/agc-website/email/'
+E=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','email')+'/'
 b=lambda f:'data:image/png;base64,'+base64.b64encode(open(E+f,'rb').read()).decode()
 IC=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','3-cleared','4-crew','5-payload','6-launch','7-tada')];CK=b('agc-mission-check.png')
-PARTNER=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','5-payload','6-launch','4-crew','3-cleared','7-tada')]   # stage 7 Payout cleared = the same landed-rocket badge as the client's Mission complete (Chris, Dec 28)
+PARTNER=[b('agc-mission-%s.png'%n) for n in ('1-transmission','2-flightplan','5-payload','6-launch','4-crew','3-cleared','7-tada')]
+# Barnaby Dec 28 2026 (Chris, relay recnpEdDYjY9s2hyE): every partner icon takes its ring colour, exactly like the client tracker (the client icons already match).
+def tint(f,hexc):
+    im=Image.open(E+f).convert('RGBA');px=im.load();from collections import Counter
+    m=Counter(px[x,y][:3] for y in range(im.height) for x in range(im.width) if px[x,y][3]>200).most_common(1)[0][0];T=tuple(int(hexc[i:i+2],16) for i in (1,3,5));mm=sum(v*v for v in m)
+    for y in range(im.height):
+        for x in range(im.width):
+            r,g,bb,al=px[x,y];t=max(0.0,min(1.0,(r*m[0]+g*m[1]+bb*m[2])/mm));px[x,y]=tuple(round(c*t) for c in T)+(al,)
+    o=io.BytesIO();im.save(o,'PNG');return 'data:image/png;base64,'+base64.b64encode(o.getvalue()).decode()
+PC=['#F2B33D','#F27A3D','#E5487F','#9B5DE5','#4C7EF3','#1FB8A6']
+PARTNER=[tint('agc-mission-%s.png'%n,PC[i]) for i,n in enumerate(('1-transmission','2-flightplan','5-payload','6-launch','4-crew','3-cleared'))]+[b('agc-mission-7-tada.png')]   # stage 7 Payout cleared = the same landed-rocket badge as the client's Mission complete (Chris, Dec 28)
 WHO=sys.argv[1] if len(sys.argv)>1 else 'client'
 LB=['Transmission received','Flight plan sent','Cleared for launch','Crew assigned','Payload in transit','Launch day','Mission complete']
 H=72;GAP=14;R=H+GAP;FPS=12.5;SEG=10;LEAD=5;PUL=32;FADE=9
