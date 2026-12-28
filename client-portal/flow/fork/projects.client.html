@@ -276,19 +276,20 @@
     var bg = document.createElement('div'); bg.className = 'cf-ship-bg';
     bg.innerHTML = '<form class="cf-ship" novalidate><h3>' + E(L('Shipping')) + '</h3>' +
       '<label>' + E(L('Carrier')) + '<select name="carrier"><option value="">' + E(L('Pick one')) + '</option>' + CARRIERS.map(function(c){ return '<option' + (c === car ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
-      '<label>' + E(L('Tracking number')) + '<input name="tracking" autocomplete="off" value="' + E(String(f['TRACKING NUMBER'] || '').replace(/[\\*_`]/g, '').trim()) + '"></label>' +
+      '<label>' + E(L('Tracking number')) + '<input name="tracking" autocomplete="off" value="' + E(String(f['TRACKING NUMBER'] || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[\\*_`]/g, '').trim()) + '"></label>' +
       '<label>' + E(L('Date shipped')) + '<input name="shipped" type="date" value="' + E(dt) + '"></label>' +
       '<label>' + E(L('Packages')) + '<input name="pkgs" type="number" min="0" max="999" inputmode="numeric" value="' + E(f['Number of PKGS'] == null ? '' : f['Number of PKGS']) + '"></label>' +
       '<label>' + E(L('Notes')) + '<textarea name="note" rows="3" maxlength="1000"></textarea></label>' +
       '<div class="msg"></div><div class="row"><button type="button" class="cf-btn gray" data-x="1">' + E(L('Cancel')) + '</button><button type="submit" class="cf-btn">' + E(L('Save')) + '</button></div></form>';
     document.body.appendChild(bg);
     var form = bg.querySelector('form'), msg = bg.querySelector('.msg');
+    var v0 = {}; ['carrier', 'tracking', 'shipped', 'pkgs'].forEach(function(k){ v0[k] = form.elements[k].value.trim(); });   /* 0.2.7: only what the client changed is saved */
     function close(){ bg.remove(); }
     bg.addEventListener('click', function(e){ if (e.target === bg || (e.target.closest && e.target.closest('[data-x]'))) close(); });
     form.addEventListener('submit', function(e){
       e.preventDefault();
-      var v = {}; ['carrier', 'tracking', 'shipped', 'pkgs', 'note'].forEach(function(k){ v[k] = form.elements[k].value.trim(); });
-      if (!v.carrier && !v.tracking && !v.shipped && !v.pkgs && !v.note) { msg.textContent = L('Add at least one detail.'); return; }
+      var v = {}; ['carrier', 'tracking', 'shipped', 'pkgs', 'note'].forEach(function(k){ v[k] = form.elements[k].value.trim(); if (k !== 'note' && v[k] === v0[k]) v[k] = ''; });
+      if (!v.carrier && !v.tracking && !v.shipped && !v.pkgs && !v.note) { msg.textContent = L('Nothing changed yet.'); return; }
       msg.textContent = L('Saving...'); form.querySelector('[type=submit]').disabled = true;
       window.AGC_CLIENT_CALL('shipping', { projectId: p.id, carrier: v.carrier, tracking: v.tracking, shipped: v.shipped, pkgs: v.pkgs, note: v.note }).then(function(){
         if (v.carrier) f['SHIPPING CO.'] = v.carrier; if (v.tracking) f['TRACKING NUMBER'] = v.tracking; if (v.shipped) f['DATE SHIPPED'] = v.shipped; if (v.pkgs) f['Number of PKGS'] = +v.pkgs;

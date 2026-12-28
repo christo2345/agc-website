@@ -190,6 +190,17 @@ sub("set('hello',['Welcome in. You’ve just unlocked the full ALFRED.',", "set(
 sub("  return ['Hey '+(n||'there')+', welcome in. You just unlocked the FULL ALFRED.',", "  if(window.AGC_CF_UNLOCK)return AGC_CF_UNLOCK(n);\n  return ['Hey '+(n||'there')+', welcome in. You just unlocked the FULL ALFRED.',")
 sub("scope:window.AGC_ALFRED_PORTAL?'installer-portal':SCOPE", "scope:window.AGC_ALFRED_PORTAL?(AGC_ALFRED_PORTAL.client?'client-portal':'installer-portal'):SCOPE")
 
+# 15. Live test fixes (Humphrey, Dec 28 2026, relay recDBOBivDrEF9UsW, Test Testerson on 0.2.5):
+#     a) Shipping 'Date shipped' showed the day before (a date-only value read as UTC midnight): read it as noon, local time.
+sub_in('agc-page-projects',
+       "const safeDate=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('en-CA',",
+       "const safeDate=d=>{if(!d)return '';try{return new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(String(d).trim())?String(d).trim()+'T12:00:00':d).toLocaleDateString('en-CA',")
+#     b) The installer's 'Received / Issues with shipment' buttons are not for clients: the right column stays empty and hidden.
+sub_in('agc-page-projects',
+       "function _shippingSetAction(action){\n const el=document.getElementById('shipping-right');\n if(!el)return;\n",
+       "function _shippingSetAction(action){\n const el=document.getElementById('shipping-right');\n if(!el)return;\n el.innerHTML=''; el.style.display='none'; return;   /* Client Flow: installers confirm receipt, clients don't */\n")
+sub_in('agc-page-projects', "'. When it lands, tap Received, or Issues if anything is wrong.'", "'. Your installer confirms it when it lands.'")
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)

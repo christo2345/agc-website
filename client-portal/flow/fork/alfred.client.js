@@ -17,7 +17,7 @@
     return t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[L()] || 'en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
   function money(n, c){ var v = Number(n) || 0; try { return new Intl.NumberFormat(({ fr: 'fr-CA', es: 'es-MX' })[L()] || 'en-US', { style: 'currency', currency: c || 'USD', currencyDisplay: 'narrowSymbol' }).format(v) + (c ? ' ' + c : ''); } catch (e) { return '$' + v.toFixed(2) + (c ? ' ' + c : ''); } }
   function num(p){ return S(p.fields['AGC #']).replace(/\D/g, '') || ((S(p.fields['PROJECT NAME:']).match(/\b(\d{5})\b/) || [])[1] || ''); }
-  function title(p){ var n = num(p), nm = S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*[-–:·|]?\s*/, ''); return (n ? 'AGC ' + n : '') + (nm ? (n ? ', ' : '') + nm : ''); }
+  function title(p){ var n = num(p), nm = S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*[-–:·|/]?\s*/, ''); return (n ? 'AGC ' + n : '') + (nm ? (n ? ', ' : '') + nm : ''); }
   function active(p){ return !/^(Complete|Cancelled)$/.test(S(p.fields['PROJECT STATUS'])); }
   var ST = { Pending: ['Pending', 'En attente', 'Pendiente'], Scheduled: ['Scheduled', 'Planifié', 'Programado'], 'In Progress': ['In progress', 'En cours', 'En curso'],
     Complete: ['Complete', 'Terminé', 'Terminado'], Cancelled: ['Cancelled', 'Annulé', 'Cancelado'], Delayed: ['Delayed', 'Retardé', 'Retrasado'] };
@@ -60,7 +60,7 @@
   A.pay = function(){ return { paras: ['💳 ' + W('Tap Make a Payment in the menu. You can pay by card or by bank transfer through AGC’s secure payment page.', 'Touchez Faire un paiement dans le menu. Vous pouvez payer par carte ou par virement sur la page de paiement sécurisée d’AGC.', 'Toque Hacer un pago en el menú. Puede pagar con tarjeta o por transferencia en la página de pago segura de AGC.'),
     W('AGC never asks for card or bank numbers in the portal or by email.', 'AGC ne demande jamais de numéros de carte ou de compte dans le portail ni par courriel.', 'AGC nunca pide números de tarjeta ni de cuenta en el portal ni por correo.')], acts: [pay()] }; };
   A.csm = function(c){ var p = (c.focus.length ? c.focus : c.ps.filter(active).concat(c.ps))[0];
-    var nm = p ? S(p.fields['AGC PROJECT MANAGER:']) : '', ph = p ? S(p.fields['PM Direct']) : '';
+    var nm = p ? S(p.fields['AGC PROJECT MANAGER:']).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').trim() : '', ph = p ? S(p.fields['PM Direct']) : '';
     if (!nm) return { paras: ['📞 ' + W('Your ' + CSM() + ' shows here as soon as a project is assigned. Meanwhile, email projects@americangraphiccontractors.com.', 'Votre ' + CSM() + ' apparaîtra ici dès qu’un projet sera assigné. D’ici là, écrivez à projects@americangraphiccontractors.com.', 'Su ' + CSM() + ' aparecerá aquí en cuanto se asigne un proyecto. Mientras tanto, escriba a projects@americangraphiccontractors.com.')], acts: [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]] };
     var tel = ph.replace(/[^\d+]/g, '');
     return { paras: ['📞 ' + W('Your ' + CSM() + ' on ' + title(p) + ' is ' + nm + '.', 'Votre ' + CSM() + ' pour ' + title(p) + ' est ' + nm + '.', 'Su ' + CSM() + ' en ' + title(p) + ' es ' + nm + '.') + (ph ? ' ' + W('Direct line: ', 'Ligne directe : ', 'Línea directa: ') + ph + '.' : '')],
@@ -130,6 +130,17 @@
     ['details', /\b(my details|my info|my account|my company|mes coordonnees|mon compte|mis datos|mi cuenta)\b/],
     ['status', /\b(status|progress|on track|still on|update|projects?|how is|how s|where are we|statut|avancement|projet|projets|estado|avance|proyecto|proyectos)\b/]];
   function intentOf(q){ var t = norm(q); for (var i = 0; i < INTENT.length; i++) if (INTENT[i][1].test(t)) return INTENT[i][0]; return ''; }
+  /* 0.2.7 (live test Dec 28: 'When is the install and who is my PM?' got only the PM half): a question that asks two things gets both answers.
+     'status' only counts when nothing more specific was asked; at most two answers. */
+  function intentsOf(q){ var t = norm(q), out = []; for (var i = 0; i < INTENT.length; i++) if (INTENT[i][1].test(t)) out.push(INTENT[i][0]);
+    if (out.length > 1) out = out.filter(function(k){ return k !== 'status'; });
+    if (out.indexOf('owe') >= 0 && out.indexOf('pay') >= 0) out = out.filter(function(k){ return k !== 'pay'; });
+    out.sort(function(a, b){ return norm(q).search(INTENT.filter(function(x){ return x[0] === a; })[0][1]) - norm(q).search(INTENT.filter(function(x){ return x[0] === b; })[0][1]); });
+    return out.slice(0, 2); }
+  /* client writing rules: no emojis, no em or en dashes in anything a client reads (ALFRED's fixed and AI answers alike) */
+  function tidy(res){ if (!res || !res.paras) return res;
+    res.paras = res.paras.map(function(x){ return String(x).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/^\s+/, ''); });
+    return res; }
   /* the project a question is about: an AGC number or the project's name in the text, else the project open on screen */
   function focusOf(q, ps, data){ var t = norm(q), hit = ps.filter(function(p){ var n = num(p); return n && t.indexOf(' ' + n + ' ') >= 0; });
     if (!hit.length) hit = ps.filter(function(p){ var nm = norm(S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*/, '')).trim(); return nm.length >= 6 && t.indexOf(' ' + nm + ' ') >= 0; });
@@ -150,10 +161,14 @@
         if (/^(status|dates|owe|po|files|ship)$/.test(kind) && !focusOf(text, ps, null).length) c.focus = []; }
       if (chip && !JOB[kind] && kind !== 'csm') c.focus = [];
       var res = kind && A[kind] ? A[kind](c) : null;
+      var two = chip ? [] : intentsOf(text);
+      if (two.length > 1 && two.every(function(k){ return A[k]; })) {   /* both halves, each with its own project focus rules */
+        var rs = two.map(function(k){ var c2 = { ps: c.ps, focus: (!JOB[k] && k !== 'csm' && !focusOf(text, ps, null).length) ? [] : c.focus, me: c.me, statement: c.statement }; return A[k](c2) || { paras: [], acts: [] }; });
+        res = { paras: [].concat.apply([], rs.map(function(r){ return r.paras || []; })), acts: [].concat.apply([], rs.map(function(r){ return r.acts || []; })).slice(0, 3) }; kind = two.join('+'); }
       if (!res) res = { paras: ['🤔 ' + W('I can only answer about your own projects and your account here, and I won’t guess.', 'Ici, je réponds seulement sur vos propres projets et votre compte, et je ne devine jamais.', 'Aquí solo respondo sobre sus propios proyectos y su cuenta, y nunca adivino.'),
         W('Your ' + CSM() + ' can help with anything else.', 'Votre ' + CSM() + ' peut vous aider pour tout le reste.', 'Su ' + CSM() + ' puede ayudarle con todo lo demás.')], acts: [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]], u: true };
-      if (res.u && !chip) return askAi(text, data).then(function(ai){ var r2 = ai || res; log(shown, r2, ai ? 'ai' + (ai.u ? ' unknown' : '') : 'unknown', data); return r2; });
-      log(shown, res, res.u ? 'unknown' : kind, data);
+      if (res.u && !chip) return askAi(text, data).then(function(ai){ var r2 = tidy(ai || res); log(shown, r2, ai ? 'ai' + (ai.u ? ' unknown' : '') : 'unknown', data); return r2; });
+      tidy(res); log(shown, res, res.u ? 'unknown' : kind, data);
       return res;
     });
   }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.2.6: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.2.7: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -7778,7 +7778,7 @@ window.AGC_ALFRED_PORTAL = (function(){
     return t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[L()] || 'en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
   function money(n, c){ var v = Number(n) || 0; try { return new Intl.NumberFormat(({ fr: 'fr-CA', es: 'es-MX' })[L()] || 'en-US', { style: 'currency', currency: c || 'USD', currencyDisplay: 'narrowSymbol' }).format(v) + (c ? ' ' + c : ''); } catch (e) { return '$' + v.toFixed(2) + (c ? ' ' + c : ''); } }
   function num(p){ return S(p.fields['AGC #']).replace(/\D/g, '') || ((S(p.fields['PROJECT NAME:']).match(/\b(\d{5})\b/) || [])[1] || ''); }
-  function title(p){ var n = num(p), nm = S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*[-–:·|]?\s*/, ''); return (n ? 'AGC ' + n : '') + (nm ? (n ? ', ' : '') + nm : ''); }
+  function title(p){ var n = num(p), nm = S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*[-–:·|/]?\s*/, ''); return (n ? 'AGC ' + n : '') + (nm ? (n ? ', ' : '') + nm : ''); }
   function active(p){ return !/^(Complete|Cancelled)$/.test(S(p.fields['PROJECT STATUS'])); }
   var ST = { Pending: ['Pending', 'En attente', 'Pendiente'], Scheduled: ['Scheduled', 'Planifié', 'Programado'], 'In Progress': ['In progress', 'En cours', 'En curso'],
     Complete: ['Complete', 'Terminé', 'Terminado'], Cancelled: ['Cancelled', 'Annulé', 'Cancelado'], Delayed: ['Delayed', 'Retardé', 'Retrasado'] };
@@ -7821,7 +7821,7 @@ window.AGC_ALFRED_PORTAL = (function(){
   A.pay = function(){ return { paras: ['💳 ' + W('Tap Make a Payment in the menu. You can pay by card or by bank transfer through AGC’s secure payment page.', 'Touchez Faire un paiement dans le menu. Vous pouvez payer par carte ou par virement sur la page de paiement sécurisée d’AGC.', 'Toque Hacer un pago en el menú. Puede pagar con tarjeta o por transferencia en la página de pago segura de AGC.'),
     W('AGC never asks for card or bank numbers in the portal or by email.', 'AGC ne demande jamais de numéros de carte ou de compte dans le portail ni par courriel.', 'AGC nunca pide números de tarjeta ni de cuenta en el portal ni por correo.')], acts: [pay()] }; };
   A.csm = function(c){ var p = (c.focus.length ? c.focus : c.ps.filter(active).concat(c.ps))[0];
-    var nm = p ? S(p.fields['AGC PROJECT MANAGER:']) : '', ph = p ? S(p.fields['PM Direct']) : '';
+    var nm = p ? S(p.fields['AGC PROJECT MANAGER:']).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').trim() : '', ph = p ? S(p.fields['PM Direct']) : '';
     if (!nm) return { paras: ['📞 ' + W('Your ' + CSM() + ' shows here as soon as a project is assigned. Meanwhile, email projects@americangraphiccontractors.com.', 'Votre ' + CSM() + ' apparaîtra ici dès qu’un projet sera assigné. D’ici là, écrivez à projects@americangraphiccontractors.com.', 'Su ' + CSM() + ' aparecerá aquí en cuanto se asigne un proyecto. Mientras tanto, escriba a projects@americangraphiccontractors.com.')], acts: [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]] };
     var tel = ph.replace(/[^\d+]/g, '');
     return { paras: ['📞 ' + W('Your ' + CSM() + ' on ' + title(p) + ' is ' + nm + '.', 'Votre ' + CSM() + ' pour ' + title(p) + ' est ' + nm + '.', 'Su ' + CSM() + ' en ' + title(p) + ' es ' + nm + '.') + (ph ? ' ' + W('Direct line: ', 'Ligne directe : ', 'Línea directa: ') + ph + '.' : '')],
@@ -7891,6 +7891,17 @@ window.AGC_ALFRED_PORTAL = (function(){
     ['details', /\b(my details|my info|my account|my company|mes coordonnees|mon compte|mis datos|mi cuenta)\b/],
     ['status', /\b(status|progress|on track|still on|update|projects?|how is|how s|where are we|statut|avancement|projet|projets|estado|avance|proyecto|proyectos)\b/]];
   function intentOf(q){ var t = norm(q); for (var i = 0; i < INTENT.length; i++) if (INTENT[i][1].test(t)) return INTENT[i][0]; return ''; }
+  /* 0.2.7 (live test Dec 28: 'When is the install and who is my PM?' got only the PM half): a question that asks two things gets both answers.
+     'status' only counts when nothing more specific was asked; at most two answers. */
+  function intentsOf(q){ var t = norm(q), out = []; for (var i = 0; i < INTENT.length; i++) if (INTENT[i][1].test(t)) out.push(INTENT[i][0]);
+    if (out.length > 1) out = out.filter(function(k){ return k !== 'status'; });
+    if (out.indexOf('owe') >= 0 && out.indexOf('pay') >= 0) out = out.filter(function(k){ return k !== 'pay'; });
+    out.sort(function(a, b){ return norm(q).search(INTENT.filter(function(x){ return x[0] === a; })[0][1]) - norm(q).search(INTENT.filter(function(x){ return x[0] === b; })[0][1]); });
+    return out.slice(0, 2); }
+  /* client writing rules: no emojis, no em or en dashes in anything a client reads (ALFRED's fixed and AI answers alike) */
+  function tidy(res){ if (!res || !res.paras) return res;
+    res.paras = res.paras.map(function(x){ return String(x).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/^\s+/, ''); });
+    return res; }
   /* the project a question is about: an AGC number or the project's name in the text, else the project open on screen */
   function focusOf(q, ps, data){ var t = norm(q), hit = ps.filter(function(p){ var n = num(p); return n && t.indexOf(' ' + n + ' ') >= 0; });
     if (!hit.length) hit = ps.filter(function(p){ var nm = norm(S(p.fields['PROJECT NAME:']).replace(/^\s*\d{5}\s*/, '')).trim(); return nm.length >= 6 && t.indexOf(' ' + nm + ' ') >= 0; });
@@ -7911,10 +7922,14 @@ window.AGC_ALFRED_PORTAL = (function(){
         if (/^(status|dates|owe|po|files|ship)$/.test(kind) && !focusOf(text, ps, null).length) c.focus = []; }
       if (chip && !JOB[kind] && kind !== 'csm') c.focus = [];
       var res = kind && A[kind] ? A[kind](c) : null;
+      var two = chip ? [] : intentsOf(text);
+      if (two.length > 1 && two.every(function(k){ return A[k]; })) {   /* both halves, each with its own project focus rules */
+        var rs = two.map(function(k){ var c2 = { ps: c.ps, focus: (!JOB[k] && k !== 'csm' && !focusOf(text, ps, null).length) ? [] : c.focus, me: c.me, statement: c.statement }; return A[k](c2) || { paras: [], acts: [] }; });
+        res = { paras: [].concat.apply([], rs.map(function(r){ return r.paras || []; })), acts: [].concat.apply([], rs.map(function(r){ return r.acts || []; })).slice(0, 3) }; kind = two.join('+'); }
       if (!res) res = { paras: ['🤔 ' + W('I can only answer about your own projects and your account here, and I won’t guess.', 'Ici, je réponds seulement sur vos propres projets et votre compte, et je ne devine jamais.', 'Aquí solo respondo sobre sus propios proyectos y su cuenta, y nunca adivino.'),
         W('Your ' + CSM() + ' can help with anything else.', 'Votre ' + CSM() + ' peut vous aider pour tout le reste.', 'Su ' + CSM() + ' puede ayudarle con todo lo demás.')], acts: [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]], u: true };
-      if (res.u && !chip) return askAi(text, data).then(function(ai){ var r2 = ai || res; log(shown, r2, ai ? 'ai' + (ai.u ? ' unknown' : '') : 'unknown', data); return r2; });
-      log(shown, res, res.u ? 'unknown' : kind, data);
+      if (res.u && !chip) return askAi(text, data).then(function(ai){ var r2 = tidy(ai || res); log(shown, r2, ai ? 'ai' + (ai.u ? ' unknown' : '') : 'unknown', data); return r2; });
+      tidy(res); log(shown, res, res.u ? 'unknown' : kind, data);
       return res;
     });
   }
@@ -13838,7 +13853,7 @@ window.AGC_LOOK_FIELD = {
     'Name': ['Nom', 'Nombre'], 'Company': ['Entreprise', 'Empresa'], 'Role': ['Poste', 'Cargo'], 'Email': ['Courriel', 'Correo'], 'Phone': ['Téléphone', 'Teléfono'],
     'Mobile': ['Cellulaire', 'Celular'], 'Address': ['Adresse', 'Dirección'], 'Website': ['Site web', 'Sitio web'], 'Payment terms': ['Modalités de paiement', 'Condiciones de pago'],
     'Your AGC project manager is your one point of contact, from estimate to photos.': ['Votre chargé de projet AGC est votre seul point de contact, de l\u2019estimation aux photos.', 'Su gerente de proyecto AGC es su único contacto, desde la cotización hasta las fotos.'],
-    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
+    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Client Success Manager': ['Gestionnaire de la réussite client', 'Gerente de éxito del cliente'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
     'Your PM will show here as soon as a project is assigned.': ['Votre chargé de projet apparaîtra ici dès qu\u2019un projet sera assigné.', 'Su gerente de proyecto aparecerá aquí en cuanto se asigne un proyecto.'],
     'Your invoices with AGC, straight from our books.': ['Vos factures avec AGC, directement de nos livres.', 'Sus facturas con AGC, directo de nuestros libros.'],
     'No invoices yet.': ['Aucune facture pour le moment.', 'Aún no hay facturas.'], 'Project': ['Projet', 'Proyecto'], 'Invoice': ['Facture', 'Factura'], 'Due': ['Échéance', 'Vence'],
@@ -20431,7 +20446,7 @@ function showInvoiceSuccess(){
     'Name': ['Nom', 'Nombre'], 'Company': ['Entreprise', 'Empresa'], 'Role': ['Poste', 'Cargo'], 'Email': ['Courriel', 'Correo'], 'Phone': ['Téléphone', 'Teléfono'],
     'Mobile': ['Cellulaire', 'Celular'], 'Address': ['Adresse', 'Dirección'], 'Website': ['Site web', 'Sitio web'], 'Payment terms': ['Modalités de paiement', 'Condiciones de pago'],
     'Your AGC project manager is your one point of contact, from estimate to photos.': ['Votre chargé de projet AGC est votre seul point de contact, de l\u2019estimation aux photos.', 'Su gerente de proyecto AGC es su único contacto, desde la cotización hasta las fotos.'],
-    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
+    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Client Success Manager': ['Gestionnaire de la réussite client', 'Gerente de éxito del cliente'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
     'Your PM will show here as soon as a project is assigned.': ['Votre chargé de projet apparaîtra ici dès qu\u2019un projet sera assigné.', 'Su gerente de proyecto aparecerá aquí en cuanto se asigne un proyecto.'],
     'Your invoices with AGC, straight from our books.': ['Vos factures avec AGC, directement de nos livres.', 'Sus facturas con AGC, directo de nuestros libros.'],
     'No invoices yet.': ['Aucune facture pour le moment.', 'Aún no hay facturas.'], 'Project': ['Projet', 'Proyecto'], 'Invoice': ['Facture', 'Factura'], 'Due': ['Échéance', 'Vence'],
@@ -23851,7 +23866,7 @@ function renderDetails(opts){
  sections.push({id:'shipping',label:'Shipping',
    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
    render(){
-     const safeDate=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});}catch(e){return d;}};
+     const safeDate=d=>{if(!d)return '';try{return new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(d).trim())?String(d).trim()+'T12:00:00':d).toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric'});}catch(e){return d;}};
      const hasTracking=p.trackNum&&String(p.trackNum).trim();
      /* 6.375 (Chris: "shipping, shipped to sometimes has duplicate information as an address"): SHIPPING TO and SHIPPING ADDRESS are
         merged line by line; a line that repeats (or is already inside) another one is shown once. */
@@ -24751,6 +24766,7 @@ function checkScheduleHolidayConflict(p){
 function _shippingSetAction(action){
  const el=document.getElementById('shipping-right');
  if(!el)return;
+ el.innerHTML=''; el.style.display='none'; return;   /* Client Flow: installers confirm receipt, clients don't */
  const btnGreen='background:linear-gradient(145deg,#6fa637,#548024);color:#fff;';
  const btnRed='background:linear-gradient(145deg,#dc3b3b,#a62828);color:#fff;';
  const btnYellow='background:linear-gradient(145deg,#f5b400,#c78c00);color:#1a1208;';
@@ -32195,7 +32211,7 @@ function mdToHtml(s){
           ' Open the locations list and tap Directions to start Google Maps on your phone. One finger moves the map, two fingers zoom.';
       case 'nav-shipping':
         if(window.AGC_jobDone&&AGC_jobDone(p)) return 'Shipping. The graphics were received'+(clean(p.trackNum)&&clean(p.shippingCo)?', they came by '+clean(p.shippingCo):'')+'. This job is complete.';
-        if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. When it lands, tap Received, or Issues if anything is wrong.';
+        if(clean(p.trackNum)) return 'Shipping. It has shipped'+(p.shippingCo?' with '+clean(p.shippingCo):'')+(p.dateShipped?' on '+day(p.dateShipped):'')+'. Your installer confirms it when it lands.';
         var to=p.shippingTo?cap(p.shippingTo):'', ad=clean(p.shipAddr).replace(/[,\s]+$/,'');
         { var _z=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');}; if(to&&ad){ if(_z(ad).indexOf(_z(to))>=0) to=''; else if(_z(to).indexOf(_z(ad))>=0) ad=''; } }   /* 6.375: no repeated address read aloud */
         /* 6.271 (Chris: "shipping: lead installers address should be said: the address we have on file for you below") */
@@ -33110,19 +33126,20 @@ function mdToHtml(s){
     var bg = document.createElement('div'); bg.className = 'cf-ship-bg';
     bg.innerHTML = '<form class="cf-ship" novalidate><h3>' + E(L('Shipping')) + '</h3>' +
       '<label>' + E(L('Carrier')) + '<select name="carrier"><option value="">' + E(L('Pick one')) + '</option>' + CARRIERS.map(function(c){ return '<option' + (c === car ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
-      '<label>' + E(L('Tracking number')) + '<input name="tracking" autocomplete="off" value="' + E(String(f['TRACKING NUMBER'] || '').replace(/[\\*_`]/g, '').trim()) + '"></label>' +
+      '<label>' + E(L('Tracking number')) + '<input name="tracking" autocomplete="off" value="' + E(String(f['TRACKING NUMBER'] || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[\\*_`]/g, '').trim()) + '"></label>' +
       '<label>' + E(L('Date shipped')) + '<input name="shipped" type="date" value="' + E(dt) + '"></label>' +
       '<label>' + E(L('Packages')) + '<input name="pkgs" type="number" min="0" max="999" inputmode="numeric" value="' + E(f['Number of PKGS'] == null ? '' : f['Number of PKGS']) + '"></label>' +
       '<label>' + E(L('Notes')) + '<textarea name="note" rows="3" maxlength="1000"></textarea></label>' +
       '<div class="msg"></div><div class="row"><button type="button" class="cf-btn gray" data-x="1">' + E(L('Cancel')) + '</button><button type="submit" class="cf-btn">' + E(L('Save')) + '</button></div></form>';
     document.body.appendChild(bg);
     var form = bg.querySelector('form'), msg = bg.querySelector('.msg');
+    var v0 = {}; ['carrier', 'tracking', 'shipped', 'pkgs'].forEach(function(k){ v0[k] = form.elements[k].value.trim(); });   /* 0.2.7: only what the client changed is saved */
     function close(){ bg.remove(); }
     bg.addEventListener('click', function(e){ if (e.target === bg || (e.target.closest && e.target.closest('[data-x]'))) close(); });
     form.addEventListener('submit', function(e){
       e.preventDefault();
-      var v = {}; ['carrier', 'tracking', 'shipped', 'pkgs', 'note'].forEach(function(k){ v[k] = form.elements[k].value.trim(); });
-      if (!v.carrier && !v.tracking && !v.shipped && !v.pkgs && !v.note) { msg.textContent = L('Add at least one detail.'); return; }
+      var v = {}; ['carrier', 'tracking', 'shipped', 'pkgs', 'note'].forEach(function(k){ v[k] = form.elements[k].value.trim(); if (k !== 'note' && v[k] === v0[k]) v[k] = ''; });
+      if (!v.carrier && !v.tracking && !v.shipped && !v.pkgs && !v.note) { msg.textContent = L('Nothing changed yet.'); return; }
       msg.textContent = L('Saving...'); form.querySelector('[type=submit]').disabled = true;
       window.AGC_CLIENT_CALL('shipping', { projectId: p.id, carrier: v.carrier, tracking: v.tracking, shipped: v.shipped, pkgs: v.pkgs, note: v.note }).then(function(){
         if (v.carrier) f['SHIPPING CO.'] = v.carrier; if (v.tracking) f['TRACKING NUMBER'] = v.tracking; if (v.shipped) f['DATE SHIPPED'] = v.shipped; if (v.pkgs) f['Number of PKGS'] = +v.pkgs;
@@ -34971,7 +34988,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     'Name': ['Nom', 'Nombre'], 'Company': ['Entreprise', 'Empresa'], 'Role': ['Poste', 'Cargo'], 'Email': ['Courriel', 'Correo'], 'Phone': ['Téléphone', 'Teléfono'],
     'Mobile': ['Cellulaire', 'Celular'], 'Address': ['Adresse', 'Dirección'], 'Website': ['Site web', 'Sitio web'], 'Payment terms': ['Modalités de paiement', 'Condiciones de pago'],
     'Your AGC project manager is your one point of contact, from estimate to photos.': ['Votre chargé de projet AGC est votre seul point de contact, de l\u2019estimation aux photos.', 'Su gerente de proyecto AGC es su único contacto, desde la cotización hasta las fotos.'],
-    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
+    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Client Success Manager': ['Gestionnaire de la réussite client', 'Gerente de éxito del cliente'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
     'Your PM will show here as soon as a project is assigned.': ['Votre chargé de projet apparaîtra ici dès qu\u2019un projet sera assigné.', 'Su gerente de proyecto aparecerá aquí en cuanto se asigne un proyecto.'],
     'Your invoices with AGC, straight from our books.': ['Vos factures avec AGC, directement de nos livres.', 'Sus facturas con AGC, directo de nuestros libros.'],
     'No invoices yet.': ['Aucune facture pour le moment.', 'Aún no hay facturas.'], 'Project': ['Projet', 'Proyecto'], 'Invoice': ['Facture', 'Factura'], 'Due': ['Échéance', 'Vence'],
@@ -44686,14 +44703,17 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
         '<p class="cf-note">' + E(L('Something changed? Tell your PM, or reply to any AGC email, and we will update it for you.')) + '</p>';
     });
   }
+  /* 0.2.7 (live test Dec 28): the PM field reads 'Name — (phone)'; the client sees the name only (no dashes), the phone has its own line. */
+  function pmName(v){ return txt(v).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').trim(); }
   function team(){
     return get('projects').then(function(d){
       var seen = {}, pms = [];
-      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = txt(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
+      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = pmName(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
+        if (/cancel/i.test(txt(f['PROJECT STATUS']))) return;   /* 0.2.7: cancelled projects are not in My Projects either */
         if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
         if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
       return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your AGC project manager is your one point of contact, from estimate to photos.')) + '</p>' +
-        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Project manager')) + '</span><b>' + E(x.name) + '</b></div>' +
+        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Client Success Manager')) + '</span><b>' + E(x.name) + '</b></div>' +
           (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
           '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
          : '<div class="cf-card cf-empty">' + E(L('Your PM will show here as soon as a project is assigned.')) + '</div>');
@@ -46534,7 +46554,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 260; window.AGC_CLIENT_FLOW = "0.2.6"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 270; window.AGC_CLIENT_FLOW = "0.2.7"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -46772,7 +46792,7 @@ window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type
     'Name': ['Nom', 'Nombre'], 'Company': ['Entreprise', 'Empresa'], 'Role': ['Poste', 'Cargo'], 'Email': ['Courriel', 'Correo'], 'Phone': ['Téléphone', 'Teléfono'],
     'Mobile': ['Cellulaire', 'Celular'], 'Address': ['Adresse', 'Dirección'], 'Website': ['Site web', 'Sitio web'], 'Payment terms': ['Modalités de paiement', 'Condiciones de pago'],
     'Your AGC project manager is your one point of contact, from estimate to photos.': ['Votre chargé de projet AGC est votre seul point de contact, de l\u2019estimation aux photos.', 'Su gerente de proyecto AGC es su único contacto, desde la cotización hasta las fotos.'],
-    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
+    'Project manager': ['Chargé de projet', 'Gerente de proyecto'], 'Client Success Manager': ['Gestionnaire de la réussite client', 'Gerente de éxito del cliente'], 'Direct line': ['Ligne directe', 'Línea directa'], 'Projects': ['Projets', 'Proyectos'],
     'Your PM will show here as soon as a project is assigned.': ['Votre chargé de projet apparaîtra ici dès qu\u2019un projet sera assigné.', 'Su gerente de proyecto aparecerá aquí en cuanto se asigne un proyecto.'],
     'Your invoices with AGC, straight from our books.': ['Vos factures avec AGC, directement de nos livres.', 'Sus facturas con AGC, directo de nuestros libros.'],
     'No invoices yet.': ['Aucune facture pour le moment.', 'Aún no hay facturas.'], 'Project': ['Projet', 'Proyecto'], 'Invoice': ['Facture', 'Factura'], 'Due': ['Échéance', 'Vence'],

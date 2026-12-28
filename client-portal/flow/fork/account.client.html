@@ -71,14 +71,17 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
         '<p class="cf-note">' + E(L('Something changed? Tell your PM, or reply to any AGC email, and we will update it for you.')) + '</p>';
     });
   }
+  /* 0.2.7 (live test Dec 28): the PM field reads 'Name — (phone)'; the client sees the name only (no dashes), the phone has its own line. */
+  function pmName(v){ return txt(v).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').trim(); }
   function team(){
     return get('projects').then(function(d){
       var seen = {}, pms = [];
-      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = txt(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
+      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = pmName(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
+        if (/cancel/i.test(txt(f['PROJECT STATUS']))) return;   /* 0.2.7: cancelled projects are not in My Projects either */
         if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
         if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
       return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your AGC project manager is your one point of contact, from estimate to photos.')) + '</p>' +
-        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Project manager')) + '</span><b>' + E(x.name) + '</b></div>' +
+        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Client Success Manager')) + '</span><b>' + E(x.name) + '</b></div>' +
           (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
           '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
          : '<div class="cf-card cf-empty">' + E(L('Your PM will show here as soon as a project is assigned.')) + '</div>');

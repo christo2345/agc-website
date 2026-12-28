@@ -16,6 +16,10 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.2.5 (Dec 28 2026, relay recvTUIsKB9BdKp1t): AI step. A typed question the fixed answers don't understand goes to P3's alfredforclients worker
   (v1.0.0, branch desk-p3-previews tools/alfredforclients/worker.js) with the client's own token; it reads only that client's portal data, no web search,
   daily limit. Test Testerson only (AI_CLIENTS in alfred.client.js). Off / no key / error = the fixed reply stays.
+  0.2.7 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW, live test on Test Testerson): Shipping hides the installer's Received / Issues
+  buttons, Date shipped no longer shows the day before, Edit shipping shows the plain tracking number and saves only what changed,
+  My Team leaves out cancelled projects and shows the PM as Client Success Manager without the phone and dash in the name,
+  ALFRED answers both halves of a two-part question and never shows emojis or em / en dashes.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
