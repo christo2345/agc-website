@@ -4,6 +4,15 @@ Draft for Chris's publish decision (Dec 29 2026). P3, Dec 25 2026; updated to Cl
 
 Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM Mexico City, when the January client email goes out with an 'Open my client portal' button.
 
+## 0. STATUS CHECK, Dec 28 2026 (Humphrey, read only, nothing changed)
+- The Client Flow Wix part is ALREADY LIVE. The published site serves `/_functions/clientFlowPage`, and www.americangraphiccontractors.com/client-portal shows the Client Flow sign-in.
+- The editor's backend files `clientFlow.web.js`, `clientFlowApi.js` and `clientFlowSession.js` match GitHub main line for line.
+- Site History: the last publish was Dec 27, 3:21 PM. Since then there is ONE save: Dec 27, 5:16 PM, P1's new credit application page (relay recC8QTYYAQ44Jxi5).
+  - It adds a hidden page, CREDIT APPLICATION NEW (/credit-application), plus `creditApp.web.js`, `agcCreditPdf.js` and the @wix/captcha package.
+  - It waits for P3's Test Testerson run.
+  - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
+- So sections 1 to 3 below are done already. What is left for launch: the /client phone address (section 5) and the live tests.
+
 ## 1. Wix backend files (new, client portal only)
 - `backend/clientFlowSession.js` = `wix/clientFlowSession.js`
 - `backend/clientFlow.web.js` = `wix/clientFlow.web.js`
