@@ -157,20 +157,24 @@
       return res;
     });
   }
-  /* 🤖 AI STEP (Dec 28 2026, relay recvTUIsKB9BdKp1t): a typed question the fixed answers don't understand goes to the alfred-clients worker
-     with the client's own sign-in token; the worker reads only this client's data from AGC (/_functions/clientFlow aiContext). Off for the
-     client, no key yet, an error or a slow answer = the fixed "I can only answer about..." reply stays. Never for buttons. */
-  var AI_URL = window.AGC_CF_AI_URL || 'https://alfred-clients.empty-truth-ddcb.workers.dev/ask';
+  /* 🤖 AI STEP (Dec 28 2026, relay recvTUIsKB9BdKp1t): a typed question the fixed answers don't understand goes to P3's Cloudflare worker
+     alfredforclients (v1.0.0, tools/alfredforclients/worker.js on branch desk-p3-previews) with the client's own sign-in token. The worker
+     checks the sign-in with AGC's backend and reads only that client's own portal data (clientFlow me / projects / statement / project).
+     ONLY for the clients in AI_CLIENTS until Chris says yes for everyone (Test Testerson today). Off, no key, an error or a slow answer =
+     the fixed "I can only answer about..." reply stays. Never for buttons. */
+  var AI_URL = window.AGC_CF_AI_URL || 'https://alfredforclients.empty-truth-ddcb.workers.dev/';
+  var AI_CLIENTS = ['reckgKTMZzDhuCFKN'];   // Test Testerson's Signs & Graphics
   function askAi(text, data){
     var tok = ''; try { tok = window.AGC_CF_TOKEN ? String(window.AGC_CF_TOKEN() || '') : ''; } catch (e) {}
-    if (!tok || !window.fetch) return Promise.resolve(null);
-    var hist = []; try { hist = (window.AGC_ALFRED_HISTORY ? window.AGC_ALFRED_HISTORY() : []).slice(-6); } catch (e) {}
-    var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function(){ ac.abort(); }, 9000);
+    if (!tok || !window.fetch || AI_CLIENTS.indexOf(String(window.AGC_CLIENT_ID || '')) < 0) return Promise.resolve(null);
+    var hist = [], h = []; try { h = (window.AGC_ALFRED_HISTORY ? window.AGC_ALFRED_HISTORY() : []); } catch (e) {}
+    for (var i = 0; i + 1 < h.length; i++) if (h[i].role === 'user' && h[i + 1].role === 'assistant') { hist.push({ q: h[i].content, a: h[i + 1].content }); i++; }
+    var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function(){ ac.abort(); }, 12000);
     return fetch(AI_URL, { method: 'POST', credentials: 'omit', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, signal: ac ? ac.signal : undefined,
-      body: JSON.stringify({ question: String(text).slice(0, 600), history: hist, lang: L(), page: (data && data.screen && data.screen.view) || '', dev: /[?&]agcdev=1(&|$)/.test(location.search) }) })
+      body: JSON.stringify({ question: String(text).slice(0, 600), projectId: (data && data.openId) || '', history: hist.slice(-4), lang: L(), via: 'typed', page: (data && data.screen && data.screen.view) || '', ver: String(window.AGC_CLIENT_FLOW || '') }) })
       .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
         if (!j || j.off || !j.reply) return null;
-        var unknown = j.result === 'unknown' || j.result === 'limit';
+        var unknown = j.result !== 'answered';
         return { paras: String(j.reply).split(/\n{2,}/), acts: unknown ? [[W('Email AGC', 'Écrire à AGC', 'Escribir a AGC'), MAIL]] : [], u: unknown, ai: true };
       }, function(){ return null; }).catch(function(){ return null; });
   }
