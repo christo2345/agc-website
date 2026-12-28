@@ -35,7 +35,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
 @media (max-width:700px){#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
 /* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
    numbers 1 to 5. Here the rail stays wide enough for the names. */
-@media (min-width:701px) and (max-width:900px){html:root body{--sidebar-w:172px!important}html:root body aside.sidebar{width:172px!important;min-width:172px!important;flex:0 0 172px!important}html:root body .step-label-wrap > div:not(.step-icon-wrap){display:block!important}html:root body .step-pill{justify-content:flex-start!important;padding:8px 10px!important}}
+@media (min-width:701px) and (max-width:900px){html:root body{--sidebar-w:196px!important}html:root body aside.sidebar{width:196px!important;min-width:196px!important;flex:0 0 196px!important}html:root body .step-label-wrap > div:not(.step-icon-wrap){display:block!important}html:root body .step-label-wrap *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}html:root body .step-pill{justify-content:flex-start!important;padding:8px 10px!important}}
 </style>
 <script id="cf-acc-js">
 (function(){
@@ -45,7 +45,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
   function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
   function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   document.documentElement.classList.add('cf-acc');
-  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your AGC PM', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'] };
+  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your Client Success Manager', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'] };
   var data = { me: null, projects: null, statement: null };
   function get(a){ if (data[a]) return Promise.resolve(data[a]); return window.AGC_CLIENT_CALL(a).then(function(d){ data[a] = d || {}; return data[a]; }); }
   var pane = null, current = '', shownAt = 0;
@@ -83,7 +83,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
         if (/cancel/i.test(txt(f['PROJECT STATUS']))) return;   /* 0.2.7: cancelled projects are not in My Projects either */
         if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
         if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
-      return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your AGC project manager is your one point of contact, from estimate to photos.')) + '</p>' +
+      return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your Client Success Manager is your one point of contact, from estimate to photos.')) + '</p>' +
         (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Client Success Manager')) + '</span><b>' + E(x.name) + '</b></div>' +
           (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
           '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
