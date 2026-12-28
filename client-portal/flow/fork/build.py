@@ -223,6 +223,14 @@ sub("    var CFP = {}; try { CFP = window.__CF_PARAMS || {}; } catch (e) {}\n",
     "      if (/rec[A-Za-z0-9]{14}/.test(String(CFP.client || ''))) window.name = 'agccf:' + JSON.stringify({ client: String(CFP.client).slice(0, 40), code: String(CFP.code || '').slice(0, 100), lang: String(CFP.lang || '').slice(0, 5) });\n"
     "      else if (WN && /^rec[A-Za-z0-9]{14}$/.test(String(WN.client || ''))) { var tk = CFP.tok; CFP = { client: WN.client, code: String(WN.code || ''), lang: String(WN.lang || ''), tok: tk }; } } catch (e) {}\n")
 
+# 18. Sign out in the phone menu (Chris, Dec 28 2026, relay recivmAfoyHGfSpWW): the partner portal hides Sign out on phones (6.256);
+#     clients get it back, last in the grid, only while signed in. Desktop is unchanged. The tile is the portal's own Sign out
+#     (gateSignOut: the server ends the session on every device, the kept sign-in is cleared with cfKeep(''), the page reloads to sign in).
+k = s.rindex('</body>'); s = s[:k] + """<style id="cf-phone-signout">
+@media (max-width:700px){ html:not(.agc-locked) .links.apps .agc-ap-out{display:flex!important;order:10} }
+</style>
+""" + s[k:]
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
