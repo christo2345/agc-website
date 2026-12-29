@@ -10,7 +10,7 @@ class AgcCreditFull extends HTMLElement {
     s.textContent = '#comp-my6gm8vf{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;min-width:0!important;margin:0!important;z-index:1!important}' +
       '#comp-my6gm8vf>*{height:100%!important;width:100%!important}' +
       '#comp-my6gqt41-pinned-layer{z-index:60!important}' +
-      '#comp-my6gqt41{position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important}' +
+      '#comp-my6gqt41{position:fixed!important;z-index:60!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important}' +
       'html:has(#comp-my6gm8vf),html:has(#comp-my6gm8vf) body{overflow:hidden!important;background:#000!important}';
     document.head.appendChild(s);
   }
