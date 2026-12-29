@@ -1,0 +1,14 @@
+{
+"from": "f7606bfb051c4580",
+"to": "f0838e3d4d3c2ad1",
+"edits": [
+[
+"Terms &amp; Conditions</a></p></td></tr>\";",
+"Terms &amp; Conditions</a><br><span style=\\\"color:#8a8a92; text-decoration:none;\\\">American Graphic Contractors LLC, 30 N Gould St Ste R, Sheridan, WY 82801, USA</span></p></td></tr>\";"
+],
+[
+"const b = __pdFix(d.body, day, __pdMode(d.body));",
+"const b = __pdFix(d.body.replace(/(fix it before the install) on <strong[^>]*>[^<]*<\\/strong>/, '$1'), day, __pdMode(d.body)); // Chris, Dec 29: a placeholder date never shows, so that line just says 'before the install'\n       "
+]
+]
+}
