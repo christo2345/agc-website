@@ -8,12 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  AGC TRADE REFERENCE · v1.0.0 (Dec 29, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
+  AGC TRADE REFERENCE · v1.1.0 (Dec 29, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
   The five questions behind the button in the trade reference email. Look and engine: the credit application page (Archibald).
   It knows only who applied and which company was named. Nothing else from the application is ever sent to this page.
   Page <-> Wix page code:
     page to Wix  {type:'agc_ref_ready'} (repeated until init) · {type:'agc_ref_submit', requestId, answers, hp, openedMs}
     Wix to page  {type:'agc_ref_init', status:'Open'|'Received'|'Invalid', applicant, reference, lang} · {type:'agc_ref_result', requestId, ok, status, error}
+    robot check: Wix to page {type:'agc_ref_captcha'} (opens the panel) · page to Wix {type:'agc_ref_cancel'} (Back on that panel)
   Opened outside Wix (or with ?demo=1) it is a preview: nothing is sent. ?status=Received, ?status=Invalid and ?lang=fr show the other screens.
 -->
 <style>
@@ -94,6 +95,15 @@ h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03e
 .btn[hidden]{display:none}.btn[disabled]{opacity:.6;cursor:wait}
 @media (hover:hover) and (pointer:fine){.btn:hover,.lang button:hover{border-color:var(--green)}}
 .btn:focus-visible,.lang button:focus-visible{outline:3px solid rgba(146,198,75,.7);outline-offset:2px}
+/* the robot check: same container, the check sits in the exact middle of the screen */
+.robot{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s}
+.robot.on{opacity:1;visibility:visible;transition:opacity .7s ease}
+.robot .rc{width:100%;max-width:440px;background:var(--dark);border:1px solid rgba(255,255,255,.24);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 26px 44px -22px #000,inset 0 2px 0 rgba(255,255,255,.2),inset 0 -3px 0 rgba(0,0,0,.55)}
+.robot .up{height:76px;display:flex;flex-direction:column;justify-content:center}.robot .dn{height:76px;display:flex;align-items:center;justify-content:center}
+.robot b{font-size:22px;letter-spacing:-.02em;font-weight:800}.robot span{font-size:15px;color:#e6e6e9;margin-top:4px}
+.robot .hole{width:324px;max-width:100%;height:98px;margin:0 auto;border-radius:15px;background:var(--well);border:1px solid rgba(0,0,0,.65);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.14)}
+@media (max-width:389px){.robot{padding:8px}.robot .rc{padding:22px 10px}}
+.robot .btn{flex:none;width:150px;height:48px;font-size:15px}
 .only{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(ellipse 90% 420px at 50% -80px,#26282d,transparent) #000;opacity:0;transition:opacity 1.1s ease;z-index:30}
 .only.in{opacity:1}.only p{margin:0;font-size:clamp(28px,5.2vw,58px);line-height:1.12;font-weight:800;letter-spacing:-.03em;text-wrap:balance;max-width:20ch}
 .foot{text-align:center;margin-top:14px;color:#8a8a92;font-size:13px;line-height:1.55;font-weight:500;transition:opacity .6s ease,max-height .7s var(--ease),margin .7s var(--ease);max-height:120px}
@@ -155,9 +165,10 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
   <div class="foot"><b>One Partner. <span>Every Location</span><i class="sq"></i></b>
     <a href="https://www.agcflow.com" target="_blank" rel="noopener">agcflow.com</a> &nbsp;·&nbsp; <a href="https://www.americangraphiccontractors.com/?terms" target="_blank" rel="noopener">Terms &amp; Conditions</a><br><i class="dot"> &nbsp;·&nbsp; </i>American Graphic Contractors LLC, 30 N Gould St Ste R, Sheridan, <span style="white-space:nowrap">WY 82801, USA</span></div>
 </div>
+<div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // [key, icon, options]. The values are always saved in English; the words the reader sees are in the lists below
@@ -169,14 +180,14 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     ['more', 'doc', { max: 200 }], ['name', 'person', { req: 1, max: 80 }], ['note', '', {}]];
   const OPT = {}; ROWS.forEach(r => { OPT[r[0]] = r[2]; });
   const W = {
-    en: { title: 'Trade reference', back: 'Back', next: 'Next', send: 'Send my answers', sending: 'Sending securely', named: r => 'named ' + r + ' as a trade reference. A best guess is fine.',
+    en: { title: 'Trade reference', back: 'Back', next: 'Next', send: 'Send my answers', sending: 'Sending securely', robotT: 'One last check', robotS: 'Show us you are not a robot.', named: r => 'named ' + r + ' as a trade reference. A best guess is fine.',
       f: { since: '1. How long have they been your customer?', terms: '2. What are their payment terms with you?', balance: '3. What is the highest balance they have had?', pays: '4. Do they pay on time?', problems: '5. Any problems with the account?', more: 'Anything to add?', name: 'Your name' },
       p: { balance: 'e.g. 10,000 CAD', more: 'Optional', name: 'First and last name' }, o: {},
       e: { need: 'Needed', secret: 'No account or ID numbers', look: 'Have a look at the orange lines.' },
       s: a => 'Your answers go only to AGC, to set payment terms. We don\'t share them with ' + a + '. Please don\'t type bank, card or tax numbers.',
       done: ['Thank you', 'Touchdown. Your answers are with AGC.'], got: ['Already received', ''], old: ['This link is no longer active', 'Any questions? accounting@americangraphiccontractors.com'],
       fail: 'That did not go through. Please try again in a minute.', slow: 'This is taking too long. Please try again in a minute.', conn: ['This page could not connect', 'Please refresh, or write to accounting@americangraphiccontractors.com'] },
-    fr: { title: 'Référence commerciale', back: 'Retour', next: 'Suivant', send: 'Envoyer mes réponses', sending: 'Envoi sécurisé', named: r => 'a donné ' + r + ' comme référence commerciale. Une estimation suffit.',
+    fr: { title: 'Référence commerciale', back: 'Retour', next: 'Suivant', send: 'Envoyer mes réponses', sending: 'Envoi sécurisé', robotT: 'Une dernière vérification', robotS: 'Montrez-nous que vous n’êtes pas un robot.', named: r => 'a donné ' + r + ' comme référence commerciale. Une estimation suffit.',
       f: { since: '1. Depuis combien de temps est-ce votre client ?', terms: '2. Quelles sont ses conditions de paiement chez vous ?', balance: '3. Quel a été son solde le plus élevé ?', pays: '4. Paie-t-il à temps ?', problems: '5. Des problèmes avec ce compte ?', more: 'Quelque chose à ajouter ?', name: 'Votre nom' },
       p: { balance: 'ex. 10 000 CAD', more: 'Facultatif', name: 'Prénom et nom' },
       o: { 'Under 1 year': 'Moins d’un an', '1 to 2 years': '1 à 2 ans', '3 to 5 years': '3 à 5 ans', 'Over 5 years': 'Plus de 5 ans', 'Prepaid or COD': 'Payé d’avance', 'Net 15': 'Net 15', Other: 'Autre', 'On time': 'À temps', 'Sometimes late': 'Parfois en retard', 'Often late': 'Souvent en retard', None: 'Aucun', 'Small, solved': 'Mineurs, réglés', Yes: 'Oui' },
@@ -184,7 +195,7 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
       s: a => 'Vos réponses vont uniquement à AGC, pour fixer les conditions de paiement. Nous ne les partageons pas avec ' + a + '. N’inscrivez aucun numéro de compte, de carte ou fiscal.',
       done: ['Merci', 'Atterrissage réussi. Vos réponses sont chez AGC.'], got: ['Déjà reçue', ''], old: ['Ce lien n’est plus actif', 'Des questions ? accounting@americangraphiccontractors.com'],
       fail: 'L’envoi n’a pas fonctionné. Réessayez dans une minute.', slow: 'C’est trop long. Réessayez dans une minute.', conn: ['Connexion impossible', 'Actualisez la page ou écrivez à accounting@americangraphiccontractors.com'] },
-    es: { title: 'Referencia comercial', back: 'Atrás', next: 'Siguiente', send: 'Enviar mis respuestas', sending: 'Enviando de forma segura', named: r => 'dio a ' + r + ' como referencia comercial. Basta una estimación.',
+    es: { title: 'Referencia comercial', back: 'Atrás', next: 'Siguiente', send: 'Enviar mis respuestas', sending: 'Enviando de forma segura', robotT: 'Una última verificación', robotS: 'Muéstrenos que no es un robot.', named: r => 'dio a ' + r + ' como referencia comercial. Basta una estimación.',
       f: { since: '1. ¿Desde hace cuánto es su cliente?', terms: '2. ¿Qué condiciones de pago tiene con usted?', balance: '3. ¿Cuál ha sido su saldo más alto?', pays: '4. ¿Paga a tiempo?', problems: '5. ¿Algún problema con la cuenta?', more: '¿Algo que agregar?', name: 'Su nombre' },
       p: { balance: 'p. ej. 10,000 CAD', more: 'Opcional', name: 'Nombre y apellido' },
       o: { 'Under 1 year': 'Menos de 1 año', '1 to 2 years': '1 a 2 años', '3 to 5 years': '3 a 5 años', 'Over 5 years': 'Más de 5 años', 'Prepaid or COD': 'Anticipado', 'Net 15': '15 días', 'Net 30': '30 días', 'Net 45': '45 días', 'Net 60': '60 días', Other: 'Otro', 'On time': 'A tiempo', 'Sometimes late': 'A veces tarde', 'Often late': 'Seguido tarde', None: 'Ninguno', 'Small, solved': 'Menores, resueltos', Yes: 'Sí' },
@@ -228,7 +239,7 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     const pg = $('page');
     const put = () => { const t = T(), last = at === pages.length - 1; if ($('bar').children.length !== pages.length) $('bar').innerHTML = pages.map(() => '<i></i>').join(''); requestAnimationFrame(() => [...$('bar').children].forEach((x, i) => x.classList.toggle('on', i <= at)));
       $('head').innerHTML = headOf(); pg.style.transform = ''; pg.innerHTML = bodyOf(pages[at]);
-      $('back').textContent = t.back; $('back').hidden = at === 0; const b = $('next'); b.textContent = last ? t.send : t.next; b.className = 'btn ' + (last ? 'send' : 'nx'); };
+      $('back').textContent = t.back; $('rback').textContent = t.back; $('back').hidden = at === 0; const b = $('next'); b.textContent = last ? t.send : t.next; b.className = 'btn ' + (last ? 'send' : 'nx'); };
     if (!dir) { put(); return; }
     moving = true; pg.classList.add('off', dir > 0 ? 'l' : 'r');
     setTimeout(() => { put(); pg.classList.add('snap'); pg.classList.remove('l', 'r'); pg.classList.add(dir > 0 ? 'r' : 'l'); void pg.offsetWidth; pg.classList.remove('snap'); void pg.offsetWidth; pg.classList.remove('off', 'l', 'r'); setTimeout(() => { moving = false; }, 420); }, 420);
@@ -263,18 +274,22 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (_) { return; } }
     if (!m || typeof m !== 'object' || e.source !== window.parent) return;
     if (m.type === 'agc_ref_init' && !inited) { inited = true; parentOrigin = e.origin; show(m); }
-    if (e.origin !== parentOrigin || m.type !== 'agc_ref_result') return;
+    if (e.origin !== parentOrigin) return;
+    if (m.type === 'agc_ref_captcha' && busy) robot(true);
+    if (m.type !== 'agc_ref_result') return;
     const p = pending.get(m.requestId); if (!p) { if (m.ok !== false && late.has(m.requestId)) only('done'); return; }
     pending.delete(m.requestId); p(m);
   });
+  const robot = on => { $('robot').classList.toggle('on', on); $('robot').setAttribute('aria-hidden', String(!on)); };
+  $('rback').onclick = () => { robot(false); pending.forEach((p, k) => { late.add(k); p({ ok: false, cancel: true }); }); pending.clear(); if (parentOrigin) post({ type: 'agc_ref_cancel' }, parentOrigin); };
   const request = payload => DEMO ? new Promise(r => setTimeout(() => r({ ok: true }), 1600)) : new Promise(resolve => {
     const requestId = 'r' + (++seq) + '_' + Date.now(); pending.set(requestId, resolve);
-    setTimeout(() => { if (pending.delete(requestId)) { late.add(requestId); resolve({ ok: false, slow: true }); } }, 60000);
+    setTimeout(() => { if (pending.delete(requestId)) { late.add(requestId); resolve({ ok: false, slow: true }); } }, 240000);   // includes the robot check
     post(Object.assign({ type: 'agc_ref_submit', requestId }, payload), parentOrigin);
   });
 
   // one message in the middle of the screen, nothing else
-  function only(k) { const again = !!shown; shown = k; live = false; const [a, b] = T()[k]; document.querySelectorAll('.only').forEach(x => x.remove()); $('app').classList.remove('in');
+  function only(k) { robot(false); const again = !!shown; shown = k; live = false; const [a, b] = T()[k]; document.querySelectorAll('.only').forEach(x => x.remove()); $('app').classList.remove('in');
     const d = document.createElement('div'); d.className = 'only' + (again ? ' in' : ''); d.setAttribute('role', 'status'); d.innerHTML = '<div><p>' + esc(a) + '<i class="sq"></i></p>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, again ? 0 : 700); }
   function show(d) {
     if (W[d.lang]) lang = d.lang; words();
@@ -290,9 +305,9 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     const i = pages.findIndex(p => p.some(([k]) => fault(k))); if (i >= 0) { at = i; paint(-1); setTimeout(markPage, 900); return; }
     const out = {}; ROWS.forEach(([k]) => { if (k !== 'note') out[k] = String(ans[k] || '').trim(); });
     busy = true; const b = $('next'); b.disabled = true; $('back').disabled = true; b.textContent = T().sending;
-    const r = await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); busy = false;
+    const r = await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); busy = false; robot(false);
     if (r.ok !== false) { only('done'); return; } if (r.status === 'Received') { only('got'); return; } if (r.status === 'Invalid') { only('old'); return; }
-    $('msg').textContent = r.slow ? T().slow : T().fail; b.disabled = false; $('back').disabled = false; b.textContent = T().send;
+    $('msg').textContent = r.cancel ? '' : r.slow ? T().slow : T().fail; b.disabled = false; $('back').disabled = false; b.textContent = T().send;
   }
 
   /* PIXEL FIELD: flashlight, pixel blocks and cast shadows from AGC Flow (the sign-in screen, startPixelField), kept inside the main container.
