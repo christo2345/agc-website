@@ -13,13 +13,11 @@ Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM 
   - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
 - So sections 1 to 3 below are done already. What is left for launch: the live tests on the personal link (computer, tablet, phone).
 
-## 0b. NEW CHANGE TO PUBLISH, Dec 28 2026 (Humphrey): a reload keeps the sign-in
-Live test, Dec 28: every reload signed the client out, because the Wix box gets a new address on each load and forgets the session.
-Fix (Client Flow side already live in 0.2.7, it does nothing until the Wix part is published):
-- Page code `/client-portal`: paste the new `wix/client-flow.page.js` (adds `wix-storage-frontend` session: the token is kept for THIS TAB only, per client, and handed back with the link).
-- HTML box: paste the new `wix/client-flow-box.html` (passes `tok` through).
-- No backend change. The server still checks every token (1 day, sign out everywhere, the link must match). Closing the tab forgets it.
-- Test after publish on Test Testerson: sign in, reload, still signed in; Sign out, reload, sign-in screen.
+## 0b. WITHDRAWN, Dec 29 2026: "a reload keeps the sign-in"
+Chris: NO, security rule. A refresh or leaving the client portal signs the client out, exactly like the partner portal.
+- It was never published on Wix and never saved in the editor. The two Wix files here are back to the published version.
+- Client Flow 0.3.4 took the unused half out of the page. Test: `test/reload-signout.test.py`.
+- So nothing of Client Flow waits for a Wix publish.
 
 ## 1. Wix backend files (new, client portal only)
 - `backend/clientFlowSession.js` = `wix/clientFlowSession.js`
@@ -52,7 +50,7 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 - List as of Dec 25: not taken yet. It needs the Wix editor in Chrome, which is blocked by a Chrome extension today. It is checked on Dec 29, right before the request.
 - Dec 28: still to take, in the Wix editor on Dec 29 (Humphrey), right before the QUESTION row to Chris.
 - Dec 29, 7:55 AM Mexico City (Humphrey, Site History, read only): nothing new since Dec 28. The only save after the last publish (Dec 27, 3:21 PM) is still P1's credit application save of Dec 27, 5:16 PM (relay recC8QTYYAQ44Jxi5): hidden page CREDIT APPLICATION NEW (/credit-application), backend creditApp.web.js + agcCreditPdf.js, package @wix/captcha. No other desk has saved Wix work.
-- So the publish for section 0b puts live: (1) the Client Flow page code + HTML box from 0b, and (2) P1's hidden credit application page. The old /creditapplication page stays, no redirect, nothing changes for clients there.
+- Section 0b is withdrawn, so a Wix publish would now only put live P1's hidden credit application page. The old /creditapplication page stays, no redirect, nothing changes for clients there.
 
 ## 5. Phone address (`portal.americangraphiccontractors.com/client`): DROPPED
 - Chris, Dec 28: not wanted. Every client keeps the personal link from the client record (`/client-portal?client=...&code=...`). Branch `client-route` stays unmerged. The launch test checks that personal link on phone and tablet instead.
