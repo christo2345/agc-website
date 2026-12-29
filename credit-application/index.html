@@ -158,58 +158,76 @@ body.demo .app{padding-top:28px}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.0.0';
+  const VERSION = '2.1.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
   // [key, icon, options]: labels are in the word lists below
-  const S = [
+  let S = [
     { id: 'co', ic: 'building', rows: [['legal', 'building', { req: 1, max: 120 }], ['dba', 'tag', { max: 120, ph: 1 }], ['type', 'list', { req: 1, sel: TYPES }], ['years', 'cal', { req: 1, num: 1, max: 3, ph: 1 }],
       ['address', 'pin', { req: 1, max: 240, wide: 1 }], ['phone', 'phone', { req: 1, tel: 1, max: 30 }], ['website', 'globe', { max: 120, opt: 1 }]] },
     { id: 'ap', ic: 'doc', rows: [['apName', 'person', { req: 1, max: 80 }], ['apEmail', 'mail', { req: 1, email: 1, max: 120 }], ['apPhone', 'phone', { tel: 1, max: 30, opt: 1 }],
       ['invEmail', 'mail', { req: 1, email: 1, max: 120 }], ['po', 'hash', { req: 1, sel: ['Yes', 'No'] }]] },
     { id: 'cr', ic: 'money', rows: [['limit', 'money', { req: 1, money: 1, max: 12, ph: 1 }], ['monthly', 'chart', { money: 1, max: 12, opt: 1 }]] },
-    { id: 'tr', ic: 'people', rows: [['r1co', 'building', { req: 1, max: 100 }], ['r1ct', 'id', { req: 1, max: 160 }], ['r2co', 'building', { req: 1, max: 100 }], ['r2ct', 'id', { req: 1, max: 160 }],
-      ['r3co', 'building', { max: 100, opt: 1 }], ['r3ct', 'id', { max: 160, opt: 1 }]] },
+    { id: 'tr', ic: 'people', rows: [['r1co', 'building', { req: 1, max: 100 }], ['r1ct', 'mail', { req: 1, email: 1, max: 120 }], ['r2co', 'building', { req: 1, max: 100 }], ['r2ct', 'mail', { req: 1, email: 1, max: 120 }],
+      ['r3co', 'building', { max: 100, opt: 1 }], ['r3ct', 'mail', { email: 1, max: 120, opt: 1 }]] },
     { id: 'bk', ic: 'bank', rows: [['bank', 'bank', { req: 1, max: 100 }], ['branch', 'city', { max: 80, opt: 1 }], ['bankPhone', 'phone', { tel: 1, max: 30, opt: 1 }]] },
     { id: 'sg', ic: 'pen', rows: [['signer', 'person', { req: 1, max: 80 }], ['title', 'id', { req: 1, max: 80, ph: 1 }], ['email', 'mail', { req: 1, email: 1, max: 120, wide: 1, ph: 1 }]] },
     { id: 'ok', ic: 'shield', agree: 1, rows: [] }];
   const W = {
     en: { title: 'Client credit application', back: 'Back', next: 'Next', send: 'Sign and send application', sending: 'Sending securely', opt: 'Optional', choose: 'Choose', review: 'Submitted and in review', approved: 'Approved',
       robotT: 'One last check', robotS: 'Show us you are not a robot.', wait: 'One moment',
-      co: ['Company', 'Who AGC is extending credit to'], ap: ['Accounts payable', 'Where invoices and statements go'], cr: ['Credit requested', ''], tr: ['Trade references', 'Two or three suppliers who give you credit today'],
+      co: ['Company', 'The business applying for credit terms'], ap: ['Accounts payable', 'Where invoices and statements go'], cr: ['Credit requested', ''], tr: ['Trade references', 'Two or three suppliers who give you credit today'],
       bk: ['Bank reference', 'We never ask for account numbers'], sg: ['Your signature', 'You are signing for the company'], ok: ['Agree and send', ''],
       f: { legal: 'Legal company name', dba: 'Trade name (DBA)', type: 'Business type', years: 'Years in business', address: 'Business address', phone: 'Main phone', website: 'Website', apName: 'A/P contact name', apEmail: 'A/P email', apPhone: 'A/P phone', invEmail: 'Send invoices to', po: 'PO number on invoices?',
-        limit: 'Credit limit requested ($)', monthly: 'Expected monthly spend ($)', r1co: 'Reference 1, company', r1ct: 'Contact, email or phone', r2co: 'Reference 2, company', r2ct: 'Contact, email or phone', r3co: 'Reference 3, company', r3ct: 'Contact, email or phone', bank: 'Bank name', branch: 'Branch city', bankPhone: 'Bank contact phone', signer: 'Your full name', title: 'Your title', email: 'Your email' },
+        limit: 'Credit limit requested ($)', monthly: 'Expected monthly spend ($)', r1co: 'Reference 1, company', r1ct: 'Reference 1, email', r2co: 'Reference 2, company', r2ct: 'Reference 2, email', r3co: 'Reference 3, company', r3ct: 'Reference 3, email', bank: 'Bank name', branch: 'Branch city', bankPhone: 'Bank contact phone', signer: 'Your full name', title: 'Your title', email: 'Your email' },
       p: { dba: 'If different', years: 'e.g. 6', limit: 'e.g. 10000', title: 'e.g. Owner, Controller', email: 'We confirm your terms here' }, o: {},
       e: { need: 'Needed', email: 'Check this email', tel: '10 digits, please', num: 'A number, please', money: 'An amount, e.g. 10000', secret: 'No account or ID numbers', name: 'First and last name', look: 'Have a look at the orange boxes.', tick: 'Please tick the box to sign.' },
       a: ['The information in this application is accurate and complete.', 'AGC may contact the references, only to set credit terms for this account.', 'AGC confirms the approved credit limit and payment terms in writing. Until then, the current terms apply.'],
       t: 'I agree, and I am allowed to sign for this company. My typed name is my signature.',
-      s: 'Sent encrypted and kept in a private credit file that only AGC\'s managing partner and accounting lead can open, to set your credit terms. We never share or sell it. Please don\'t type bank account, card, Social Security or Social Insurance numbers.' },
+      s: 'Sent encrypted and used only to set your credit terms. We never share or sell it. Please don\'t type bank account, card, Social Security or Social Insurance numbers.' },
     fr: { title: 'Demande de crédit client', back: 'Retour', next: 'Suivant', send: 'Signer et envoyer', sending: 'Envoi sécurisé', opt: 'Facultatif', choose: 'Choisir', review: 'Envoyée et en cours d’examen', approved: 'Approuvée',
       robotT: 'Une dernière vérification', robotS: 'Montrez-nous que vous n’êtes pas un robot.', wait: 'Un instant',
-      co: ['Entreprise', 'À qui AGC accorde le crédit'], ap: ['Comptes fournisseurs', 'Où vont les factures et les relevés'], cr: ['Crédit demandé', ''], tr: ['Références commerciales', 'Deux ou trois fournisseurs qui vous font crédit'],
+      co: ['Entreprise', 'L’entreprise qui demande le crédit'], ap: ['Comptes fournisseurs', 'Où vont les factures et les relevés'], cr: ['Crédit demandé', ''], tr: ['Références commerciales', 'Deux ou trois fournisseurs qui vous font crédit'],
       bk: ['Référence bancaire', 'Nous ne demandons jamais de numéro de compte'], sg: ['Votre signature', 'Vous signez pour l’entreprise'], ok: ['Accepter et envoyer', ''],
       f: { legal: 'Nom légal de l’entreprise', dba: 'Nom commercial', type: 'Type d’entreprise', years: 'Années en affaires', address: 'Adresse de l’entreprise', phone: 'Téléphone principal', website: 'Site web', apName: 'Contact, comptes fournisseurs', apEmail: 'Courriel, comptes fournisseurs', apPhone: 'Téléphone, comptes fournisseurs', invEmail: 'Envoyer les factures à', po: 'Bon de commande sur factures ?',
-        limit: 'Limite de crédit demandée ($)', monthly: 'Dépenses mensuelles prévues ($)', r1co: 'Référence 1, entreprise', r1ct: 'Contact, courriel ou téléphone', r2co: 'Référence 2, entreprise', r2ct: 'Contact, courriel ou téléphone', r3co: 'Référence 3, entreprise', r3ct: 'Contact, courriel ou téléphone', bank: 'Nom de la banque', branch: 'Ville de la succursale', bankPhone: 'Téléphone de la banque', signer: 'Votre nom complet', title: 'Votre titre', email: 'Votre courriel' },
+        limit: 'Limite de crédit demandée ($)', monthly: 'Dépenses mensuelles prévues ($)', r1co: 'Référence 1, entreprise', r1ct: 'Référence 1, courriel', r2co: 'Référence 2, entreprise', r2ct: 'Référence 2, courriel', r3co: 'Référence 3, entreprise', r3ct: 'Référence 3, courriel', bank: 'Nom de la banque', branch: 'Ville de la succursale', bankPhone: 'Téléphone de la banque', signer: 'Votre nom complet', title: 'Votre titre', email: 'Votre courriel' },
       p: { dba: 'S’il est différent', years: 'ex. 6', limit: 'ex. 10000', title: 'ex. Propriétaire, contrôleur', email: 'Pour confirmer vos conditions' },
       o: { Corporation: 'Société par actions', Partnership: 'Société de personnes', 'Sole proprietorship': 'Entreprise individuelle', 'Non-profit': 'Organisme sans but lucratif', Other: 'Autre', Yes: 'Oui', No: 'Non' },
       e: { need: 'Requis', email: 'Vérifiez ce courriel', tel: '10 chiffres, svp', num: 'Un nombre, svp', money: 'Un montant, ex. 10000', secret: 'Aucun numéro de compte', name: 'Prénom et nom', look: 'Vérifiez les cases en orange.', tick: 'Cochez la case pour signer.' },
       a: ['Les renseignements de cette demande sont exacts et complets.', 'AGC peut contacter les références, uniquement pour fixer les conditions de crédit de ce compte.', 'AGC confirme par écrit la limite de crédit et les conditions de paiement approuvées. D’ici là, les conditions actuelles s’appliquent.'],
       t: 'J’accepte et je suis autorisé à signer pour cette entreprise. Mon nom tapé est ma signature.',
-      s: 'Envoyée chiffrée et gardée dans un dossier de crédit privé que seuls l’associé directeur et la responsable comptable d’AGC peuvent ouvrir, pour fixer vos conditions. Jamais partagée ni vendue. N’inscrivez aucun numéro de compte, de carte ou d’assurance sociale.' },
+      s: 'Envoyée chiffrée et utilisée uniquement pour fixer vos conditions de crédit. Jamais partagée ni vendue. N’inscrivez aucun numéro de compte, de carte ou d’assurance sociale.' },
     es: { title: 'Solicitud de crédito', back: 'Atrás', next: 'Siguiente', send: 'Firmar y enviar', sending: 'Enviando de forma segura', opt: 'Opcional', choose: 'Elegir', review: 'Enviada y en revisión', approved: 'Aprobada',
       robotT: 'Una última verificación', robotS: 'Muéstrenos que no es un robot.', wait: 'Un momento',
-      co: ['Empresa', 'A quién AGC otorga el crédito'], ap: ['Cuentas por pagar', 'A dónde van las facturas y estados de cuenta'], cr: ['Crédito solicitado', ''], tr: ['Referencias comerciales', 'Dos o tres proveedores que hoy le dan crédito'],
+      co: ['Empresa', 'La empresa que solicita el crédito'], ap: ['Cuentas por pagar', 'A dónde van las facturas y estados de cuenta'], cr: ['Crédito solicitado', ''], tr: ['Referencias comerciales', 'Dos o tres proveedores que hoy le dan crédito'],
       bk: ['Referencia bancaria', 'Nunca pedimos números de cuenta'], sg: ['Su firma', 'Usted firma por la empresa'], ok: ['Aceptar y enviar', ''],
       f: { legal: 'Nombre legal de la empresa', dba: 'Nombre comercial', type: 'Tipo de empresa', years: 'Años en el negocio', address: 'Dirección de la empresa', phone: 'Teléfono principal', website: 'Sitio web', apName: 'Contacto de cuentas por pagar', apEmail: 'Correo de cuentas por pagar', apPhone: 'Teléfono de cuentas por pagar', invEmail: 'Enviar facturas a', po: '¿Orden de compra en facturas?',
-        limit: 'Límite de crédito solicitado ($)', monthly: 'Gasto mensual previsto ($)', r1co: 'Referencia 1, empresa', r1ct: 'Contacto, correo o teléfono', r2co: 'Referencia 2, empresa', r2ct: 'Contacto, correo o teléfono', r3co: 'Referencia 3, empresa', r3ct: 'Contacto, correo o teléfono', bank: 'Nombre del banco', branch: 'Ciudad de la sucursal', bankPhone: 'Teléfono del banco', signer: 'Su nombre completo', title: 'Su puesto', email: 'Su correo' },
+        limit: 'Límite de crédito solicitado ($)', monthly: 'Gasto mensual previsto ($)', r1co: 'Referencia 1, empresa', r1ct: 'Referencia 1, correo', r2co: 'Referencia 2, empresa', r2ct: 'Referencia 2, correo', r3co: 'Referencia 3, empresa', r3ct: 'Referencia 3, correo', bank: 'Nombre del banco', branch: 'Ciudad de la sucursal', bankPhone: 'Teléfono del banco', signer: 'Su nombre completo', title: 'Su puesto', email: 'Su correo' },
       p: { dba: 'Si es distinto', years: 'p. ej. 6', limit: 'p. ej. 10000', title: 'p. ej. Dueño, contralor', email: 'Aquí confirmamos sus condiciones' },
       o: { Corporation: 'Corporación', Partnership: 'Sociedad', 'Sole proprietorship': 'Empresa individual', 'Non-profit': 'Sin fines de lucro', Other: 'Otro', Yes: 'Sí', No: 'No' },
       e: { need: 'Obligatorio', email: 'Revise este correo', tel: '10 dígitos, por favor', num: 'Un número, por favor', money: 'Una cantidad, p. ej. 10000', secret: 'Sin números de cuenta', name: 'Nombre y apellido', look: 'Revise las casillas en naranja.', tick: 'Marque la casilla para firmar.' },
       a: ['La información de esta solicitud es exacta y completa.', 'AGC puede contactar las referencias, solo para fijar las condiciones de crédito de esta cuenta.', 'AGC confirma por escrito el límite de crédito y las condiciones de pago aprobadas. Hasta entonces, se aplican las condiciones actuales.'],
       t: 'Acepto y estoy autorizado para firmar por esta empresa. Mi nombre escrito es mi firma.',
-      s: 'Se envía cifrada y se guarda en un expediente privado que solo el socio director y la responsable de contabilidad de AGC pueden abrir, para fijar sus condiciones. Nunca la compartimos ni vendemos. No escriba números de cuenta bancaria, tarjeta o seguro social.' } };
+      s: 'Se envía cifrada y se usa solo para fijar sus condiciones de crédito. Nunca la compartimos ni vendemos. No escriba números de cuenta bancaria, tarjeta o seguro social.' } };
+  // ---- TRADE REFERENCE MODE (Chris, Dec 29 2026, relay recUvRzMi3JIMAIfM): the link in the trade reference email opens this page with five questions instead of the application ----
+  let REF = null;   // { company, ref } when the page is opened by a reference
+  const QS = { terms: ['Prepaid or COD', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Other'], high: ['Under $1,000', '$1,000 to $5,000', '$5,000 to $10,000', '$10,000 to $25,000', 'Over $25,000'], pays: ['Always on time', 'Mostly on time', 'Up to 30 days late', 'More than 30 days late'] };
+  const SREF = [{ id: 'rf', ic: 'people', rows: [['since', 'cal', { req: 1, max: 40, ph: 1 }], ['terms', 'doc', { req: 1, sel: QS.terms }], ['high', 'money', { req: 1, sel: QS.high }], ['pays', 'chart', { req: 1, sel: QS.pays }], ['issues', 'pen', { req: 1, max: 300, wide: 1, ph: 1 }]] },
+    { id: 'rw', ic: 'person', rows: [['who', 'person', { req: 1, max: 80 }], ['role', 'id', { max: 80, opt: 1 }]] }];
+  const WR = {
+    en: { title: 'Trade reference', send: 'Send answers', refdone: 'Thank you, your answers are in', refgone: 'This link is no longer active', rf: ['How is the account of @ with you?', 'A best guess is fine'], rw: ['Who is answering?', 'Only AGC Accounting sees this'],
+      f: { since: 'Customer since', terms: 'Their payment terms', high: 'Highest balance', pays: 'How do they pay?', issues: 'Any problems with the account?', who: 'Your name', role: 'Your title' }, p: { since: 'e.g. 2021', issues: 'None, or what happened' }, o: {} },
+    fr: { title: 'Référence commerciale', send: 'Envoyer les réponses', refdone: 'Merci, vos réponses sont reçues', refgone: 'Ce lien n’est plus actif', rf: ['Comment va le compte de @ chez vous ?', 'Une estimation suffit'], rw: ['Qui répond ?', 'Seule la comptabilité d’AGC le voit'],
+      f: { since: 'Client depuis', terms: 'Leurs conditions de paiement', high: 'Solde le plus élevé', pays: 'Comment paient-ils ?', issues: 'Des problèmes avec le compte ?', who: 'Votre nom', role: 'Votre titre' }, p: { since: 'ex. 2021', issues: 'Aucun, ou ce qui s’est passé' },
+      o: { 'Prepaid or COD': 'Prépayé ou à la livraison', 'Net 15': 'Net 15 jours', 'Net 30': 'Net 30 jours', 'Net 45': 'Net 45 jours', 'Net 60': 'Net 60 jours', 'Under $1,000': 'Moins de 1 000 $', '$1,000 to $5,000': '1 000 $ à 5 000 $', '$5,000 to $10,000': '5 000 $ à 10 000 $', '$10,000 to $25,000': '10 000 $ à 25 000 $', 'Over $25,000': 'Plus de 25 000 $', 'Always on time': 'Toujours à temps', 'Mostly on time': 'Presque toujours à temps', 'Up to 30 days late': 'Jusqu’à 30 jours de retard', 'More than 30 days late': 'Plus de 30 jours de retard' } },
+    es: { title: 'Referencia comercial', send: 'Enviar respuestas', refdone: 'Gracias, recibimos sus respuestas', refgone: 'Este enlace ya no está activo', rf: ['¿Cómo va la cuenta de @ con ustedes?', 'Una estimación está bien'], rw: ['¿Quién responde?', 'Solo lo ve la contabilidad de AGC'],
+      f: { since: 'Cliente desde', terms: 'Sus condiciones de pago', high: 'Saldo más alto', pays: '¿Cómo pagan?', issues: '¿Algún problema con la cuenta?', who: 'Su nombre', role: 'Su puesto' }, p: { since: 'p. ej. 2021', issues: 'Ninguno, o qué pasó' },
+      o: { 'Prepaid or COD': 'Prepago o contra entrega', 'Net 15': 'Neto 15 días', 'Net 30': 'Neto 30 días', 'Net 45': 'Neto 45 días', 'Net 60': 'Neto 60 días', 'Under $1,000': 'Menos de $1,000', '$1,000 to $5,000': '$1,000 a $5,000', '$5,000 to $10,000': '$5,000 a $10,000', '$10,000 to $25,000': '$10,000 a $25,000', 'Over $25,000': 'Más de $25,000', 'Always on time': 'Siempre a tiempo', 'Mostly on time': 'Casi siempre a tiempo', 'Up to 30 days late': 'Hasta 30 días tarde', 'More than 30 days late': 'Más de 30 días tarde' } } };
+  function refMode(x) {
+    REF = x; S = SREF; Object.keys(OPT).forEach(k => delete OPT[k]); S.forEach(s => s.rows.forEach(q => { OPT[q[0]] = q[2]; }));
+    Object.keys(W).forEach(l => { const a = W[l], b = WR[l]; Object.assign(a, { title: b.title, send: b.send, refdone: b.refdone, refgone: b.refgone, rf: [esc(b.rf[0].replace('@', x.company || '')), b.rf[1]], rw: b.rw }); Object.assign(a.f, b.f); Object.assign(a.p, b.p); Object.assign(a.o, b.o); });
+  }
   // what the server can answer, in the reader's language
   const SRV = [[/just received your application|wait a few minutes/i, 'Nous venons de recevoir votre demande. Attendez quelques minutes.', 'Acabamos de recibir su solicitud. Espere unos minutos.'], [/already approved/i, 'Votre entreprise est déjà approuvée.', 'Su empresa ya está aprobada.'],
     [/That was quick/i, 'C’était rapide. Vérifiez vos réponses, puis renvoyez.', 'Eso fue rápido. Revise sus respuestas y envíe de nuevo.'], [/not a robot|robot check/i, 'Refaites la vérification, puis envoyez.', 'Repita la verificación y envíe de nuevo.'], [/tomorrow|lot of applications/i, 'Réessayez plus tard ou écrivez à accounting@americangraphiccontractors.com.', 'Intente más tarde o escriba a accounting@americangraphiccontractors.com.'],
@@ -225,7 +243,7 @@ body.demo .app{padding-top:28px}
   const ans = {}; let agreed = false, bad = {};
   function fault(k) {
     const o = OPT[k], v = String(ans[k] || '').trim();
-    if (!v) return o.req ? 'need' : '';
+    if (!v) return o.req || (k === 'r3ct' && String(ans.r3co || '').trim()) || (k === 'r3co' && String(ans.r3ct || '').trim()) ? 'need' : '';
     if (o.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'email';
     if (o.tel && !(/^[+()\d .-]{10,20}$/.test(v) && /^1?\d{10}$/.test(v.replace(/\D/g, '')))) return 'tel';
     if (o.num && !/^\d{1,3}$/.test(v)) return 'num';
@@ -309,7 +327,7 @@ body.demo .app{padding-top:28px}
     if (m.type === 'agc_credit_init' && !inited) { inited = true; parentOrigin = e.origin; show(m); }
     if (e.origin !== parentOrigin) return;
     if (m.type === 'agc_credit_captcha' && busy) robot(true);
-    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only('review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
+    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only(REF ? 'refdone' : 'review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   const request = payload => DEMO ? new Promise(r => setTimeout(() => r({ ok: true }), 1600)) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
@@ -322,10 +340,13 @@ body.demo .app{padding-top:28px}
   // one line in the middle of the screen, nothing else
   function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; d.setAttribute('role', 'status'); d.innerHTML = '<p>' + esc(text || T()[k]) + '<i class="sq"></i></p>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, 700); }
   function show(d) {
+    if (d.ref) refMode(d.ref);
     words();
     if (d.error) { only('', said(d.error)); return; }
     if (d.status === 'Approved') { only('approved'); return; }
     if (d.status === 'Submitted') { only('review'); return; }
+    if (d.status === 'Answered') { only('refdone'); return; }
+    if (d.status === 'Closed') { only('refgone'); return; }
     Object.assign(ans, d.prefill || {}); live = true; openedAt = Date.now(); plan(); paint(); $('app').classList.add('in');
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live && !moving && document.activeElement === document.body) { plan(); paint(); } });
     field_();
@@ -333,10 +354,10 @@ body.demo .app{padding-top:28px}
   async function send() {
     if (busy) return; $('msg').textContent = '';
     const i = pages.findIndex(p => p.rows.some(([k]) => fault(k))); if (i >= 0) { at = i; paint(-1); setTimeout(markPage, 900); return; }
-    if (!agreed) { document.querySelector('.ok').classList.add('bad'); $('msg').textContent = T().e.tick; return; }
+    if (!REF && !agreed) { document.querySelector('.ok').classList.add('bad'); $('msg').textContent = T().e.tick; return; }
     const out = {}; Object.keys(OPT).forEach(k => { const v = String(ans[k] || '').trim(); out[k] = v && OPT[k].money ? String(Math.round(Number(v.replace(/[$,\s]/g, '')))) : v; });
     busy = true; const b = $('next'); b.disabled = true; $('back').disabled = true; b.textContent = T().sending;
-    try { await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); only('review'); }
+    try { await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); only(REF ? 'refdone' : 'review'); }
     catch (e) { robot(false); $('msg').textContent = e.message === 'cancel' ? '' : said(e.message || 'Could not send. Please try again.'); b.disabled = false; $('back').disabled = false; b.textContent = T().send; }
     finally { busy = false; }
   }
@@ -383,6 +404,7 @@ body.demo .app{padding-top:28px}
   words();
   if (DEMO) {
     document.body.classList.add('demo'); document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW · v' + VERSION + ' · nothing is sent or saved</div>'); inited = true;
+    if (/[?&]ref=/.test(location.search)) show({ status: 'Open', ref: { company: "Test Testerson's Signs & Graphics", ref: 'Test Sign Co' } }); else
     show({ status: (location.search.match(/[?&]status=(Submitted|Approved)/) || [])[1] || 'Not started', linked: true, prefill: { legal: "Test Testerson's Signs & Graphics", address: '12345 The Moon, Crater, Universe',
       phone: '(123) 456-7890', apName: 'Test Testerson', apEmail: 'misterdecals@gmail.com', apPhone: '(123) 456-7890', invEmail: 'misterdecals@gmail.com', signer: 'Test Testerson', email: 'misterdecals@gmail.com' } });
   } else {
