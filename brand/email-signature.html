@@ -10,9 +10,10 @@
         <p style="margin:0;font-size:18px;font-weight:bold;color:#ffffff;line-height:1.4;">{{ user.name }}</p>
         <p style="margin:0 0 6px 0;font-size:13px;color:#bdbdbd;line-height:1.4;">{{ user.job_title }}</p>
         <p style="margin:0;font-size:13px;color:#ffffff;line-height:1.6;">
+          <strong style="color:#ffffff;">Email:</strong> <a href="mailto:projects@agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">projects@agcflow.com</a><br>
           <strong style="color:#ffffff;">Website:</strong> <a href="https://www.agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">agcflow.com</a><br>
           <strong style="color:#ffffff;">Direct:</strong> <a href="tel:{{ user.mobile.phone_number }}" style="color:#95c83e;font-weight:bold;text-decoration:none;">{{ user.mobile.phone_number | default: 'By Request' }}</a><br>
-          <a href="https://www.americangraphiccontractors.com/?terms" style="color:#95c83e;font-weight:bold;text-decoration:none;">Terms &amp; Conditions</a>
+          <a href="https://www.americangraphiccontractors.com/?terms" style="color:#8a8a8a;text-decoration:none;">Terms &amp; Conditions</a>
         </p>
         </td></tr></table>
       </td>

@@ -12,7 +12,7 @@
 // v1.4 (Dec 23, Chris): a client card from a PM ends with the 'One Partner. Every Location.' agcflow banner (tilesHtml empty).
 //   The 'Everything for your account' tiles belong to accounting. Installer cards keep MY PORTAL / UPLOAD PHOTOS / PROJECT FILES.
 
-const AGC_PM_CARD_VERSION = 'pmcard v1.5'; // v1.5 (Dec 29): 3D spinning logo agc-logo-spin-3d-sig.gif + 'Website: agcflow.com'
+const AGC_PM_CARD_VERSION = 'pmcard v1.6'; // v1.6 (Dec 29, Chris yes): 'Email: projects@agcflow.com' line, Terms in gray. v1.5: 3D spinning logo agc-logo-spin-3d-sig.gif + 'Website: agcflow.com'
 
 // v1.3: only what WE wrote, above the first quote ('On ... wrote:' header, missive_quote, gmail_quote or blockquote).
 function agcPmCardHead(b) { b = String(b || ''); const i = b.search(/missive_quote|gmail_quote|<blockquote|\bOn [^<>]{0,90}\d{4}[^<>]{0,80}wrote:/i); return i >= 0 ? b.slice(0, i) : b; }
@@ -53,8 +53,8 @@ function agcPmCardHtml({name, phone, isClient, now, tilesHtml}) {
     + '<td bgcolor="#000000" style="background-color:#000000;padding:20px 18px 14px 20px;word-break:break-word;vertical-align:middle;border-radius:0 12px 0 0;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="border-left:1px solid #3a3a3a;padding-left:20px;">'
     + '<p style="margin:0;font-size:18px;font-weight:bold;color:#ffffff;line-height:1.4;">' + agcPmCardEsc(name) + '</p>'
     + '<p style="margin:0 0 6px 0;font-size:13px;color:#bdbdbd;line-height:1.4;">' + title + '</p>'
-    + '<p style="margin:0;font-size:13px;color:#ffffff;line-height:1.6;"><strong style="color:#ffffff;">Website:</strong> <a href="https://www.agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">agcflow.com</a><br>' + phoneRow
-    + '<a href="https://www.americangraphiccontractors.com/emailterms" style="color:#95c83e;font-weight:bold;text-decoration:none;">Terms &amp; Conditions</a></p>'
+    + '<p style="margin:0;font-size:13px;color:#ffffff;line-height:1.6;"><strong style="color:#ffffff;">Email:</strong> <a href="mailto:projects@agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">projects@agcflow.com</a><br><strong style="color:#ffffff;">Website:</strong> <a href="https://www.agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">agcflow.com</a><br>' + phoneRow
+    + '<a href="https://www.americangraphiccontractors.com/emailterms" style="color:#8a8a8a;text-decoration:none;">Terms &amp; Conditions</a></p>'
     + '</td></tr></table></td></tr>'
     + '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:0 28px 0 28px;line-height:1px;font-size:1px;"><div style="border-top:1px solid #4a4a4a;margin:0;padding:0;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>'
     + (tilesHtml
