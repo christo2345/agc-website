@@ -512,7 +512,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     // v4.4 (Chris, Dec 22): a partner email that talks about a job (insurance included) ends with all three tiles; MY PORTAL alone only when no job is named.
     const tileProj = projTied && proj ? proj : (coiJob && coiJob.agc ? await pProject(coiJob.agc) : null);
     const mid = partner
-      ? card('Your AGC partner portal', 'Log into your partner portal for the most up to date information' + (tileProj ? ' on this job.' : '.'), false) +
+      ? card('Your AGC Flow', 'Log into AGC Flow for the most up to date information' + (tileProj ? ' on this job.' : '.'), false) +
         partnerTiles(inst ? inst.portal : '', tileProj ? (tileProj.photos || (inst ? inst.portal : '')) : '', tileProj ? (tileProj.files || (inst ? inst.portal : '')) : '')   /* v4.5: a job with no folder link still gets all three tiles (the missing ones open MY PORTAL) */
       : '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr><tr><td>' + P1_CLIENT_TILES + '</td></tr>';
     const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
