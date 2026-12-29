@@ -163,7 +163,7 @@ body.demo .app{padding-top:28px}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
   // [key, icon, options]: labels are in the word lists below
-  let S = [
+  const S = [
     { id: 'co', ic: 'building', rows: [['legal', 'building', { req: 1, max: 120 }], ['dba', 'tag', { max: 120, ph: 1 }], ['type', 'list', { req: 1, sel: TYPES }], ['years', 'cal', { req: 1, num: 1, max: 3, ph: 1 }],
       ['address', 'pin', { req: 1, max: 240, wide: 1 }], ['phone', 'phone', { req: 1, tel: 1, max: 30 }], ['website', 'globe', { max: 120, opt: 1 }]] },
     { id: 'ap', ic: 'doc', rows: [['apName', 'person', { req: 1, max: 80 }], ['apEmail', 'mail', { req: 1, email: 1, max: 120 }], ['apPhone', 'phone', { tel: 1, max: 30, opt: 1 }],
@@ -210,24 +210,6 @@ body.demo .app{padding-top:28px}
       a: ['La información de esta solicitud es exacta y completa.', 'AGC puede contactar las referencias, solo para fijar las condiciones de crédito de esta cuenta.', 'AGC confirma por escrito el límite de crédito y las condiciones de pago aprobadas. Hasta entonces, se aplican las condiciones actuales.'],
       t: 'Acepto y estoy autorizado para firmar por esta empresa. Mi nombre escrito es mi firma.',
       s: 'Se envía cifrada y se usa solo para fijar sus condiciones de crédito. Nunca la compartimos ni vendemos. No escriba números de cuenta bancaria, tarjeta o seguro social.' } };
-  // ---- TRADE REFERENCE MODE (Chris, Dec 29 2026, relay recUvRzMi3JIMAIfM): the link in the trade reference email opens this page with five questions instead of the application ----
-  let REF = null;   // { company, ref } when the page is opened by a reference
-  const QS = { terms: ['Prepaid or COD', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Other'], high: ['Under $1,000', '$1,000 to $5,000', '$5,000 to $10,000', '$10,000 to $25,000', 'Over $25,000'], pays: ['Always on time', 'Mostly on time', 'Up to 30 days late', 'More than 30 days late'] };
-  const SREF = [{ id: 'rf', ic: 'people', rows: [['since', 'cal', { req: 1, max: 40, ph: 1 }], ['terms', 'doc', { req: 1, sel: QS.terms }], ['high', 'money', { req: 1, sel: QS.high }], ['pays', 'chart', { req: 1, sel: QS.pays }], ['issues', 'pen', { req: 1, max: 300, wide: 1, ph: 1 }]] },
-    { id: 'rw', ic: 'person', rows: [['who', 'person', { req: 1, max: 80 }], ['role', 'id', { max: 80, opt: 1 }]] }];
-  const WR = {
-    en: { title: 'Trade reference', send: 'Send answers', refdone: 'Thank you, your answers are in', refgone: 'This link is no longer active', rf: ['How is the account of @ with you?', 'A best guess is fine'], rw: ['Who is answering?', 'Only AGC Accounting sees this'],
-      f: { since: 'Customer since', terms: 'Their payment terms', high: 'Highest balance', pays: 'How do they pay?', issues: 'Any problems with the account?', who: 'Your name', role: 'Your title' }, p: { since: 'e.g. 2021', issues: 'None, or what happened' }, o: {} },
-    fr: { title: 'Référence commerciale', send: 'Envoyer les réponses', refdone: 'Merci, vos réponses sont reçues', refgone: 'Ce lien n’est plus actif', rf: ['Comment va le compte de @ chez vous ?', 'Une estimation suffit'], rw: ['Qui répond ?', 'Seule la comptabilité d’AGC le voit'],
-      f: { since: 'Client depuis', terms: 'Leurs conditions de paiement', high: 'Solde le plus élevé', pays: 'Comment paient-ils ?', issues: 'Des problèmes avec le compte ?', who: 'Votre nom', role: 'Votre titre' }, p: { since: 'ex. 2021', issues: 'Aucun, ou ce qui s’est passé' },
-      o: { 'Prepaid or COD': 'Prépayé ou à la livraison', 'Net 15': 'Net 15 jours', 'Net 30': 'Net 30 jours', 'Net 45': 'Net 45 jours', 'Net 60': 'Net 60 jours', 'Under $1,000': 'Moins de 1 000 $', '$1,000 to $5,000': '1 000 $ à 5 000 $', '$5,000 to $10,000': '5 000 $ à 10 000 $', '$10,000 to $25,000': '10 000 $ à 25 000 $', 'Over $25,000': 'Plus de 25 000 $', 'Always on time': 'Toujours à temps', 'Mostly on time': 'Presque toujours à temps', 'Up to 30 days late': 'Jusqu’à 30 jours de retard', 'More than 30 days late': 'Plus de 30 jours de retard' } },
-    es: { title: 'Referencia comercial', send: 'Enviar respuestas', refdone: 'Gracias, recibimos sus respuestas', refgone: 'Este enlace ya no está activo', rf: ['¿Cómo va la cuenta de @ con ustedes?', 'Una estimación está bien'], rw: ['¿Quién responde?', 'Solo lo ve la contabilidad de AGC'],
-      f: { since: 'Cliente desde', terms: 'Sus condiciones de pago', high: 'Saldo más alto', pays: '¿Cómo pagan?', issues: '¿Algún problema con la cuenta?', who: 'Su nombre', role: 'Su puesto' }, p: { since: 'p. ej. 2021', issues: 'Ninguno, o qué pasó' },
-      o: { 'Prepaid or COD': 'Prepago o contra entrega', 'Net 15': 'Neto 15 días', 'Net 30': 'Neto 30 días', 'Net 45': 'Neto 45 días', 'Net 60': 'Neto 60 días', 'Under $1,000': 'Menos de $1,000', '$1,000 to $5,000': '$1,000 a $5,000', '$5,000 to $10,000': '$5,000 a $10,000', '$10,000 to $25,000': '$10,000 a $25,000', 'Over $25,000': 'Más de $25,000', 'Always on time': 'Siempre a tiempo', 'Mostly on time': 'Casi siempre a tiempo', 'Up to 30 days late': 'Hasta 30 días tarde', 'More than 30 days late': 'Más de 30 días tarde' } } };
-  function refMode(x) {
-    REF = x; S = SREF; Object.keys(OPT).forEach(k => delete OPT[k]); S.forEach(s => s.rows.forEach(q => { OPT[q[0]] = q[2]; }));
-    Object.keys(W).forEach(l => { const a = W[l], b = WR[l]; Object.assign(a, { title: b.title, send: b.send, refdone: b.refdone, refgone: b.refgone, rf: [esc(b.rf[0].replace('@', x.company || '')), b.rf[1]], rw: b.rw }); Object.assign(a.f, b.f); Object.assign(a.p, b.p); Object.assign(a.o, b.o); });
-  }
   // what the server can answer, in the reader's language
   const SRV = [[/just received your application|wait a few minutes/i, 'Nous venons de recevoir votre demande. Attendez quelques minutes.', 'Acabamos de recibir su solicitud. Espere unos minutos.'], [/already approved/i, 'Votre entreprise est déjà approuvée.', 'Su empresa ya está aprobada.'],
     [/That was quick/i, 'C’était rapide. Vérifiez vos réponses, puis renvoyez.', 'Eso fue rápido. Revise sus respuestas y envíe de nuevo.'], [/not a robot|robot check/i, 'Refaites la vérification, puis envoyez.', 'Repita la verificación y envíe de nuevo.'], [/tomorrow|lot of applications/i, 'Réessayez plus tard ou écrivez à accounting@americangraphiccontractors.com.', 'Intente más tarde o escriba a accounting@americangraphiccontractors.com.'],
@@ -327,7 +309,7 @@ body.demo .app{padding-top:28px}
     if (m.type === 'agc_credit_init' && !inited) { inited = true; parentOrigin = e.origin; show(m); }
     if (e.origin !== parentOrigin) return;
     if (m.type === 'agc_credit_captcha' && busy) robot(true);
-    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only(REF ? 'refdone' : 'review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
+    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only('review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   const request = payload => DEMO ? new Promise(r => setTimeout(() => r({ ok: true }), 1600)) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
@@ -340,13 +322,10 @@ body.demo .app{padding-top:28px}
   // one line in the middle of the screen, nothing else
   function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; d.setAttribute('role', 'status'); d.innerHTML = '<p>' + esc(text || T()[k]) + '<i class="sq"></i></p>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, 700); }
   function show(d) {
-    if (d.ref) refMode(d.ref);
     words();
     if (d.error) { only('', said(d.error)); return; }
     if (d.status === 'Approved') { only('approved'); return; }
     if (d.status === 'Submitted') { only('review'); return; }
-    if (d.status === 'Answered') { only('refdone'); return; }
-    if (d.status === 'Closed') { only('refgone'); return; }
     Object.assign(ans, d.prefill || {}); live = true; openedAt = Date.now(); plan(); paint(); $('app').classList.add('in');
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live && !moving && document.activeElement === document.body) { plan(); paint(); } });
     field_();
@@ -354,10 +333,10 @@ body.demo .app{padding-top:28px}
   async function send() {
     if (busy) return; $('msg').textContent = '';
     const i = pages.findIndex(p => p.rows.some(([k]) => fault(k))); if (i >= 0) { at = i; paint(-1); setTimeout(markPage, 900); return; }
-    if (!REF && !agreed) { document.querySelector('.ok').classList.add('bad'); $('msg').textContent = T().e.tick; return; }
+    if (!agreed) { document.querySelector('.ok').classList.add('bad'); $('msg').textContent = T().e.tick; return; }
     const out = {}; Object.keys(OPT).forEach(k => { const v = String(ans[k] || '').trim(); out[k] = v && OPT[k].money ? String(Math.round(Number(v.replace(/[$,\s]/g, '')))) : v; });
     busy = true; const b = $('next'); b.disabled = true; $('back').disabled = true; b.textContent = T().sending;
-    try { await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); only(REF ? 'refdone' : 'review'); }
+    try { await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); only('review'); }
     catch (e) { robot(false); $('msg').textContent = e.message === 'cancel' ? '' : said(e.message || 'Could not send. Please try again.'); b.disabled = false; $('back').disabled = false; b.textContent = T().send; }
     finally { busy = false; }
   }
@@ -404,7 +383,6 @@ body.demo .app{padding-top:28px}
   words();
   if (DEMO) {
     document.body.classList.add('demo'); document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW · v' + VERSION + ' · nothing is sent or saved</div>'); inited = true;
-    if (/[?&]ref=/.test(location.search)) show({ status: 'Open', ref: { company: "Test Testerson's Signs & Graphics", ref: 'Test Sign Co' } }); else
     show({ status: (location.search.match(/[?&]status=(Submitted|Approved)/) || [])[1] || 'Not started', linked: true, prefill: { legal: "Test Testerson's Signs & Graphics", address: '12345 The Moon, Crater, Universe',
       phone: '(123) 456-7890', apName: 'Test Testerson', apEmail: 'misterdecals@gmail.com', apPhone: '(123) 456-7890', invEmail: 'misterdecals@gmail.com', signer: 'Test Testerson', email: 'misterdecals@gmail.com' } });
   } else {
