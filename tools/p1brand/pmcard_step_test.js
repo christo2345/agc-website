@@ -48,11 +48,11 @@ function agcPmCardHtml({name, phone, isClient, now}) {
   return '<!--agc-pm-card ' + AGC_PM_CARD_VERSION + '-->'
     + '<div>&nbsp;</div><div>&nbsp;</div>'
     + '<table cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#000000" style="width:100%;max-width:600px;background:#000000;background-color:#000000;border-radius:12px;border-collapse:separate;font-family:Arial,sans-serif;"><tbody>'
-    + '<tr><td bgcolor="#000000" style="background-color:#000000;padding:22px 20px 16px 28px;vertical-align:middle;width:88px;border-radius:12px 0 0 0;"><img src="https://christo2345.github.io/agc-website/brand/agc-mark-inverse.png" alt="AGC" width="88" height="88" style="width:88px;height:88px;display:block;border:0;"></td>'
+    + '<tr><td bgcolor="#000000" style="background-color:#000000;padding:22px 20px 16px 28px;vertical-align:middle;width:88px;border-radius:12px 0 0 0;"><img src="https://christo2345.github.io/agc-website/brand/agc-logo-spin-3d-sig.gif" alt="AGC" width="88" height="88" style="width:88px;height:88px;display:block;border:0;"></td>'
     + '<td bgcolor="#000000" style="background-color:#000000;padding:20px 18px 14px 20px;word-break:break-word;vertical-align:middle;border-radius:0 12px 0 0;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="border-left:1px solid #3a3a3a;padding-left:20px;">'
     + '<p style="margin:0;font-size:18px;font-weight:bold;color:#ffffff;line-height:1.4;">' + agcPmCardEsc(name) + '</p>'
     + '<p style="margin:0 0 6px 0;font-size:13px;color:#bdbdbd;line-height:1.4;">' + title + '</p>'
-    + '<p style="margin:0;font-size:13px;color:#ffffff;line-height:1.6;"><a href="https://www.agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">Website</a><br>' + phoneRow
+    + '<p style="margin:0;font-size:13px;color:#ffffff;line-height:1.6;"><strong style="color:#ffffff;">Website:</strong> <a href="https://www.agcflow.com" style="color:#95c83e;font-weight:bold;text-decoration:none;">agcflow.com</a><br>' + phoneRow
     + '<a href="https://www.americangraphiccontractors.com/emailterms" style="color:#95c83e;font-weight:bold;text-decoration:none;">Terms &amp; Conditions</a></p>'
     + '</td></tr></table></td></tr>'
     + '<tr><td colspan="2" bgcolor="#000000" style="background-color:#000000;padding:0 28px 0 28px;line-height:1px;font-size:1px;"><div style="border-top:1px solid #4a4a4a;margin:0;padding:0;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>'
@@ -74,7 +74,7 @@ function agcPmCardHtml({name, phone, isClient, now}) {
         const tR = __pcTok('MISSIVE_TOKEN_RANDY'), tB = __pcTok('MISSIVE_TOKEN_ROBERT');
         let k = auth && tR && auth.includes(tR) ? 'randy' : auth && tB && auth.includes(tB) ? 'robert' : '';
         if (!k && test) k = 'randy';   // test project 18341 has no PM: the preview is made as Randy
-        if (k && !/agc-mark-inverse/i.test(head) && !/^accounting@/.test(fa) && (!AGC_PMCARD_TEST_ONLY || test)) {
+        if (k && !/agc-mark-inverse|agc-logo-spin-3d-sig/i.test(head) && !/^accounting@/.test(fa) && (!AGC_PMCARD_TEST_ONLY || test)) {
           if (!__pcTeam) { __pcTeam = {}; const q = await base.getTable('tblJgtBhj1HMe6ynw').selectRecordsAsync({fields: ['fld7rNEsbv0Q6dj0y', 'fldYguDQLLoipFvt3']});
             for (const r of q.records) { const n = __pcS(r.getCellValueAsString('fld7rNEsbv0Q6dj0y')), ph = __pcS(r.getCellValueAsString('fldYguDQLLoipFvt3'));
               if (/^rand/i.test(n) && !__pcTeam.randy) __pcTeam.randy = {name: n, phone: ph}; if (/^robert/i.test(n) && !__pcTeam.robert) __pcTeam.robert = {name: n, phone: ph}; } }
