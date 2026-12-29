@@ -179,7 +179,7 @@ body.demo .wrap{padding-bottom:64px}
   // ---- the bridge to the Wix page (or the preview when opened on its own) ----
   const inFrame = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
   const DEMO = !inFrame || /[?&]demo=1\b/.test(location.search);
-  const PARENTS = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.wixsite\.com$|^https:\/\/editor\.wix\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
+  const PARENTS = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.wixsite\.com$|^https:\/\/editor\.wix\.com$|^https:\/\/admin298443-american-graphic-con\.editor\.wix\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
   const pending = new Map(); let seq = 0, inited = false, openedAt = 0, parentOrigin = '';
   // the ready ping carries nothing; answers are only ever posted to the Wix origin that sent the init
   const post = (m, target) => { try { window.parent.postMessage(m, target || '*'); } catch (e) {} };

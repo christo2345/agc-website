@@ -1,0 +1,28 @@
+{
+"from": "ff5ea78c45cd6963",
+"to": "686b2cf03bd5b791",
+"step": "wac5Ml5wyt48ZcfPX (INSURANCE READER, step 1)",
+"trigger": "watchFields: fldNTqtWxhTl5a4bX + fldlRp0EJnnhtrYkf",
+"edits": [
+[
+"hook: \"\", log: true, testDay: \"\"};",
+"hook: \"\", touch: true, log: true, testDay: \"\"}; // touch: starts on a record change, so 🔁 REPLAY starts it again by record (Archibald 6.4, Dec 29 2026, relay recMzVt2MOaFygCGU)"
+],
+[
+"      const replay = !!(__HG.hook && conv);",
+"      const touch = !!(__HG.touch && rec), replay = touch || !!(__HG.hook && conv);"
+],
+[
+"      if (replay) {\n        let keep = b;",
+"      if (touch) res = JSON.stringify({rec, wfl: __HG.wfl, day: __hgDay});\n      else if (replay) {\n        let keep = b;"
+],
+[
+"      if (old) { if (replay) await R.updateRecordAsync(old.id, {fldYQdi7fXHJoWzUa: res}); }",
+"      if (old) { if (replay) await R.updateRecordAsync(old.id, touch ? {fldYQdi7fXHJoWzUa: res, fldqKdCiNSqKkgVOg: 'record ' + rec, fld4yROEEcr1cXpWq: {name: '🎄 HELD'}} : {fldYQdi7fXHJoWzUa: res}); }"
+],
+[
+"        if (conv) f.fldqKdCiNSqKkgVOg = conv;",
+"        if (touch) f.fldqKdCiNSqKkgVOg = 'record ' + rec; else if (conv) f.fldqKdCiNSqKkgVOg = conv;"
+]
+]
+}

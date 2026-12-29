@@ -1,0 +1,12 @@
+const __RW = globalThis.fetch; let __N = 0;
+globalThis.fetch = async (u, o) => { const m = String((o && o.method) || 'GET').toUpperCase(), s = String(u); if (m === 'GET') return __RW(u, o);
+  if (m === 'POST' && /missiveapp\.com\/v1\/drafts\/?$/.test(s)) { const d = JSON.parse(o.body).drafts, b = String(d.body || ''), vis = b.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, '|').replace(/&nbsp;/g, ' ').replace(/(\|\s*)+/g, '| '); __N++;
+    const hits = [...vis.matchAll(/to be confirmed|not confirmed yet|Please note|Jan(?:uary)? 25/gi)].slice(0, 12).map(x => vis.slice(Math.max(0, x.index - 70), x.index + 60)); console.log('DRAFT ' + __N + ' len ' + b.length + ' orange ' + (b.match(/<span style="color:#F2B33D;">[^<]{0,60}/g) || []).join(' ; ') + ' subj ' + d.subject + '\n' + hits.join('\n') + '\nATT ' + (d.attachments || []).map(a => a.filename).join(', '));
+    const j = {drafts: {id: 'x' + __N, conversation: 'y'}}; return {ok: true, status: 200, json: async () => j, text: async () => JSON.stringify(j)}; }
+  if (!/missiveapp|airtable/.test(s) && m === 'POST') { console.log('BLOCKED POST ' + s.slice(0, 80)); }
+  return {ok: true, status: 200, json: async () => ({posts: {id: 'p'}}), text: async () => '{}'}; };
+const __wr = r => !r || r.id !== 'recwv4ziXavleulJo' ? r : new Proxy(r, {get: (t, p) => p === 'getCellValue' ? f => f === 'fldA1kSKZSDYL7mpp' ? '2027-01-25' : f === 'fld8AMx5M1isDckxq' ? {name: '📆 PLACE HOLDER DATE 📆'} : t.getCellValue(f) : p === 'getCellValueAsString' ? f => f === 'fldA1kSKZSDYL7mpp' ? '2027-01-25' : f === 'fld8AMx5M1isDckxq' ? '📆 PLACE HOLDER DATE 📆' : t.getCellValueAsString(f) : typeof t[p] === 'function' ? t[p].bind(t) : t[p]});
+const __gt = x => { const t = base.getTable(x); return {id: t.id, name: t.name, fields: t.fields, getField: f => t.getField(f), selectRecordsAsync: async q => { const r = await t.selectRecordsAsync(q); return {records: r.records.map(__wr), recordIds: r.recordIds, getRecord: i => __wr(r.getRecord(i))}; }, selectRecordAsync: async (i, q) => __wr(await t.selectRecordAsync(i, q)),
+  createRecordAsync: async () => 'recPREVIEW', createRecordsAsync: async a => a.map(() => 'recPREVIEW'), updateRecordAsync: async () => {}, updateRecordsAsync: async () => {}, deleteRecordAsync: async () => {}, deleteRecordsAsync: async () => {}}; };
+const __PB = {id: base.id, name: base.name, tables: base.tables, getTable: __gt};
+await (async base => {
