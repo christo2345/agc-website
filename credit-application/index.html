@@ -15,10 +15,9 @@
   English / French / Spanish, robot check in the middle, and only "Submitted and in review" once an application is in.
   Page ⇄ Wix page code (credit-application.page.js) ⇄ backend/creditApp.web.js:
     page → Wix  {type:'agc_credit_ready'}                                   (repeated until init)
-                {type:'agc_credit_submit', requestId, answers, hp, openedMs}
-                {type:'agc_credit_cancel'}                                  (Back on the robot check)
+                {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the hCaptcha token)
     Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error}
-                {type:'agc_credit_captcha'}  {type:'agc_credit_result', requestId, ok, status, error}
+                {type:'agc_credit_result', requestId, ok, status, error}
   Guardrails (Chris, Dec 9): only what is needed (no bank account, SIN / SSN or card numbers; refused here AND on the server); answers
   + the signed PDF go only to the private credit base, the status to the company's A/R record; spam and rate limits + robot check; every
   submission logged; an honest security note. Approved companies see only "Approved". Opened outside Wix (or with ?demo=1) it is a preview: nothing is sent.
@@ -108,7 +107,7 @@ h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03e
 .robot .rc{width:100%;max-width:440px;background:var(--dark);border:1px solid rgba(255,255,255,.24);border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 26px 44px -22px #000,inset 0 2px 0 rgba(255,255,255,.2),inset 0 -3px 0 rgba(0,0,0,.55)}
 .robot .up{height:76px;display:flex;flex-direction:column;justify-content:center}.robot .dn{height:76px;display:flex;align-items:center;justify-content:center}
 .robot b{font-size:22px;letter-spacing:-.02em;font-weight:800}.robot span{font-size:15px;color:#e6e6e9;margin-top:4px}
-.robot .hole{width:324px;max-width:100%;height:98px;margin:0 auto;border-radius:15px;background:var(--well);border:1px solid rgba(0,0,0,.65);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.14)}
+.robot .hole{display:flex;align-items:center;justify-content:center;overflow:hidden;width:324px;max-width:100%;height:98px;margin:0 auto;border-radius:15px;background:var(--well);border:1px solid rgba(0,0,0,.65);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.14)}
 @media (max-width:389px){.robot{padding:8px}.robot .rc{padding:22px 10px}}
 .robot .btn{flex:none;width:150px;height:48px;font-size:15px}
 .only{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(ellipse 90% 420px at 50% -80px,#26282d,transparent) #000;opacity:0;transition:opacity 1.1s ease;z-index:30}
@@ -164,7 +163,7 @@ body.demo .app{padding-top:36px}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.2.1';
+  const VERSION = '2.3.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -314,7 +313,6 @@ body.demo .app{padding-top:36px}
     if (!m || typeof m !== 'object' || e.source !== window.parent) return;
     if (m.type === 'agc_credit_init' && !inited) { inited = true; parentOrigin = e.origin; if (m.open === 'trade-reference') { tradeReference(); return; } show(m); }
     if (e.origin !== parentOrigin) return;
-    if (m.type === 'agc_credit_captcha' && busy) robot(true);
     if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only('review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   // A trade reference's private link opens the same Wix box: this page then makes way for the separate trade reference page, before anything of the form is shown.
@@ -331,11 +329,25 @@ body.demo .app{padding-top:36px}
   }
   const request = payload => DEMO ? new Promise(r => setTimeout(() => r({ ok: true }), 1600)) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
-    setTimeout(() => { if (pending.delete(requestId)) { late.add(requestId); reject(new Error('This is taking too long. Please try again in a minute.')); } }, 240000);   // includes the robot check
+    setTimeout(() => { if (pending.delete(requestId)) { late.add(requestId); reject(new Error('This is taking too long. Please try again in a minute.')); } }, 240000);
     if (!parentOrigin) { pending.delete(requestId); return reject(new Error('This page could not connect. Please refresh.')); }
     post(Object.assign({ type: 'agc_credit_submit', requestId }, payload), parentOrigin);
   });
-  $('rback').onclick = () => { robot(false); pending.forEach((p, k) => { late.add(k); p.reject(new Error('cancel')); }); pending.clear(); if (parentOrigin) post({ type: 'agc_credit_cancel' }, parentOrigin); };
+  /* AGC FORM SHARED: robot (start). hCaptcha, pictures every time (Chris, Dec 29 2026). It runs inside this page; the token goes along with the answers
+     and only the server can check it (secret AGCHcaptcha in Wix). One token = one send. */
+  const HC_KEY = '28a070f8-2830-40f4-bfa4-0500512eeb3a';   // the public site key
+  let hcReady = null, hcStop = null;
+  const hcLoad = () => hcReady || (hcReady = new Promise((ok, no) => { const fail = () => { hcReady = null; no(new Error('The robot check did not load. Please try again.')); }, t = setTimeout(fail, 20000);
+    window.agcHcReady = () => { clearTimeout(t); ok(window.hcaptcha); }; const x = document.createElement('script'); x.src = 'https://js.hcaptcha.com/1/api.js?onload=agcHcReady&render=explicit&recaptchacompat=off'; x.async = true; x.onerror = () => { clearTimeout(t); fail(); }; document.head.appendChild(x); }));
+  const robotCheck = () => new Promise((ok, no) => {
+    const hole = document.querySelector('.robot .hole'), spot = document.createElement('div'); hole.innerHTML = ''; hole.appendChild(spot); robot(true); let over = false, id = null;
+    const end = (f, v) => { if (over) return; over = true; hcStop = null; robot(false); setTimeout(() => { try { if (id !== null) window.hcaptcha.remove(id); } catch (e) {} spot.remove(); }, 700); f(v); };
+    hcStop = () => end(no, new Error('cancel'));
+    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: HC_KEY, theme: 'dark', hl: lang, callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
+      'error-callback': () => end(no, new Error('The robot check did not load. Please try again.')) }); }).catch(e => end(no, e));
+  });
+  $('rback').onclick = () => { if (hcStop) hcStop(); };
+  /* AGC FORM SHARED: robot (end) */
 
   // one line in the middle of the screen, nothing else
   // the client's own portal (only when the client's own link brought the private portal code); otherwise the general client portal sign-in. Never the partner side.
@@ -357,7 +369,7 @@ body.demo .app{padding-top:36px}
     if (!agreed) { document.querySelector('.ok').classList.add('bad'); $('msg').textContent = T().e.tick; return; }
     const out = {}; Object.keys(OPT).forEach(k => { const v = String(ans[k] || '').trim(); out[k] = v && OPT[k].money ? String(Math.round(Number(v.replace(/[$,\s]/g, '')))) : v; });
     busy = true; const b = $('next'); b.disabled = true; $('back').disabled = true; b.textContent = T().sending;
-    try { await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt }); only('review'); }
+    try { const captcha = DEMO ? '' : await robotCheck(); await request({ answers: out, hp: $('hp').value, openedMs: Date.now() - openedAt, captcha }); only('review'); }
     catch (e) { robot(false); $('msg').textContent = e.message === 'cancel' ? '' : said(e.message || 'Could not send. Please try again.'); b.disabled = false; $('back').disabled = false; b.textContent = T().send; }
     finally { busy = false; }
   }
