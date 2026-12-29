@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  AGC TRADE REFERENCE · v1.1.0 (Dec 29, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
+  AGC TRADE REFERENCE · v1.2.0 (Dec 29, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
   The five questions behind the button in the trade reference email. Look and engine: the credit application page (Archibald).
   It knows only who applied and which company was named. Nothing else from the application is ever sent to this page.
   Page <-> Wix page code:
@@ -141,10 +141,22 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
 .ch input:focus-visible+span{outline:3px solid #fff;outline-offset:3px}
 .f.bad .ch span{box-shadow:0 0 0 2px var(--orange)}
 @media (hover:hover) and (pointer:fine){.ch:hover span{box-shadow:inset 0 2px 4px rgba(0,0,0,.1),0 0 0 2px rgba(146,198,75,.75)}.ch:hover input:checked+span{border-color:var(--green);box-shadow:0 0 0 3px var(--green)}}
-.dot{display:none;font-style:normal}.grid{padding:3px 0}.slot .sec{margin:2px 0 0}.hw{min-width:0;flex:1}.head b{overflow-wrap:anywhere}
+.grid{padding:3px 0}.slot .sec{margin:2px 0 0}.hw{min-width:0;flex:1}.tight .slot .sec{font-size:11.5px;line-height:1.3;gap:9px}.tight .grid{row-gap:8px}.tight .ch span{min-height:42px}.tight .fi input{height:44px}.tight .f .lb{margin-bottom:3px}.tight .bar{margin-bottom:8px}.tight .head{margin-bottom:6px}.tight .head .hi{width:32px;height:32px}.tight .head .hi::before{width:18px;height:18px}.tight .head b{font-size:16px}.tight .head small{font-size:12px;line-height:1.25}.tight .msg{margin:2px 0;min-height:18px;line-height:18px}.tight .btn{height:46px}.head b{overflow-wrap:anywhere}
 .only span{display:block;margin-top:18px;font-size:clamp(15px,2vw,20px);line-height:1.4;font-weight:600;color:#c9cacf;overflow-wrap:anywhere}.only p{margin:0 auto}
 @media (max-width:640px){.f .err{display:none}.f label.q,.f .q{font-size:14.5px}.chs{gap:7px}.chs.n4{grid-template-columns:1fr 1fr}.chs.n6{grid-template-columns:repeat(3,1fr)}.ch span{min-height:46px;font-size:14px;padding:4px 5px}.ch input:checked+span::before{width:9px;height:9px;margin-right:6px}.head b{font-size:17px}}
-@media (max-height:480px) and (min-width:641px){.dot{display:inline}.ch span{min-height:40px;font-size:14px}.f .lb{margin-bottom:4px}.slot .sec{margin:0;font-size:11.5px;line-height:1.3}}
+@media (max-height:480px) and (min-width:641px){.ch span{min-height:40px;font-size:14px}.f .lb{margin-bottom:4px}.slot .sec{margin:0;font-size:11.5px;line-height:1.3}}
+
+/* === AGC FORM SHARED css start (Barnaby, Dec 29: footer like the emails, air above and below, light and pixels) === */
+.app{padding-top:max(30px,env(safe-area-inset-top));padding-bottom:max(30px,env(safe-area-inset-bottom))}body.demo .app{padding-top:44px}
+.app>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.app>:not(canvas){position:relative;z-index:1}
+.foot{margin-top:18px;max-height:220px;font-size:14px;line-height:22px;color:#8a8a92}.foot img{display:block;width:44px;height:45px;margin:0 auto 10px}
+.foot b{margin:0 0 4px;font-size:22px;line-height:28px;font-weight:800;letter-spacing:-.6px;color:#fff}.foot b span{color:#5e5e66}.foot b i{font-style:normal;color:var(--green)}
+.foot a{display:table;margin:0 auto;color:var(--green);text-decoration:underline}.foot small{display:block;font-size:inherit}
+@media (max-width:640px){.app{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}.foot{margin-top:12px;font-size:12px;line-height:17px}.foot img{width:32px;height:33px;margin-bottom:5px}.foot b{font-size:17px;line-height:21px;margin-bottom:2px}.foot small{font-size:11px;line-height:15px;text-wrap:balance}}
+@media (max-height:800px){.app{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}body.demo .app{padding-top:34px}.foot{margin-top:10px;font-size:12px;line-height:16px}.foot img{width:26px;height:27px;margin-bottom:3px}.foot b{font-size:15px;line-height:19px;margin-bottom:1px}}
+@media (max-height:480px) and (min-width:641px){.app{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}body.demo .app{padding-top:26px}.top{margin-bottom:6px}.foot{margin-top:7px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:11px;line-height:14px}.foot img{width:18px;height:18px;margin:0}.foot b{display:block;font-size:12px;line-height:14px;margin:0}.foot a{display:inline;margin:0}}
+.kbd .app{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}
+/* === AGC FORM SHARED css end === */
 </style>
 </head>
 <body>
@@ -162,13 +174,13 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     <div class="nav" id="nav"><button class="btn back" id="back" type="button"></button><button class="btn nx" id="next" type="button"></button></div>
     <input class="hp" type="text" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   </div></div>
-  <div class="foot"><b>One Partner. <span>Every Location</span><i class="sq"></i></b>
-    <a href="https://www.agcflow.com" target="_blank" rel="noopener">agcflow.com</a> &nbsp;·&nbsp; <a href="https://www.americangraphiccontractors.com/?terms" target="_blank" rel="noopener">Terms &amp; Conditions</a><br><i class="dot"> &nbsp;·&nbsp; </i>American Graphic Contractors LLC, 30 N Gould St Ste R, Sheridan, <span style="white-space:nowrap">WY 82801, USA</span></div>
+  <!-- AGC FORM SHARED footer start: the live email footer --><div class="foot"><img src="https://raw.githubusercontent.com/christo2345/agc-website/main/email/agc-logo-spin-3d.gif" alt="AGC" width="44" height="45"><b>One Partner. <span>Every Location<i>.</i></span></b>
+    <a href="https://www.agcflow.com" target="_blank" rel="noopener">agcflow.com</a><a href="https://www.americangraphiccontractors.com/?terms" target="_blank" rel="noopener">Terms &amp; Conditions</a><small>American Graphic Contractors LLC, 30 N Gould St Ste R, <span style="white-space:nowrap">Sheridan, WY 82801, USA</span></small></div><!-- AGC FORM SHARED footer end -->
 </div>
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // [key, icon, options]. The values are always saved in English; the words the reader sees are in the lists below
@@ -221,9 +233,10 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     return '<div class="f' + (o.wide ? ' wide' : '') + (b ? ' bad' : '') + '" data-k="' + k + '"><div class="lb"><label class="q" for="f-' + k + '">' + lab + '</label>' + err + '</div><div class="fi" style="--ic:var(--i-' + ic + ')"><input id="f-' + k + '" type="text" maxlength="' + o.max + '" enterkeyhint="next" autocomplete="' + (k === 'name' ? 'name' : 'off') + '" value="' + esc(v) + '" placeholder="' + esc(t.p[k] || '') + '"></div></div>'; };
   const headOf = () => '<span class="hi" style="--ic:var(--i-people)"></span><div class="hw"><b>' + esc(who.applicant) + '</b><small>' + esc(T().named(who.reference)) + '</small></div>' + (pages.length > 1 ? '<span class="n">' + (at + 1) + ' / ' + pages.length + '</span>' : '');
   const bodyOf = rows => '<div class="grid">' + rows.map(item).join('') + '</div>';
-  function plan() {
+  function plan() { $('card').classList.remove('tight'); if (!split(true)) { $('card').classList.add('tight'); split(true) || split(false); } }
+  function split(together) {
     two = window.innerWidth > 640; $('card').classList.toggle('two', two);
-    const keep = pages[at] && pages[at][0][0]; pages = [[], []]; at = 0;
+    const keep = pages[at] && pages[at][0] && pages[at][0][0]; pages = [[], []]; at = 0;
     if (!$('bar').children.length) $('bar').innerHTML = '<i></i>';
     $('head').innerHTML = headOf(); $('page').style.transform = ''; $('page').innerHTML = bodyOf(ROWS);
     const room = $('slot').clientHeight - 8, gap = parseFloat(getComputedStyle($('page').firstChild).rowGap) || 12, kids = [...$('page').firstChild.children];
@@ -232,8 +245,8 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     const tall = part => part.reduce((s, l) => s + l.h, 0) + gap * (part.length - 1);
     // the fewest steps that fit, and of those the most even split; the privacy line always stands with the name
     let best = null; const walk = (i, parts) => { if (best && parts.length > best.length) return; if (i === L.length) { const m = Math.max(...parts.map(tall)); if (!best || parts.length < best.length || m < best.m) { best = parts.slice(); best.m = m; } return; }
-      for (let j = i + 1; j <= L.length; j++) { const part = L.slice(i, j); if (j > i + 1 && tall(part) > room) break; if (j === L.length - 1) continue; walk(j, parts.concat([part])); } };
-    walk(0, []); pages = best.map(p => p.flatMap(l => l.rows)); const j = keep ? pages.findIndex(p => p.some(r => r[0] === keep)) : 0; at = Math.max(0, j);
+      for (let j = i + 1; j <= L.length; j++) { const part = L.slice(i, j); if (j > i + 1 && tall(part) > room) break; if (together && j === L.length - 1) continue; if (together && tall(part) > room) continue; walk(j, parts.concat([part])); } };
+    walk(0, []); if (!best) { pages = keep ? [[[keep]]] : []; return false; } pages = best.map(p => p.flatMap(l => l.rows)); const j = keep ? pages.findIndex(p => p.some(r => r[0] === keep)) : 0; at = Math.max(0, j); return true;
   }
   function paint(dir) {
     const pg = $('page');
@@ -310,16 +323,18 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     $('msg').textContent = r.cancel ? '' : r.slow ? T().slow : T().fail; b.disabled = false; $('back').disabled = false; b.textContent = T().send;
   }
 
-  /* PIXEL FIELD: flashlight, pixel blocks and cast shadows from AGC Flow (the sign-in screen, startPixelField), kept inside the main container.
-     Changes: the canvas is the container's size instead of the screen's, and it works around the fields, the words and the buttons. Mouse only. */
-  function field_() {
+  /* === AGC FORM SHARED hover start ===
+     Flashlight, pixel blocks and cast shadows from AGC Flow (the sign-in screen, startPixelField). Mouse only, nothing on touch screens.
+     Two layers with one light (Chris, Dec 29): ON the card only the flashlight; OUTSIDE, on the background, the flashlight and the pixels. */
+  function field_() { light($('app'), true, [{ sel: '.card', caster: 1, lift: 2.6, rad: 24, pad: 12 }, { sel: '.lang button', caster: 1, lift: 1.2, rad: 10, pad: 8 }, { sel: '.top img,.foot img', pad: 8 }, { sel: 'h1,.org,.foot b,.foot a,.foot small', text: 1, pad: 8 }]);
+    light($('card'), false, [{ sel: '.fi,.ok,.ch', caster: 1, lift: 1.2, rad: 13, pad: 7 }, { sel: '.btn:not([hidden])', caster: 1, lift: 1.4, rad: 16, pad: 8 }, { sel: '.hi', caster: 1, lift: 1.4, round: 1, pad: 7 }]); }
+  function light(host, pixels, SPEC) {
     const mm = q => window.matchMedia && window.matchMedia(q).matches;
-    if (mm('(prefers-reduced-motion: reduce)') || !mm('(hover: hover) and (pointer: fine)') || document.querySelector('.card>canvas')) return;
-    const host = $('card'), cvs = document.createElement('canvas'); cvs.setAttribute('aria-hidden', 'true'); host.prepend(cvs); const ctx = cvs.getContext('2d');
+    if (mm('(prefers-reduced-motion: reduce)') || !mm('(hover: hover) and (pointer: fine)') || host.querySelector(':scope>canvas')) return;
+    const cvs = document.createElement('canvas'); cvs.setAttribute('aria-hidden', 'true'); host.prepend(cvs); const ctx = cvs.getContext('2d');
     const CELL = 15, REACH = 5, RISE = 70, FALL = 1500, ACCENT = '#92C64B', SHADE = '#000000', energy = new Map(), ghosts = new Map();
     let px = 0, py = 0, inside = false, over = false, raf = 0, last = 0, now = 0, lastMove = 0, idleAmt = 0, beam = 0, PW = 0, PH = 0, keepOut = [], casters = [];
     const noise = (gx, gy) => Math.abs(Math.sin(gx * 127.1 + gy * 311.7) * 43758.5453) % 1;
-    const SPEC = [{ sel: '.fi,.ch', caster: 1, lift: 1.2, rad: 13, pad: 7 }, { sel: '.btn:not([hidden])', caster: 1, lift: 1.4, rad: 16, pad: 8 }, { sel: '.hi', caster: 1, lift: 1.4, round: 1, pad: 7 }, { sel: '.head b,.head small,.head .n,.q,.err:not(:empty),.sec,.msg:not(:empty),.bar', text: 1, pad: 6 }];
     const range = document.createRange();
     const lines = el => { try { range.selectNodeContents(el); const out = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1); return out.length ? out : null; } catch (e) { return null; } };
     function measure() { keepOut = []; casters = []; const h = host.getBoundingClientRect();
@@ -344,11 +359,13 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
       if (inside && t - lastMove < 900) { const fx = px / CELL, fy = py / CELL; for (let gy = Math.floor(fy) - REACH; gy <= Math.floor(fy) + REACH; gy++) for (let gx = Math.floor(fx) - REACH; gx <= Math.floor(fx) + REACH; gx++) { const d = Math.hypot(gx + .5 - fx, gy + .5 - fy) / REACH; if (d >= 1 || noise(gx + 5, gy + 91) > .72) continue; const key = gx + ',' + gy, want = Math.pow(1 - d, 1.35), have = energy.get(key) || 0; if (want > have) energy.set(key, have + (want - have) * Math.min(1, dt / RISE)); } }
       render(); if (over || inside || energy.size || ghosts.size || beam) raf = requestAnimationFrame(frame); }
     const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }, out = () => { over = inside = false; wake(); };
-    host.addEventListener('pointermove', e => { if (e.pointerType && e.pointerType !== 'mouse') return; const h = host.getBoundingClientRect(); px = e.clientX - h.left; py = e.clientY - h.top; over = inside = true; lastMove = performance.now(); wake(); }, { passive: true });
-    host.addEventListener('pointerleave', out); window.addEventListener('blur', out);
+    window.addEventListener('pointermove', e => { if (e.pointerType && e.pointerType !== 'mouse') return; const h = host.getBoundingClientRect(); px = e.clientX - h.left; py = e.clientY - h.top;
+      over = px > -190 && py > -190 && px < h.width + 190 && py < h.height + 190; inside = pixels && !(e.target.closest && e.target.closest('.card')); lastMove = performance.now(); if (over) wake(); }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', out); window.addEventListener('blur', out);
   }
+  /* === AGC FORM SHARED hover end === */
 
-  $('logo').onerror = function () { this.onerror = null; this.src = 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/email/agc-logo-spin-3d.gif'; };
+  document.querySelectorAll('.top img,.foot img').forEach(i => { i.onerror = function () { this.onerror = null; this.src = 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/email/agc-logo-spin-3d.gif'; }; });
   words();
   if (DEMO) {
     document.body.classList.add('demo'); document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW · v' + VERSION + ' · nothing is sent or saved</div>'); inited = true;
