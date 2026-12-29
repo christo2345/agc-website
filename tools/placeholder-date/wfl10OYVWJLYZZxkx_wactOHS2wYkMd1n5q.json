@@ -1,0 +1,20 @@
+{
+"automation": "wfl10OYVWJLYZZxkx",
+"step": "wactOHS2wYkMd1n5q",
+"from": "cc18164458229869",
+"to": "5e7d8bb14a775ef9",
+"edits": [
+[
+"(S(r.getCellValue(F.date)) ? ', install ' + S(r.getCellValue(F.date)) : '')",
+"(S(r.getCellValue(F.date)) ? ', install ' + S(r.getCellValue(F.date)) + (/PLACE\\s*HOLDER/i.test(S(r.getCellValueAsString(F.status))) ? ' (placeholder, not confirmed)' : '') : '')"
+],
+[
+"'no date on file') + (S(r.getCellValueAsString(F.dateSt))",
+"'no date on file') + (/PLACE\\s*HOLDER/i.test(S(r.getCellValueAsString(F.status))) ? ' (placeholder, not confirmed)' : '') + (S(r.getCellValueAsString(F.dateSt))"
+],
+[
+"for (const k of Object.keys(out)) output.set(k, out[k]);",
+"// 📅 Dec 29 2026 (Archibald, Chris, relay recFKeDozd1x2K3WI): the AI is TOLD about a placeholder install date before it writes, instead of a fixed line stamped on the draft afterwards.\nif (out.go === 'yes' && /\\(placeholder, not confirmed\\)/.test(S(out.research))) out.research = S(out.research) + '\\n\\n📅 PLACEHOLDER INSTALL DATES: an install date marked \"(placeholder, not confirmed)\" above is NOT the real install date. Over every other rule about dates:\\n' +\n  '- Answer first what they asked or confirmed. Mention the install date ONLY when their email or your reply is about it. When it is about something else (a site visit, a survey, a delivery, files, photos), leave the install date out completely: no reminder and no warning.\\n' +\n  '- When it does come up, say plainly in one sentence that it isn\\'t confirmed yet. Never give a placeholder as the install date.\\n' +\n  '- A site visit, survey, delivery or ship date is NOT the install date. Confirm or pass those on normally.\\n' +\n  '- One voice from the first line to the last: write as the project manager, I, I\\'m, I\\'ll, my. Never switch to we.';\nfor (const k of Object.keys(out)) output.set(k, out[k]);"
+]
+]
+}
