@@ -1,0 +1,24 @@
+{
+ "find": "Terms &amp; Conditions</a></p></td></tr><tr><td align=\\\"center\\\" class=\\\"px\\\" style=\\\"padding:22px 4.5% 0 4.5%;",
+ "replace": "Terms &amp; Conditions</a><br><span style=\\\"color:#8a8a92; text-decoration:none;\\\">American Graphic Contractors LLC, 30 N Gould St Ste R, Sheridan, WY 82801, USA</span></p></td></tr><tr><td align=\\\"center\\\" class=\\\"px\\\" style=\\\"padding:22px 4.5% 0 4.5%;",
+ "scripts": [
+  {
+   "step": "wackLrbNmYwap8aV3",
+   "from": "4f97b5bcfb803d7c",
+   "to": "81da229a09d18090",
+   "count": 2
+  },
+  {
+   "step": "wacE5mHDOH2ocXxYu",
+   "from": "ba44157c865b0a98",
+   "to": "c8ec3b9bbb2c18e1",
+   "count": 1
+  },
+  {
+   "step": "wacNrWopkl0FO6sLZ",
+   "from": "64dc5a4be0a8776a",
+   "to": "b1413ffb1c431706",
+   "count": 1
+  }
+ ]
+}
