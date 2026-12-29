@@ -51,6 +51,8 @@ Publishing Wix publishes everything saved in the editor, not only these files. B
 - If such a change isn't approved, the publish waits.
 - List as of Dec 25: not taken yet. It needs the Wix editor in Chrome, which is blocked by a Chrome extension today. It is checked on Dec 29, right before the request.
 - Dec 28: still to take, in the Wix editor on Dec 29 (Humphrey), right before the QUESTION row to Chris.
+- Dec 29, 7:55 AM Mexico City (Humphrey, Site History, read only): nothing new since Dec 28. The only save after the last publish (Dec 27, 3:21 PM) is still P1's credit application save of Dec 27, 5:16 PM (relay recC8QTYYAQ44Jxi5): hidden page CREDIT APPLICATION NEW (/credit-application), backend creditApp.web.js + agcCreditPdf.js, package @wix/captcha. No other desk has saved Wix work.
+- So the publish for section 0b puts live: (1) the Client Flow page code + HTML box from 0b, and (2) P1's hidden credit application page. The old /creditapplication page stays, no redirect, nothing changes for clients there.
 
 ## 5. Phone address (`portal.americangraphiccontractors.com/client`): DROPPED
 - Chris, Dec 28: not wanted. Every client keeps the personal link from the client record (`/client-portal?client=...&code=...`). Branch `client-route` stays unmerged. The launch test checks that personal link on phone and tablet instead.
