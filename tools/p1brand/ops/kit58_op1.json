@@ -1,0 +1,1 @@
+[["rep", "ask = ds ? 'Reply to confirm ' + ds.trim() : 'Reply with the date that works';", "ask = !partner ? '' : ds ? 'Reply to confirm ' + ds.trim() : 'Reply with the date that works';   /* v5.8 (Chris, Dec 27, relay recmjwOZjiPRKeMWb): a CLIENT date change is information only: no Next step, no orange, all green. Partners still confirm the new date. */"]]
