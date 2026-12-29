@@ -164,7 +164,7 @@ body.demo .app{padding-top:36px}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.2.0';
+  const VERSION = '2.2.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -338,12 +338,12 @@ body.demo .app{padding-top:36px}
   $('rback').onclick = () => { robot(false); pending.forEach((p, k) => { late.add(k); p.reject(new Error('cancel')); }); pending.clear(); if (parentOrigin) post({ type: 'agc_credit_cancel' }, parentOrigin); };
 
   // one line in the middle of the screen, nothing else
-  // the client's own portal (from the server, only for a personal link); otherwise the general client portal sign-in. Never the partner side.
+  // the client's own portal (only when the client's own link brought the private portal code); otherwise the general client portal sign-in. Never the partner side.
   const PORTAL = 'https://www.americangraphiccontractors.com/client-portal'; let portal = PORTAL;
   function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; d.setAttribute('role', 'status'); d.innerHTML = '<div><p' + (text ? ' class="said"' : '') + '>' + esc(text || T()[k]) + '<i class="sq"></i></p>' + (text ? '' : '<a class="btn" target="_top" href="' + esc(portal) + '">' + esc(T().portal) + '</a>') + '</div>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, 700); }
   function show(d) {
     words();
-    if (/^https:\/\/www\.americangraphiccontractors\.com\/client-portal\?client=rec[A-Za-z0-9]{14}$/.test(d.portal || '')) portal = d.portal;
+    if (/^https:\/\/www\.americangraphiccontractors\.com\/client-portal\?client=rec[A-Za-z0-9]{14}&code=[A-Za-z0-9]{6,40}$/.test(d.portal || '')) portal = d.portal;
     if (d.error) { only('', said(d.error)); return; }
     if (d.status === 'Approved') { only('approved'); return; }
     if (d.status === 'Submitted') { only('review'); return; }
