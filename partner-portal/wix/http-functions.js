@@ -215,6 +215,7 @@ const INSTALLER_READABLE = new Set([...INSTALLER_WRITABLE, ...AGC_TICKS,
   '🤝 ONBOARDING', '🤝 MISSING', '🤝 TAX FORM', '🤝 TAX FORM SIGNED', '🤝 TAX FORM VALID UNTIL',
   '🦺 WORKERS COMP / WCB VALID UNTIL', '🦺 WORKERS COMP / WCB FILES', 'Vendor has WCB',
   '🪪 LICENCES', '🪪 LICENCE FILES', '🦺 HEIGHT TRAINING', 'DELIVERY INSTRUCTIONS',
+  '🧾 ALL CLEAR', '🧾 STILL OPEN',   // Dec 29 2026 (relay recLUpco7l2zXXpFf): the shared all clear check, so the portal never says 'all set' while something is open
   'AGC PROJECTS 3', 'AGC PROJECTS 4'
 ]);
 // Project: what the installer needs for the job. Never prices, profit, margins, client details,
@@ -263,6 +264,7 @@ function cleanInstaller(fields) {
     out[k] = MASKED_INSTALLER_FIELDS.indexOf(k) >= 0 ? mask(fields[k]) : fields[k];
     if (k === 'VOID CHECK:') out[k] = voidOnFile(fields[k]);   // Dec 7 2026: on file yes / no only, never the picture
     if (k === '🤝 MISSING') out[k] = String(fields[k] || '').split(' \u00b7 ').filter((x) => x.trim() && !/duplicate/i.test(x)).join(' \u00b7 ');   // 6.156: never 'possible duplicate of <another partner>'
+    if (k === '🧾 STILL OPEN') out[k] = String(fields[k] || '').split('\n').filter((x) => /^- /.test(x) && !/still being checked|can't tell/i.test(x)).join('\n');   // only what the partner may read
     if ((k === 'AGC PROJECTS 3' || k === 'AGC PROJECTS 4') && Array.isArray(out[k])) out[k] = out[k].filter((x) => !HANDS_OFF_IDS.has(typeof x === 'string' ? x : (x && x.id)));   // STEP 1
   }
   return out;

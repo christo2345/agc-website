@@ -38,3 +38,7 @@ task done; hold kept until done), new first-time banking task (BANKING ADDED, no
 Only those 5 places were changed in the live file (each anchor matched once, applied in the Wix editor model, no editor errors in the new lines), then published.
 
 Dec 27 2026 (P1, relay rec8nAyQbWXK59QOs, Chris yes): INSTALLER_WRITABLE gets '🎂 BIRTHDAY (DAY + MONTH)' (one name added in the live file, nothing else), published 3:23 PM Mexico City, with portal 6.406 (optional Birthday in My Profile, Notes part).
+
+Dec 29 2026 (Humphrey, relay recLUpco7l2zXXpFf): INSTALLER_READABLE gets '🧾 ALL CLEAR' + '🧾 STILL OPEN', and cleanInstaller sends only the
+"- item" lines of STILL OPEN (never "still being checked" / "can't tell"). Two lines added in the Wix editor (everything else identical), SAVED,
+NOT PUBLISHED: a publish would also put the new credit application page live, which is not approved yet.
