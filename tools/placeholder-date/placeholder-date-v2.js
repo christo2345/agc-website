@@ -16,10 +16,10 @@
     const qi = h.search(/<blockquote|<div[^>]*class="[^"]*(?:missive_quote|gmail_quote)/i), head = qi < 0 ? h : h.slice(0, qi), tail = qi < 0 ? '' : h.slice(qi);
     const seg = head.split(/(<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<[^>]*>)/i), INL = /^<\/?(?:a|b|strong|i|em|u|span|font)\b/i, runs = []; let cur = [];
     seg.forEach((s, i) => { if (i % 2) { if (!INL.test(s)) { if (cur.length) runs.push(cur); cur = []; } } else if (s) cur.push(i); }); if (cur.length) runs.push(cur);
-    const plain = r => r.map(i => seg[i]).join('').replace(/&nbsp;/gi, ' ').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim(); let prev = '', n = 0;
+    const plain = r => r.map(i => seg[i]).join('').replace(/&(?:nbsp|emsp|ensp|thinsp);/gi, ' ').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim(); let prev = '', n = 0;
     const HEDGE = /not (?:yet )?(?:been )?(?:confirmed|firm|final)|n't (?:been )?(?:confirmed|firm|final)|unconfirmed|place ?holder|tentative|to be confirmed|still (?:being )?confirm/i, OTHER = /visit|survey|site check|ship|deliver|arriv|pick ?up|expir|invoice|due\b|photos?\b/i, INST = /install|launch/i;
     for (const r of runs) { const t = plain(r); if (!t) continue; const RE = new RegExp('\\b' + DT, 'gi'); if (!RE.test(t) || HEDGE.test(t)) { prev = t; continue; }
-      const alone = new RegExp('^(?:(?:install(?:ation)?|launch|service) (?:date|day)\\s*:?\\s*)?' + DT + '(?:\\s*(?:,|·|at|@|\\|)?\\s*\\d{1,2}(?::\\d{2})?\\s*(?:[ap]\\.?m\\.?)[^a-z]{0,20}(?:\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m\\.?)?)?\\.?$', 'i').test(t);
+      const alone = new RegExp('^(?:(?:install(?:ation)?|launch|service) (?:date|day)\\s*:?\\s*)?' + DT + '(?:\\s*(?:,|·|at|@|\\|)?\\s*\\d{1,2}(?::\\d{2})?\\s*(?:[ap]\\.?m\\.?)[^a-z]{0,20}(?:\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m\\.?)?)?\\.?(?:\\s*Add to my calendar)?$', 'i').test(t);
       if (alone) { if (OTHER.test(prev) && !INST.test(prev)) { prev = t; continue; } let done = false; const O = x => '<span style="color:#F2B33D;">' + x + '</span>';
         for (const i of r) { const x = new RegExp(DT, 'i').exec(seg[i]); if (!x) continue; const L0 = seg[i].slice(0, x.index), R0 = seg[i].slice(x.index + x[0].length); seg[i] = mode === 'date' ? L0 + O(x[0] + ', to be confirmed') + R0 : L0 + O('To be confirmed'); done = true; n++; break; }
         if (done && mode !== 'date') { let after = false; for (const i of r) { if (after) seg[i] = ''; if (/To be confirmed<\/span>$/.test(seg[i])) after = true; } } prev = t; continue; }
