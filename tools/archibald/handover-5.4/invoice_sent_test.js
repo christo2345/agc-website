@@ -1,0 +1,12 @@
+const fs=require('fs');const src=fs.readFileSync(process.argv[2],'utf8');const AF=Object.getPrototypeOf(async()=>{}).constructor;
+async function go(name,{from,subject='Invoice 19142 from American Graphic Contractors',st='📄 DRAFT INVOICE IN QBO 📄',to=['client@example.com'],att=[{filename:'Invoice 19142.pdf',url:'http://x/a.pdf'}],log='x',mode,fail=0,agc='19142'}){
+ const acts=[];let f=fail;const rec={id:'recP',v:{fldun3cFC3XoZgKbq:agc,fldX3JuLARQL4lEek:agc+' / Lulu',fldrb3xNJ25Q9pe3t:[{id:'recGNwRLs9ED0r8oU'}],fld8AMx5M1isDckxq:st,fldmM3BF3jN6ZjhFs:log,fldNdVLOxWOV1Ksau:null},getCellValue(k){return this.v[k]},getCellValueAsString(k){return String(this.v[k]??'')}};
+ const base={getTable:id=>({selectRecordsAsync:async()=>({records:[rec]}),updateRecordAsync:async(i,x)=>acts.push(['UPDATE',x]),createRecordAsync:async x=>acts.push(['LOG'])})};
+ const fetch=async(u,o)=>{if(/\/messages\//.test(u)){if(f-->0)return{ok:false,status:500};return{ok:true,json:async()=>({messages:{to_fields:to.map(address=>({address})),attachments:att}})}}const b=JSON.parse(o.body).posts;acts.push(['POST',b.attachments[0].color,b.add_assignees.length,b.attachments[0].markdown]);return{ok:true}};
+ let out;await new AF('input','base','output','fetch','console',src)({config:()=>({payload:{mode,conversation:{id:'c1'},message:{id:'m1',subject,from_field:{address:from}}}}),secret:()=>'t'},base,{set:(k,v)=>out=v},fetch,{log(){}});
+ console.log('\n# '+name+'\n  '+out);for(const a of acts)console.log('   ',JSON.stringify(a));}
+(async()=>{const A='accounting@americangraphiccontractors.com',Q='quickbooks@notification.intuit.com';
+await go('branded sent',{from:A});await go('branded, 2 failed reads',{from:A,fail:2});await go('branded, 3 failed reads',{from:A,fail:3});
+await go('preview to AGC only',{from:A,to:['admin@americangraphiccontractors.com']});await go('reply without pdf',{from:A,subject:'Re: Invoice 19142 from American Graphic Contractors',att:[]});
+await go('resend after paid',{from:A,st:'💵 INVOICE PAID 💵'});await go('QBO email',{from:Q});await go('QBO after branded',{from:Q,log:'2026-12-29 · branded email sent'});
+await go('statement from accounting',{from:A,subject:'Your account statement'});await go('hands-off',{from:A,agc:'19043',subject:'Invoice 19043 from American Graphic Contractors'});await go('unknown AGC',{from:A,agc:'11111'});await go('preview mode',{from:A,mode:'preview'});await go('other sender',{from:'a@b.c'});})();
