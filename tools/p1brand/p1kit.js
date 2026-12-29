@@ -336,6 +336,57 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     if (/[\u2014\u2013]|&mdash;|&ndash;|thank you|thanks/i.test(html.replace(/Thank you for your purchase order/g, ''))) throw new Error('writing rules check failed');   // v5.2: Chris's own opening line for a PO receipt is allowed
     html = html.replace('[[DETAILS]]', b.details || '').replace('[[MID]]', b.mid || '');
     return '<div style="background:#000000; width:100%; max-width:100%; overflow:hidden;">' + html + '</div>'; };
+  // 🟧 ANYTHING WE ASK GOES IN THE ORANGE BOX (Barnaby 6.2, Dec 29 2026, Chris: "it's actionable with a bullet point and the orange box", relay recTs0kFOqHxcBUVw).
+  // Runs only when the email has no Next step. Every sentence that asks something goes in ONE orange box, in the place of the first one, as a bullet; a reason right after it
+  // stays with it; stores named in a question become bullets under it with their AGC #. An email that asks nothing leaves exactly as before.
+  const pIsAsk = s => { const t = plain(s).replace(/&#39;|&rsquo;/g, "'").trim();
+    if (/\b(any|other|more) (other |more )?(questions?|concerns?)\b|questions or concerns|^how are you\b/i.test(t)) return false;
+    return /\?["')\]]*$/.test(t) || /^(?:also,?\s+|and\s+|then\s+)?(?:please|kindly)\s+(?:also\s+)?(?:send|confirm|reply|share|provide|let (?:me|us) know|check|review|sign|upload)\b/i.test(t); };
+  const pIsWhy = s => /^(that way|this way|I'd like|I want|I need|we'd like|we want|we need|so (I|we|the)\b|it helps|they (only|just|all)\b|(I|we)'ll (check|confirm|pass|make sure|get it|add|update)\b)/i.test(plain(s).replace(/&#39;|&rsquo;|\u2019/g, "'"));
+  const pStores = async agc => { if (!agc) return []; const rs = await pTable('sib', 'tblziZ2NmNH2m3HfJ', ['fldX3JuLARQL4lEek', 'fldX01rRv3O4xyjFR']);
+    const rows = rs.map(r => ({n: pS(r.getCellValueAsString('fldX3JuLARQL4lEek')), s: pS(r.getCellValueAsString('fldX01rRv3O4xyjFR'))})).map(r => ({...r, num: (r.n.match(/^\D{0,3}(\d{5})\b/) || [])[1] || '', m: (r.n.match(/\((\d{5})\)/) || [])[1] || ''}));
+    const own = rows.find(r => r.num === String(agc)), master = rows.some(r => r.m === String(agc)) ? String(agc) : own && own.m; if (!master) return [];
+    const nw = x => ' ' + String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    return rows.filter(r => r.m === master && r.num).map(r => ({num: r.num, w: nw(r.n.split(' - ').slice(1).join(' ') + ' ' + r.s)})); };
+  const pAsks = async (body, agc) => {
+    const SQ = '<span style="color:' + ORANGE + '; font-size:12px;">&#9632;</span>&nbsp;&nbsp;&nbsp;', MARK = '\u0001', asks = []; let head = '';
+    const isH = l => /^<b>(?:(?!<\/b>).)*<\/b>$/.test(l.trim()), isLead = l => /:$/.test(plain(l)) && plain(l).length <= 70 && !/&#9632;|^<span style="display:inline-block/.test(l);
+    const even = s => ['b', 'a', 'strong', 'em', 'span'].every(t => (s.match(new RegExp('<' + t + '\\b', 'gi')) || []).length === (s.match(new RegExp('</' + t + '>', 'gi')) || []).length);
+    let out = [];
+    const takeLead = L => { const at = L.length ? L : out[out.length - 1]; if (!at || !Array.isArray(at)) return; const l = at[at.length - 1]; if (!l || l === MARK || !isLead(l)) return;
+      at.pop(); if (!L.length && !at.length) out.pop(); if (!head) head = plain(l).replace(/\s*:$/, ''); };
+    for (const p of body) {
+      if (/<table|<!--box-->/.test(p)) { out.push(p); continue; }
+      const L = []; let took = false;
+      for (const l of p.split('<br>')) {
+        const det = l.match(/^(<span style="display:inline-block[^>]*>)([\s\S]*)(<\/span>)$/), inner = (det ? det[2] : l).replace(/^\s*\d{1,2}[.)]\s+(?=\S)/, '');
+        const ss = inner.split(/(?<=[.!?])\s+/);
+        if (isH(l) || !ss.some(pIsAsk) || !ss.every(even)) { L.push(l); continue; }
+        const wrap = a => a.length ? [(det ? det[1] : '') + a.join(' ') + (det ? det[3] : '')] : []; let rest = []; took = true;
+        for (let i = 0; i < ss.length; i++) {
+          if (!pIsAsk(ss[i])) { rest.push(ss[i]); continue; }
+          const x = {q: ss[i], ctx: '', why: ''};
+          if (rest.length && /\b(those|these|them|the rest)\b/i.test(plain(x.q)) && !/^(we appreciate|thank|perfect|got|great|hi|hey|no problem)/i.test(plain(rest[rest.length - 1]))) x.ctx = rest.pop();
+          if (i + 1 < ss.length && !pIsAsk(ss[i + 1]) && pIsWhy(ss[i + 1])) x.why = ss[++i];
+          L.push(...wrap(rest)); rest = []; takeLead(L);
+          if (!asks.length) L.push(MARK); else x.q = x.q.replace(/\babove\b/g, 'below');   // it moves up to the first one, so 'above' becomes 'below'
+          asks.push(x); }
+        L.push(...wrap(rest)); }
+      if (L.length) out.push(L); else if (took) { const h = out[out.length - 1]; if (Array.isArray(h) && h.length === 1 && isH(h[0])) out.pop(); } }   // a heading whose only line moved into the box goes too
+    if (!asks.length) return null;
+    // stores named in a question: bullets under it, each with its AGC #
+    let sib = null; const find = async n => { sib = sib || await pStores(agc); const w = plain(n).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (!w) return ''; const hit = sib.filter(r => w.split(' ').every(k => r.w.includes(' ' + k + ' '))); return hit.length === 1 ? hit[0].num : ''; };
+    const NM = "[A-Z][\\w.'/&-]*(?:\\s+[A-Z][\\w.'/&-]*){0,3}", RUN = new RegExp('(?<![\\w>])' + NM + '(?:,\\s+' + NM + ')*(?:,?\\s+and\\s+' + NM + ')', 'g');
+    for (const x of asks) { x.stores = [];
+      const cands = [...x.q.matchAll(/\s*\(([^()]{5,400})\)/g)].map(m => [m[0], m[1], '']).concat([...x.q.replace(/\([^()]*\)/g, m => ' '.repeat(m.length)).matchAll(RUN)].map(m => [m[0], m[0], 'these stores']));
+      for (const [whole, list, put] of cands) { const it = list.split(/,\s+and\s+|,\s*|\s+and\s+/).map(s => s.trim()).filter(Boolean); if (it.length < 2 || it.some(s => s.length > 40)) continue;
+        const nums = []; for (const s of it) nums.push(await find(s)); const got = nums.filter(Boolean).length;
+        if (put ? got !== it.length : got < 2) continue;
+        x.stores = it.map((s, i) => pE(plain(s)) + (nums[i] ? ' (AGC ' + nums[i] + ')' : '')); x.q = x.q.replace(whole, () => put).replace(/\s+([?.,])/g, '$1'); break; } }
+    const row = (h, pad) => '<div style="padding-left:' + (pad + 22) + 'px; text-indent:-22px;">' + h + '</div>', W = h => '<span style="color:#ffffff; font-weight:700;">' + h + '</span>';
+    const rows = asks.flatMap(x => [row(SQ + (x.ctx ? x.ctx + ' ' : '') + W(x.q) + (x.why && !x.stores.length ? ' ' + x.why : ''), 0), ...x.stores.map(s => row(SQ + '<span style="color:#ffffff;">' + s + '</span>', 22)), ...(x.why && x.stores.length ? ['<div style="padding-left:22px;">' + x.why + '</div>'] : [])]);
+    const box = pBox([{h: pE(head) || (asks.length === 1 && /\?$/.test(plain(asks[0].q)) ? 'One question for you' : 'What we need from you'), body: '<div style="height:0; line-height:0; font-size:0;"></div><br>' + rows.join('<br>')}], ORANGE).replace(/font-weight:800; white-space:nowrap;/g, 'font-weight:800;');   // a long date may wrap inside the box, so phones never cut it off
+    return out.flatMap(L => { if (!Array.isArray(L)) return [L]; const i = L.indexOf(MARK); if (i < 0) return [L.join('<br>')]; return [L.slice(0, i).join('<br>'), box, L.slice(i + 1).join('<br>')].filter(Boolean); }); };
   const pWrap = async (d, o, liveOnly) => {
     const T = P1_BRAND_TYPE || {}; const subj = pS(d.subject) || pS(d.conversation_subject);
     const to = pL(((d.to_fields || [])[0] || {}).address);
@@ -487,6 +538,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
         composed = [...msg.slice(0, idx[0]), boxes, ...msg.filter((p, i) => i > idx[0] && !idx.includes(i))]; } }
     if (K.k === 'update') { const base0 = composed || msg; composed = base0.map(p => (!/<!--box-->|<table/.test(p) && isPend(p)) ? pBox([{h: '', body: p}], ORANGE) : p); }   // v4.8: a plain pending sentence in an update gets the orange box too
     let body = composed || msg; if (!body.length) throw new Error('empty body');
+    let asked = false; if (!ask && !K.person) { try { const nb = await pAsks(body, agc); if (nb) { body = nb; asked = true; } } catch (e) { console.log('asks: ' + e); } }   // 🟧 relay recTs0kFOqHxcBUVw
     // v5.0 (Chris, Dec 24, relay rec8DSYVaNxzMjL5Q): client emails get the header picture of what they are about. Only emails with an approved picture; the rest keep the AGC header for now.
     // v6.0 (Humphrey 5.3, Dec 29, Chris, relay rec2pup1flgyBtW5F: never the old placeholder header again): every email type gets the approved picture that says what it is.
     // An ask without a picture of its own gets 'Quick question'. Still on the old picture, because no approved one fits: a general reply / project update, client tracking, anniversary (logged below).
@@ -518,14 +570,14 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
     const name = first || (inst && inst.first) || (cli && cli.first) || '';
-    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + green(body.join('<br><br>'), HL).replace(/<!--box--><br>/g, '').replace(/<!--box-->/g, '');
+    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + (asked ? body.map(p => /<!--box-->/.test(p) ? p : green(p, HL)).join('<br><br>') : green(body.join('<br><br>'), HL)).replace(/<!--box--><br>/g, '').replace(/<!--box-->/g, '');
     // v4.4 (Chris, Dec 22): a partner email that talks about a job (insurance included) ends with all three tiles; MY PORTAL alone only when no job is named.
     const tileProj = projTied && proj ? proj : (coiJob && coiJob.agc ? await pProject(coiJob.agc) : null);
     const mid = partner
       ? card('Your AGC Flow', 'Log into AGC Flow for the most up to date information' + (tileProj ? ' on this job.' : '.'), false) +
         partnerTiles(inst ? inst.portal : '', tileProj ? (tileProj.photos || (inst ? inst.portal : '')) : '', tileProj ? (tileProj.files || (inst ? inst.portal : '')) : '')   /* v4.5: a job with no folder link still gets all three tiles (the missing ones open MY PORTAL) */
       : '<tr><td height="14" style="height:14px; line-height:14px; font-size:0;">&nbsp;</td></tr><tr><td>' + P1_CLIENT_TILES + '</td></tr>';
-    const pre = plain(body[0]).split(/(?<=[.!?])\s/)[0];
+    const pre = plain(body.find(p => !/<!--box-->/.test(p)) || body[0]).split(/(?<=[.!?])\s/)[0];
     const label = ask ? 'Next step' : projLine ? 'Mission' : K.person ? 'Today' : 'Your AGC account';
     const projectHtml = ask ? green(pE(ask), ORANGE) : pE(projLine || (K.person ? (name ? 'For ' + name : 'A note from the team') : company));
     const __html = pBrand({title, pre, pill, h1: title, hero: __hero, h2: K.person ? 'From all of us at AGC.' : '',
@@ -535,7 +587,7 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const __ist = proj ? proj.ist : '', __soon = proj && proj.date ? (Date.parse(proj.date.length <= 10 ? proj.date + 'T12:00:00Z' : proj.date) - Date.now()) / 864e5 : 99;
     const __pStage = /PAID|NO CHARGE/i.test(__ist) ? 7 : /PHOTOS|INVOICE/i.test(__ist) ? 6 : /WORK IN PROGRESS/i.test(__ist) ? 5 : /VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? (__soon <= 1.5 && __soon > -1 ? 4 : 2) : 1;
     if (partner && projTied && K.k === 'insOk') return __IT.insert(__html, __pStage);   // v4.7b: installer tracker with this job's real stage
-    const __stage = !partner && (K.k === 'update' || K.k === 'dateChange' || K.k === 'shipInfo') && projTied ?   /* v5.9 (Chris, Dec 28, relay rec5aRrHo7x0StTbw): the client date change carries the Mission Tracker too */ (globalThis.P1_MT_STAGE || (proj && proj.date && String(proj.date).slice(0, 10) === new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10) ? 6 : 4))   /* v5.0 (relay rec8DSYVaNxzMjL5Q): stage 6 Launch day only on the install day itself (Mexico City date), else 4 */ : !partner && K.k === 'poRcpt' && projTied ? (/VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? 4 : 3) : 0;   // v4.9: client PO receipt = Cleared for launch (3), Crew assigned (4) once the installer confirmed
+    const __stage = !partner && (K.k === 'update' || K.k === 'dateChange' || K.k === 'shipInfo') && projTied ?   /* v5.9 (Chris, Dec 28, relay rec5aRrHo7x0StTbw): the client date change carries the Mission Tracker too */ (globalThis.P1_MT_STAGE || (proj && proj.date && String(proj.date).slice(0, 10) === new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10) ? 6 : 4))   /* v5.0 (relay rec8DSYVaNxzMjL5Q): stage 6 Launch day only on the install day itself (Mexico City date), else 4 */ : !partner && K.k === 'poRcpt' && projTied ? (/VERBALLY CONFIRMED|CONFIRMED BY EMAIL|CONFIRMED VIA PORTAL/i.test(__ist) ? 4 : 3) : !partner && K.k === 'track' && projTied ? 5 : 0;   /* client tracking = Payload in transit (relay recTs0kFOqHxcBUVw) */   // v4.9: client PO receipt = Cleared for launch (3), Crew assigned (4) once the installer confirmed
     return __stage ? __MT.insert(__html, __stage) : __html; };
   globalThis.fetch = async (u, o) => {
     try { if (/missiveapp\.com\/v1\/drafts\/?$/.test(String(u)) && o && /POST/i.test(String(o.method)) && typeof o.body === 'string') {

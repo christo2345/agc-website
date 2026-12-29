@@ -1,0 +1,12 @@
+  const PL = '<p class="pl" style="margin:0; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">';
+  const pBox = (secs, col) => { if (!secs.length) return '';
+    const gap = '<div style="height:8px; line-height:8px; font-size:0;">&nbsp;</div>';
+    const rows = secs.map((x, i) => {
+      let b = String(x.body).replace(/^(<br>)+/, '').replace(/(<br>)+$/, '')
+        .split('color:' + GREEN + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;').split('color:' + ORANGE + '; font-size:12px;">&#9632;').join('color:' + col + '; font-size:12px;">&#9632;');
+      b = b.replace(/<span style="display:block; height:8px; line-height:8px; font-size:0;">&nbsp;<\/span>/g, '<br>');
+      b = b.replace(/<span style="display:block; padding-left:22px; text-indent:-22px;">((?:(?!<span style="display:block)[\s\S])*?<\/span>(?:(?!<span style="display:block)[\s\S])*?<\/span>)<\/span>/g, '<div style="padding-left:22px; text-indent:-22px;">$1</div>');
+      const parts = b.split(/<br>(?=<div)|(?<=<\/div>)<br>/).map(p => p.trim()).filter(Boolean).map(p => /^<div/.test(p) ? p : '<div>' + p + '</div>');
+      return (x.h ? (i ? '<div style="height:16px; line-height:16px; font-size:0;">&nbsp;</div>' : '') + '<div style="' + F + ' font-size:19px; line-height:26px; font-weight:800; color:' + col + ';">' + x.h + '</div>' : '') + parts.join(gap); }).join('');
+    return '</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;"><tr><td style="border-left:3px solid ' + col + '; padding:4px 0 4px 20px; ' + F + ' font-size:18px; line-height:28px; color:#c0c0c0;">' + green(rows, col) + '</td></tr></table>' + PL + '<!--box-->'; };
+  // ---------- lookups (cached) ----------
