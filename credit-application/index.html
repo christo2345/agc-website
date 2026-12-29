@@ -158,7 +158,7 @@ body.demo .app{padding-top:28px}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.1.0';
+  const VERSION = '2.1.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -306,11 +306,23 @@ body.demo .app{padding-top:28px}
     if (!PARENTS.test(e.origin)) return;
     let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (_) { return; } }
     if (!m || typeof m !== 'object' || e.source !== window.parent) return;
-    if (m.type === 'agc_credit_init' && !inited) { inited = true; parentOrigin = e.origin; show(m); }
+    if (m.type === 'agc_credit_init' && !inited) { inited = true; parentOrigin = e.origin; if (m.open === 'trade-reference') { tradeReference(); return; } show(m); }
     if (e.origin !== parentOrigin) return;
     if (m.type === 'agc_credit_captcha' && busy) robot(true);
     if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { only('review'); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
+  // A trade reference's private link opens the same Wix box: this page then makes way for the separate trade reference page, before anything of the form is shown.
+  // Same three addresses as the box itself (some phones cannot open github.io). The Wix page never sends anything about the application here.
+  function tradeReference(i = 0) {
+    const SRC = [['https://raw.githubusercontent.com/christo2345/agc-website/main/trade-reference/index.html', { cache: 'no-store' }],
+      ['https://api.github.com/repos/christo2345/agc-website/contents/trade-reference/index.html?ref=main', { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' }],
+      ['https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/trade-reference/index.html', {}]];
+    if (i >= SRC.length) { only('', said('This page could not connect. Please refresh, or email accounting@americangraphiccontractors.com.')); return; }
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+    fetch(SRC[i][0], Object.assign({ signal: ctl.signal }, SRC[i][1])).then(r => { if (!r.ok) throw 0; return r.text(); })
+      .then(h => { clearTimeout(t); if (h.length < 20000 || !h.includes('agc_ref_ready') || !h.includes('</html>')) throw 0; document.open(); document.write(h); document.close(); })
+      .catch(() => { clearTimeout(t); tradeReference(i + 1); });
+  }
   const request = payload => DEMO ? new Promise(r => setTimeout(() => r({ ok: true }), 1600)) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
     setTimeout(() => { if (pending.delete(requestId)) { late.add(requestId); reject(new Error('This is taking too long. Please try again in a minute.')); } }, 240000);   // includes the robot check
