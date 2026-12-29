@@ -1,0 +1,56 @@
+{
+"wacgkXJeF439dnAfm": {
+"from": "84336124424f4288",
+"to": "86c192105dfffcaf",
+"edits": [
+[
+"const __ADH_INC = /\\bwall graphics?\\b|wallpaper|wall ?cover|mural|hoarding|\\bwraps?\\b|\\bcolumn\\b|plinth|drywall|^\\s*adhesion test\\s*$/i;",
+"// CHANGED Dec 29 2026 (Barnaby 6.2, Chris, relay recp0TCC0AZECGMRc): the test happens during a site survey or as a separate trip at the minimum charge, never on\n//    install day, and no installer is asked for test strips nobody has sold. So the line only shows when 'Adhesion Test' itself is on the project.\nconst __ADH_INC = /^\\s*adhesion test\\s*$/i;"
+],
+[
+"const __ADH_NOTE = '**ADHESION TEST BEFORE INSTALLING:** apply a small test piece on each wall or surface type, let it sit, then peel it back to check that it holds. Send us a photo of the result before you install. If it does not hold, please stop and call us before going further.';",
+"const __ADH_NOTE = '**ADHESION TEST:** this job includes an adhesion test. It is done during the site survey or on its own trip, never on install day. Apply a small test piece on each wall or surface type, let it sit, then peel it back to check that it holds. Send us a photo of the result. If it does not hold, please stop and call us.';"
+]
+]
+},
+"wacgkGNxufo0lEppR": {
+"from": "e33d1e4276185d9f",
+"to": "404f11e440b2ff9f",
+"edits": [
+[
+"const __ADH_INC = /\\bwall graphics?\\b|wallpaper|wall ?cover|mural|hoarding|\\bwraps?\\b|\\bcolumn\\b|plinth|drywall|^\\s*adhesion test\\s*$/i;",
+"// CHANGED Dec 29 2026 (Barnaby 6.2, Chris, relay recp0TCC0AZECGMRc): the test happens during a site survey or as a separate trip at the minimum charge, never on\n//    install day, and no installer is asked for test strips nobody has sold. So the line only shows when 'Adhesion Test' itself is on the project.\nconst __ADH_INC = /^\\s*adhesion test\\s*$/i;"
+],
+[
+"const __ADH_NOTE = '**ADHESION TEST BEFORE INSTALLING:** apply a small test piece on each wall or surface type, let it sit, then peel it back to check that it holds. Send us a photo of the result before you install. If it does not hold, please stop and call us before going further.';",
+"const __ADH_NOTE = '**ADHESION TEST:** this job includes an adhesion test. It is done during the site survey or on its own trip, never on install day. Apply a small test piece on each wall or surface type, let it sit, then peel it back to check that it holds. Send us a photo of the result. If it does not hold, please stop and call us.';"
+]
+]
+},
+"wacZeNWDi5i2RrBxG": {
+"from": "a5042f2c2fa2ea04",
+"to": "13861495655cd4b4",
+"edits": [
+[
+"  //     charged from the RATE CARD 'Adhesion Test' row (Chris, Dec 11), never free, included or required; if the client declines, AGC can't guarantee adhesion. Same service rule as the Installation Request and the estimate.",
+"  //     charged, never free, included or required; if the client declines, AGC can't guarantee adhesion.\n  //     CHANGED Dec 29 2026 (Barnaby 6.2, Chris, relay recp0TCC0AZECGMRc): the test happens during a site survey or as a separate trip at the RATE CARD minimum charge,\n  //     never on install day, and no installer is asked for a test nobody has sold. A job with 'Adhesion Test' on it already has one: no question."
+],
+[
+"/^adhesion test$/i.test(S(x.getCellValueAsString('fldEJA1zyuYVy2yuP')))",
+"/^minimum charge/i.test(S(x.getCellValueAsString('fldEJA1zyuYVy2yuP')))"
+],
+[
+"      if (!svc.length) continue;\n      const hr = headOf(r) ? byNum.get(headOf(r)) : null; const pm = S(pmOf(r) || (hr ? pmOf(hr) : '')).split(/\\s+/)[0]; if (!/^(Randy|Robert|Chris)$/i.test(pm)) continue;\n      const PMN",
+"      if (!svc.length || svc.some(x => /^\\s*adhesion test\\s*$/i.test(x))) continue;\n      const hr = headOf(r) ? byNum.get(headOf(r)) : null; const pm = S(pmOf(r) || (hr ? pmOf(hr) : '')).split(/\\s+/)[0]; if (!/^(Randy|Robert|Chris)$/i.test(pm)) continue;\n      const PMN"
+],
+[
+"        {l: 'A', label: 'Draft the installer a note: do the adhesion test before installing and send a photo of the result', action: {kind: 'draft', to: 'installer', purpose: 'ask them to do an adhesion test before installing: apply a small test piece on each wall or surface type, let it sit, peel it back to check that it holds, and send a photo of the result before they install; if it does not hold, stop and call us'}},\n        {l: 'B', label: 'Draft the client a short note recommending the optional adhesion test' + (ADHP ? ' (' + ADHP + ')' : ''), action: {kind: 'draft', to: 'client', purpose: 'recommend an optional adhesion test before we install, so we know the graphics will hold on their surfaces; it is an optional extra' + (ADHP ? ' at ' + ADHP + ' when added to this install visit' : ' at the price on our rate card') + ', never call it free, included or required; if they would rather skip it, kindly mention that we cannot guarantee adhesion without it'}},\n",
+"        {l: 'A', label: 'Draft the client a short note recommending the optional adhesion test as a separate trip before the install' + (ADHP ? ' (' + ADHP + ')' : ''), action: {kind: 'draft', to: 'client', purpose: 'recommend an optional adhesion test before the install, so we know the graphics will hold on their surfaces; it is a separate trip before install day, never part of the install visit, and an optional extra' + (ADHP ? ' at ' + ADHP : ' at our minimum charge') + ', never call it free, included or required; if they would rather skip it, kindly mention that we cannot guarantee adhesion without it'}},\n        {l: 'B', label: 'The test is done or planned with the site survey or on its own trip: note it on the project', action: {kind: 'note', side: 'client', text: 'Adhesion test: done or planned with the site survey or on its own trip, not on install day (PM, Missive).'}},\n"
+],
+[
+"The adhesion test is optional and recommended' + (ADHP ? ' (' + ADHP + ' when added to the install visit, RATE CARD)' : '') + '.'",
+"The adhesion test is optional and recommended: with a site survey, or as a separate trip before the install' + (ADHP ? ' (' + ADHP + ', RATE CARD minimum charge)' : '') + ', never on install day.'"
+]
+]
+}
+}
