@@ -100,7 +100,7 @@ body.demo .wrap{padding-bottom:64px}
 </div>
 <script>
 (function () {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const STATUS = {
@@ -180,7 +180,8 @@ body.demo .wrap{padding-bottom:64px}
   const inFrame = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
   const DEMO = !inFrame || /[?&]demo=1\b/.test(location.search);
   const PARENTS = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.wixsite\.com$|^https:\/\/editor\.wix\.com$|^https:\/\/admin298443-american-graphic-con\.editor\.wix\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
-  const pending = new Map(); let seq = 0, inited = false, openedAt = 0, parentOrigin = '';
+  const pending = new Map(), late = new Map();   // late: the robot box was ticked after the time limit; the application still arrives, so the client still sees 'received' (never sends twice)
+  let seq = 0, inited = false, openedAt = 0, parentOrigin = '';
   // the ready ping carries nothing; answers are only ever posted to the Wix origin that sent the init
   const post = (m, target) => { try { window.parent.postMessage(m, target || '*'); } catch (e) {} };
   window.addEventListener('message', e => {
@@ -191,11 +192,11 @@ body.demo .wrap{padding-bottom:64px}
     if (m.type === 'agc_credit_init') { if (!inited) { inited = true; parentOrigin = e.origin; show(m); } }
     if (e.origin !== parentOrigin) return;
     if (m.type === 'agc_credit_captcha') { const b = $('send'); if (b) b.textContent = 'Waiting for the robot check…'; $('msg').style.color = '#d9f99d'; $('msg').textContent = 'One last step: tick "I\'m not a robot" at the bottom of your screen.'; }
-    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
+    if (m.type === 'agc_credit_result') { const p = pending.get(m.requestId); if (!p && m.ok !== false && late.has(m.requestId)) { received(late.get(m.requestId), m); return; } if (p) { pending.delete(m.requestId); m.ok === false ? p.reject(new Error(m.error || 'Could not send. Please try again.')) : p.resolve(m); } }
   });
   const request = payload => DEMO ? demoSubmit(payload) : new Promise((resolve, reject) => {
     const requestId = 'c' + (++seq) + '_' + Date.now(); pending.set(requestId, { resolve, reject });
-    setTimeout(() => { if (pending.delete(requestId)) reject(new Error('This is taking too long. Please try again in a minute.')); }, 240000);   // includes the robot check
+    setTimeout(() => { if (pending.delete(requestId)) { late.set(requestId, payload.answers); reject(new Error('This is taking too long. Please try again in a minute.')); } }, 240000);   // includes the robot check
     if (!parentOrigin) { pending.delete(requestId); return reject(new Error('This page could not connect. Please refresh.')); }
     post(Object.assign({ type: 'agc_credit_submit', requestId }, payload), parentOrigin);
   });
@@ -214,6 +215,12 @@ body.demo .wrap{padding-bottom:64px}
     $('body').innerHTML = form(d.prefill || {});
     openedAt = Date.now(); $('send').onclick = send;
   }
+  function received(ans, r) {
+    chip(r.status || 'Submitted'); window.scrollTo(0, 0);
+    $('sub').textContent = '';
+    $('body').innerHTML = '<div class="done"><h2>Application received</h2><p>Thanks, ' + esc(ans.signer.split(' ')[0]) + '. AGC accounting will review it and confirm your credit limit and terms in writing to ' + esc(ans.email) + '.</p>' +
+      '<p>Your signed copy is saved in your private AGC credit file.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '">Preview only: open the signed PDF</a></p>' : '') + '</div>';
+  }
   let busy = false;
   async function send() {
     if (busy) return; $('msg').textContent = '';
@@ -221,10 +228,7 @@ body.demo .wrap{padding-bottom:64px}
     $('msg').style.color = ''; busy = true; const b = $('send'); b.disabled = true; b.textContent = 'Sending securely…';
     try {
       const r = await request({ answers: ans, hp: $('hp').value, openedMs: Date.now() - openedAt });
-      chip(r.status || 'Submitted'); window.scrollTo(0, 0);
-      $('sub').textContent = '';
-      $('body').innerHTML = '<div class="done"><h2>Application received</h2><p>Thanks, ' + esc(ans.signer.split(' ')[0]) + '. AGC accounting will review it and confirm your credit limit and terms in writing to ' + esc(ans.email) + '.</p>' +
-        '<p>Your signed copy is saved in your private AGC credit file.</p>' + (r.previewPdf ? '<p><a href="' + r.previewPdf + '" download="' + esc(r.pdfName || 'credit-application.pdf') + '">Preview only: open the signed PDF</a></p>' : '') + '</div>';
+      received(ans, r);
     } catch (e) { $('msg').style.color = ''; $('msg').textContent = e.message || 'Could not send. Please try again.'; b.disabled = false; b.textContent = 'Sign and send application'; }
     finally { busy = false; }
   }
