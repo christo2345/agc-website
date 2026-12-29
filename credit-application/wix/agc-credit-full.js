@@ -1,5 +1,5 @@
 // AGC Credit Application: the form fills the screen, computer and phone (Dec 29 2026, Archibald).
-// Wix: public/custom-elements/agc-credit-full.js, a custom element with the tag agc-credit-full, only on the page CREDIT APPLICATION NEW.
+// Wix: public/custom-elements/agc-credit-full.js, a custom element with Wix's default tag (the editor does not keep another one), only on the page CREDIT APPLICATION NEW.
 // It adds one style to this page and takes it away again when the page closes. The robot check stays on top of the form.
 class AgcCreditFull extends HTMLElement {
   connectedCallback() {
@@ -18,4 +18,4 @@ class AgcCreditFull extends HTMLElement {
     if (s) s.remove();
   }
 }
-if (!customElements.get('agc-credit-full')) customElements.define('agc-credit-full', AgcCreditFull);
+if (!customElements.get('wix-default-custom-element')) customElements.define('wix-default-custom-element', AgcCreditFull);
