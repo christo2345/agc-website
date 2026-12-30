@@ -15,7 +15,7 @@
   English / French / Spanish, robot check in the middle, and only "Submitted and in review" once an application is in.
   Page ⇄ Wix page code (credit-application.page.js) ⇄ backend/creditApp.web.js:
     page → Wix  {type:'agc_credit_ready'}                                   (repeated until init)
-                {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the hCaptcha token)
+                {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the reCAPTCHA token)
     Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error}
                 {type:'agc_credit_result', requestId, ok, status, error}
   v2.4.0 (Dec 30, his fourth test, relay recqQ6yd9cGWGOpMS): the home page's header and a few stars, no glow behind the form, thicker progress bar, AGC dropdowns
@@ -345,17 +345,17 @@ body.demo .hd{top:26px}body.demo .app{padding-top:calc(var(--top) + 15px)!import
     if (!parentOrigin) { pending.delete(requestId); return reject(new Error('This page could not connect. Please refresh.')); }
     post(Object.assign({ type: 'agc_credit_submit', requestId }, payload), parentOrigin);
   });
-  /* AGC FORM SHARED: robot (start). hCaptcha, pictures every time (Chris, Dec 29 2026). It runs inside this page; the token goes along with the answers
-     and only the server can check it (secret AGCHcaptcha in Wix). One token = one send. */
-  const HC_KEY = '28a070f8-2830-40f4-bfa4-0500512eeb3a';   // the public site key
+  /* AGC FORM SHARED: robot (start). Google reCAPTCHA v2, the still picture check at the strictest setting (Chris, Dec 30 2026: no moving puzzles). It runs inside
+     this page; the token goes along with the answers and only the server can check it (secret in Wix, never here). One token = one send. */
+  const RC_KEY = '__AGC_RECAPTCHA_SITE_KEY__';   // the public site key
   let hcReady = null, hcStop = null;
   const hcLoad = () => hcReady || (hcReady = new Promise((ok, no) => { const fail = () => { hcReady = null; no(new Error('The robot check did not load. Please try again.')); }, t = setTimeout(fail, 20000);
-    window.agcHcReady = () => { clearTimeout(t); ok(window.hcaptcha); }; const x = document.createElement('script'); x.src = 'https://js.hcaptcha.com/1/api.js?onload=agcHcReady&render=explicit&recaptchacompat=off'; x.async = true; x.onerror = () => { clearTimeout(t); fail(); }; document.head.appendChild(x); }));
+    window.agcRcReady = () => { clearTimeout(t); ok(window.grecaptcha); }; const x = document.createElement('script'); x.src = 'https://www.google.com/recaptcha/api.js?onload=agcRcReady&render=explicit&hl=' + encodeURIComponent(lang); x.async = true; x.onerror = () => { clearTimeout(t); fail(); }; document.head.appendChild(x); }));
   const robotCheck = () => new Promise((ok, no) => {
     const hole = document.querySelector('.robot .hole'), spot = document.createElement('div'); hole.innerHTML = ''; hole.appendChild(spot); robot(true); let over = false, id = null;
-    const end = (f, v) => { if (over) return; over = true; hcStop = null; robot(false); setTimeout(() => { try { if (id !== null) window.hcaptcha.remove(id); } catch (e) {} spot.remove(); }, 700); f(v); };
+    const end = (f, v) => { if (over) return; over = true; hcStop = null; robot(false); setTimeout(() => { try { if (id !== null) window.grecaptcha.reset(id); } catch (e) {} spot.remove(); }, 700); f(v); };
     hcStop = () => end(no, new Error('cancel'));
-    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: HC_KEY, theme: 'dark', hl: lang, callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
+    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: RC_KEY, theme: 'dark', callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
       'error-callback': () => end(no, new Error('The robot check did not load. Please try again.')) }); }).catch(e => end(no, e));
   });
   $('rback').onclick = () => { if (hcStop) hcStop(); };
