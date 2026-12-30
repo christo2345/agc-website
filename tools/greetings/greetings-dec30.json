@@ -1,0 +1,114 @@
+[
+ {
+  "automation": "📦 TRACKING AGENT - tracking numbers in emails → project + installer draft (Missive webhook)",
+  "id": "wflxf9xS3YtklgSRl",
+  "node": "wacmn5xqylx9AJrlC",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Ground control here: ' + what",
+    "JOBLINE: 'Hi ' + e(x.first || 'there') + ',<br><br>Ground control here: ' + what"
+   ]
+  ],
+  "sha256_before": "e6ca7ddecb9a720f9c15224601a7cc8a5c0460b19c97606f3f1164d5ff8eedfa",
+  "sha256_after": "4bf9b0df9f733244a565a4ab2827a4402f8dca574d1367e22c83e2c654fb5c06"
+ },
+ {
+  "automation": "Send Installation Request - AGC Vendor",
+  "id": "wflrZbYs7KXA4oUcM",
+  "node": "wacgkXJeF439dnAfm",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Reply ' + '<strong",
+    "JOBLINE: 'Hi ' + esc(first || 'there') + ',<br><br>Reply ' + '<strong"
+   ]
+  ],
+  "sha256_before": "86c192105dfffcafd83e2f9f89bf8faab180bef3ce11bb938976e871395d1bd0",
+  "sha256_after": "7da72352316b7eb47c59788186329b7d9a4b02d2fec62cae4b41deea1a4293da"
+ },
+ {
+  "automation": "📅 DAY BEFORE AGENT · tomorrow's installers get a reminder draft (weekdays, noon Central)",
+  "id": "wfllbRS2gaPrMjArR",
+  "node": "wacIcEYmVyreY0ym0",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Ground control here with a quick reminder",
+    "JOBLINE: 'Hi ' + esc(x.first || 'there') + ',<br><br>Ground control here with a quick reminder"
+   ]
+  ],
+  "sha256_before": "1a415a705f9fad0734ac579b0aeb2326a05647794876c3ccefbd8972f25283b2",
+  "sha256_after": "e779372203e6476be4b624aa6932158068f455ae79103f7a62800123a5955554"
+ },
+ {
+  "automation": "📅 DAY BEFORE AGENT · tomorrow's installers get a reminder draft (weekdays, noon Central)",
+  "id": "wfllbRS2gaPrMjArR",
+  "node": "wac5iN3FZasMi3Axf",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Ground control here with a quick reminder",
+    "JOBLINE: 'Hi ' + esc(x.first || 'there') + ',<br><br>Ground control here with a quick reminder"
+   ]
+  ],
+  "sha256_before": "ffd4ed09f979ed012b0ed6d6db3bdf0e6383b3758f874a8e3d893c890085f777",
+  "sha256_after": "fc0def62a7344b15b7d53a954f003df7f2655ac2fdc786f732d7522d6c58bbd6"
+ },
+ {
+  "automation": "📅 DAY BEFORE AGENT · tomorrow's installers get a reminder draft (weekdays, noon Central)",
+  "id": "wfllbRS2gaPrMjArR",
+  "node": "waccE1tvIOnt3T38v",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Ground control here with a quick reminder",
+    "JOBLINE: 'Hi ' + esc(x.first || 'there') + ',<br><br>Ground control here with a quick reminder"
+   ]
+  ],
+  "sha256_before": "ffd4ed09f979ed012b0ed6d6db3bdf0e6383b3758f874a8e3d893c890085f777",
+  "sha256_after": "fc0def62a7344b15b7d53a954f003df7f2655ac2fdc786f732d7522d6c58bbd6"
+ },
+ {
+  "automation": "📅 DAY BEFORE AGENT · tomorrow's installers get a reminder draft (weekdays, noon Central)",
+  "id": "wfllbRS2gaPrMjArR",
+  "node": "wac2CJj80DubFov3f",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: 'Ground control here with a quick reminder",
+    "JOBLINE: 'Hi ' + esc(x.first || 'there') + ',<br><br>Ground control here with a quick reminder"
+   ]
+  ],
+  "sha256_before": "ffd4ed09f979ed012b0ed6d6db3bdf0e6383b3758f874a8e3d893c890085f777",
+  "sha256_after": "fc0def62a7344b15b7d53a954f003df7f2655ac2fdc786f732d7522d6c58bbd6"
+ },
+ {
+  "automation": "📨 PROJECT EMAIL ROUTER · 7 project email boxes → Missive drafts (Quote Request, Follow Up, Invoice, Tracking, PHOTOS, Project Update, PO) · LIVE",
+  "id": "wfltRXpe068mqoSY2",
+  "node": "waccHFw02eZ9wnKBO",
+  "ops": [
+   [
+    "rep",
+    "JOBLINE: b.lead, CARDLABEL",
+    "JOBLINE: (b.hero && !/^\\s*Hi\\b/.test(S(b.lead)) ? 'Hi ' + e((S(b.h1).match(/^(?:Hi|Quick one,)\\s+(.+)$/) || [])[1] || 'there') + ',<br><br>' : '') + b.lead, CARDLABEL"
+   ]
+  ],
+  "sha256_before": "7aa85f37170eb35985df87278fbb2503c92670ee01cc23c5ff38f57e08ab5d09",
+  "sha256_after": "2932ff7213a2b9e73851e14e747e49f7b157ec3aa597edaf63fe6d0da255484f"
+ },
+ {
+  "automation": "📧 PARSE email → New AGC Project",
+  "id": "wfltf7As9x3GOkt6y",
+  "node": "wacgbQOsfXe5wuNeS",
+  "ops": [
+   [
+    "rep",
+    "INTRO: intro, MISSION",
+    "INTRO: 'Hi ' + e2(S2(o.first) || 'there') + ',<br><br>' + intro, MISSION"
+   ]
+  ],
+  "sha256_before": "4b7ad47ffa89eb976feb1f6b01d35abd3f44a0b8aa58a6d7874b6f81ea233d8c",
+  "sha256_after": "f7ba85f73a7b8fe0c757a753776af7b7dcba42ee7a2f5c66604e2cefe040572f"
+ }
+]
