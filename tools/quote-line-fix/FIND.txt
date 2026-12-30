@@ -1,0 +1,1 @@
+  const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut);

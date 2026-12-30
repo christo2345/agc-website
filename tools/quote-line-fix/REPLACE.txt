@@ -1,0 +1,2 @@
+  const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut).replace(/<[^<>]*$/, '');
+    b = b.replace(/(?:<(?:div|p|span)[^>]*>|\s|&nbsp;|<br\s*\/?>)*\bOn (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, (?:(?!<\/?(?:div|p|br)\b)[\s\S]){0,300}?\bwrote:\s*(?:<\/(?:div|p|span)>|\s|&nbsp;|<br\s*\/?>)*$/i, '');
