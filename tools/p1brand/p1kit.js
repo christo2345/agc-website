@@ -570,7 +570,9 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     const who = await pWho(o, d, aud, proj);
     const company = inst ? inst.company : cli ? cli.company : '';
     const name = first || (inst && inst.first) || (cli && cli.first) || '';
-    const lead = (name ? 'Hi ' + pE(name) + ',<br><br>' : '') + (asked ? body.map(p => /<!--box-->/.test(p) ? p : green(p, HL)).join('<br><br>') : green(body.join('<br><br>'), HL)).replace(/<!--box--><br>/g, '').replace(/<!--box-->/g, '');
+    // 👋 GREETING RULE (Barnaby 6.2, Dec 30 2026, Chris, relay recl3BVL5vCuamgk9): the picture replaced the 'Hi <first>' headline, so an email without a headline MUST greet
+    //    on its first line: 'Hi <first>,' then an empty line, then the text. No name on file = 'Hi there,'. Never remove a headline without checking this.
+    const lead = 'Hi ' + (name ? pE(name) : 'there') + ',<br><br>' + (asked ? body.map(p => /<!--box-->/.test(p) ? p : green(p, HL)).join('<br><br>') : green(body.join('<br><br>'), HL)).replace(/<!--box--><br>/g, '').replace(/<!--box-->/g, '');
     // v4.4 (Chris, Dec 22): a partner email that talks about a job (insurance included) ends with all three tiles; MY PORTAL alone only when no job is named.
     const tileProj = projTied && proj ? proj : (coiJob && coiJob.agc ? await pProject(coiJob.agc) : null);
     const mid = partner
