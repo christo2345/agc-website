@@ -13445,4 +13445,14 @@ html body #inModal .ai-tab .it-i svg{fill:currentColor!important;stroke:none!imp
 <script>/* SANDBOX ONLY: opens the new warranty section by itself */
 (function(){var n=0,T=setInterval(function(){var b=document.querySelector('[aria-controls=ppB19w]'),d=document.getElementById('ppModal');if(++n>40){clearInterval(T);return}
 if(!b||!d||!d.open)return;var a=b.closest('.mf-acc');if(a.offsetParent===null){var x=d.querySelector('.pp-pg .mf-nx');if(x)x.click();return}
-clearInterval(T);setTimeout(function(){if(b.getAttribute('aria-expanded')!=='true')b.click()},500)},450)})();</script></body></html>
+clearInterval(T);setTimeout(function(){if(b.getAttribute('aria-expanded')!=='true')b.click()},500)},450)})();</script><style id="agc-logo3d">.nav .brand img.mark,#portals .pt-hub .pt-logo{animation:none!important}</style>
+<script>/* AGC LOGO: the one dimensional spinning mark everywhere (same as the approved email logo, 7.2 s a turn). The flat picture
+   stays as the first frame until the spinning one has loaded, then all of them change together. */
+(function(){var R='https://raw.githubusercontent.com/christo2345/agc-website/main/brand/',J='https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/brand/',still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [['.nav .brand img.mark, #portals .pt-hub .pt-logo', 'agc-logo-spin-3d-web-s']].forEach(function(r){var n=r[1]+(still?'-still':'')+'.webp',im=new Image(),second=false;
+    function put(){[].forEach.call(document.querySelectorAll(r[0]),function(e){if(e.src!==im.src)e.src=im.src})}
+    im.onload=function(){put();[400,1500,4000].forEach(function(t){setTimeout(put,t)})};
+    im.onerror=function(){if(!second){second=true;im.src=J+n}};
+    im.src=R+n})})();
+</script>
+</body></html>

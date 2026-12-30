@@ -181,3 +181,6 @@ html.cf-locked .links.apps .agc-ap-out{display:none!important}
 .cf-alf-form input:focus{border-color:rgba(146,198,75,.75)}
 .cf-alf-form .cf-btn{padding:0 16px;height:44px}
 html.cf-locked .cf-alf-btn,html.cf-locked .cf-alf{display:none!important}
+
+/* the spinning mark is a real 3D picture now: no flat coin turn */
+.nav .brand img.mark{animation:none!important}

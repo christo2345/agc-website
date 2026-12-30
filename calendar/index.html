@@ -23,7 +23,7 @@ html,body{height:100%}
 body{font-family:var(--font);background:var(--d1);color:#fff;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:clamp(10px,2.4vh,28px) 14px clamp(8px,2vh,24px)}
 .wrap{width:100%;max-width:560px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
 .brand{display:flex;align-items:center;justify-content:center;margin-bottom:clamp(8px,2vh,22px);flex:none}
-.brand img{width:clamp(30px,5.2vh,44px);height:clamp(30px,5.2vh,44px);transform-origin:50% 50%;animation:agcCoin 7s linear infinite;will-change:transform}
+.brand img{width:clamp(30px,5.2vh,44px);height:clamp(30px,5.2vh,44px)}
 @keyframes agcCoin{0%{transform:perspective(600px) rotateY(0deg)}100%{transform:perspective(600px) rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.brand img{animation:none}}
 #app{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -95,7 +95,7 @@ body.fit3{padding-top:8px;padding-bottom:6px}
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="../estimate/agc-mark.webp" alt="AGC"></div>
+  <div class="brand"><picture><source srcset="../brand/agc-logo-spin-3d-web-s-still.webp" media="(prefers-reduced-motion: reduce)"><img src="../brand/agc-logo-spin-3d-web-s.webp" alt="AGC"></picture></div>
   <div id="app"></div>
   <div class="foot"><b>americangraphiccontractors.com</b> · projects@americangraphiccontractors.com · 1 (877) 395-7435</div>
 </div>

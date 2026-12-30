@@ -54,7 +54,7 @@ need(lk, 'vendor sign-in logo not found')
 # 4. Website scripts the header needs, by their own titles; the space sky.
 want = ['WEBSITE · pop-ups never move the page behind them', 'WEBSITE · the menu: open / close', 'WEBSITE · the AGC mark: spins',
         'WEBSITE · the menu shrinks its tiles', 'WEBSITE · smooth close for the pop-ups', 'WEBSITE · menu tiles that are buttons also close the menu',
-        'WEBSITE · menu tiles: one slow bounce', 'WEBSITE · Call us / Email us']
+        'WEBSITE · menu tiles: one slow bounce', 'WEBSITE · Call us / Email us', 'AGC LOGO: the one dimensional']
 scripts = []
 for title in want:
     i = v.find('/* ' + title)

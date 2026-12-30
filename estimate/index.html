@@ -39,6 +39,9 @@ body{font-family:var(--font);background:var(--dark-1);color:var(--ink);min-heigh
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:24px;position:relative}
 .brand{display:flex;gap:14px;align-items:center}
 .brand img{width:58px;height:58px}
+/* on screen the spinning mark; on paper the still one, never caught edge-on */
+.brand .lg-still{display:none}
+@media print{.brand .lg-spin{display:none}.brand .lg-still{display:block}}
 .word{line-height:1.2}
 .word{display:inline-block}
 .word .co{font-weight:800;font-size:17px;letter-spacing:.04em;color:#fff;white-space:nowrap;width:max-content}
@@ -136,7 +139,7 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
   'use strict';
   var app = document.getElementById('app');
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function fail(t, d){ app.innerHTML = '<div class="msg"><img src="agc-mark.webp" alt=""><h1>' + esc(t) + '</h1><p>' + esc(d) + '</p><p style="margin-top:14px;color:#92C64B">projects@americangraphiccontractors.com · 1 (877) 395-7435</p></div>'; document.title = 'AGC Estimate'; }
+  function fail(t, d){ app.innerHTML = '<div class="msg"><img src="../brand/agc-logo-spin-3d-web.webp" alt=""><h1>' + esc(t) + '</h1><p>' + esc(d) + '</p><p style="margin-top:14px;color:#92C64B">projects@americangraphiccontractors.com · 1 (877) 395-7435</p></div>'; document.title = 'AGC Estimate'; }
   // the estimate rides in the link: #d=<base64url of UTF-8 JSON>
   function readData(){
     var h = (location.hash || '').replace(/^#/, ''), m = h.match(/(?:^|&)d=([A-Za-z0-9_-]+)/);
@@ -178,7 +181,7 @@ tr.info td.svc{color:var(--ink-2);font-weight:700}
   var who = [D.co, D.cn].filter(Boolean);
   document.title = 'AGC ' + D.n + ' - ESTIMATE - ' + (D.r || 1); // the browser names the saved PDF from this
   var header = '<div class="top"><div class="top-row">' +
-      '<div class="brand"><img src="agc-mark.webp" alt="AGC"><div class="word"><div class="co">AMERICAN GRAPHIC CONTRACTORS LLC</div>' +
+      '<div class="brand"><img class="lg-spin" src="../brand/agc-logo-spin-3d-web.webp" alt="AGC"><img class="lg-still" src="agc-mark.webp" alt=""><div class="word"><div class="co">AMERICAN GRAPHIC CONTRACTORS LLC</div>' +
       '<div class="addr">' + esc(D.ad || '#30 N Gould St Ste R, Sheridan, WY 82801, USA') + '</div></div></div>' +
       '<div class="doc"><div class="kind">ESTIMATE</div><dl>' +
         '<dt>Estimate</dt><dd>AGC ' + esc(D.n) + (D.r > 1 ? ' · rev ' + esc(D.r) : '') + '</dd>' +
