@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  AGC TRADE REFERENCE · v1.5.0 (Dec 30, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
+  AGC TRADE REFERENCE · v1.5.1 (Dec 30, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
   The five questions behind the button in the trade reference email. Look and engine: the credit application page (Archibald).
   It knows only who applied and which company was named. Nothing else from the application is ever sent to this page.
   Page <-> Wix page code:
@@ -175,7 +175,7 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // [key, icon, options]. The values are always saved in English; the words the reader sees are in the lists below
@@ -298,7 +298,7 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     const hole = document.querySelector('.robot .hole'), spot = document.createElement('div'); hole.innerHTML = ''; hole.appendChild(spot); robot(true); let over = false, id = null;
     const end = (f, v) => { if (over) return; over = true; hcStop = null; robot(false); setTimeout(() => { try { if (id !== null) window.grecaptcha.reset(id); } catch (e) {} spot.remove(); }, 700); f(v); };
     hcStop = () => end(no, new Error('cancel'));
-    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: RC_KEY, theme: 'dark', callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
+    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: RC_KEY, theme: 'dark', hl: lang, callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
       'error-callback': () => end(no, new Error('The robot check did not load. Please try again.')) }); }).catch(e => end(no, e));
   });
   $('rback').onclick = () => { if (hcStop) hcStop(); };

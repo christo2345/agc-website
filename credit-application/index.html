@@ -18,6 +18,7 @@
                 {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the reCAPTCHA token)
     Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error}
                 {type:'agc_credit_result', requestId, ok, status, error}
+  v2.5.1 (Dec 30): the Google box follows the language buttons (hl on every render).
   v2.5.0 (Dec 30, relay rec1REykUNxlgRz4A): the robot check is Google reCAPTCHA v2 with the real site key, hCaptcha is out.
   v2.4.0 (Dec 30, his fourth test, relay recqQ6yd9cGWGOpMS): the home page's header and a few stars, no glow behind the form, thicker progress bar, AGC dropdowns
   (tools/agc-select), and the last screen opens the website until the client portal launches (PORTAL_LIVE).
@@ -174,7 +175,7 @@ body.demo .hd{top:26px}body.demo .app{padding-top:calc(var(--top) + 15px)!import
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.5.0';
+  const VERSION = '2.5.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -356,7 +357,7 @@ body.demo .hd{top:26px}body.demo .app{padding-top:calc(var(--top) + 15px)!import
     const hole = document.querySelector('.robot .hole'), spot = document.createElement('div'); hole.innerHTML = ''; hole.appendChild(spot); robot(true); let over = false, id = null;
     const end = (f, v) => { if (over) return; over = true; hcStop = null; robot(false); setTimeout(() => { try { if (id !== null) window.grecaptcha.reset(id); } catch (e) {} spot.remove(); }, 700); f(v); };
     hcStop = () => end(no, new Error('cancel'));
-    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: RC_KEY, theme: 'dark', callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
+    hcLoad().then(h => { if (over) return; id = h.render(spot, { sitekey: RC_KEY, theme: 'dark', hl: lang, callback: t => end(ok, t), 'expired-callback': () => { try { h.reset(id); } catch (e) {} },
       'error-callback': () => end(no, new Error('The robot check did not load. Please try again.')) }); }).catch(e => end(no, e));
   });
   $('rback').onclick = () => { if (hcStop) hcStop(); };
