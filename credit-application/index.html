@@ -18,6 +18,8 @@
                 {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the hCaptcha token)
     Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error}
                 {type:'agc_credit_result', requestId, ok, status, error}
+  v2.4.0 (Dec 30, his fourth test, relay recqQ6yd9cGWGOpMS): the home page's header and a few stars, no glow behind the form, thicker progress bar, AGC dropdowns
+  (tools/agc-select), and the last screen opens the website until the client portal launches (PORTAL_LIVE).
   Guardrails (Chris, Dec 9): only what is needed (no bank account, SIN / SSN or card numbers; refused here AND on the server); answers
   + the signed PDF go only to the private credit base, the status to the company's A/R record; spam and rate limits + robot check; every
   submission logged; an honest security note. Approved companies see only "Approved". Opened outside Wix (or with ?demo=1) it is a preview: nothing is sent.
@@ -32,28 +34,35 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:var(--font);font-weight:600;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button,input,select{font-family:inherit}
-.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(34px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom));
-  background:radial-gradient(ellipse 90% 420px at 50% -80px,#26282d,transparent) #000;opacity:0;transition:opacity .9s ease}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(34px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom));opacity:0;transition:opacity .9s ease}
 .app.in{opacity:1}
-.top,.foot,.card{width:100%;max-width:880px;flex:none}
-.top{display:flex;align-items:center;gap:16px;transition:opacity .6s ease,max-height .7s var(--ease),margin .7s var(--ease);max-height:110px;margin:2px 0 14px}
-.top img{width:58px;height:59px;display:block;flex:none}
-.top .tx{flex:1;min-width:0}
-.org{margin:0 0 3px;font-size:14px;line-height:1.25;font-weight:700;color:#c9cacf}
-h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.foot,.card{width:100%;max-width:880px;flex:none}
+/* header and stars: the website's home page (Chris, Dec 30) */
+.stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .sq{display:inline-block;width:.2em;height:.2em;background:var(--green);margin-left:.1em}
-.lang{display:flex;gap:6px;flex:none}
-.lang button{font-weight:800;font-size:12.5px;line-height:1;color:#e6e6e9;background:var(--sheen),var(--brushed);border:1px solid rgba(255,255,255,.28);border-bottom:2px solid rgba(0,0,0,.8);border-radius:10px;padding:10px 11px;min-height:36px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3);cursor:pointer;transition:border-color var(--slow),box-shadow var(--slow)}
-.lang button.on{color:#fff;border-color:var(--green);box-shadow:0 0 0 1px var(--green),inset 0 1.5px 0 rgba(255,255,255,.3)}
+.hd{--hh:62px;--b:42px;position:fixed;z-index:12;left:14px;right:14px;top:max(11px,env(safe-area-inset-top));transition:opacity .6s ease,transform .7s var(--ease)}
+.hd-in{display:flex;align-items:center;gap:10px;height:var(--hh);padding:0 12px 0 22px;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.016) 45%),rgba(14,15,17,.96);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 30px -12px rgba(0,0,0,.8)}
+.hd-logo{margin-right:auto;display:block;line-height:0}.hd-logo img{width:40px;height:41px;display:block}
+.lang{display:flex;gap:4px;flex:none;padding:4px;border:1px solid #2f343b;border-radius:99px;background:#131519}
+.lang button{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;font-weight:800;font-size:12px;line-height:1;cursor:pointer;transition:background-color .7s ease,color .7s ease}
+.lang button.on{background:var(--green);color:#000}
+.rd{flex:none;display:grid;place-items:center;width:var(--b);height:var(--b);padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:linear-gradient(#1a1a1f,#0a0a0d);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:border-color var(--slow),color .6s ease}
+.hamb{align-content:center;gap:5px;border-color:rgba(146,198,75,.6)}.hamb span{display:block;width:20px;height:2px;border-radius:2px;background:#fff;transition:transform .7s var(--ease),opacity .5s ease}
+.hamb[aria-expanded=true] span:nth-child(1){transform:translateY(7px) rotate(45deg)}.hamb[aria-expanded=true] span:nth-child(2){opacity:0}.hamb[aria-expanded=true] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.menu{position:absolute;right:0;top:calc(var(--hh) + 10px);width:min(392px,100%);max-height:calc(100dvh - var(--hh) - 40px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,.01) 40%),#0b0c0d;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 50px -16px #000;opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .6s ease,transform .9s var(--ease),visibility 0s .9s}
+.menu.open{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .9s var(--ease)}
+.ap-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.two2{grid-template-columns:1fr 1fr;max-width:230px;margin:10px auto 0;padding-top:10px}
+.ap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;border-radius:16px;color:#e6e7ea;font-size:13.5px;line-height:1.2;font-weight:700;text-align:center;text-decoration:none;transition:color .6s ease}
+.ap-ic{display:grid;place-items:center;width:54px;height:54px;border-radius:17px;border:1px solid rgba(255,255,255,.22);background:var(--sheen),var(--brushed);box-shadow:0 10px 18px -8px rgba(0,0,0,.7),0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);transition:border-color var(--slow)}.ap-ic svg{width:27px;height:27px;color:#0a0a0b}
+.app{--top:calc(max(11px,env(safe-area-inset-top)) + 62px + 18px);padding-top:var(--top)!important}
 /* main container: dark brushed metal with the mouse light; the light and the pixels are on the background around it */
-.app>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.app>:not(canvas){position:relative;z-index:1}
 .mid{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 .card{position:relative;isolation:isolate;display:flex;flex-direction:column;height:100%;max-height:620px;overflow:hidden;background:var(--dark);border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:var(--pad);
   box-shadow:0 26px 44px -22px rgba(0,0,0,.9),inset 0 2px 0 rgba(255,255,255,.2),inset 0 -3px 0 rgba(0,0,0,.55)}
 .card>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .card>:not(canvas):not(.hp){position:relative;z-index:1}
 .bar{display:flex;gap:6px;margin:0 0 16px;flex:none}
-.bar i{flex:1;height:5px;border-radius:9px;background:rgba(0,0,0,.45);box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12);overflow:hidden}
+.bar i{flex:1;height:12px;border-radius:9px;background:rgba(0,0,0,.45);box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12);overflow:hidden}
 .bar i::before{content:"";display:block;height:100%;width:0;background:var(--green);border-radius:9px;transition:width 1s var(--ease)}
 .bar i.on::before{width:100%}
 .head{display:flex;align-items:center;gap:14px;margin:0 0 14px;flex:none}
@@ -99,8 +108,8 @@ h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03e
 .btn::before,.btn.nx::after{content:"";flex:none;width:21px;height:21px;background:var(--green);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .btn.nx::before{display:none}.btn.nx{--ic:var(--i-next)}.btn.back{--ic:var(--i-back)}.btn.send{--ic:var(--i-send)}
 .btn[hidden]{display:none}.btn[disabled]{opacity:.6;cursor:wait}
-@media (hover:hover) and (pointer:fine){.btn:hover,.lang button:hover{border-color:var(--green)}}
-.btn:focus-visible,.lang button:focus-visible{outline:3px solid rgba(146,198,75,.7);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.btn:hover,.rd:hover,.ap:hover .ap-ic{border-color:var(--green)}.ap:hover{color:#fff}}
+.btn:focus-visible,.lang button:focus-visible,.rd:focus-visible,.ap:focus-visible,.hd-logo:focus-visible{outline:3px solid rgba(146,198,75,.7);outline-offset:2px}
 /* the robot check: same container, the check sits in the exact middle of the screen */
 .robot{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s}
 .robot.on{opacity:1;visibility:visible;transition:opacity .7s ease}
@@ -110,8 +119,8 @@ h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03e
 .robot .hole{display:flex;align-items:center;justify-content:center;overflow:hidden;width:324px;max-width:100%;height:98px;margin:0 auto;border-radius:15px;background:var(--well);border:1px solid rgba(0,0,0,.65);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.14)}
 @media (max-width:389px){.robot{padding:8px}.robot .rc{padding:22px 10px}}
 .robot .btn{flex:none;width:150px;height:48px;font-size:15px}
-.only{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(ellipse 90% 420px at 50% -80px,#26282d,transparent) #000;opacity:0;transition:opacity 1.1s ease;z-index:30}
-.only.in{opacity:1}.only>div{display:flex;flex-direction:column;align-items:center;gap:34px}.only .btn{flex:none;height:58px;padding:0 30px;text-decoration:none;--ic:var(--i-back)}@media (max-width:640px){.only>div{gap:26px}.only .btn{height:54px;padding:0 24px}}.only div p.said{font-size:clamp(18px,2.4vw,26px);line-height:1.35;letter-spacing:-.01em;max-width:34em;overflow-wrap:anywhere}.only p{margin:0;font-size:clamp(28px,5.2vw,58px);line-height:1.12;font-weight:800;letter-spacing:-.03em;text-wrap:balance;max-width:20ch}
+.only{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:0;transition:opacity 1.1s ease;z-index:10}
+.only.in{opacity:1}.only>div{display:flex;flex-direction:column;align-items:center;gap:34px}.only .btn{flex:none;height:58px;padding:0 30px;text-decoration:none;--ic:var(--i-back)}.only .btn.nx{--ic:var(--i-next)}@media (max-width:640px){.only>div{gap:26px}.only .btn{height:54px;padding:0 24px}}.only div p.said{font-size:clamp(18px,2.4vw,26px);line-height:1.35;letter-spacing:-.01em;max-width:34em;overflow-wrap:anywhere}.only p{margin:0;font-size:clamp(28px,5.2vw,58px);line-height:1.12;font-weight:800;letter-spacing:-.03em;text-wrap:balance;max-width:20ch}
 .foot{--fl:44px;text-align:center;margin-top:20px;color:#8a8a92;font-size:15px;line-height:24px;font-weight:400;transition:opacity .6s ease,max-height .7s var(--ease),margin .7s var(--ease);max-height:240px}
 .foot img{display:block;width:var(--fl);height:auto;aspect-ratio:44/45;margin:0 auto 14px}
 .foot b{display:block;margin:0 0 6px;color:#fff;font-size:20px;line-height:28px;font-weight:800;letter-spacing:-.6px;white-space:nowrap}.foot b span{color:#5e5e66}
@@ -119,36 +128,37 @@ h1{margin:0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03e
 .foot a{color:var(--green);text-decoration:underline}.foot div{display:block}
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
 .preview{position:fixed;left:0;right:0;top:0;height:20px;background:var(--orange);color:#111;font:700 11px/20px Arial;text-align:center;z-index:40;white-space:nowrap;overflow:hidden}
-body.demo .app{padding-top:36px}
+body.demo .hd{top:26px}body.demo .app{padding-top:calc(var(--top) + 15px)!important}
 /* laptops and other screens with less height: the same footer, a little smaller */
 @media (max-height:860px) and (min-width:641px){.app{padding-top:24px;padding-bottom:22px}.foot{--fl:34px;margin-top:16px;font-size:13px;line-height:19px}.foot img{margin-bottom:8px}.foot b{font-size:17px;line-height:22px;margin-bottom:3px}:root{--pad:22px}}
 /* iPad */
-@media (max-width:1023px){.top,.foot,.card{max-width:760px}}
+@media (max-width:1023px){.foot,.card{max-width:760px}}
 /* phone */
 @media (max-width:640px){:root{--pad:16px;--rowgap:11px}.app{padding-left:12px;padding-right:12px;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
-  .top{gap:11px;margin:0 0 10px;align-items:center}.top img{width:44px;height:45px}h1{font-size:23px}.org{font-size:11.5px;margin-bottom:2px}.lang{flex-direction:row;gap:4px}.lang button{padding:9px 7px;font-size:11.5px;border-radius:9px;min-height:34px}
-  .card{border-radius:20px;max-height:none}.bar{gap:4px;margin-bottom:12px}.head{gap:11px;margin-bottom:11px}.head .hi{width:40px;height:40px}.head .hi::before{width:22px;height:22px}.head b{font-size:19px}.head small{font-size:13px}
+  .hd{--hh:58px;--b:40px;left:8px;right:8px;top:max(8px,env(safe-area-inset-top))}.hd-in{gap:7px;padding:0 9px 0 14px;border-radius:20px}.hd-logo img{width:34px;height:35px}.lang{gap:0;padding:3px}.lang button{width:31px;height:31px;font-size:11.5px}.app{--top:calc(max(8px,env(safe-area-inset-top)) + 58px + 11px)}
+  .card{border-radius:20px;max-height:none}.bar{gap:4px;margin-bottom:12px}.bar i{height:10px}.head{gap:11px;margin-bottom:11px}.head .hi{width:40px;height:40px}.head .hi::before{width:22px;height:22px}.head b{font-size:19px}.head small{font-size:13px}
   .f .lb{margin-bottom:5px;font-size:14px}.fi input,.fi select{height:48px;font-size:16.5px}.pt{font-size:14.5px;line-height:1.4;padding-bottom:7px}.ok{font-size:14.5px;padding:12px 13px;margin-top:10px}.sec{font-size:12.5px;line-height:1.4;margin-top:11px}
   .btn{height:52px;font-size:16px;border-radius:15px}.btn.back{flex-basis:34%}.msg{margin:5px 0 4px;font-size:13px}
   .foot{--fl:36px;margin-top:16px;font-size:13px;line-height:19px}.foot img{margin-bottom:9px}.foot b{font-size:18px;line-height:24px;margin-bottom:4px}}
-@media (max-width:640px) and (max-height:740px){:root{--pad:13px;--rowgap:7px}.top{margin-bottom:8px}.top img{width:36px;height:37px}.bar{margin-bottom:8px}.head{margin-bottom:7px}.head .hi{width:32px;height:32px}.head .hi::before{width:18px;height:18px}.head b{font-size:17px}.head small{display:none}.f .lb{height:18px;line-height:18px;margin-bottom:3px;font-size:13.5px}.fi input,.fi select{height:43px;font-size:16px}.btn{height:46px}.msg{margin:3px 0 3px;min-height:17px;line-height:17px}.app{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}.foot{--fl:26px;margin-top:9px;font-size:11.5px;line-height:15px}.foot img{margin-bottom:4px}.foot b{font-size:15px;line-height:19px;margin-bottom:2px}}
-@media (max-width:374px){h1{font-size:20px}.org{font-size:10.5px}.top img{width:38px;height:39px}.lang button{padding:8px 6px;font-size:11px}}
+@media (max-width:640px) and (max-height:740px){:root{--pad:13px;--rowgap:7px}.hd{--hh:50px;--b:36px}.app{--top:calc(max(8px,env(safe-area-inset-top)) + 50px + 9px)}.bar i{height:9px}.bar{margin-bottom:8px}.head{margin-bottom:7px}.head .hi{width:32px;height:32px}.head .hi::before{width:18px;height:18px}.head b{font-size:17px}.head small{display:none}.f .lb{height:18px;line-height:18px;margin-bottom:3px;font-size:13.5px}.fi input,.fi select{height:43px;font-size:16px}.btn{height:46px}.msg{margin:3px 0 3px;min-height:17px;line-height:17px}.app{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}.foot{--fl:26px;margin-top:9px;font-size:11.5px;line-height:15px}.foot img{margin-bottom:4px}.foot b{font-size:15px;line-height:19px;margin-bottom:2px}}
+@media (max-width:374px){.hd-in{gap:5px;padding:0 7px 0 11px}.hd-logo img{width:30px;height:31px}.lang button{width:29px;height:29px}.hd{--b:36px}}
 /* low screens (phone on its side, small laptops) */
-@media (max-height:700px) and (min-width:641px){.top{margin-bottom:9px}.top img{width:44px;height:45px}h1{font-size:27px}.org{font-size:12.5px}:root{--pad:18px;--rowgap:10px}.bar{margin-bottom:11px}.head{margin-bottom:9px}.app{padding-top:18px;padding-bottom:16px}.foot{--fl:28px;margin-top:11px;font-size:12px;line-height:17px}.foot img{margin-bottom:5px}.foot b{font-size:15.5px;line-height:19px;margin-bottom:2px}.fi input,.fi select{height:44px}.f .lb{margin-bottom:4px}.head .hi{width:40px;height:40px}.head b{font-size:20px}.head small{font-size:13px}.btn{height:48px}.msg{margin:5px 0 4px}}
-@media (max-height:480px) and (min-width:641px){.app{padding-top:12px;padding-bottom:12px}.head small{display:none}.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin-top:7px;font-size:11px;line-height:14px}.foot img{--fl:18px;margin:0}.foot b{font-size:13px;line-height:18px;margin:0}.foot .ad{flex-basis:100%}.head .hi{width:32px;height:32px}.head .hi::before{width:18px;height:18px}.head b{font-size:18px}.btn{height:44px}.fi input,.fi select{height:42px}.top img{width:32px;height:33px}h1{font-size:20px}.org{display:none}.msg{margin:3px 0 2px}.pt,.ok{font-size:14px}.ok{padding:9px 12px;margin-top:8px}.sec{margin-top:8px;font-size:12px}.pt{padding-bottom:3px}}
+@media (max-height:700px) and (min-width:641px){.hd{--hh:54px;--b:38px;top:8px}.app{--top:78px}.bar i{height:10px}:root{--pad:18px;--rowgap:10px}.bar{margin-bottom:11px}.head{margin-bottom:9px}.app{padding-top:18px;padding-bottom:16px}.foot{--fl:28px;margin-top:11px;font-size:12px;line-height:17px}.foot img{margin-bottom:5px}.foot b{font-size:15.5px;line-height:19px;margin-bottom:2px}.fi input,.fi select{height:44px}.f .lb{margin-bottom:4px}.head .hi{width:40px;height:40px}.head b{font-size:20px}.head small{font-size:13px}.btn{height:48px}.msg{margin:5px 0 4px}}
+@media (max-height:480px) and (min-width:641px){.app{padding-top:12px;padding-bottom:12px}.head small{display:none}.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin-top:7px;font-size:11px;line-height:14px}.foot img{--fl:18px;margin:0}.foot b{font-size:13px;line-height:18px;margin:0}.foot .ad{flex-basis:100%}.head .hi{width:32px;height:32px}.head .hi::before{width:18px;height:18px}.head b{font-size:18px}.btn{height:44px}.fi input,.fi select{height:42px}.hd{--hh:44px;--b:32px;top:6px}.hd-logo img{width:30px;height:31px}.lang button{width:28px;height:28px}.app{--top:58px}.msg{margin:3px 0 2px}.pt,.ok{font-size:14px}.ok{padding:9px 12px;margin-top:8px}.sec{margin-top:8px;font-size:12px}.pt{padding-bottom:3px}}
 .tight .pt{font-size:13.5px;line-height:1.35;padding-bottom:5px}.tight .ok{font-size:13.5px;padding:10px 12px;margin-top:8px}.tight .sec{font-size:11.5px;line-height:1.35;margin-top:9px}
 /* phone keyboard open: the container takes the whole top of the screen, the field stays in view */
-.kbd .top,.kbd .foot{opacity:0;max-height:0;margin:0;overflow:hidden}
+.kbd .foot{opacity:0;max-height:0;margin:0;overflow:hidden}.kbd .hd{opacity:0;transform:translateY(-90px);pointer-events:none}.kbd .app{--top:max(12px,env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 </style>
 </head>
 <body>
+<canvas class="stars" id="stars" aria-hidden="true"></canvas>
+<header class="hd" id="hd"><div class="hd-in"><a class="hd-logo" href="https://www.americangraphiccontractors.com/" target="_blank" rel="noopener" aria-label="AGC"><img id="logo" src="https://raw.githubusercontent.com/christo2345/agc-website/main/email/agc-logo-spin-3d.gif" alt="AGC" width="40" height="41"></a>
+  <div class="lang" role="group" aria-label="Language / Langue / Idioma"><button type="button" data-l="en" class="on">EN</button><button type="button" data-l="fr">FR</button><button type="button" data-l="es">ES</button></div>
+  <a class="rd rd-pay" href="https://www.americangraphiccontractors.com/?pay" target="_blank" rel="noopener" data-a="m_payments" aria-label="Payments"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M1.5 2.5h3.7l.7 3h15.8l-2.7 9.8H7.8l.4 1.6H19.3v2.3H6.5L3.4 4.8H1.5z"/><circle cx="8.6" cy="21.3" r="1.7"/><circle cx="17.6" cy="21.3" r="1.7"/></svg></a><a class="rd" href="https://www.americangraphiccontractors.com/?go=signin" target="_blank" rel="noopener" data-a="m_missioncontrol" aria-label="Mission Control"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="5"/><path d="M2.8 22a9.2 9.2 0 0 1 18.4 0z"/></svg></a>
+  <button class="rd hamb" id="hamb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button></div>
+  <nav class="menu" id="menu" aria-label="Menu"><div class="ap-g"><a class="ap" href="https://www.americangraphiccontractors.com/" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6 1.8 11.3h2.9V21h5.6v-6.3h3.4V21h5.6v-9.7h2.9z"/></svg></span><span data-t="m_home">Home</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=rollouts" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="19.5" r="2.3"/><circle cx="8.7" cy="14.9" r="1.6"/><circle cx="12.1" cy="11.1" r="1.3"/><path fill-rule="evenodd" d="M17.6 1.8a4.7 4.7 0 1 1 0 9.4 4.7 4.7 0 0 1 0-9.4zm0 2.7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><span data-t="m_flightplan">Flight Plan</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=services" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 1.5 8 12 13.5 22.5 8z"/><path d="M3.9 11.1 1.5 12.4 12 17.9l10.5-5.5-2.4-1.3L12 15.4z"/><path d="M3.9 15.5 1.5 16.8 12 22.3l10.5-5.5-2.4-1.3L12 19.8z"/></svg></span><span data-t="m_services">Services</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=portals" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2"/><rect x="13" y="2.5" width="8.5" height="5.5" rx="2"/><rect x="13" y="10" width="8.5" height="11.5" rx="2"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2"/></svg></span><span data-t="m_agcflow">AGC Flow</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=assist" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.9 5.8 4.7 9.6 10.5 10.5-5.8.9-9.6 4.7-10.5 10.5-.9-5.8-4.7-9.6-10.5-10.5C7.3 11.1 11.1 7.3 12 1.5z"/></svg></span><span data-t="m_alfred">ALFRED</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=industries" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 22V4.5L13 1.5V22z"/><path d="M14.5 22V8.5l7 2V22z"/><rect x="5.3" y="7" width="2.2" height="2.2" fill="#000"/><rect x="8.9" y="7" width="2.2" height="2.2" fill="#000"/><rect x="5.3" y="11.5" width="2.2" height="2.2" fill="#000"/><rect x="8.9" y="11.5" width="2.2" height="2.2" fill="#000"/><rect x="6.8" y="17" width="2.8" height="5" fill="#000"/></svg></span><span data-t="m_industries">Industries</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=proof" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.6 1.8h2.1v20.4H4.6z"/><path d="M7.4 3.3c2.4-1.3 4.6-1.3 6.7 0s4.2 1.3 6.4 0v9.8c-2.2 1.3-4.4 1.3-6.4 0s-4.3-1.3-6.7 0z"/></svg></span><span data-t="m_missionlog">Mission Log</span></a><a class="ap" href="https://maps.google.com/?cid=1201450209615531135" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8l3.1 6.4 7 .9-5.1 4.8 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.9 9.1l7-.9z"/></svg></span><span data-t="m_reviews">Reviews</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=faq" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 2.5h15a2.5 2.5 0 0 1 2.5 2.5v10.5a2.5 2.5 0 0 1-2.5 2.5h-7.2L6.5 22v-4H4.5A2.5 2.5 0 0 1 2 15.5V5a2.5 2.5 0 0 1 2.5-2.5z"/><path d="M9.6 8.2a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.7v.4" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.1" r="1.25" fill="#000"/></svg></span><span data-t="m_faq">FAQ</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=q99" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 1.5h6a1 1 0 0 1 1 1V5H8V2.5a1 1 0 0 1 1-1z"/><path d="M5.5 3.5H7V6.5h10V3.5h1.5A1.5 1.5 0 0 1 20 5v15.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M7.5 12.8l2.6 2.6 6.4-6.4" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span data-t="m_99questions">99 Questions</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?pay" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="2.6"/><rect x="1.5" y="8.2" width="21" height="3.2" fill="#000"/><rect x="4.5" y="14.5" width="5.5" height="2.2" rx="1" fill="#000"/></svg></span><span data-t="m_payments">Payments</span></a><a class="ap" href="https://www.americangraphiccontractors.com/?go=signin" target="_blank" rel="noopener"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.9 9.1 14.9 21.1A8.5 8.5 0 0 1 2.9 9.1z"/><path d="M8.3 16.1l5-5 1.2 1.2-5 5z"/><circle cx="14.7" cy="9.3" r="2"/><path d="M16.4 2.3a5.3 5.3 0 0 1 5.3 5.3h-1.8a3.5 3.5 0 0 0-3.5-3.5z"/><path d="M1.5 21.4h8.2v1.6H1.5z"/></svg></span><span data-t="m_missioncontrol">Mission Control</span></a></div><div class="ap-g two2"><a class="ap" href="tel:+18773957435"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 1.8c.8-.2 1.6.2 1.9 1l1.6 4.2c.3.7 0 1.6-.7 2l-2 1.3a12.6 12.6 0 0 0 5.7 5.7l1.3-2c.4-.7 1.3-1 2-.7l4.2 1.6c.8.3 1.2 1.1 1 1.9l-.7 3c-.2.9-1 1.5-1.9 1.5C9.8 21.3 2.7 14.2 2.7 5.4c0-.9.6-1.7 1.5-1.9z"/></svg></span><span data-t="m_callus">Call us</span></a><a class="ap" href="mailto:projects@americangraphiccontractors.com"><span class="ap-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="2.6"/><path d="M3.2 6.4 12 13l8.8-6.6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span data-t="m_emailus">Email us</span></a></div></nav></header>
 <div class="app" id="app">
-  <div class="top">
-    <img id="logo" src="https://raw.githubusercontent.com/christo2345/agc-website/main/email/agc-logo-spin-3d.gif" alt="AGC" width="58" height="59">
-    <div class="tx"><p class="org">AGC Flow / American Graphic Contractors LLC</p><h1><span data-t="title">Client credit application</span><i class="sq"></i></h1></div>
-    <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en" class="on">EN</button><button type="button" data-l="fr">FR</button><button type="button" data-l="es">ES</button></div>
-  </div>
   <div class="mid"><div class="card" id="card">
     <div class="bar" id="bar"></div>
     <div class="head" id="head"></div>
@@ -163,7 +173,7 @@ body.demo .app{padding-top:36px}
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.3.0';
+  const VERSION = '2.4.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -180,7 +190,7 @@ body.demo .app{padding-top:36px}
     { id: 'sg', ic: 'pen', rows: [['signer', 'person', { req: 1, max: 80 }], ['title', 'id', { req: 1, max: 80, ph: 1 }], ['email', 'mail', { req: 1, email: 1, max: 120, wide: 1, ph: 1 }]] },
     { id: 'ok', ic: 'shield', agree: 1, rows: [] }];
   const W = {
-    en: { title: 'Client credit application', back: 'Back', next: 'Next', send: 'Sign and send application', sending: 'Sending securely', opt: 'Optional', choose: 'Choose', portal: 'Go back to my portal', review: 'Submitted and in review', approved: 'Approved',
+    en: { title: 'Client credit application', site: 'Visit AGC Flow website', back: 'Back', next: 'Next', send: 'Sign and send application', sending: 'Sending securely', opt: 'Optional', choose: 'Choose', portal: 'Go back to my portal', review: 'Submitted and in review', approved: 'Approved',
       robotT: 'One last check', robotS: 'Show us you are not a robot.', wait: 'One moment',
       co: ['Company', 'The business applying for credit terms'], ap: ['Accounts payable', 'Where invoices and statements go'], cr: ['Credit requested', ''], tr: ['Trade references', 'Two or three suppliers who give you credit today'],
       bk: ['Bank reference', 'We never ask for account numbers'], sg: ['Your signature', 'You are signing for the company'], ok: ['Agree and send', ''],
@@ -191,7 +201,7 @@ body.demo .app{padding-top:36px}
       a: ['The information in this application is accurate and complete.', 'AGC may contact the references, only to set credit terms for this account.', 'AGC confirms the approved credit limit and payment terms in writing. Until then, the current terms apply.'],
       t: 'I agree, and I am allowed to sign for this company. My typed name is my signature.',
       s: 'Sent encrypted and used only to set your credit terms. We never share or sell it. Please don\'t type bank account, card, Social Security or Social Insurance numbers.' },
-    fr: { title: 'Demande de crédit client', back: 'Retour', next: 'Suivant', send: 'Signer et envoyer', sending: 'Envoi sécurisé', opt: 'Facultatif', choose: 'Choisir', portal: 'Retour à mon portail', review: 'Envoyée et en cours d’examen', approved: 'Approuvée',
+    fr: { title: 'Demande de crédit client', site: 'Visiter le site AGC Flow', back: 'Retour', next: 'Suivant', send: 'Signer et envoyer', sending: 'Envoi sécurisé', opt: 'Facultatif', choose: 'Choisir', portal: 'Retour à mon portail', review: 'Envoyée et en cours d’examen', approved: 'Approuvée',
       robotT: 'Une dernière vérification', robotS: 'Montrez-nous que vous n’êtes pas un robot.', wait: 'Un instant',
       co: ['Entreprise', 'L’entreprise qui demande le crédit'], ap: ['Comptes fournisseurs', 'Où vont les factures et les relevés'], cr: ['Crédit demandé', ''], tr: ['Références commerciales', 'Deux ou trois fournisseurs qui vous font crédit'],
       bk: ['Référence bancaire', 'Nous ne demandons jamais de numéro de compte'], sg: ['Votre signature', 'Vous signez pour l’entreprise'], ok: ['Accepter et envoyer', ''],
@@ -203,7 +213,7 @@ body.demo .app{padding-top:36px}
       a: ['Les renseignements de cette demande sont exacts et complets.', 'AGC peut contacter les références, uniquement pour fixer les conditions de crédit de ce compte.', 'AGC confirme par écrit la limite de crédit et les conditions de paiement approuvées. D’ici là, les conditions actuelles s’appliquent.'],
       t: 'J’accepte et je suis autorisé à signer pour cette entreprise. Mon nom tapé est ma signature.',
       s: 'Envoyée chiffrée et utilisée uniquement pour fixer vos conditions de crédit. Jamais partagée ni vendue. N’inscrivez aucun numéro de compte, de carte ou d’assurance sociale.' },
-    es: { title: 'Solicitud de crédito', back: 'Atrás', next: 'Siguiente', send: 'Firmar y enviar', sending: 'Enviando de forma segura', opt: 'Opcional', choose: 'Elegir', portal: 'Volver a mi portal', review: 'Enviada y en revisión', approved: 'Aprobada',
+    es: { title: 'Solicitud de crédito', site: 'Visitar el sitio de AGC Flow', back: 'Atrás', next: 'Siguiente', send: 'Firmar y enviar', sending: 'Enviando de forma segura', opt: 'Opcional', choose: 'Elegir', portal: 'Volver a mi portal', review: 'Enviada y en revisión', approved: 'Aprobada',
       robotT: 'Una última verificación', robotS: 'Muéstrenos que no es un robot.', wait: 'Un momento',
       co: ['Empresa', 'La empresa que solicita el crédito'], ap: ['Cuentas por pagar', 'A dónde van las facturas y estados de cuenta'], cr: ['Crédito solicitado', ''], tr: ['Referencias comerciales', 'Dos o tres proveedores que hoy le dan crédito'],
       bk: ['Referencia bancaria', 'Nunca pedimos números de cuenta'], sg: ['Su firma', 'Usted firma por la empresa'], ok: ['Aceptar y enviar', ''],
@@ -219,6 +229,8 @@ body.demo .app{padding-top:36px}
   const SRV = [[/just received your application|wait a few minutes/i, 'Nous venons de recevoir votre demande. Attendez quelques minutes.', 'Acabamos de recibir su solicitud. Espere unos minutos.'], [/already approved/i, 'Votre entreprise est déjà approuvée.', 'Su empresa ya está aprobada.'],
     [/That was quick/i, 'C’était rapide. Vérifiez vos réponses, puis renvoyez.', 'Eso fue rápido. Revise sus respuestas y envíe de nuevo.'], [/not a robot|robot check/i, 'Refaites la vérification, puis envoyez.', 'Repita la verificación y envíe de nuevo.'], [/tomorrow|lot of applications/i, 'Réessayez plus tard ou écrivez à accounting@americangraphiccontractors.com.', 'Intente más tarde o escriba a accounting@americangraphiccontractors.com.'],
     [/^Please check/i, 'Vérifiez vos réponses, puis renvoyez.', 'Revise sus respuestas y envíe de nuevo.'], [/./, 'Envoi impossible. Réessayez dans une minute.', 'No se pudo enviar. Intente de nuevo en un minuto.']];
+  // the menu, same words as the website
+  Object.assign(W.en, { m_home: 'Home', m_flightplan: 'Flight Plan', m_services: 'Services', m_agcflow: 'AGC Flow', m_alfred: 'ALFRED', m_industries: 'Industries', m_missionlog: 'Mission Log', m_reviews: 'Reviews', m_faq: 'FAQ', m_99questions: '99 Questions', m_payments: 'Payments', m_missioncontrol: 'Mission Control', m_callus: 'Call us', m_emailus: 'Email us' }); Object.assign(W.fr, { m_home: 'Accueil', m_flightplan: 'Plan de vol', m_services: 'Services', m_agcflow: 'AGC Flow', m_alfred: 'ALFRED', m_industries: 'Secteurs', m_missionlog: 'Journal de mission', m_reviews: 'Avis', m_faq: 'FAQ', m_99questions: '99 questions', m_payments: 'Paiements', m_missioncontrol: 'Contrôle de mission', m_callus: 'Appelez-nous', m_emailus: 'Écrivez-nous' }); Object.assign(W.es, { m_home: 'Inicio', m_flightplan: 'Plan de vuelo', m_services: 'Servicios', m_agcflow: 'AGC Flow', m_alfred: 'ALFRED', m_industries: 'Industrias', m_missionlog: 'Bitácora de misión', m_reviews: 'Reseñas', m_faq: 'Preguntas frecuentes', m_99questions: '99 preguntas', m_payments: 'Pagos', m_missioncontrol: 'Control de misión', m_callus: 'Llámenos', m_emailus: 'Escríbanos' });
   let lang = 'en';
   try { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); if (W[n]) lang = n; } catch (e) {}
   const T = () => W[lang];
@@ -280,8 +292,8 @@ body.demo .app{padding-top:36px}
     setTimeout(() => { put(); pg.classList.add('snap'); pg.classList.remove('l', 'r'); pg.classList.add(dir > 0 ? 'r' : 'l'); void pg.offsetWidth; pg.classList.remove('snap'); void pg.offsetWidth; pg.classList.remove('off', 'l', 'r');
       setTimeout(() => { moving = false; if (!touch) { const f = pg.querySelector('input,select'); if (f) f.focus({ preventScroll: true }); } }, 420); }, 420);
   }
-  const words = () => { document.documentElement.lang = lang; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T()[e.dataset.t]; }); document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang)); };
-  document.querySelector('.lang').onclick = e => { const l = e.target.dataset && e.target.dataset.l; if (!l || l === lang) return; lang = l; words(); $('msg').textContent = ''; if (live) { plan(); paint(); } };
+  const words = () => { document.documentElement.lang = lang; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T()[e.dataset.t]; }); document.querySelectorAll('[data-a]').forEach(e => { e.setAttribute('aria-label', T()[e.dataset.a]); }); document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang)); };
+  document.querySelector('.lang').onclick = e => { const l = e.target.dataset && e.target.dataset.l; if (!l || l === lang) return; lang = l; words(); $('msg').textContent = ''; if (live) { plan(); paint(); } else if (onlyKey) { const p = document.querySelector('.only p'), b = document.querySelector('.only .btn'); if (p) p.firstChild.nodeValue = T()[onlyKey]; if (b) b.textContent = PORTAL_LIVE ? T().portal : T().site; } };
   function markPage() { let first = null; pages[at].rows.forEach(([k]) => { const e = fault(k), w = document.querySelector('.f[data-k="' + k + '"]'); if (e) bad[k] = e; else delete bad[k]; w.classList.toggle('bad', !!e); w.querySelector('.err').textContent = e ? T().e[e] : ''; if (e && !first) first = w.querySelector('input,select'); });
     $('msg').textContent = first ? T().e.look : ''; if (first && !touch) first.focus({ preventScroll: true }); return !first; }
   function go(d) { if (moving || busy) return; const a = document.activeElement; if (a && a.blur && touch) a.blur(); if (d > 0 && !markPage()) return; $('msg').textContent = ''; if (at + d < 0 || at + d >= pages.length) return; at += d; paint(d); }
@@ -352,7 +364,9 @@ body.demo .app{padding-top:36px}
   // one line in the middle of the screen, nothing else
   // the client's own portal (only when the client's own link brought the private portal code); otherwise the general client portal sign-in. Never the partner side.
   const PORTAL = 'https://www.americangraphiccontractors.com/client-portal'; let portal = PORTAL;
-  function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; d.setAttribute('role', 'status'); d.innerHTML = '<div><p' + (text ? ' class="said"' : '') + '>' + esc(text || T()[k]) + '<i class="sq"></i></p>' + (text ? '' : '<a class="btn" target="_top" href="' + esc(portal) + '">' + esc(T().portal) + '</a>') + '</div>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, 700); }
+  const PORTAL_LIVE = false, HOME = 'https://www.americangraphiccontractors.com/';   // Chris, Dec 30: until the client portal launches the button opens the website. At launch: PORTAL_LIVE = true, nothing else.
+  let onlyKey = '';
+  function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; onlyKey = text ? '' : k; d.setAttribute('role', 'status'); d.innerHTML = '<div><p' + (text ? ' class="said"' : '') + '>' + esc(text || T()[k]) + '<i class="sq"></i></p>' + (text ? '' : '<a class="btn' + (PORTAL_LIVE ? '' : ' nx') + '" target="_top" href="' + esc(PORTAL_LIVE ? portal : HOME) + '">' + esc(PORTAL_LIVE ? T().portal : T().site) + '</a>') + '</div>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, 700); }
   function show(d) {
     words();
     if (/^https:\/\/www\.americangraphiccontractors\.com\/client-portal\?client=rec[A-Za-z0-9]{14}&code=[A-Za-z0-9]{6,40}$/.test(d.portal || '')) portal = d.portal;
@@ -375,11 +389,10 @@ body.demo .app{padding-top:36px}
   }
 
   /* PIXEL FIELD: flashlight, pixel blocks and cast shadows from AGC Flow (the sign-in screen, startPixelField). Mouse only.
-     Two surfaces (Chris, Dec 29): the background around the card has the flashlight AND the pixels, the card itself only the flashlight. */
+     Only inside the card (Chris, Dec 30: no glow behind the form, the background is black with a few stars). */
   function field_() {
     const mm = q => window.matchMedia && window.matchMedia(q).matches;
     if (mm('(prefers-reduced-motion: reduce)') || !mm('(hover: hover) and (pointer: fine)') || document.querySelector('.card>canvas')) return;
-    surface($('app'), true, [{ sel: '.card', caster: 1, lift: 2.2, rad: 24, pad: 10 }, { sel: '.lang button', caster: 1, lift: 1.2, rad: 10, pad: 6 }, { sel: '.top img,.foot img', pad: 6 }, { sel: '.org,h1,.foot b,.foot div', text: 1, pad: 6 }], '.card');
     surface($('card'), false, [{ sel: '.fi,.ok', caster: 1, lift: 1.2, rad: 13 }, { sel: '.btn:not([hidden])', caster: 1, lift: 1.4, rad: 16 }, { sel: '.hi', caster: 1, lift: 1.4, round: 1 }]);
   }
   function surface(host, pixels, SPEC, not) {   // not: moving over this part counts as having left the surface
@@ -415,7 +428,20 @@ body.demo .app{padding-top:36px}
     host.addEventListener('pointerleave', out); window.addEventListener('blur', out);
   }
 
-  document.querySelectorAll('.top img,.foot img').forEach(x => { x.onerror = function () { this.onerror = null; this.src = 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/email/agc-logo-spin-3d.gif'; }; });
+  // the menu: website links open in a new tab, so an application that is half filled in never gets lost
+  const menu = on => { $('menu').classList.toggle('open', on); $('hamb').setAttribute('aria-expanded', String(on)); };
+  $('hamb').onclick = () => menu(!$('menu').classList.contains('open'));
+  $('menu').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#hd')) menu(false); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+  // a few stars, the home page's own (fewer), slow twinkle
+  (() => { const c = $('stars'), x = c.getContext('2d'), rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; let w = 0, h = 0, d = 1, L = [], last = 0;
+    const seed = () => { w = innerWidth; h = innerHeight; d = Math.min(devicePixelRatio || 1, 1.5); c.width = Math.round(w * d); c.height = Math.round(h * d); L = []; const n = Math.round(Math.min(170, Math.max(55, w * h / 9000)));
+      for (let i = 0; i < n; i++) { const z = Math.random(); L.push({ x: Math.random() * w, y: Math.random() * h, r: z < .7 ? .55 + Math.random() * .4 : z < .95 ? .9 + Math.random() * .5 : 1.3 + Math.random() * .4, a: z < .7 ? .35 + Math.random() * .3 : .6 + Math.random() * .35, p: Math.random() * 6.28, s: .4 + Math.random() * 1.1, g: Math.random() < .06 }); } };
+    const draw = t => { x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); L.forEach(s => { x.globalAlpha = rm ? s.a : s.a * (.65 + .35 * Math.sin(t / 1000 * s.s + s.p)); x.fillStyle = s.g ? '#d9f2b0' : '#fff'; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.283); x.fill(); }); };
+    const loop = t => { requestAnimationFrame(loop); if (document.hidden || t - last < 50) return; last = t; draw(t); };
+    seed(); let bw = innerWidth; addEventListener('resize', () => { if (innerWidth === bw && Math.abs(innerHeight - h) < 160) return; bw = innerWidth; seed(); if (rm) draw(0); }); if (rm) draw(0); else requestAnimationFrame(loop); })();
+
+  document.querySelectorAll('.hd-logo img,.foot img').forEach(x => { x.onerror = function () { this.onerror = null; this.src = 'https://cdn.jsdelivr.net/gh/christo2345/agc-website@main/email/agc-logo-spin-3d.gif'; }; });
   words();
   if (DEMO) {
     document.body.classList.add('demo'); document.body.insertAdjacentHTML('beforeend', '<div class="preview">PREVIEW · v' + VERSION + ' · nothing is sent or saved</div>'); inited = true;
@@ -424,6 +450,66 @@ body.demo .app{padding-top:36px}
   } else {
     let pings = 0; const iv = setInterval(() => { if (inited || ++pings > 120) { clearInterval(iv); if (!inited) only('', said('This page could not connect. Please refresh, or email accounting@americangraphiccontractors.com.')); return; } post({ type: 'agc_credit_ready', v: VERSION }); }, 250);
   }
+})();
+</script>
+<script id="agc-select">
+/* AGC SELECT v1.0 (Dec 30 2026, Archibald, Chris: no Windows style lists, every dropdown in AGC style).
+   Drop-in: the page keeps its normal <select>. This script only replaces the LIST the browser opens (blue bar) with our own: dark panel, AGC green, slow and smooth.
+   Works for selects added later, inside dialogs, with mouse, touch, keyboard and screen readers. Opt out: data-native on the select. Source: tools/agc-select/agc-select.js */
+(function () {
+  if (window.AGC_SELECT) return; window.AGC_SELECT = '1.0';
+  var css = '.agcs{position:fixed;z-index:2147483000;margin:0;padding:6px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.2);border-radius:16px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.012) 45%),#0e0f11;box-shadow:0 26px 48px -18px #000,0 0 0 1px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1);opacity:0;transform:translateY(-8px);transition:opacity .4s ease,transform .55s cubic-bezier(.16,1,.3,1);text-align:left;font-weight:700;line-height:1.3;-webkit-user-select:none;user-select:none}' +
+    '.agcs.up{transform:translateY(8px)}.agcs.on{opacity:1;transform:none}' +
+    '.agcs-l{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#92C64B transparent;outline:none}.agcs-l::-webkit-scrollbar{width:8px}.agcs-l::-webkit-scrollbar-thumb{background:#92C64B;border-radius:9px;border:2px solid #0e0f11}' +
+    '.agcs-g{padding:10px 12px 5px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a9abb1}' +
+    '.agcs-o{position:relative;display:flex;align-items:center;min-height:42px;padding:8px 38px 8px 14px;box-sizing:border-box;border-radius:11px;cursor:pointer;overflow-wrap:anywhere;color:#f1f1f3;transition:background-color .45s ease,color .45s ease}' +
+    '.agcs-o.at{background:rgba(146,198,75,.2);color:#fff}.agcs-o.off{opacity:.42;cursor:default}.agcs-o.nil{color:#a9abb1}' +
+    '.agcs-o.sel::after{content:"";position:absolute;right:14px;top:50%;width:9px;height:9px;margin-top:-5px;background:#92C64B}' +
+    '@media (pointer:coarse){.agcs-o{min-height:48px}}@media (prefers-reduced-motion:reduce){.agcs,.agcs-o{transition-duration:.01s}}';
+  var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  var cur = null, n = 0, typed = '', tt = 0;
+  var ours = function (e) { return e && e.nodeName === 'SELECT' && !e.multiple && e.size < 2 && !e.disabled && !e.hasAttribute('data-native') ? e : null; };
+  var from = function (t) { return ours(t && t.closest ? t.closest('select') : null); };
+  function open(sel) {
+    close(); if (!sel.options.length) return;
+    var box = document.createElement('div'), list = document.createElement('div'), rows = [], id = 'agcs' + (++n); box.className = 'agcs'; list.className = 'agcs-l'; list.id = id; list.setAttribute('role', 'listbox');
+    var lab = sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] && sel.labels[0].textContent) || ''; if (lab) list.setAttribute('aria-label', lab.trim());
+    var grp = null; Array.prototype.forEach.call(sel.options, function (o, i) { if (o.hidden || o.style.display === 'none') return;
+      var g = o.parentNode.nodeName === 'OPTGROUP' ? o.parentNode : null; if (g !== grp) { grp = g; if (g) { var t = document.createElement('div'); t.className = 'agcs-g'; t.textContent = g.label; list.appendChild(t); } }
+      var r = document.createElement('div'); r.className = 'agcs-o' + (i === sel.selectedIndex ? ' sel' : '') + (o.disabled || (g && g.disabled) ? ' off' : '') + (o.value === '' ? ' nil' : ''); r.id = id + '_' + i; r.setAttribute('role', 'option'); r.setAttribute('aria-selected', String(i === sel.selectedIndex)); r.textContent = o.label || o.text || '\u00a0'; r._i = i; list.appendChild(r); rows.push(r); });
+    box.appendChild(list); var cs = getComputedStyle(sel); box.style.fontFamily = cs.fontFamily; box.style.fontSize = Math.max(14, Math.min(17, parseFloat(cs.fontSize) || 16)) + 'px';
+    (sel.closest('dialog[open]') || document.body).appendChild(box);
+    cur = { sel: sel, box: box, list: list, rows: rows, at: -1, up: false }; place();
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
+    ['pointerdown', 'touchstart', 'click', 'touchend'].forEach(function (k) { box.addEventListener(k, function (e) { e.stopPropagation(); }, { passive: true }); });
+    list.addEventListener('mousemove', function (e) { var r = e.target.closest('.agcs-o'); if (r && !r.classList.contains('off')) mark(rows.indexOf(r)); });
+    list.addEventListener('click', function (e) { var r = e.target.closest('.agcs-o'); if (r && !r.classList.contains('off')) pick(r._i); });
+    sel.setAttribute('aria-expanded', 'true'); sel.setAttribute('aria-controls', id);
+    var s = rows.findIndex(function (r) { return r._i === sel.selectedIndex; }); mark(s < 0 ? 0 : s, true); void box.offsetWidth; box.classList.add('on');
+  }
+  function place() { var c = cur, r = c.sel.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, b = c.box, gap = 8;
+    b.style.left = '0px'; b.style.top = '0px'; b.style.maxHeight = 'none'; b.style.width = ''; b.style.transition = 'none'; var tr = b.style.transform; b.style.transform = 'none'; var z = b.getBoundingClientRect(), ox = z.left, oy = z.top;
+    var w = Math.min(vw - 16, Math.max(r.width, Math.min(b.scrollWidth + 4, 420), 150)); b.style.width = w + 'px'; var need = c.list.scrollHeight + 14, below = vh - r.bottom - gap - 10, above = r.top - gap - 10;
+    c.up = need > below && above > below; var h = Math.min(need, Math.max(110, c.up ? above : below), 420); b.style.maxHeight = h + 'px'; b.classList.toggle('up', c.up);
+    b.style.left = (Math.max(8, Math.min(r.left, vw - w - 8)) - ox) + 'px'; b.style.top = ((c.up ? r.top - gap - h : r.bottom + gap) - oy) + 'px'; b.style.transform = tr; void b.offsetWidth; b.style.transition = ''; c.y = r.top; c.x = r.left; }
+  function mark(i, jump) { var c = cur; if (!c || !c.rows[i]) return; if (c.rows[c.at]) c.rows[c.at].classList.remove('at'); c.at = i; var r = c.rows[i]; r.classList.add('at'); c.sel.setAttribute('aria-activedescendant', r.id); if (jump) { var L = c.list, t = r.offsetTop - L.offsetTop; if (t < L.scrollTop) L.scrollTop = t; else if (t + r.offsetHeight > L.scrollTop + L.clientHeight) L.scrollTop = t + r.offsetHeight - L.clientHeight; } }
+  function step(d) { var c = cur, i = c.at; do { i += d; } while (c.rows[i] && c.rows[i].classList.contains('off')); if (c.rows[i]) mark(i, true); }
+  function pick(i) { var s = cur.sel; close(); if (s.selectedIndex === i) return; s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }
+  function close() { if (!cur) return; var c = cur; cur = null; c.sel.removeAttribute('aria-expanded'); c.sel.removeAttribute('aria-controls'); c.sel.removeAttribute('aria-activedescendant'); c.box.style.pointerEvents = 'none'; c.box.classList.remove('on'); setTimeout(function () { c.box.remove(); }, 520); }
+  var toggle = function (s) { if (cur && cur.sel === s) close(); else open(s); };
+  document.addEventListener('mousedown', function (e) { var s = from(e.target); if (s) { if (e.button) return; e.preventDefault(); if (Date.now() - tap < 700) return; s.focus({ preventScroll: true }); toggle(s); return; } if (cur && !cur.box.contains(e.target)) close(); }, true);
+  var tap = 0, sx = 0, sy = 0;
+  document.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; if (cur && !cur.box.contains(e.target) && !from(e.target)) close(); }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { var s = from(e.target), t = e.changedTouches[0]; if (!s || Math.hypot(t.clientX - sx, t.clientY - sy) > 10) return; if (e.cancelable) e.preventDefault(); tap = Date.now(); var a = document.activeElement; if (a && a !== s && a.blur) a.blur(); toggle(s); }, { capture: true, passive: false });
+  document.addEventListener('keydown', function (e) { var k = e.key, s = from(e.target);
+    if (!cur) { if (s && !e.ctrlKey && !e.metaKey && (k === ' ' || k === 'ArrowDown' || k === 'ArrowUp' || k === 'F4')) { e.preventDefault(); e.stopPropagation(); open(s); } return; }
+    if (k === 'Tab') { close(); return; }
+    if (k === 'Escape') close(); else if (k === 'Enter' || k === ' ' && !typed) { var r = cur.rows[cur.at]; if (r) pick(r._i); } else if (k === 'ArrowDown') step(1); else if (k === 'ArrowUp') step(-1); else if (k === 'Home') { cur.at = -1; step(1); } else if (k === 'End') { cur.at = cur.rows.length; step(-1); }
+    else if (k.length === 1) { clearTimeout(tt); typed += k.toLowerCase(); tt = setTimeout(function () { typed = ''; }, 700); var c = cur, i = c.rows.findIndex(function (x) { return !x.classList.contains('off') && x.textContent.trim().toLowerCase().indexOf(typed) === 0; }); if (i >= 0) mark(i, true); } else return;
+    e.preventDefault(); e.stopPropagation(); }, true);
+  window.addEventListener('blur', close); window.addEventListener('resize', close);
+  document.addEventListener('scroll', function (e) { if (!cur || cur.box.contains(e.target)) return; var r = cur.sel.getBoundingClientRect(); if (Math.abs(r.top - cur.y) > 2 || Math.abs(r.left - cur.x) > 2) close(); }, true);
+  setInterval(function () { if (cur && !cur.sel.isConnected) close(); }, 400);
 })();
 </script>
 </body>
