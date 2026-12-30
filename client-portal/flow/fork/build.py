@@ -221,6 +221,14 @@ k = s.rindex('</body>'); s = s[:k] + """<style id="cf-phone-signout">
 </style>
 """ + s[k:]
 
+# 19. AGC LOGO (Archibald, Dec 30 2026, relay recIcH6SX5oMdIqle): the one dimensional spinning mark, same snippet as the partner portal of today.
+cur = open(os.path.join(ROOT, 'partner-portal', 'index.html'), encoding='utf-8').read()
+i = cur.index('<style id="agc-logo3d">'); j = cur.index('</script>', i) + len('</script>\n'); LOGO = cur[i:j]
+k = s.rindex('</body>'); s = s[:k] + LOGO + s[k:]
+IMG = 'https://raw.githubusercontent.com/christo2345/agc-website/main/brand/agc-logo-spin-3d-web.webp'
+sub('<img src="https://i.imgur.com/ymL7ry3.png" alt="AGC"/>', '<img src="' + IMG + '" alt="AGC"/>')
+sub(r'<img class="top-bar-logo" src="data:image/webp;base64,[^"]+" alt="AGC" />', '<img class="top-bar-logo" src="' + IMG + '" alt="AGC" />', regex=True)
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)

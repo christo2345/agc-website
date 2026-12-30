@@ -1,0 +1,21 @@
+// Decision 1 (Dec 30 2026): a client sees their company's projects; nobody else's. Run: python3 make_api_copy.py && node team.test.mjs
+import * as S from './sess.mock.mjs'; import {clientFlowHandle, workDomain} from './api.mjs';
+Object.assign(S.IF,{firstName:'NAME',email:'EMAIL ADDRESS',projects:'p',copiedProjects:'c'});
+const C='recCLIENTaaaaaaaa', L='fldPs4JJoesuPXGWO', id=n=>('rec'+n+'aaaaaaaaaaaaaa').slice(0,17), CO=id('COMP1'), CO2=id('COMP2');
+const M=id('MATE'), X=id('OTHERCO'), Y=id('GMAILGUY'), Z=id('WRONGLINK');
+const ct=(i,n,e,co,p)=>({id:i,fields:{NAME:n,fldncOSass1H6DQFQ:'Last','EMAIL ADDRESS':e,[L]:[co],p,c:[]}});
+const T='tbluPxLbv2umXMK01', P='tblziZ2NmNH2m3HfJ', pr=(i,agc,o)=>({id:i,fields:{'PROJECT NAME:':agc+' / x','AGC #':agc,'PROJECT STATUS':{name:'📆 SCHEDULED 📆'},CLIENT:[o],...(agc==='19604'?{'TEST - DO NOT USE !!!!!!!!!!':true}:{})}});
+S.DB[T]=[{id:C,fields:{NAME:'Me','EMAIL ADDRESS':'me@icon.com',[L]:[CO],p:['recPROJ1aaaaaaaaa'],c:[]}},ct(M,'Mate','mate@ICON.com ',CO,[id('PM1'),id('PM2'),id('PM3')]),ct(X,'Other','o@else.com',CO2,[id('PX')]),ct(Y,'Gmail','g@gmail.com',CO,[id('PY')]),ct(Z,'Wrong','w@icon.com',CO2,[id('PZ')])];
+S.DB[P]=[pr('recPROJ1aaaaaaaaa','19600',C),pr(id('PM1'),'19601',M),pr(id('PM2'),'17334',M),pr(id('PM3'),'19604',M),pr(id('PX'),'19700',X),pr(id('PY'),'19701',Y),pr(id('PZ'),'19702',Z)];
+const q=async b=>{const r=await clientFlowHandle({headers:{authorization:'Bearer tok_validtokenvalidtoken123',origin:'https://christo2345.github.io'},url:'/_functions/clientFlow',body:{json:async()=>b}});return r;};
+const nums=r=>(r.body.projects||[]).map(p=>p.fields['AGC #']).sort().join();
+let bad=0; const ok=(n,v)=>{if(!v)bad++;console.log(v?'PASS':'FAIL',n)};
+const a=await q({action:'projects'}); ok('own list only by default',nums(a)==='19600'); ok('one colleague, name only',JSON.stringify(a.body.people)===JSON.stringify([{id:M,name:'Mate Last'}]));
+ok('colleague: hands-off and test projects hidden',nums(await q({action:'projects',person:M}))==='19601');
+ok('everyone = own + colleague',nums(await q({action:'projects',person:'all'}))==='19600,19601');
+for (const [n,w] of [['another company',X],['private address',Y],['same domain, other company',Z],['made-up id',id('NOBODY')]]) ok(n+' refused',(await q({action:'projects',person:w})).status===403);
+ok('colleague project opens',(await q({action:'project',projectId:id('PM1')})).status===200);
+for (const [n,w] of [['hands-off',id('PM2')],['test',id('PM3')],['another company',id('PX')],['wrong link',id('PZ')]]) ok(n+' project refused',(await q({action:'project',projectId:w})).status===403);
+ok('shipping of a colleague refused',(await q({action:'shipping',projectId:id('PM1'),tracking:'1'})).status===403);
+ok('domains',workDomain('a@gmail.com')===''&&workDomain('a@Tph.ca ')==='tph.ca'&&workDomain('x')==='');
+process.exit(bad?1:0);

@@ -55,9 +55,17 @@
   var projCache = null;
   function projects(){
     if (projCache) return projCache;
-    projCache = call('projects').then(function(d){ return (d.projects || []).map(vendorShape); }).catch(function(){ projCache = null; return []; });
+    projCache = (scope ? scoped(scope, 0, []) : call('projects').then(function(d){ window.AGC_CF_PEOPLE = d.people || []; try { if (window.AGC_CF_PEOPLE_READY) window.AGC_CF_PEOPLE_READY(); } catch (e) {} return d.projects || []; }))
+      .then(function(l){ return l.map(vendorShape); }).catch(function(){ projCache = null; return []; });
     return projCache;
   }
+  /* 0.3.5 (decision 1): the filter by person in My Projects. '' = my own projects, 'all' = the whole company, or a colleague's id.
+     The server decides who is a colleague; this only asks. Home and ALFRED always stay on the signed-in person's own projects. */
+  var scope = '';
+  function scoped(who, page, got){
+    return call('projects', { person: who, page: page }).then(function(d){ got = got.concat(d.projects || []); return d.more && page < 20 ? scoped(who, page + 1, got) : got; });
+  }
+  window.AGC_CF_SCOPE = function(who){ if (who === undefined) return scope; scope = String(who || ''); projCache = null; meCache = null; return scope; };
   /* The vendor pages group and colour a job by INSTALLER STATUS; for a client that is the client's own status
      (Pending, Scheduled, In Progress, Complete, Delayed, Cancelled), worked out on the server. */
   function vendorShape(p){

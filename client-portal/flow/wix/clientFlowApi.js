@@ -15,7 +15,8 @@
 //  AGC CLIENTS, INSTALLATION ITEMS or 💰 A/R stays on the server: never internal notes, installer names or
 //  contacts, installer pricing / budgets, AGC margins, ratings or people profiles, credit limits, passwords.
 //  Which projects (Chris, Dec 18 2026): where the contact is the CLIENT + where they are copied
-//  (RELATED CLIENT CONTACT(s)). Test projects and the hands-off projects (17329, 17334, 19043, 19072) never show.
+//  (RELATED CLIENT CONTACT(s)), and with the filter by person every project of the colleagues at the SAME company (Chris, decision 1,
+//  Dec 17 2026; built Dec 30 2026 by Archibald, relay recT2XdGkFSPH6CRb): same LINKED COMPANY and same work email address. Test projects and the hands-off projects (17329, 17334, 19043, 19072) never show.
 // ─────────────────────────────────────────────────────────────────────────
 import { response } from 'wix-http-functions';
 import { getSecret } from 'wix-secrets-backend';
@@ -90,11 +91,12 @@ const pick = (fields, names) => { const o = {}; for (const n of names) if (field
 const att = (v) => (Array.isArray(v) ? v.filter((a) => a && a.url).map((a) => ({ url: a.url, filename: S(a.filename), type: S(a.type), size: a.size || 0, thumb: a.thumbnails && a.thumbnails.large ? a.thumbnails.large.url : '' })) : []);
 
 // Visibility (kept from the 0.14.31 client portal): test projects, NEW PROJECT and unpriced MASTER PROJECTs never show; hands-off never.
-function visible(client, rec) {
+function visible(client, rec, team) {
   const f = rec.fields || {}, st = sel(f['PROJECT STATUS']);
   const agc = S(Array.isArray(f['AGC #']) ? f['AGC #'][0] : f['AGC #']).replace(/\D/g, '') || ((S(f['PROJECT NAME:']).match(/^\s*(\d{5})\b/) || [])[1] || '');
   if (HANDS_OFF_IDS.has(rec.id) || HANDS_OFF.includes(agc)) return false;
-  const mine = ids(f['CLIENT']).includes(client.id) || ids(f['RELATED CLIENT CONTACT(s)']).includes(client.id);
+  const on = [client.id, ...(team || []).map((t) => t.id)], has = (v) => ids(v).some((id) => on.includes(id));
+  const mine = has(f['CLIENT']) || has(f['RELATED CLIENT CONTACT(s)']);
   if (!mine) return false;
   if (TEST_CONTACTS.includes(client.id)) return true;
   if (f['TEST - DO NOT USE !!!!!!!!!!'] === true || /TEST PROJECT/i.test(st) || /NEW PROJECT/i.test(st)) return false;
@@ -179,6 +181,41 @@ function cleanProject(rec, serviceNames) {
   return { id: rec.id, createdTime: rec.createdTime, fields: o };
 }
 
+// ─── COLLEAGUES (decision 1) ─────────────────────────────────────────────────
+// A colleague = another AGC CLIENTS contact with the same LINKED COMPANY AND the same work email domain. Both must match, so a wrongly
+// linked contact or a private address (gmail and the like) never opens another company's projects. Only the name leaves the server.
+const LINK_F = 'fldPs4JJoesuPXGWO', LAST_F = 'fldncOSass1H6DQFQ', PAGE = 150;
+const FREE_MAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|rocketmail|icloud|me|mac|aol|gmx|mail|zoho|proton|protonmail|pm|shaw|telus|telusplanet|rogers|bell|sympatico|videotron|cogeco|eastlink|sasktel|mts|att|sbcglobal|comcast|verizon|charter|cox|bellsouth)\./;
+export function workDomain(email) { const d = S(email).toLowerCase().split('@')[1] || ''; return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) && !FREE_MAIL.test(d) ? d : ''; }
+const TEAM = new Map();   // two minutes, so opening a project does not look the company up again
+async function teamOf(client) {
+  const hit = TEAM.get(client.id); if (hit && Date.now() - hit.at < 120000) return hit.team;
+  let team = [];
+  try {
+    const want = [IF.firstName, LAST_F, IF.email, LINK_F, IF.projects, IF.copiedProjects], q = (f) => `${BASE}/${CLIENTS}?returnFieldsByFieldId=true&${qs(want)}&filterByFormula=${encodeURIComponent(f)}`;
+    const me = ((await airtable(q(`RECORD_ID()="${client.id}"`))).records || []).find((r) => r.id === client.id);
+    const dom = me ? workDomain(me.fields[IF.email]) : '', co = me ? ids(me.fields[LINK_F]) : [];
+    if (dom && co.length) {
+      let offset = '';
+      do {
+        const r = await airtable(q(`FIND("@${dom}", LOWER({EMAIL ADDRESS} & ""))`) + (offset ? '&offset=' + offset : ''));
+        for (const c of r.records || []) {
+          const f = c.fields || {};
+          if (c.id === client.id || workDomain(f[IF.email]) !== dom || !ids(f[LINK_F]).some((x) => co.includes(x))) continue;
+          const name = [S(f[IF.firstName]), S(f[LAST_F])].filter((x) => x && x !== '-').join(' ');
+          if (name && clientProjectIds(c).length) team.push({ id: c.id, name, fields: f });
+        }
+        offset = r.offset || '';
+      } while (offset);
+      team.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (TEAM.size > 500) TEAM.clear();
+    TEAM.set(client.id, { at: Date.now(), team });
+  } catch (e) { console.warn('client flow team', e && e.message); }   // no team = only their own projects, as before
+  return team;
+}
+const teamList = (team) => team.map((t) => ({ id: t.id, name: t.name }));
+
 async function myProjectRecs(client, names) {
   const want = clientProjectIds(client);
   if (!want.length) return [];
@@ -226,17 +263,31 @@ async function aMe(client) {
   return { me, company: ar, greeting: greet, payUrl: PAY_URL };
 }
 
-async function aProjects(client) {
+// person = '' : the client's own and copied projects + who else is at the company. person = a colleague's id or 'all': that person's projects
+// or the whole company's, in pages (big companies have hundreds). Anyone who is not a colleague = refused.
+async function aProjects(client, person, page) {
+  const team = await teamOf(client);
+  if (person) {
+    const who = person === 'all' ? team : team.filter((t) => t.id === person);
+    if (!who.length) return null;
+    const want = [...new Set([...(person === 'all' ? clientProjectIds(client) : []), ...who.flatMap((t) => clientProjectIds(t))])].filter((id) => !HANDS_OFF_IDS.has(id)).sort();
+    const from = Math.max(0, parseInt(page, 10) || 0) * PAGE, part = want.slice(from, from + PAGE);
+    const got = part.length ? (await byIds(PROJECTS, part, [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC, 'PROJECT STATUS', 'AGC #', 'PROJECT NAME:', 'TOTAL COST'])])).filter((r) => visible(client, r, who)) : [];
+    const svc = await serviceNamesFor(got);
+    return { projects: got.map((r) => cleanProject(r, svc)), more: from + PAGE < want.length };
+  }
   const recs = await myProjectRecs(client, [...PROJECT_READ, ...PRICING_SRC]);
   const names = await serviceNamesFor(recs);
-  return { projects: recs.map((r) => cleanProject(r, names)).sort((a, b) => S(b.fields['AGC #']).localeCompare(S(a.fields['AGC #']))) };
+  return { projects: recs.map((r) => cleanProject(r, names)).sort((a, b) => S(b.fields['AGC #']).localeCompare(S(a.fields['AGC #']))), people: teamList(team) };
 }
 
 async function aProject(client, projectId) {
-  if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId) || !clientProjectIds(client).includes(projectId)) return null;
+  if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId)) return null;
+  const team = clientProjectIds(client).includes(projectId) ? [] : (await teamOf(client)).filter((t) => clientProjectIds(t).includes(projectId));
+  if (!team.length && !clientProjectIds(client).includes(projectId)) return null;
   const recs = await byIds(PROJECTS, [projectId], [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC, 'TEST - DO NOT USE !!!!!!!!!!', INSTALLER_ADDR])]);
   const rec = recs[0];
-  if (!rec || !visible(client, rec)) return null;
+  if (!rec || !visible(client, rec, team)) return null;
   const names = await serviceNamesFor([rec]);
   const p = cleanProject(rec, names);
   // Installation items: confirmed ones only, dynamic columns (fields with a value on at least one item), never prices.
@@ -288,7 +339,7 @@ export async function clientFlowHandle(request) {
     try { body = await request.body.json(); } catch (e) { body = {}; }
     const action = S(body && body.action);
     if (action === 'me') return out(request, 200, await aMe(client));
-    if (action === 'projects') return out(request, 200, await aProjects(client));
+    if (action === 'projects') { const r = await aProjects(client, S(body.person), body.page); return r ? out(request, 200, r) : out(request, 403, { error: 'This person is not at your company.' }); }
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'statement') return out(request, 200, await aStatement(client));
     if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }

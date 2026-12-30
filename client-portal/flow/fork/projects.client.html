@@ -36,6 +36,11 @@
 .cf-ship .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .cf-ship .msg{font-size:13px;color:#f59e0b;min-height:16px}
 .cf-ship-add{margin-top:6px}
+/* 0.3.5 (decision 1): whose projects */
+.cf-who{display:block;padding:8px 14px 0;flex-shrink:0}
+.cf-who select{width:100%;box-sizing:border-box;font:700 13px 'Wix Madefor Display',Arial,sans-serif;color:#fff;background:#101012 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2392C64B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 32px 10px 12px;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none}
+.cf-who select:focus{border-color:rgba(146,198,75,.75);box-shadow:0 0 0 2px rgba(146,198,75,.28)}
+@media (max-width:900px){.cf-who{padding:8px 12px 0}.cf-who select{font-size:16px}}
 </style>
 <script id="cf-proj-js">
 (function(){
@@ -333,5 +338,39 @@
     while ((n = w.nextNode())) { var t = n.nodeValue.trim(); if (SWAP[t] !== undefined && SWAP[t]) n.nodeValue = n.nodeValue.replace(t, L(SWAP[t])); }
   }
   new MutationObserver(function(){ relabel(); }).observe(document.body, { childList: true, subtree: true });
+  /* ── 0.3.5 (Chris, decision 1): every contact sees the company's projects, with a filter by person. It opens on the person's own
+     projects; one pick shows a colleague's or the whole company's. Only there when AGC knows colleagues at the same company. ── */
+  function whoBar(){
+    var list = window.AGC_CF_PEOPLE || [], cnt = document.getElementById('sb-count');
+    if (!list.length || !cnt || document.getElementById('cf-who')) return;
+    var w = document.createElement('div'); w.className = 'cf-who';
+    var s = document.createElement('select'); s.id = 'cf-who'; s.setAttribute('aria-label', L('Whose projects'));
+    function opt(v, t){ var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+    s.appendChild(opt('', L('My projects'))); s.appendChild(opt('all', L('Everyone at my company')));
+    var g = document.createElement('optgroup'); g.label = L('Colleagues'); list.forEach(function(p){ g.appendChild(opt(p.id, p.name)); }); s.appendChild(g);
+    s.addEventListener('change', function(){ pickWho(s.value); });
+    w.appendChild(s); cnt.parentNode.insertBefore(w, cnt);
+  }
+  window.AGC_CF_PEOPLE_READY = function(){ setTimeout(whoBar, 0); };
+  if (window.AGC_CF_PEOPLE) whoBar();
+  var saveOwn = window.saveProjCache;   // a colleague's list is never kept as the person's own
+  if (typeof saveOwn === 'function') window.saveProjCache = function(){ if (window.AGC_CF_SCOPE && window.AGC_CF_SCOPE()) return; return saveOwn.apply(this, arguments); };
+  var whoRun = 0;
+  function pickWho(v){
+    var run = ++whoRun, n = 0;
+    (function go(){
+      if (run !== whoRun) return;
+      if (_loading && n++ < 100) return void setTimeout(go, 200);   // the list that is loading finishes first
+      window.AGC_CF_SCOPE(v);
+      try { sessionStorage.removeItem('agc_projects_' + (_recordId || 'all')); } catch (e) {}
+      _allProjects = []; _selected = null; cur = null; renderSidebar();
+      var d = document.getElementById('detail-panel'), x = document.getElementById('empty-detail'); if (d) d.style.display = 'none'; if (x) x.style.display = 'flex';
+      try { updateHeaderForProject(); } catch (e) {}
+      try { window._sidebarStillFetching = true; renderSidebar(); } catch (e) {}
+      /* the page keeps the list of project ids it read at sign-in: read it again for this choice first */
+      window.fetch('https://api.airtable.com/v0/' + BASE + '/tblMBJZ7INhXhjDAC/' + (_recordId || 'me')).then(function(r){ return r.json(); }).then(function(j){
+        if (run === whoRun && j && j.fields) _installerRecord = j; }, function(){}).then(function(){ if (run === whoRun) loadProjects(); });
+    })();
+  }
 })();
 <\/script>

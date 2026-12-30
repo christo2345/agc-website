@@ -27,6 +27,8 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.3.2 (Dec 28 2026, Humphrey): the Photos button only shows when the project has photos (on phones it showed and did nothing).
   0.3.3 (Dec 28 2026, Humphrey, relay recivmAfoyHGfSpWW): Sign out is back in the phone menu for clients (last tile, only while signed in; desktop unchanged; partner portal unchanged).
   0.3.4 (Dec 29 2026, Humphrey, relay rec6nL5c5WRXSWWy8, Chris's security rule): a refresh or leaving signs the client out, like the partner portal; the 0.2.7 'reload keeps the sign-in' code is removed.
+  0.3.5 (Dec 30 2026, Archibald, relay recT2XdGkFSPH6CRb + recIcH6SX5oMdIqle): My Projects has a filter by person (my projects, a colleague, everyone at my company),
+  EN / FR / ES; it shows once the backend in wix/PUBLISH-LIST.md 0c is published. Every AGC logo is the dimensional spinning mark.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.

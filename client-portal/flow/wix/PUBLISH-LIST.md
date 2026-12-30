@@ -13,6 +13,12 @@ Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM 
   - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
 - So sections 1 to 3 below are done already. What is left for launch: the live tests on the personal link (computer, tablet, phone).
 
+## 0c. WAITING FOR A WIX PUBLISH, Dec 30 2026 (Archibald, relay recT2XdGkFSPH6CRb): company projects + filter by person (decision 1)
+- One backend file: `backend/clientFlowApi.js` = `wix/clientFlowApi.js`. Nothing else changes on Wix. Not saved in the editor yet.
+- A colleague = same LINKED COMPANY and same work email domain. gmail and the like never count. Shipping can only be edited on your own projects.
+- The page (0.3.5) is on GitHub already and shows the filter only when the backend sends colleagues, so nothing changes for clients before the publish.
+- Test: `python3 make_api_copy.py && node team.test.mjs` (15 checks).
+
 ## 0b. WITHDRAWN, Dec 29 2026: "a reload keeps the sign-in"
 Chris: NO, security rule. A refresh or leaving the client portal signs the client out, exactly like the partner portal.
 - It was never published on Wix and never saved in the editor. The two Wix files here are back to the published version.
