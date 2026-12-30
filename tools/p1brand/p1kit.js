@@ -119,7 +119,8 @@ const P1_CLIENT_TILECSS = "@media screen and (min-width:621px) { .agc-tl { font-
     for (const K of KINDS) if (K.re.test(t) && (!K.and || K.and.test(t)) && (!K.clientOnly || aud === 'client') && (!K.partnerOnly || aud !== 'client')) return K;   // v4.7: a client mission update that mentions closeout photos is not a partner 'closeout received' email (writing rules preview, relay recExFnZ8pGKin72S)
     return {k: 'update', title: 'Project update', pill: 'Project Update', intro: 'This is a project update.'}; };
   // ---------- message text ----------
-  const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut);
+  const pParas = h => { let b = String(h || ''); const cut = b.search(/missive_signature|missive_quote|<blockquote|<table/i); if (cut >= 0) b = b.slice(0, cut).replace(/<[^<>]*$/, '');
+    b = b.replace(/(?:<(?:div|p|span)[^>]*>|\s|&nbsp;|<br\s*\/?>)*\bOn (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, (?:(?!<\/?(?:div|p|br)\b)[\s\S]){0,300}?\bwrote:\s*(?:<\/(?:div|p|span)>|\s|&nbsp;|<br\s*\/?>)*$/i, '');
     b = b.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\r/g, '').replace(/<\/p>/gi, '</p>\n\n');
     const lines = b.split(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|\n/i).map(l => l.replace(/<li[^>]*>/gi, '\u2022 ').replace(/<(?!\/?(a|b|strong|em)\b)[^>]+>/gi, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim());
     const paras = []; let cur = []; for (const l of lines) { if (!l) { if (cur.length) paras.push(cur); cur = []; } else cur.push(l); } if (cur.length) paras.push(cur); return paras; }; // array of arrays of lines
