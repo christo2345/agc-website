@@ -1,0 +1,32 @@
+--- sr_restore.js
++++ sr_n2.js
+@@ -626 +626 @@
+-      const __pm = String(b.hero.src).match(/agc-hero-([a-z0-9-]+)\.gif$/), __phone = __pm && ['1-transmission-received', '2-flight-plan-sent', '3-cleared-for-launch', '4-crew-assigned', '5-payload-in-transit', 'delivery-coordinates', '6-launch-day', '7-mission-complete', 'account-statement', 'documents-approved', 'invoice', 'mission-cancelled', 'mission-details-updated', 'mission-update-v4', 'mission-request', 'new-mission-details', 'payment-received', 'photos-needed', 'purchase-order-received', 'quote-request', 't-minus-one', 'time-to-renew', 'welcome-aboard', 'pre-flight-check', 'onboarding-one', 'onboarding-few', 'tax-form-one-more-thing', 'insurance-update', 'revised-invoice-needed', 'invoice-received', 'purchase-order-needed-v2', 'photos-received', 'files-received', 'birthday', 'quick-question', 'payment-sent'].includes(__pm[1]) ? String(b.hero.src).replace(/\.gif$/, '-phone.gif') : '';
++      const __pm = String(b.hero.src).match(/agc-hero-([a-z0-9-]+)\.gif$/), __phone = __pm && ['1-transmission-received', '2-flight-plan-sent', '3-cleared-for-launch', '4-crew-assigned', '5-payload-in-transit', 'delivery-coordinates', '6-launch-day', '7-mission-complete', 'account-statement', 'documents-approved', 'invoice', 'mission-cancelled', 'mission-details-updated', 'project-update', 'mission-update-v4', 'mission-request', 'new-mission-details', 'payment-received', 'photos-needed', 'purchase-order-received', 'quote-request', 't-minus-one', 'time-to-renew', 'welcome-aboard', 'pre-flight-check', 'onboarding-one', 'onboarding-few', 'tax-form-one-more-thing', 'insurance-update', 'revised-invoice-needed', 'invoice-received', 'purchase-order-needed-v2', 'photos-received', 'files-received', 'birthday', 'quick-question', 'payment-sent'].includes(__pm[1]) ? String(b.hero.src).replace(/\.gif$/, '-phone.gif') : '';
+@@ -707 +707,2 @@
+-    let aud = globalThis.P1_PREVIEW_AUD || T.aud || (inst ? 'partner' : cli ? 'client' : 'partner');
++    globalThis.AGC_DRAFT_AUD = 'client';   // Smart Reply only answers clients
++    let aud = globalThis.P1_PREVIEW_AUD || globalThis.AGC_DRAFT_AUD || T.aud || (inst ? 'partner' : cli ? 'client' : 'partner');
+@@ -710,0 +712,2 @@
++    if (!partner) { const pp = []; for (const p of paras) { const L0 = pp[pp.length - 1], bul = p.every(l => /^(\u2022|-|\*)\s/.test(plain(l)));   // Dec 30 2026: a heading and its bullets written with empty lines between them are one list (Ping Pong does that)
++        if (bul && L0 && /^\s*<b>[^<]{2,80}<\/b>\s*$/.test(L0[0]) && L0.slice(1).every(l => /^(\u2022|-|\*)\s/.test(plain(l)))) L0.push(...p); else pp.push(p.slice()); } if (statCount(pp) >= 1) paras = pp; }
+@@ -749 +752 @@
+-    const future = v => { const t = Date.parse(v.length <= 10 ? v + 'T23:59:00Z' : v); return !t || t >= Date.now() - 864e5; };
++    const future = v => { const t = Date.parse(/^\d{4}-\d\d-\d\d$/.test(v) ? v + 'T23:59:00Z' : v); return !t || t >= Date.now() - 864e5; };   /* Dec 30 2026: a date like 10/1/2026 was never seen as past */
+@@ -856 +859 @@
+-      bday: ['birthday', 'Happy birthday. From all of us at Ground Control.'], shipInfo: ['delivery-coordinates', 'Delivery coordinates. Where each store\u2019s graphics ship.'], track: ['5-payload-in-transit', 'Payload in transit. Your graphics are on their way.'], ...(partner ? {dateChange: ['new-mission-details', 'New mission details. Something has changed on your project.']} : {})};
++      bday: ['birthday', 'Happy birthday. From all of us at Ground Control.'], shipInfo: ['delivery-coordinates', 'Delivery coordinates. Where each store\u2019s graphics ship.'], track: ['5-payload-in-transit', 'Payload in transit. Your graphics are on their way.'], ...(partner ? {dateChange: ['new-mission-details', 'New mission details. Something has changed on your project.'], update: ['project-update', 'Project update. The latest on your mission.']} : {})};   /* Dec 30 2026 (Chris, relay recFnjwqRQbnwGYrq): the map with the moving pins, never the generic picture */
+@@ -873,0 +877,7 @@
++    // 📅 the install date in the box follows the date the text gives (Dec 30 2026, Chris, relay recFnjwqRQbnwGYrq); two different ones in the text = no date in the box
++    if (projTied && proj) { const MN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], hit = new Map(), dt0 = Date.parse(proj.date || ''), have = /^\d{4}-/.test(proj.date || '') ? String(proj.date).slice(0, 10) : dt0 ? new Date(dt0 + 12 * 36e5).toISOString().slice(0, 10) : '', nowT = Date.now();
++      for (const sn of text.split(/(?<=[.!?])\s+(?=[A-Z])/)) { if (!/confirm|install|schedul|book|all set|new date|moved? to|launch|see you/i.test(sn) || /\bship|deliver|arriv|photo|invoice|survey|until/i.test(sn) || /\bfrom\b/i.test(sn)) continue;
++        for (const m of sn.matchAll(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,? (20\d\d))?(?:,? (?:at )?(\d{1,2}(?::\d\d)? ?[AP]M))?/gi)) { const mo = MN.indexOf(m[1].toLowerCase()), Y = new Date(nowT).getUTCFullYear();
++          const iso = (m[3] ? [+m[3]] : [Y, Y + 1, Y - 1]).map(y => new Date(Date.UTC(y, mo, +m[2], 12)).toISOString().slice(0, 10)).sort((x, y) => Math.abs(Date.parse(x) - nowT) - Math.abs(Date.parse(y) - nowT))[0]; hit.set(iso, m[4] || hit.get(iso) || ''); } }
++      if (hit.size && !hit.has(have)) { if (hit.size === 1) { const [iso, tm] = [...hit][0]; proj.date = iso; proj.time = tm; } else { proj.date = ''; proj.time = ''; } }
++      else if (hit.size === 1 && hit.get(have)) proj.time = hit.get(have); }
+@@ -1098,0 +1109,2 @@
++  // 🚫 PARTNER TILES NEVER ON A CLIENT EMAIL (Archibald, Dec 30 2026, Chris, relay recGDOSdq8SXd0OFI): decided by what the email IS, not only by the address (one person can be client and installer).
++  if ((globalThis.P1_PREVIEW_AUD || globalThis.AGC_DRAFT_AUD) === 'client' || /agc-acct-tiles|Everything for your account/i.test(S0(d.body))) return '';
+@@ -1184,0 +1197,2 @@
++  // 🚫 the draft came back in a branded design that carries its own tiles (client or partner): keep it as it is. Before, the box replaced the picture of the last tile.
++  if (/Everything for your account|Everything for this job|Your AGC portal|Need ground control\?/i.test(body.split(/missive_quote|<blockquote/i)[0])) { globalThis.__agcSigResult = 'branded, own tiles kept'; return r1; }
