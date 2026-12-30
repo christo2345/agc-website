@@ -1,0 +1,17 @@
+{
+ "automation": "wflbxXISSQQCwmqOa TASK SYNC",
+ "node": "wackALl9WmGN3TSCe (step 3, HOLIDAY FOLLOW-UP)",
+ "op": "rep: replace the one exact match",
+ "sha256_before": "2c769e601a7fd01b7f94c6e94d0bbf9d37c461eae9ed2b99224e2ebbc4a63304",
+ "sha256_after": "b7c2d2666d16d0bc90456c0a9f2be9fbb68e49afb9d90eccf223148ec4b692a8",
+ "ops": [
+  {
+   "rep": "    const proj = projs.length === 1 && nums.length === 1 ? projs[0] : null; // exactly one AGC # that exists, never a guess\n",
+   "with": "    // 👤 Dec 30 2026 (Chris: \"there's only one project manager per project\"): 'AGC 19248 (19242) ...' = the store plus its master in brackets. The store is the project.\n    const inBr = new Set((subj.match(/\\(\\s*1[5-9]\\d{3}\\s*\\)/g) || []).map(x => x.replace(/\\D/g, '')));\n    const own = nums.filter(n => !inBr.has(n)), pick = own.length ? own : nums;\n    const proj = pick.length === 1 ? byNum.get(pick[0]) || null : null; // exactly one AGC # that exists, never a guess\n    const named = [...new Set((pick.some(n => byNum.has(n)) ? pick : nums).map(n => projPM(byNum.get(n))).filter(Boolean))]; // several stores, one PM = that PM only\n"
+  },
+  {
+   "rep": "(proj && projPM(proj) ? [projPM(proj)] : ['Randy', 'Robert'])",
+   "with": "(named.length ? named : ['Randy', 'Robert'])"
+  }
+ ]
+}
