@@ -174,6 +174,17 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
 .only .more{display:grid;gap:14px;max-width:38em}.only .more span{font-size:clamp(15px,1.7vw,20px);line-height:1.45;font-weight:600;color:#c9cacf;overflow-wrap:anywhere;text-wrap:balance}.only .more span:first-child{color:#fff}.only p{margin:0 auto}.only>div{gap:26px}@media (max-height:480px){.only>div{gap:12px}.only .more{gap:6px}.only .more span{font-size:14px;line-height:1.35}.only .btn{height:46px}.only p{font-size:30px}}
 @media (max-width:640px){.f .err{display:none}.f label.q,.f .q{font-size:14.5px}.chs{gap:7px}.chs.n4{grid-template-columns:1fr 1fr}.chs.n6{grid-template-columns:repeat(3,1fr)}.ch span{min-height:46px;font-size:14px;padding:4px 5px}.ch input:checked+span::before{width:9px;height:9px;margin-right:6px}.head b{font-size:17px}}
 @media (max-height:480px) and (min-width:641px){.ch span{min-height:40px;font-size:14px}.f .lb{margin-bottom:4px}.slot .sec{margin:0;font-size:11.5px;line-height:1.3}}
+/* one question in the middle of its step, nice and large */
+.page{height:100%}.grid.solo{min-height:100%;align-content:center;grid-template-columns:1fr;justify-items:center;padding:4px 0}
+.solo .f,.solo>.wide{width:100%;max-width:640px;grid-column:1}.solo .lb{flex-direction:column;align-items:center;gap:4px;height:auto;margin:0 0 22px;white-space:normal}
+.solo .f .q,.solo .f label.q{font-size:27px;line-height:1.22;letter-spacing:-.01em;text-align:center;text-wrap:balance;overflow:visible}.solo .err{margin:0;height:20px;font-size:15px;line-height:20px}
+.solo .chs{gap:14px}.solo .chs.n4{grid-template-columns:1fr 1fr}.solo .chs.n6{grid-template-columns:repeat(3,1fr)}.solo .ch span{min-height:68px;font-size:19px;border-radius:15px;padding:6px 10px}
+.solo .fi input{height:62px;font-size:20px;padding-left:72px;border-radius:15px}.solo .fi::before{width:58px;border-radius:15px 0 0 15px}.solo .fi::after{left:17px;width:24px;height:24px;margin-top:-12px}
+.solo .sec{margin:12px 0 0;font-size:14.5px}
+@media (max-width:640px){.solo .lb{margin-bottom:18px}.solo .f .q,.solo .f label.q{font-size:24px}.solo .chs{gap:11px}.solo .chs.n6{grid-template-columns:1fr 1fr}.solo .chs.n3{grid-template-columns:1fr}.solo .ch span{min-height:62px;font-size:17.5px}.solo .fi input{height:58px;font-size:18px;padding-left:66px}.solo .fi::before{width:54px}.solo .fi::after{left:15px}.solo .sec{font-size:13px}}
+.tight .solo .lb{margin-bottom:11px;gap:2px}.tight .solo .f .q,.tight .solo .f label.q{font-size:20px}.tight .solo .err{height:16px;font-size:13px;line-height:16px}.tight .solo .chs{gap:8px}.tight .solo .ch span{min-height:46px;font-size:15.5px}.tight .solo .fi input{height:48px;font-size:17px}.tight .solo .sec{margin-top:4px;font-size:12px}
+@media (max-width:640px){.tight .solo .chs.n3{grid-template-columns:1fr}}
+@media (max-height:480px) and (min-width:641px){.solo .f,.solo>.wide{max-width:none}.solo .chs.n4{grid-template-columns:repeat(4,1fr)}.solo .lb{margin-bottom:6px}.tight .solo .err{display:none}.tight .solo .lb{margin-bottom:7px}.tight .solo .f .q,.tight .solo .f label.q{font-size:18px}.tight .solo .ch span{min-height:42px;font-size:15px}.tight .solo .fi input{height:42px}.solo .fi input{max-width:none}}
 </style>
 </head>
 <body>
@@ -198,7 +209,7 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
 <!-- CREDIT:shell end -->
 <script>
 (function () {
-  const VERSION = '1.7.1';
+  const VERSION = '1.8.0';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // [key, icon, options]. The values are always saved in English; the words the reader sees are in the lists below
@@ -208,6 +219,8 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     ['pays', 'chart', { req: 1, pick: ['On time', 'Sometimes late', 'Often late'] }],
     ['problems', 'shield', { req: 1, pick: ['None', 'Small, solved', 'Yes'] }],
     ['more', 'doc', { max: 200 }], ['name', 'person', { req: 1, max: 80 }], ['note', '', {}]];
+  // one question per step (Chris, Dec 31); the privacy line and Terms stand with the name on the last one
+  const STEPS = ROWS.slice(0, -1).map(r => r[0] === 'name' ? [r, ROWS[ROWS.length - 1]] : [r]);
   const OPT = {}; ROWS.forEach(r => { OPT[r[0]] = r[2]; });
   const W = {
     en: { title: 'Trade reference', back: 'Back', next: 'Next', send: 'Send my answers', sending: 'Sending securely', robotT: 'One last check', robotS: 'Show us you are not a robot.', named: r => 'named ' + r + ' as a trade reference. A best guess is fine.',
@@ -247,16 +260,16 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
   const ans = {}, who = { applicant: '', reference: '' }; let bad = {};
   function fault(k) { const o = OPT[k], v = String(ans[k] || '').trim(); if (k === 'note') return ''; if (!v) return o.req ? 'need' : ''; return !o.pick && looksSensitive(v) ? 'secret' : ''; }
 
-  // ---- steps: as many as this screen needs, so nothing ever scrolls ----
+  // ---- the steps are the same on every screen; a small one gets the tight sizes, so nothing ever scrolls ----
   let pages = [], at = 0, two = false, live = false, moving = false, busy = false, tight = false;
   const item = ([k, ic, o]) => { const t = T(), b = bad[k], v = ans[k] || '';
     if (k === 'note') return '<div class="wide"><div class="sec">' + esc(t.s(who.applicant)) + '</div><a class="tc" href="https://www.americangraphiccontractors.com/?terms" target="_blank" rel="noopener">' + esc(t.terms) + '</a></div>';
-    const lab = esc(t.f[k]).replace(/ \?$/, '\u00a0?') + (o.req ? '\u00a0<u>*</u>' : ''), err = '<span class="err">' + (b ? t.e[b] : '') + '</span>';
+    const lab = esc(t.f[k]).replace(/ \?$/, '\u00a0?').replace(/[^\s-]+(?:-[^\s-]+)+/g, '<span style="white-space:nowrap">$&</span>') + (o.req ? '\u00a0<u>*</u>' : ''), err = '<span class="err">' + (b ? t.e[b] : '') + '</span>';
     if (o.pick) return '<fieldset class="f wide' + (b ? ' bad' : '') + '" data-k="' + k + '"><legend class="lb"><span class="q">' + lab + '</span>' + err + '</legend><div class="chs n' + o.pick.length + '">' +
       o.pick.map(x => '<label class="ch"><input type="radio" name="' + k + '" value="' + esc(x) + '"' + (x === v ? ' checked' : '') + '><span>' + esc(t.o[x] || x) + '</span></label>').join('') + '</div></fieldset>';
     return '<div class="f' + (o.wide ? ' wide' : '') + (b ? ' bad' : '') + '" data-k="' + k + '"><div class="lb"><label class="q" for="f-' + k + '">' + lab + '</label>' + err + '</div><div class="fi" style="--ic:var(--i-' + ic + ')"><input id="f-' + k + '" type="text" maxlength="' + o.max + '" enterkeyhint="next" autocomplete="' + (k === 'name' ? 'name' : 'off') + '" value="' + esc(v) + '" placeholder="' + esc(t.p[k] || '') + '"></div></div>'; };
   const headOf = (i, n) => '<span class="hi" style="--ic:var(--i-people)"></span><div class="hw"><b>' + esc(who.applicant) + '</b><small>' + esc(T().named(who.reference)) + '</small></div>' + (n > 1 ? '<span class="n">' + (i + 1) + ' / ' + n + '</span>' : '');
-  const bodyOf = rows => '<div class="grid">' + rows.map(item).join('') + '</div>';
+  const bodyOf = rows => '<div class="grid solo">' + rows.map(item).join('') + '</div>';
   // Every plan is made on a copy of the container nobody sees, so the visible form never flickers. It also says how high the container is on this screen.
   const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches, OUT = quiet ? 20 : 620, IN = quiet ? 20 : 1000;
   const bare = h => h.replace(/ (id|for|name|checked)(="[^"]*")?(?=[ >])/g, '');
@@ -265,21 +278,13 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
   function plan() {
     let c = $('probe'); if (!c) { c = document.createElement('div'); c.id = 'probe'; c.className = 'card probe'; c.setAttribute('aria-hidden', 'true');
       c.innerHTML = '<div class="bar"><i></i></div><div class="head"></div><div class="slot"><div class="page"></div></div><div class="msg"></div><div class="nav"><button class="btn" type="button" tabindex="-1">.</button></div>'; $('mid').appendChild(c); }
-    const two2 = window.innerWidth > 640, H = Math.floor(Math.min($('mid').clientHeight, two2 ? 620 : 9999)); let t = false, out = split(c, two2, H, false, true);
-    if (!out) { t = true; out = split(c, two2, H, true, true) || split(c, two2, H, true, false) || ROWS.map(x => [x]); }
-    c.querySelector('.page').innerHTML = ''; return { pages: out, two: two2, H, tight: t };
+    const two2 = window.innerWidth > 640, H = Math.floor(Math.min($('mid').clientHeight, two2 ? 620 : 9999)); const t = !fits(c, two2, H, false); if (t) fits(c, two2, H, true);
+    c.querySelector('.page').innerHTML = ''; return { pages: STEPS, two: two2, H, tight: t };
   }
-  function split(c, two2, H, small, together) {
+  function fits(c, two2, H, small) {
     c.className = 'card probe' + (two2 ? ' two' : '') + (small ? ' tight' : ''); c.style.height = H + 'px'; c.querySelector('.head').innerHTML = headOf(1, 2);
-    const pg = c.querySelector('.page'); pg.innerHTML = bare(bodyOf(ROWS));
-    const room = c.querySelector('.slot').clientHeight - 8, gap = parseFloat(getComputedStyle(pg.firstChild).rowGap) || 12, kids = [...pg.firstChild.children];
-    // lines of the grid: things that sit side by side stay together
-    const L = []; ROWS.forEach((r, i) => { const el = kids[i], y = el.offsetTop, l = L[L.length - 1]; if (l && Math.abs(l.y - y) < 4) { l.rows.push(r); l.h = Math.max(l.h, el.offsetHeight); } else L.push({ y, h: el.offsetHeight, rows: [r] }); });
-    const tall = part => part.reduce((s, l) => s + l.h, 0) + gap * (part.length - 1);
-    // the fewest steps that fit, and of those the most even split; the privacy line always stands with the name
-    let best = null; const walk = (i, parts) => { if (best && parts.length > best.length) return; if (i === L.length) { const m = Math.max(...parts.map(tall)); if (!best || parts.length < best.length || m < best.m) { best = parts.slice(); best.m = m; } return; }
-      for (let j = i + 1; j <= L.length; j++) { const part = L.slice(i, j); if (j > i + 1 && tall(part) > room) break; if (together && j === L.length - 1) continue; if (together && tall(part) > room) continue; walk(j, parts.concat([part])); } };
-    walk(0, []); return best && best.map(p => p.flatMap(l => l.rows));
+    const pg = c.querySelector('.page'), room = c.querySelector('.slot').clientHeight;
+    return STEPS.every(p => { pg.innerHTML = bare(bodyOf(p)); return pg.firstChild.offsetHeight <= room + 1; });
   }
   // take over a new plan and stay on the step (and the question) the reader is in
   function adopt(P) { const f = document.activeElement && document.activeElement.closest ? document.activeElement.closest('#page .f') : null, keep = f ? f.dataset.k : pages[at] && pages[at][0][0];
@@ -323,11 +328,14 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
   // ---- phone keyboard: the container moves to the top and the field you type in stays in the upper part of the screen ----
   const touch = window.matchMedia('(pointer: coarse)').matches; let kbd = false, kt = 0;
   let base = window.innerHeight, bw = window.innerWidth, rt = 0;
+  // Android makes the window smaller for the keyboard: the page keeps its height until the keyboard is gone, so the form doesn't move twice
+  let pin = 0, pt = 0; const unpin = () => { clearTimeout(pt); pin = 0; $('app').style.height = ''; $('app').style.bottom = ''; }, held = () => pin && window.innerWidth === bw && window.innerHeight < pin - 1;
+  const hold = () => { clearTimeout(pt); if (pin) return; pin = base; $('app').style.bottom = 'auto'; $('app').style.height = pin + 'px'; };
   const lift = el => { const pg = $('page'); if (!kbd) { pg.style.transform = ''; return; } const f = el.closest('.f'), top = f.offsetTop, h = f.offsetHeight, over = top + h - Math.max(h + 4, Math.min(window.innerHeight, base) * .46 - 118); pg.style.transform = over > 0 ? 'translateY(' + (-Math.min(over, top)) + 'px)' : ''; };
-  document.addEventListener('focusin', e => { if (!touch || !e.target.matches('.fi input')) return; clearTimeout(kt); if (!kbd) $('mid').style.setProperty('--up', Math.max(0, $('card').getBoundingClientRect().top - 12) + 'px'); kbd = true; document.body.classList.add('kbd'); setTimeout(() => { if (kbd && document.activeElement === e.target) lift(e.target); window.scrollTo(0, 0); }, 60); });
-  document.addEventListener('focusout', () => { if (!kbd) return; kt = setTimeout(() => { kbd = false; document.body.classList.remove('kbd'); $('page').style.transform = ''; }, 120); });
+  document.addEventListener('focusin', e => { if (!touch || !e.target.matches('.fi input')) return; clearTimeout(kt); hold(); if (!kbd) $('mid').style.setProperty('--up', Math.max(0, $('card').getBoundingClientRect().top - 12) + 'px'); kbd = true; document.body.classList.add('kbd'); setTimeout(() => { if (kbd && document.activeElement === e.target) lift(e.target); window.scrollTo(0, 0); }, 60); });
+  document.addEventListener('focusout', () => { if (!kbd) return; kt = setTimeout(() => { kbd = false; document.body.classList.remove('kbd'); $('page').style.transform = ''; clearTimeout(pt); pt = setTimeout(() => { unpin(); sized(); }, held() ? 1100 : 0); }, 120); });
   // a big change at once (the iPad is turned, a window is maximised): the new layout is put in place unseen and fades in as a whole. Small changes glide.
-  const sized = () => { if (kbd && window.innerWidth === bw) return; const big = Math.abs(window.innerWidth - bw) > 120 || Math.abs(window.innerHeight - base) > 160; base = window.innerHeight; bw = window.innerWidth;
+  const sized = () => { if (kbd && window.innerWidth === bw || held()) return; if (pin && !kbd) unpin(); const big = Math.abs(window.innerWidth - bw) > 120 || Math.abs(window.innerHeight - base) > 160; base = window.innerHeight; bw = window.innerWidth;
     if (big && live && !quiet && $('mid').animate) { $('mid').animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease' });
       if (!moving) { const c = $('card'), P = plan(); c.classList.add('snap'); high(P); if (sign(P) !== sig) { const a = document.activeElement, id = a && a.closest && a.closest('#page') ? a.id : '', pos = id && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null; adopt(P); put(); const e = id && $(id); if (e) { e.focus({ preventScroll: true }); if (pos) try { e.setSelectionRange(pos[0], pos[1]); } catch (x) {} } } void c.offsetWidth; c.classList.remove('snap'); return; } }
     refit(); };
