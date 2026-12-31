@@ -16,8 +16,9 @@
   Page ⇄ Wix page code (credit-application.page.js) ⇄ backend/creditApp.web.js:
     page → Wix  {type:'agc_credit_ready'}                                   (repeated until init)
                 {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the reCAPTCHA token)
-    Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error, lang}   (lang: en / fr / es from the portal's link)
+    Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error, lang, from}   (lang: en / fr / es, from: 'portal', both from the portal's link)
                 {type:'agc_credit_result', requestId, ok, status, error}
+  v2.6.1 (Dec 31, Humphrey's recYBM626MkF7eY5V): opened from the client portal (init.from = 'portal'), the last button closes this tab; the portal link only if the browser refuses.
   v2.6.0 (Dec 31, his fifth test, relay recqQ6yd9cGWGOpMS): everything morphs, slow and smooth (one move for heading, fields, messages and buttons; the height, the progress
   bar and the Back button glide; screen changes are planned out of sight first and only shown when something really changes); the light and the home page's pixels run on around
   the form; footer and language buttons gone, the form takes the portal's language (init.lang); Terms & Conditions only on the last step;
@@ -183,7 +184,7 @@ body.demo .hd{top:calc(var(--ht) + 15px)!important}body.demo .app{padding-top:ca
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.6.0';
+  const VERSION = '2.6.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -406,10 +407,12 @@ body.demo .hd{top:calc(var(--ht) + 15px)!important}body.demo .app{padding-top:ca
   // the client's own portal (only when the client's own link brought the private portal code); otherwise the general client portal sign-in. Never the partner side.
   const PORTAL = 'https://www.americangraphiccontractors.com/client-portal'; let portal = PORTAL;
   const PORTAL_LIVE = false, HOME = 'https://www.americangraphiccontractors.com/';   // Chris, Dec 30: until the client portal launches the button opens the website. At launch: PORTAL_LIVE = true, nothing else.
-  let onlyKey = '';
-  function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; onlyKey = text ? '' : k; d.setAttribute('role', 'status'); d.innerHTML = '<div><p' + (text ? ' class="said"' : '') + '>' + esc(text || T()[k]) + '<i class="sq"></i></p>' + (text ? '' : '<a class="btn' + (PORTAL_LIVE ? '' : ' nx') + '" target="_top" href="' + esc(PORTAL_LIVE ? portal : HOME) + '">' + esc(PORTAL_LIVE ? T().portal : T().site) + '</a>') + '</div>'; document.body.appendChild(d); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, quiet ? 0 : 900); }
+  let onlyKey = '', fromPortal = false;
+  // the portal opened this in its own tab and signs out when it is left: closing the tab brings the client back to it, still signed in
+  function backToPortal(e) { e.preventDefault(); const a = e.currentTarget; try { window.top.close(); } catch (x) {} setTimeout(() => { try { window.top.location.href = a.href; } catch (x) { window.open(a.href, '_blank', 'noopener'); } }, 400); }
+  function only(k, text) { robot(false); live = false; $('app').classList.remove('in'); document.querySelectorAll('.only').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'only'; onlyKey = text ? '' : k; d.setAttribute('role', 'status'); d.innerHTML = '<div><p' + (text ? ' class="said"' : '') + '>' + esc(text || T()[k]) + '<i class="sq"></i></p>' + (text ? '' : '<a class="btn' + (PORTAL_LIVE || fromPortal ? '' : ' nx') + '" target="_top" href="' + esc(PORTAL_LIVE || fromPortal ? portal : HOME) + '">' + esc(PORTAL_LIVE || fromPortal ? T().portal : T().site) + '</a>') + '</div>'; document.body.appendChild(d); if (fromPortal && !text) d.querySelector('a').addEventListener('click', backToPortal); setTimeout(() => { $('app').style.display = 'none'; d.classList.add('in'); }, quiet ? 0 : 900); }
   function show(d) {
-    speak(d.lang); words(); field_();
+    speak(d.lang); words(); field_(); fromPortal = d.from === 'portal';
     if (/^https:\/\/www\.americangraphiccontractors\.com\/client-portal\?client=rec[A-Za-z0-9]{14}&code=[A-Za-z0-9]{6,40}$/.test(d.portal || '')) portal = d.portal;
     if (d.error) { only('', said(d.error)); return; }
     if (d.status === 'Approved') { only('approved'); return; }
