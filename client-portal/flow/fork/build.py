@@ -240,7 +240,7 @@ sub("soloBusy = false, CF_INWIX = !!host;", "soloBusy = false, cfLink = { id: ''
 sub("  var alfData = null, alfAt = 0, alfTok = '';\n", "  var alfData = null, alfAt = 0, alfTok = '';\n"
     "  window.AGC_CF_CREDIT = function(lang){ var id = String(window.AGC_CLIENT_ID || ''); if (!gate.open || !/^rec[A-Za-z0-9]{14}$/.test(id) || id !== cfLink.id || !cfLink.code) return '';\n"
     + ("" if CREDIT_LIVE else "    if (id !== 'reckgKTMZzDhuCFKN') return '';   /* preview: Test Testerson only */\n") +
-    "    return '" + CREDIT_PAGE + "?" + ("" if CREDIT_LIVE else "rc=test-site&") + "c=' + id + '&code=' + encodeURIComponent(cfLink.code) + '&lang=' + (/^(fr|es)$/.test(lang) ? lang : 'en') + '&from=portal'; };\n")
+    "    return '" + CREDIT_PAGE + "?" + ("" if CREDIT_LIVE else "rc=test-site&") + "c=' + id + '&code=' + encodeURIComponent(cfLink.code) + '&fl=' + (/^(fr|es)$/.test(lang) ? lang : 'en') + '&from=portal'; };\n")
 _i = s.index('<div class="step-btn locked" data-step="5"'); _j = s.index('    </div>\n    <div class="sidebar-footer">', _i); _five = s[_i:_j]
 _six = _five.replace('data-step="5"', 'data-step="6"').replace('navigateToStep(5)', 'navigateToStep(6)').replace('#3b82f6', '#a855f7').replace('59,130,246', '168,85,247').replace('#93c5fd', '#d8b4fe') \
     .replace('US Tax Forms', 'Credit Application').replace('W-9 / W-8', 'Payment terms')

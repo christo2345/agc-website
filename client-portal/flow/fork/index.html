@@ -46148,7 +46148,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   var alfData = null, alfAt = 0, alfTok = '';
   window.AGC_CF_CREDIT = function(lang){ var id = String(window.AGC_CLIENT_ID || ''); if (!gate.open || !/^rec[A-Za-z0-9]{14}$/.test(id) || id !== cfLink.id || !cfLink.code) return '';
     if (id !== 'reckgKTMZzDhuCFKN') return '';   /* preview: Test Testerson only */
-    return 'https://www.americangraphiccontractors.com/credit-application-new?rc=test-site&c=' + id + '&code=' + encodeURIComponent(cfLink.code) + '&lang=' + (/^(fr|es)$/.test(lang) ? lang : 'en') + '&from=portal'; };
+    return 'https://www.americangraphiccontractors.com/credit-application-new?rc=test-site&c=' + id + '&code=' + encodeURIComponent(cfLink.code) + '&fl=' + (/^(fr|es)$/.test(lang) ? lang : 'en') + '&from=portal'; };
   window.AGC_CF_TOKEN = function(){ return gate.open && gate.token ? gate.token : ''; };
   window.AGC_ALFRED_DATA = function(){
     if (!gate.open || !gate.token) return Promise.resolve(null);

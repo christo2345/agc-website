@@ -30,7 +30,7 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.3.5 (Dec 30 2026, Archibald, relay recT2XdGkFSPH6CRb + recIcH6SX5oMdIqle): My Projects has a filter by person (my projects, a colleague, everyone at my company),
   EN / FR / ES; it shows once the backend in wix/PUBLISH-LIST.md 0c is published. Every AGC logo is the dimensional spinning mark.
   0.3.7 (Dec 31 2026, Humphrey, relay rec0uk77fCfp2p91H): My Account step 6, Credit Application. Shows where the company stands (Not started, Submitted, Approved,
-  from the A/R record's status, nothing else) and opens the credit form in a new tab with the signed-in client's own link and language (c, code, lang, from=portal).
+  from the A/R record's status, nothing else) and opens the credit form in a new tab with the signed-in client's own link and language (c, code, fl = language, from=portal; Wix keeps "lang" for itself and answers 404).
   Test Testerson only, on Wix's test site, until CREDIT_LIVE and CREDIT_PAGE are set in build.py (patch 20). 0.3.6 is Archibald's (dropdowns), not in main yet.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
