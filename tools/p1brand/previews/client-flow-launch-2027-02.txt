@@ -3,13 +3,18 @@ Hi {first name},
 As of today, you don't have to chase anyone for an update. No digging through old emails, no calling around to find out if store 14 is done. You open Client Flow and the answer is already there.
 
 THE CREW BEHIND YOUR PORTAL
-Your projects now have a crew of AI agents working on them around the clock. Each one has a single job: keeping what you see accurate.
+Long before install day, a crew of AI agents goes through each of your locations and looks for anything that could go wrong. Your Client Success Manager hears about it early, while there's still time to do something about it.
 
-You send a purchase order. | It's read and filed with the job it belongs to.
-You pay an invoice. | It shows as paid.
-Install day gets closer. | The store's hours and the weather are checked.
+The right installer. | Past jobs nearby, ratings and insurance are compared for every location.
+Insured. | The installer's insurance is checked against your install date.
+Local rules. | Permits, licences and work at height, for the state or province your store is in.
+Store hours. | The install time is checked against opening hours and local holidays.
+Weather. | Outdoor installs get an hourly forecast, because vinyl doesn't like the cold.
+History. | If a location gave trouble before, we know it before we go back.
+The date. | If an installer hints that a date could move, it gets noticed the same day.
+The details. | The installer gets a checklist of every item for that store.
 
-They don't take lunch, and they don't forget. The decisions stay with your Client Success Manager.
+They don't take lunch, and they don't forget. Every decision still comes from your Client Success Manager.
 
 WHAT THAT MEANS FOR YOU
 
@@ -22,11 +27,8 @@ Three stores or three hundred, each one is in the same place. The spreadsheet ca
 Stop hunting for files.
 Layouts and files sit with the location they belong to.
 
-Tell us once what you shipped.
-Add the carrier and tracking number yourself. No email back and forth to find out where the payload is.
-
-Make month end shorter.
-Your invoices, what's paid and what's open, side by side. Pay online when it suits you.
+Shipping without the back and forth.
+Sending the graphics to the store? Add your tracking number to the project, and we know what's on its way.
 
 Get answers after hours.
 Ask Alfred about your projects at midnight or on a Sunday. He doesn't sleep, and he doesn't mind.
@@ -35,16 +37,17 @@ Take it with you.
 On your computer, tablet or phone, in English, French or Spanish.
 
 IT'S FREE
-No fees, no limit on projects, nothing to install. It comes with working with us.
+No fees, no limit on projects, nothing to install. And it comes with a team of real people.
 
 [Button: Open my client portal]
 
 That button is your own private link, so please don't forward this email.
 
 YOUR PEOPLE STAY
-Ground Control is still a team of people: the same Client Success Managers, at the same numbers. Prefer to send an email? That works the way it always has.
+Ground Control is the team behind the platform: the same Client Success Managers, at the same numbers. Prefer to send an email? That works the way it always has.
 
-Coming next: how a national rollout runs with AGC, stage by stage, on the Mission Tracker.
+COMING NEXT
+How a national rollout runs with AGC, stage by stage, on the Mission Tracker.
 
 Talk soon,
 Team AGC
