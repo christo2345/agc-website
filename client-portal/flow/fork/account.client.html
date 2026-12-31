@@ -173,6 +173,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
     data.me = null;
     return get('me').then(function(d){
       var s = txt((d.company || {})['\uD83D\uDCB3 CREDIT APP STATUS']), terms = txt((d.company || {})['TERMS:']);
+      if (s !== 'Submitted' && /\d/.test(terms)) s = 'Approved'; /* already has payment terms (A/R, any number of days): no form. C.O.D. or empty = form */
       if (s !== 'Submitted' && s !== 'Approved') return creditForm();
       dropForm();
       return '<h2>' + E(L('Credit Application')) + '</h2><p class="cf-sub">' + E(L('Payment terms for your company.')) + '</p><div class="cf-card cf-credit" data-st="' + s + '" role="status"><span class="cf-pill ' + (s === 'Approved' ? 'paid' : 'open') + '">' +

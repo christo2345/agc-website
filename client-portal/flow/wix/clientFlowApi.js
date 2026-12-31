@@ -381,11 +381,18 @@ async function aStatement(client) {
 // Arguments as confirmed by Archibald (Dec 31 2026, relay recJukmUX7i9KgRsh): the code is argument 2 on opening and sits inside payload on sending.
 const CREDIT_FILL = ['legal', 'address', 'phone', 'apName', 'apEmail', 'apPhone', 'invEmail', 'signer', 'email'];
 async function creditCode(client) { const r = await byIds(CLIENTS, [client.id], ['PORTAL CODE']); return S(r[0] && r[0].fields && r[0].fields['PORTAL CODE']); }
+// already on terms with AGC (A/R, TERMS: = any number of days): the form never opens and nothing can be sent (Chris, Dec 31 2026, relay recQW5vnUWKzw8itT)
+async function onTerms(client) {
+  const r = await byIds(CLIENTS, [client.id], ['LINKED COMPANY']), co = ids(r[0] && r[0].fields && r[0].fields['LINKED COMPANY'])[0];
+  if (!co) return false; const a = await byIds(AR, [co], ['TERMS:']); return /\d/.test(S(sel(a[0] && a[0].fields && a[0].fields['TERMS:'])));
+}
 async function aCreditInit(client) {
+  if (await onTerms(client)) return { status: 'Approved', linked: true, company: '', prefill: {}, error: '' };
   const d = (await creditInit(client.id, await creditCode(client))) || {}, status = ['Submitted', 'Approved'].includes(d.status) ? d.status : 'Not started';
   return { status, linked: !!d.linked, company: S(d.company), prefill: status === 'Not started' ? pick(d.prefill || {}, CREDIT_FILL) : {}, error: S(d.error) };
 }
 async function aCreditSubmit(client, b) {
+  if (await onTerms(client)) return { ok: false, error: 'Your company already has payment terms with AGC.', captcha: '' };
   const payload = { answers: b.answers && typeof b.answers === 'object' ? b.answers : {}, hp: S(b.hp).slice(0, 200), openedMs: Number(b.openedMs) || 0, code: await creditCode(client) };
   const d = (await creditSubmit(client.id, payload, S(b.captcha).slice(0, 6000))) || {};
   return d.ok === true ? { ok: true, status: 'Submitted' } : { ok: false, error: S(d.error) || 'Could not send. Please try again in a minute.', captcha: d.captcha === 'retry' ? 'retry' : '' };
