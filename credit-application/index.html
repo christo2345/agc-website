@@ -18,6 +18,7 @@
                 {type:'agc_credit_submit', requestId, answers, hp, openedMs, captcha}   (captcha: the reCAPTCHA token)
     Wix → page  {type:'agc_credit_init', status, prefill, company, linked, error, lang, from}   (lang: en / fr / es, from: 'portal', both from the portal's link)
                 {type:'agc_credit_result', requestId, ok, status, error}
+  v2.6.3 (Dec 31, relay rec4OoiEuVb134i9Y, found and fixed by Barnaby on the trade reference page): the form stays put when an Android keyboard makes the window smaller.
   v2.6.2 (Dec 31, relay recqQ6yd9cGWGOpMS point 3): the version number, small and gray in the bottom corner; not inside Client Flow, that has its own.
   v2.6.1 (Dec 31, Humphrey's recYBM626MkF7eY5V): opened from the client portal (init.from = 'portal'), the last button closes this tab; the portal link only if the browser refuses.
   v2.6.0 (Dec 31, his fifth test, relay recqQ6yd9cGWGOpMS): everything morphs, slow and smooth (one move for heading, fields, messages and buttons; the height, the progress
@@ -189,7 +190,7 @@ body.demo .hd{top:calc(var(--ht) + 15px)!important}body.demo .app{padding-top:ca
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <script>
 (function () {
-  const VERSION = '2.6.2';
+  const VERSION = '2.6.3';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TYPES = ['LLC', 'Corporation', 'Partnership', 'Sole proprietorship', 'Non-profit', 'Other'];
@@ -346,12 +347,15 @@ body.demo .hd{top:calc(var(--ht) + 15px)!important}body.demo .app{padding-top:ca
 
   // ---- phone keyboard: the container moves to the top and the field you type in stays in the upper part of the screen ----
   const touch = window.matchMedia('(pointer: coarse)').matches; let kbd = false, kt = 0;
-  const lift = el => { const pg = $('page'); if (!kbd) { pg.style.transform = ''; return; } const f = el.closest('.f'), top = f.offsetTop, h = f.offsetHeight, over = top + h - Math.max(h + 4, Math.min(window.innerHeight, base) * .46 - 118); pg.style.transform = over > 0 ? 'translateY(' + (-Math.min(over, top)) + 'px)' : ''; };
-  document.addEventListener('focusin', e => { if (!touch || !e.target.matches('.f input')) return; clearTimeout(kt); kbd = true; $('mid').style.setProperty('--up', Math.max(0, $('mid').offsetTop - 12) + 'px'); document.body.classList.add('kbd'); setTimeout(() => { if (kbd && document.activeElement === e.target) lift(e.target); window.scrollTo(0, 0); }, 60); });
-  document.addEventListener('focusout', () => { if (!kbd) return; kt = setTimeout(() => { kbd = false; document.body.classList.remove('kbd'); $('page').style.transform = ''; }, 120); });
   let base = window.innerHeight, bw = window.innerWidth, rt = 0;
+  // Android makes the window smaller for the keyboard: the page keeps its height until the keyboard is gone, so the form doesn't move twice
+  let pin = 0, pt = 0; const unpin = () => { clearTimeout(pt); pin = 0; $('app').style.height = ''; $('app').style.bottom = ''; }, held = () => pin && window.innerWidth === bw && window.innerHeight < pin - 1;
+  const hold = () => { clearTimeout(pt); if (pin) return; pin = base; $('app').style.bottom = 'auto'; $('app').style.height = pin + 'px'; };
+  const lift = el => { const pg = $('page'); if (!kbd) { pg.style.transform = ''; return; } const f = el.closest('.f'), top = f.offsetTop, h = f.offsetHeight, over = top + h - Math.max(h + 4, Math.min(window.innerHeight, base) * .46 - 118); pg.style.transform = over > 0 ? 'translateY(' + (-Math.min(over, top)) + 'px)' : ''; };
+  document.addEventListener('focusin', e => { if (!touch || !e.target.matches('.f input')) return; clearTimeout(kt); hold(); kbd = true; $('mid').style.setProperty('--up', Math.max(0, $('mid').offsetTop - 12) + 'px'); document.body.classList.add('kbd'); setTimeout(() => { if (kbd && document.activeElement === e.target) lift(e.target); window.scrollTo(0, 0); }, 60); });
+  document.addEventListener('focusout', () => { if (!kbd) return; kt = setTimeout(() => { kbd = false; document.body.classList.remove('kbd'); $('page').style.transform = ''; clearTimeout(pt); pt = setTimeout(() => { unpin(); sized(); }, held() ? 1100 : 0); }, 120); });
   // a big change at once (the iPad is turned, a window is maximised): the new layout is put in place unseen and fades in as a whole. Small changes glide.
-  const sized = () => { if (kbd && window.innerWidth === bw) return; const big = Math.abs(window.innerWidth - bw) > 120 || Math.abs(window.innerHeight - base) > 160; base = window.innerHeight; bw = window.innerWidth;
+  const sized = () => { if (kbd && window.innerWidth === bw || held()) return; if (pin && !kbd) unpin(); const big = Math.abs(window.innerWidth - bw) > 120 || Math.abs(window.innerHeight - base) > 160; base = window.innerHeight; bw = window.innerWidth;
     if (big && live && !quiet && $('mid').animate) { $('mid').animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1 }], { duration: 1150, easing: 'ease' });
       if (!moving) { const c = $('card'), P = plan(); c.classList.add('snap'); high(P); if (sign(P) !== shown) { const a = document.activeElement, id = a && a.closest && a.closest('#page') ? a.id : '', pos = id && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null; adopt(P); put(); const e = id && $(id); if (e) { e.focus({ preventScroll: true }); if (pos) try { e.setSelectionRange(pos[0], pos[1]); } catch (x) {} } } void c.offsetWidth; c.classList.remove('snap'); return; } }
     refit(); };
