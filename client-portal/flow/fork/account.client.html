@@ -30,9 +30,13 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
 .cf-btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#f59e0b,#d97706);
   color:#111;font-weight:900;letter-spacing:1px;text-transform:uppercase;font-size:13px;cursor:pointer;text-decoration:none;align-self:flex-start}
 .cf-btn.gray{background:linear-gradient(180deg,#6b6b6b,#3f3f3f);color:#fff}
+.cf-credit{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:22px 24px;max-width:640px}
+.cf-credit p{margin:0;font-size:17px;line-height:1.6;color:#fff}
+.cf-credit .cf-btn{margin-top:4px;transition:filter .7s ease}.cf-credit .cf-btn:hover{filter:brightness(1.18)}
+.cf-credit .cf-btn:focus-visible{outline:2px solid #92C64B;outline-offset:3px}
 .cf-empty{color:#9a9a9a;font-style:italic}
 .cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
-@media (max-width:700px){#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
+@media (max-width:700px){.cf-credit{padding:18px;max-width:none}.cf-credit p{font-size:16px}.cf-credit .cf-btn{align-self:stretch}#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
 /* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
    numbers 1 to 5. Here the rail stays wide enough for the names. */
 @media (min-width:701px) and (max-width:900px){html:root body{--sidebar-w:196px!important}html:root body aside.sidebar{width:196px!important;min-width:196px!important;flex:0 0 196px!important}html:root body .step-label-wrap > div:not(.step-icon-wrap){display:block!important}html:root body .step-label-wrap *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}html:root body .step-pill{justify-content:flex-start!important;padding:8px 10px!important}}
@@ -45,10 +49,17 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
   function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
   function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   document.documentElement.classList.add('cf-acc');
-  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your Client Success Manager', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'] };
+  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your Client Success Manager', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'], 6: ['Credit Application', 'Payment terms', 'credit'] };
   var data = { me: null, projects: null, statement: null };
   function get(a){ if (data[a]) return Promise.resolve(data[a]); return window.AGC_CLIENT_CALL(a).then(function(d){ data[a] = d || {}; return data[a]; }); }
   var pane = null, current = '', shownAt = 0;
+  /* 0.3.7 (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): CREDIT APPLICATION. The shell builds the client's own link to the credit form
+     (their contact id + their own link code + language), only for the person who is signed in; no link = the step is not in the list. */
+  function creditLink(){ try { return (window.parent && window.parent.AGC_CF_CREDIT && window.parent.AGC_CF_CREDIT((window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en')) || ''; } catch (e) { return ''; } }
+  /* On a computer this page is ready before the client signs in, so the step joins the list as soon as there is a link. */
+  var b6 = document.querySelector('.step-btn[data-step="6"]'), b6in = b6 && b6.parentNode;
+  function creditStep(){ if (!b6 || !b6in) return; var on = !!creditLink(); if (on && !b6.isConnected) b6in.appendChild(b6); else if (!on && b6.isConnected) b6.remove(); }
+  creditStep(); var b6t = setInterval(function(){ creditStep(); if (b6 && b6.isConnected) clearInterval(b6t); }, 700);
   function ensurePane(){
     var mi = document.getElementById('main-inner'); if (!mi) return null;
     if (!pane || !pane.isConnected) { pane = document.createElement('div'); pane.id = 'cf-acc'; mi.appendChild(pane); }
@@ -60,7 +71,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
     [].forEach.call(document.querySelectorAll('.step-btn'), function(b){ var st = STEPS[+b.getAttribute('data-step')]; b.classList.toggle('active', !!st && st[2] === sec); });
     p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
     p.innerHTML = '<div class="cf-empty">' + E(L('Loading...')) + '</div>';
-    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations }[sec] || details;
+    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
     go().then(function(h){ if (current === sec) p.innerHTML = h; if (sec === 'pay') pay(); }, function(){ if (current === sec) p.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
   }
   function details(){
@@ -112,7 +123,30 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
         (list.length ? '<div class="cf-card cf-grid">' + list.map(function(n){ return '<div class="cf-kv"><b>' + E(n) + '</b></div>'; }).join('') + '</div>' : '<div class="cf-card cf-empty">' + E(L('Your stores will show here with your first project.')) + '</div>');
     });
   }
-  function relabel(){
+  /* Credit application: where the company stands, from the status on its A/R record (Not started, Submitted, Approved). The status is all
+     the server sends: never the answers, the PDF, the references or a credit limit. It is read again each time this opens and when the
+     client comes back from the form, so a sent application never shows the button again. */
+  var creditSt = '';
+  function creditStatus(){ data.me = null; return get('me').then(function(d){ var s = txt((d.company || {})['\uD83D\uDCB3 CREDIT APP STATUS']); return /^(Submitted|Approved)$/.test(s) ? s : 'Not started'; }); }
+  function creditHtml(st){
+    var link = creditLink(), terms = txt(((data.me && data.me.company) || {})['TERMS:']);
+    var W = { 'Not started': ['', 'Not started', 'One application covers your whole company, and we fill in what we already have.'],
+      'Submitted': ['open', 'In review', 'AGC Accounting has your application, so there is nothing else for you to do.'],
+      'Approved': ['paid', 'Approved', terms ? 'Your payment terms are under My Details.' : 'You are all set.'] }[st];
+    return '<h2>' + E(L('Credit Application')) + '</h2><p class="cf-sub">' + E(L('Payment terms for your company.')) + '</p>' +
+      '<div class="cf-card cf-credit" data-st="' + E(st) + '" role="status"><span class="cf-pill ' + W[0] + '">' + E(L(W[1])) + '</span><p>' + E(L(W[2])) + '</p>' +
+      (st === 'Not started' && link ? '<a class="cf-btn gray cf-credit-go" href="' + E(link) + '" target="_blank" rel="noopener">' + E(L('Start my application')) + '</a>' : '') + '</div>' +
+      (st === 'Not started' && link ? '<p class="cf-note">' + E(L('The form opens in a new tab. This page stays open and updates when you come back.')) + '</p>' : '');
+  }
+  function credit(){ return creditStatus().then(function(st){ creditSt = st; return creditHtml(st); }); }
+  var creditAt = 0;
+  function creditBack(){
+    if (current !== 'credit' || !creditSt || document.hidden || Date.now() - creditAt < 1500) return; creditAt = Date.now();
+    creditStatus().then(function(st){ var p = pane; if (current !== 'credit' || !p || st === creditSt) return; creditSt = st;
+      p.style.transition = 'opacity .7s ease'; p.style.animation = 'none'; p.style.opacity = '0'; setTimeout(function(){ if (current === 'credit') p.innerHTML = creditHtml(st); p.style.opacity = '1'; }, 720); }, function(){});
+  }
+  document.addEventListener('visibilitychange', creditBack); window.addEventListener('focus', creditBack); try { window.parent.addEventListener('focus', creditBack); } catch (e) {}
+  function relabel(){ creditStep();
     [].forEach.call(document.querySelectorAll('button'), function(b){ if (b.childElementCount <= 2 && /^\s*Steps\s*$/.test(b.textContent)) { var t = [].find.call(b.childNodes, function(n){ return n.nodeType === 3 && /Steps/.test(n.nodeValue); }); if (t) t.nodeValue = t.nodeValue.replace('Steps', L('My Account')); } });
     [].forEach.call(document.querySelectorAll('.step-btn'), function(b){
       var st = STEPS[+b.getAttribute('data-step')]; if (!st) return;

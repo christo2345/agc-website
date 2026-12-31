@@ -229,6 +229,27 @@ IMG = 'https://raw.githubusercontent.com/christo2345/agc-website/main/brand/agc-
 sub('<img src="https://i.imgur.com/ymL7ry3.png" alt="AGC"/>', '<img src="' + IMG + '" alt="AGC"/>')
 sub(r'<img class="top-bar-logo" src="data:image/webp;base64,[^"]+" alt="AGC" />', '<img class="top-bar-logo" src="' + IMG + '" alt="AGC" />', regex=True)
 
+# 20. CREDIT APPLICATION (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): step 6 of My Account. The shell builds the link to the credit form:
+#     the signed-in client's own contact id + their own link code (the pair their personal link came with), the language, from=portal.
+#     Signed in as somebody else than the link, or no code: no link. CREDIT_LIVE = False: Test Testerson only, on Wix's test site.
+#     At launch: CREDIT_LIVE = True and CREDIT_PAGE = the final address (agreed with Archibald, relay recYBM626MkF7eY5V).
+#     The pair is kept as it came in (cfLink): the vendor's agc_recordId message wipes soloCode once somebody is signed in.
+CREDIT_LIVE, CREDIT_PAGE = False, 'https://www.americangraphiccontractors.com/credit-application-new'
+sub("|| CFP.code || '').slice(0, 100); } catch (e) {} } catch (e) {}", "|| CFP.code || '').slice(0, 100); } catch (e) {} cfLink = { id: soloLink, code: soloCode }; } catch (e) {}")
+sub("soloBusy = false, CF_INWIX = !!host;", "soloBusy = false, cfLink = { id: '', code: '' }, CF_INWIX = !!host;")
+sub("  var alfData = null, alfAt = 0, alfTok = '';\n", "  var alfData = null, alfAt = 0, alfTok = '';\n"
+    "  window.AGC_CF_CREDIT = function(lang){ var id = String(window.AGC_CLIENT_ID || ''); if (!gate.open || !/^rec[A-Za-z0-9]{14}$/.test(id) || id !== cfLink.id || !cfLink.code) return '';\n"
+    + ("" if CREDIT_LIVE else "    if (id !== 'reckgKTMZzDhuCFKN') return '';   /* preview: Test Testerson only */\n") +
+    "    return '" + CREDIT_PAGE + "?" + ("" if CREDIT_LIVE else "rc=test-site&") + "c=' + id + '&code=' + encodeURIComponent(cfLink.code) + '&lang=' + (/^(fr|es)$/.test(lang) ? lang : 'en') + '&from=portal'; };\n")
+_i = s.index('<div class="step-btn locked" data-step="5"'); _j = s.index('    </div>\n    <div class="sidebar-footer">', _i); _five = s[_i:_j]
+_six = _five.replace('data-step="5"', 'data-step="6"').replace('navigateToStep(5)', 'navigateToStep(6)').replace('#3b82f6', '#a855f7').replace('59,130,246', '168,85,247').replace('#93c5fd', '#d8b4fe') \
+    .replace('US Tax Forms', 'Credit Application').replace('W-9 / W-8', 'Payment terms')
+_six = re.sub(r'(<svg viewBox="0 0 24 24"[^>]*>).*?</svg>', r'\1<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/></svg>', _six, flags=re.S)
+if _six.count('data-step="6"') != 1 or 'Credit Application' not in _six: sys.exit('PATCH FAILED: step 6')
+s = s[:_j] + '  ' + _six.strip() + '\n\n' + s[_j:]
+sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n',
+       '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n    .sidebar .sidebar-inner .step-btn[data-step="6"] .step-pill::before{content:"6"}\n')
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
