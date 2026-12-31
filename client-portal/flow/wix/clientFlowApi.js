@@ -22,6 +22,7 @@ import { response } from 'wix-http-functions';
 import { getSecret } from 'wix-secrets-backend';
 import { fetch } from 'wix-fetch';
 import { clientFlowLookup, clientFlowLogin, clientFlowCheckTemp, clientFlowSendTemp, clientFlowCreatePassword, clientFlowForgotPassword, clientFlowInit, clientFlowOpen, clientFlowLogout } from 'backend/clientFlow.web';
+import { creditInit, creditSubmit } from 'backend/creditApp.web';   // the credit application's own backend (Archibald), the same one the standalone page uses
 import { sessionClient, clientProjectIds, airtable, BASE, CLIENTS, IF, isRecId, HANDS_OFF } from 'backend/clientFlowSession';
 
 const PROJECTS = 'tblziZ2NmNH2m3HfJ', ITEMS = 'tblhu16nLPnZm4VaD', STORES = 'tblmO5352IqyYu7Pd', CLOSEOUTS = 'tblHPffa25hrjdf03', AR = 'tblINZSYWi3Sbc5Gw';
@@ -329,6 +330,21 @@ async function aStatement(client) {
 }
 
 // ─── THE ENDPOINT ────────────────────────────────────────────────────────────
+// CREDIT APPLICATION inside the portal (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H). The signed-in session says who this is; the browser never names a
+// client and never sends or gets a code. The code creditApp asks for is read here. Checks, robot check, saving and emails are creditApp's, as on the standalone page.
+// ORDER OF THE ARGUMENTS: to be confirmed by Archibald (relay recJukmUX7i9KgRsh) before this goes into Wix.
+const CREDIT_FILL = ['legal', 'address', 'phone', 'apName', 'apEmail', 'apPhone', 'invEmail', 'signer', 'email'];
+async function creditCode(client) { const r = await byIds(CLIENTS, [client.id], ['PORTAL CODE']); return S(r[0] && r[0].fields && r[0].fields['PORTAL CODE']); }
+async function aCreditInit(client) {
+  const d = (await creditInit(client.id, await creditCode(client))) || {}, status = ['Submitted', 'Approved'].includes(d.status) ? d.status : 'Not started';
+  return { status, linked: !!d.linked, company: S(d.company), prefill: status === 'Not started' ? pick(d.prefill || {}, CREDIT_FILL) : {}, error: S(d.error) };
+}
+async function aCreditSubmit(client, b) {
+  const payload = { answers: b.answers && typeof b.answers === 'object' ? b.answers : {}, hp: S(b.hp).slice(0, 200), openedMs: Number(b.openedMs) || 0 };
+  const d = (await creditSubmit(client.id, payload, S(b.captcha).slice(0, 6000), await creditCode(client))) || {};
+  return d.ok === true ? { ok: true, status: 'Submitted' } : { ok: false, error: S(d.error) || 'Could not send. Please try again in a minute.' };
+}
+
 export async function clientFlowHandle(request) {
   try {
     if (devBlocked(request)) return out(request, 404, { error: 'not found' });
@@ -343,6 +359,8 @@ export async function clientFlowHandle(request) {
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'statement') return out(request, 200, await aStatement(client));
     if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }
+    if (action === 'creditInit') return out(request, 200, await aCreditInit(client));
+    if (action === 'creditSubmit') return out(request, 200, await aCreditSubmit(client, body || {}));
     return out(request, 400, { error: 'Unknown request.' });
   } catch (e) {
     console.error('client flow', e && e.status, e && e.message);

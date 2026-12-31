@@ -29,9 +29,9 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.3.4 (Dec 29 2026, Humphrey, relay rec6nL5c5WRXSWWy8, Chris's security rule): a refresh or leaving signs the client out, like the partner portal; the 0.2.7 'reload keeps the sign-in' code is removed.
   0.3.5 (Dec 30 2026, Archibald, relay recT2XdGkFSPH6CRb + recIcH6SX5oMdIqle): My Projects has a filter by person (my projects, a colleague, everyone at my company),
   EN / FR / ES; it shows once the backend in wix/PUBLISH-LIST.md 0c is published. Every AGC logo is the dimensional spinning mark.
-  0.3.7 (Dec 31 2026, Humphrey, relay rec0uk77fCfp2p91H): My Account step 6, Credit Application. Shows where the company stands (Not started, Submitted, Approved,
-  from the A/R record's status, nothing else) and opens the credit form in a new tab with the signed-in client's own link and language (c, code, fl = language, from=portal; Wix keeps "lang" for itself and answers 404).
-  Test Testerson only, on Wix's test site, until CREDIT_LIVE and CREDIT_PAGE are set in build.py (patch 20). 0.3.6 is Archibald's (dropdowns), not in main yet.
+  0.3.7 (Dec 31 2026, Humphrey, relay rec0uk77fCfp2p91H): My Account step 6, Credit Application. Not started = the credit form itself, inside the portal: the same file as
+  the standalone page (credit-application/index.html), loaded from GitHub, so both stay the same. Submitted / Approved = a short line, no form. The server part is clientFlow
+  actions creditInit / creditSubmit (wix/clientFlowApi.js), on the client's own sign-in. Test Testerson only until CREDIT_LIVE in build.py. 0.3.6 is Archibald's, not in main yet.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
