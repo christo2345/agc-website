@@ -85,3 +85,16 @@ const b64 = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/
 const key = async (secret) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 export async function seal(data, secret) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(secret), new TextEncoder().encode(JSON.stringify(data))); return b64(join([iv, new Uint8Array(c)])); }
 export async function open(pass, secret, now = Date.now()) { try { const b = un64(pass), d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, await key(secret), b.subarray(12)))); return d.x > now && Array.isArray(d.s) ? d : null; } catch (e) { return null; } }
+
+// Short store names for the tiles (Chris, Dec 31 2026): one line, and the store number always stays.
+// When every store on a project starts with the same banner name, that name is left off. The words that tell stores apart are never dropped.
+export function shortStoreNames(names) {
+  const list = names.map((n) => String(n == null ? '' : n).replace(/\s+/g, ' ').trim());
+  if (list.length < 2) return list;
+  const words = list.map((n) => n.split(' '));
+  let k = 0;
+  while (words.every((w) => w.length > k + 1 && w[k].toLowerCase() === words[0][k].toLowerCase() && !/\d/.test(w[k]))) k++;
+  if (!k) return list;
+  const cut = words.map((w) => w.slice(k).join(' ').replace(/^[\s,:;/|\-\u2013\u2014]+/, ''));
+  return cut.every(Boolean) && new Set(cut.map((c) => c.toLowerCase())).size === new Set(list.map((c) => c.toLowerCase())).size ? cut : list;
+}
