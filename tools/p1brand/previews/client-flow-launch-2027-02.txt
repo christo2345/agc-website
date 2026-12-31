@@ -14,7 +14,9 @@ History. | If a location gave trouble before, we know it before we go back.
 The date. | If an installer hints that a date could move, it gets noticed the same day.
 The details. | The installer gets a checklist of every item for that store.
 
-They don't take lunch, and they don't forget. Every decision still comes from your Client Success Manager.
+Our AI agents don't take lunch, and they don't forget.
+
+Your Client Success Manager does take lunch, because that's a real person. One who knows every detail of your launch, makes the decisions, and is there to help any time you need them.
 
 WHAT THAT MEANS FOR YOU
 
@@ -46,7 +48,7 @@ That button is your own private link, so please don't forward this email.
 YOUR PEOPLE STAY
 Ground Control is the team behind the platform: the same Client Success Managers, at the same numbers. Prefer to send an email? That works the way it always has.
 
-COMING NEXT
+[Box: Coming next]
 How a national rollout runs with AGC, stage by stage, on the Mission Tracker.
 
 Talk soon,
