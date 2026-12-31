@@ -1,4 +1,4 @@
-// 📝 PERSONAL CREDIT APPLICATION LINK v1 (Archibald 6.4, Dec 31 2026, Chris by voice, relay recnzvixQVh3MKsRB): "They will always have a link to this credit application that's dynamic."
+// 📝 PERSONAL CREDIT APPLICATION LINK v1.1 (Archibald 6.4, Dec 31 2026, Chris by voice, relay recnzvixQVh3MKsRB): "They will always have a link to this credit application that's dynamic."
 // ONE shared block, the same in every script that makes client emails, at the TOP. Change it everywhere or nowhere (tools/credit-link/block.js in GitHub).
 // Just before a draft is made, the CREDIT APP tile (and any text link to the credit application) opens the client's OWN form: contact id + portal code.
 // Whose form: 1) the first To address in AGC CLIENTS, 2) the company whose accounting email it is (its first contact), 3) the project's CLIENT. Nobody found = the tile stays out and the PM gets ONE note.
@@ -9,11 +9,13 @@
   const clients = () => rows('tbluPxLbv2umXMK01', ['fldpi1M74PzpRsBWW', 'fldMX0cbjQPdab5oq', 'fldzQMhCPPyEudeas']);
   const ok = r => !!r && /^[A-Za-z0-9_-]{6,40}$/.test(s(r.getCellValueAsString('fldMX0cbjQPdab5oq')));
   const who = async (to, agc) => { const cl = await clients(), ids = x => (x || []).map(y => y.id);
-    for (const e of to) { const r = cl.find(x => l(x.getCellValueAsString('fldpi1M74PzpRsBWW')) === e && ok(x)); if (r) return r; }
+    const on = x => !!agc && (x.getCellValue('fldzQMhCPPyEudeas') || []).some(p => new RegExp('^\\s*' + agc + '\\b').test(p.name || '')), jobs = x => (x.getCellValue('fldzQMhCPPyEudeas') || []).length;
+    // the same email on more than one client record: the one on this project, else the one with the most projects
+    for (const e of to) { const hit = cl.filter(x => l(x.getCellValueAsString('fldpi1M74PzpRsBWW')) === e && ok(x)); if (hit.length) return hit.find(on) || hit.sort((x, y) => jobs(y) - jobs(x))[0]; }
     if (to.length) { const ar = await rows('tblINZSYWi3Sbc5Gw', ['fld3ILNizPRUeA3ei', 'fldUNwPa5ZBm8Vg2r']);
       for (const e of to) { const hit = ar.filter(x => l(x.getCellValueAsString('fld3ILNizPRUeA3ei')).split(/[,;\s]+/).includes(e)); if (hit.length !== 1) continue;
         for (const id of ids(hit[0].getCellValue('fldUNwPa5ZBm8Vg2r'))) { const r = cl.find(x => x.id === id && ok(x)); if (r) return r; } } }
-    if (agc) { const hit = cl.filter(x => ok(x) && (x.getCellValue('fldzQMhCPPyEudeas') || []).some(p => new RegExp('^\\s*' + agc + '\\b').test(p.name || ''))); if (hit.length) return hit[0]; }
+    if (agc) { const hit = cl.find(x => ok(x) && on(x)); if (hit) return hit; }
     return null; };
   const lang = t => { const n = re => (t.match(re) || []).length, fr = n(/\b(bonjour|merci|votre|vous|nous|avec|pour|une)\b/gi), es = n(/\b(hola|gracias|usted|nosotros|para|con|una|proyecto)\b/gi); return fr > 5 && fr > es ? 'fr' : es > 5 && es > fr ? 'es' : ''; };
   const link = (r, fl) => PAGE + '?c=' + r.id + '&code=' + encodeURIComponent(s(r.getCellValueAsString('fldMX0cbjQPdab5oq'))) + (fl ? '&fl=' + fl : '');
