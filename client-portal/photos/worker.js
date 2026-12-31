@@ -7,7 +7,7 @@
 //   /zip?k=pass[&s=0][&check=1]   all photos of the project, or of one store, folders per store. check=1 only answers if it can be made
 // A photo has a tag, not a position: when the PM adds or removes one while the page is open, every other photo stays the right one.
 // Videos are left out everywhere: they carry the place they were filmed, and nothing here can take that out yet.
-import { clean, zip, safe, order, open, ZIP_MAX, tag, shortStoreNames } from './core.js';
+import { clean, zip, safe, order, open, ZIP_MAX, tag, shortStoreNames, labels } from './core.js';
 const API = 'https://www.googleapis.com/drive/v3/files', PORTAL = /^https:\/\/(www\.)?americangraphiccontractors\.com$|^https:\/\/[a-z0-9-]+\.filesusr\.com$/;
 const nope = (s, m) => new Response(m, { status: s, headers: { 'Cache-Control': 'no-store' } });
 
@@ -36,12 +36,12 @@ export default {
     try {
       if (u.pathname === '/list') {
         const short = shortStoreNames(pass.s.map((x) => x[0]));
-        const stores = (await Promise.all(pass.s.map(async ([, id], k) => { const f = await folder(id, env, ctx).catch((e) => { if (/drive 40[34]/.test(e.message)) return []; throw e; }); return { s: k, name: short[k], bytes: f.reduce((a, x) => a + Number(x.size || 0), 0), ph: f.map((x) => { const m = x.imageMediaMetadata || {}, t = m.rotation % 2; return [x.tag, Math.round(100 * ((t ? m.height : m.width) || 4) / ((t ? m.width : m.height) || 3)) / 100]; }) }; }))).filter((x) => x.ph.length);
+        const stores = (await Promise.all(pass.s.map(async ([, id], k) => { const f = await folder(id, env, ctx).catch((e) => { if (/drive 40[34]/.test(e.message)) return []; throw e; }); const lb = labels(f, pass.s[k][0]); return { s: k, name: short[k], bytes: f.reduce((a, x) => a + Number(x.size || 0), 0), ph: f.map((x, i) => { const m = x.imageMediaMetadata || {}, t = m.rotation % 2; return [x.tag, Math.round(100 * ((t ? m.height : m.width) || 4) / ((t ? m.width : m.height) || 3)) / 100, lb[i].w, lb[i].n, lb[i].d]; }) }; }))).filter((x) => x.ph.length);
         return new Response(JSON.stringify({ stores }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
       }
       if (u.pathname === '/zip') {
         const one = u.searchParams.has('s'), pick = one ? [pass.s[s]].filter(Boolean) : pass.s, files = []; let bytes = 0; const used = new Set(); if (!pick.length) return nope(404, '');
-        for (const [name, id] of pick) { let dir = safe(name); while (used.has(dir)) dir += ' 2'; used.add(dir); (await folder(id, env, ctx)).forEach((f, i) => { bytes += Number(f.size || 0); files.push({ name: `${dir}/${dir} - ${i + 1}${ext(f)}`, f }); }); }
+        for (const [name, id] of pick) { let dir = safe(name); while (used.has(dir)) dir += ' 2'; used.add(dir); const fl = await folder(id, env, ctx), lb = labels(fl, name); fl.forEach((f, i) => { bytes += Number(f.size || 0); files.push({ name: `${dir}/${lb[i].file}${ext(f)}`, f }); }); }
         if (!files.length) return nope(404, ''); if (bytes > ZIP_MAX) return new Response('Too big for one download. Please download it per store.', { status: 413, headers: { 'Cache-Control': 'no-store', ...cors } });
         if (u.searchParams.has('check')) return new Response(JSON.stringify({ count: files.length, bytes }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
         // four at a time, in order: Drive is the slow part, never the packing
@@ -52,7 +52,7 @@ export default {
       }
       const st = pass.s[s], fs = st ? await folder(st[1], env, ctx) : [], n = fs.findIndex((x) => x.tag === t), f = fs[n]; if (!f) return nope(404, '');
       if (u.pathname === '/view') { const r = await drive(big(f, u.searchParams.get('w') === '480' ? 480 : 2000)); return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'private, max-age=86400', ...cors } }); }
-      if (u.pathname === '/photo') return new Response(await full(f, env), { headers: { 'Content-Type': f.mimeType === 'image/png' ? 'image/png' : 'image/jpeg', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${safe(st[0])} - ${n + 1}${ext(f)}`)}`, 'Cache-Control': 'no-store' } });
+      if (u.pathname === '/photo') return new Response(await full(f, env), { headers: { 'Content-Type': f.mimeType === 'image/png' ? 'image/png' : 'image/jpeg', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${labels(fs, st[0])[n].file}${ext(f)}`)}`, 'Cache-Control': 'no-store' } });
       return nope(404, '');
     } catch (e) { console.error('photos', u.pathname, e && e.message); return nope(502, 'The photos could not be loaded. Please try again in a minute.'); }
   },

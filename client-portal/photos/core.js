@@ -76,7 +76,21 @@ export async function zip(files, write, when = new Date()) { // files: [{ name, 
   return at;
 }
 
-// File and folder names are always made from the store's name and a number, never from the file in Drive (an installer's name can sit in there).
+// What a photo is called (Chris, Dec 31 2026: a short name under every photo). Our files are called 'SDM #2462 BEFORE - Stonebridge Centre - 1'.
+// The page only gets the safe parts: the word (b, a, n = before, after, new), the number, and a count when two would look the same.
+// An installer's name can sit in a file name. So the full name is only kept for the download when every word in it belongs to the store's name.
+export function labels(files, store) {
+  const words = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || [], own = new Set([...words(store), 'before', 'after', 'new']), seen = {}, used = new Set(), names = new Set();
+  const cut = files.map((f) => { const s = String(f.name || '').replace(/^(copy of )+/i, '').replace(/\.[a-z0-9]{2,5}$/i, '').trim(), m = s.match(/^(.*?)\s+-\s+(\d{1,4})$/), w = ((m && m[1].match(/\b(BEFORE|AFTER|NEW)\b/)) || [])[1] || ''; if (m && !w) used.add(+m[2]); return { s, w: w.slice(0, 1).toLowerCase(), word: w, n: m ? +m[2] : 0, ours: !!m && words(m[1]).every((x) => own.has(x)) }; });
+  let next = 1;
+  return cut.map((c) => {
+    if (!c.n) { while (used.has(next)) next++; used.add(next); c.n = next; }
+    const k = c.w + c.n, d = seen[k] = (seen[k] || 0) + 1, base = c.ours ? safe(c.s) : `${safe(store)}${c.word ? ' ' + c.word : ''} - ${c.n}`; let file = base, i = 1; while (names.has(file.toLowerCase())) file = `${base} (${++i})`; names.add(file.toLowerCase());
+    return { w: c.w, n: c.n, d: d > 1 ? d : 0, file };
+  });
+}
+
+// Folder names are always made from the store's name.
 export const safe = (s) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '').slice(0, 90) || 'Photos';
 export const order = (a, b) => { const k = (x) => { const m = String(x.name).replace(/\.[a-z0-9]{2,5}$/i, '').match(/^(.*?)\s*-\s*(\d+)$/); return m ? [m[1].toLowerCase(), +m[2]] : [String(x.name).toLowerCase(), 0]; }, p = k(a), q = k(b); return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] - q[1]; };
 

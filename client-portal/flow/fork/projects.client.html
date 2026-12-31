@@ -108,7 +108,7 @@
     if (!gals[id]) gals[id] = (window.AGC_CLIENT_CALL ? window.AGC_CLIENT_CALL('photos', { projectId: id }) : Promise.reject()).then(function(a){
       if (!a || !a.url || !a.pass) return null; var k = '?k=' + encodeURIComponent(a.pass), u = a.url;
       return fetch(u + '/list' + k).then(function(r){ if (!r.ok) throw new Error('photos ' + r.status); return r.json(); }).then(function(j){
-        var st = (j.stores || []).map(function(x){ return { name: x.name, bytes: x.bytes, s: x.s, ph: x.ph.map(function(y){ return { s: x.s, p: y[0], r: y[1] }; }) }; });
+        var st = (j.stores || []).map(function(x){ return { name: x.name, bytes: x.bytes, s: x.s, ph: x.ph.map(function(y){ return { s: x.s, p: y[0], r: y[1], w: y[2] || '', n: y[3] || 0, d: y[4] || 0 }; }) }; });
         return st.length ? { at: Date.now(), stores: st, src: function(y, w){ return u + '/view' + k + '&s=' + y.s + '&p=' + y.p + '&w=' + w; }, photo: function(y){ return u + '/photo' + k + '&s=' + y.s + '&p=' + y.p; }, zip: function(x){ return u + '/zip' + k + (x ? '&s=' + x.s : ''); } } : null; });
     }).then(function(g){ gals[id].__v = g; return g; }).catch(function(e){ delete gals[id]; throw e; });
     return gals[id];
