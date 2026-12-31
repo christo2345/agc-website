@@ -20,7 +20,7 @@ PARTS = {
     'words': cut("  Object.assign(W.en, { m_home:", '\n'),
     'robot': cut('  /* AGC FORM SHARED: robot (start).', '/* AGC FORM SHARED: robot (end) */', True),
     'light': cut('  function surface(host, pixels, SPEC, root) {', '\n  // the menu: website links'),
-    'menu': cut('  // the menu: website links', "\n  words();\n  if (DEMO)"),
+    'menu': cut('  // the menu: website links', "\n  if (document.getElementById('in-client-flow'))"),
 }
 MARK = {'shell': ('<!-- CREDIT:%s start -->', '<!-- CREDIT:%s end -->')}
 drift = []

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
-  AGC TRADE REFERENCE · v1.7.0 (Dec 31, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
+  AGC TRADE REFERENCE · v1.7.1 (Dec 31, 2026, Barnaby 6.2, Chris on relay recJmu1cGXh2sf6XG)
   The five questions behind the button in the trade reference email. Look and engine: the credit application page (Archibald).
   It knows only who applied and which company was named. Nothing else from the application is ever sent to this page.
   Page <-> Wix page code:
@@ -132,6 +132,9 @@ button,input,select{font-family:inherit}
 .only{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:0;transition:opacity 1.1s ease;z-index:10}
 .only.in{opacity:1}.only>div{display:flex;flex-direction:column;align-items:center;gap:34px}.only .btn{flex:none;height:58px;padding:0 30px;text-decoration:none;--ic:var(--i-back)}.only .btn.nx{--ic:var(--i-next)}@media (max-width:640px){.only>div{gap:26px}.only .btn{height:54px;padding:0 24px}}.only div p.said{font-size:clamp(18px,2.4vw,26px);line-height:1.35;letter-spacing:-.01em;max-width:34em;overflow-wrap:anywhere}.only p{margin:0;font-size:clamp(28px,5.2vw,58px);line-height:1.12;font-weight:800;letter-spacing:-.03em;text-wrap:balance;max-width:20ch}
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.ver{position:fixed;z-index:1;right:max(16px,env(safe-area-inset-right));bottom:max(4px,calc(env(safe-area-inset-bottom) - 12px));font-size:10px;line-height:12px;font-weight:600;letter-spacing:.2px;color:#75777d;pointer-events:none;opacity:0;transition:opacity .9s ease}
+.app.in~.ver{opacity:1}
+@media (max-width:700px),(max-height:500px){.ver{font-size:8px;line-height:8px;bottom:max(0px,calc(env(safe-area-inset-bottom) - 12px))}}
 .preview{position:fixed;left:0;right:0;top:0;height:20px;background:var(--orange);color:#111;font:700 11px/20px Arial;text-align:center;z-index:40;white-space:nowrap;overflow:hidden}
 :root{--ht:11px;--glide:cubic-bezier(.45,.05,.25,1)}@media (max-width:640px){:root{--ht:8px}}@media (max-height:700px) and (min-width:641px){:root{--ht:8px}}@media (max-height:480px) and (min-width:641px){:root{--ht:6px}}
 body.demo .hd{top:calc(var(--ht) + 15px)!important}body.demo .app{padding-top:calc(var(--top) + 15px)!important}
@@ -171,8 +174,6 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
 .only .more{display:grid;gap:14px;max-width:38em}.only .more span{font-size:clamp(15px,1.7vw,20px);line-height:1.45;font-weight:600;color:#c9cacf;overflow-wrap:anywhere;text-wrap:balance}.only .more span:first-child{color:#fff}.only p{margin:0 auto}.only>div{gap:26px}@media (max-height:480px){.only>div{gap:12px}.only .more{gap:6px}.only .more span{font-size:14px;line-height:1.35}.only .btn{height:46px}.only p{font-size:30px}}
 @media (max-width:640px){.f .err{display:none}.f label.q,.f .q{font-size:14.5px}.chs{gap:7px}.chs.n4{grid-template-columns:1fr 1fr}.chs.n6{grid-template-columns:repeat(3,1fr)}.ch span{min-height:46px;font-size:14px;padding:4px 5px}.ch input:checked+span::before{width:9px;height:9px;margin-right:6px}.head b{font-size:17px}}
 @media (max-height:480px) and (min-width:641px){.ch span{min-height:40px;font-size:14px}.f .lb{margin-bottom:4px}.slot .sec{margin:0;font-size:11.5px;line-height:1.3}}
-/* the version, small and gray in the corner */
-.ver{position:fixed;z-index:1;right:12px;bottom:max(3px,calc(env(safe-area-inset-bottom) - 12px));font-size:10px;line-height:12px;font-weight:600;color:#6a6b72;pointer-events:none}@media (max-width:640px){.ver{right:14px;bottom:max(1px,calc(env(safe-area-inset-bottom) - 12px));font-size:8.5px;line-height:9px}}@media (max-width:640px) and (max-height:740px){.ver{bottom:0}}@media (max-height:480px) and (min-width:641px){.ver{bottom:0;font-size:8px;line-height:8px}}
 </style>
 </head>
 <body>
@@ -192,12 +193,12 @@ fieldset.f{border:0;margin:0;padding:0;min-width:0}
     <input class="hp" type="text" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   </div></div>
 </div>
+<div class="ver" id="ver" aria-hidden="true"></div>
 <div class="robot" id="robot" aria-hidden="true"><div class="rc"><div class="up"><b data-t="robotT"></b><span data-t="robotS"></span></div><div class="hole"></div><div class="dn"><button class="btn back" id="rback" type="button"></button></div></div></div>
 <!-- CREDIT:shell end -->
-<div class="ver" id="ver" aria-hidden="true"></div>
 <script>
 (function () {
-  const VERSION = '1.7.0';
+  const VERSION = '1.7.1';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // [key, icon, options]. The values are always saved in English; the words the reader sees are in the lists below
