@@ -16209,7 +16209,8 @@ function renderProfileProgress(stateOrSet){
     // Nothing completed yet → the five step cards are switched off, so the
     // only way in is "Update My Profile" (which opens the profile's welcome
     // screen). As soon as one step is complete they all work again.
-    profileCard.classList.toggle('steps-gated',completed.size===0);
+    profileCard.classList.toggle('steps-gated',completed.size===0&&!window.AGC_RANK_ON);   /* Mission Rank tile: the steps work from day one */
+    profileCard.classList.toggle('agc-rk-first',completed.size===0);
   }
 
   // Update the subtitle + tag text to reflect progress
@@ -19323,6 +19324,53 @@ function showInvoiceSuccess(){
     else if(!/couldn.t find|could not place/i.test(n.textContent)) n.__m330=0; }
   function tick(){ if(!phone()) return; try{ dress('svc-popup','.svc-popup-title','svc'); dress('inv-popup','.inv-popup-title','inv'); notice(); mapSize(); }catch(e){} }
   setInterval(tick,400); tick();
+})();
+<\/script>
+<style id="agc-rk-home-css">
+.agc-rk-tile,.agc-rk-pill{display:none;font-family:'Wix Madefor Display',Arial,sans-serif;color:#fff;cursor:pointer;opacity:0;transition:opacity 1.4s cubic-bezier(.33,0,.2,1),box-shadow 1.2s cubic-bezier(.33,0,.2,1);-webkit-tap-highlight-color:transparent}
+.agc-rk-tile.in,.agc-rk-pill.in{opacity:1}
+.agc-rk-tile svg[viewBox],.agc-rk-pill svg[viewBox]{flex:none;display:block}
+.agc-rk-tile:focus-visible,.agc-rk-pill:focus-visible{outline:2px solid #92C64B;outline-offset:2px}
+@media (min-width:901px){
+ body.agc-rk-on .card[aria-label="My Profile"] .tool-btn.no-icon{display:none !important}
+ body.agc-rk-on .card[aria-label="My Profile"] .profile-status-row{visibility:hidden !important}
+ body.agc-rk-on .agc-rk-tile{display:grid;grid-template-columns:52px minmax(0,1fr);gap:3px 9px;align-content:center;align-items:center;text-align:left;min-width:0;padding:0 10px;margin:0;border:0;border-radius:12px;background:#131518;box-shadow:inset 0 2px 7px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.07),0 0 0 0 rgba(146,198,75,0)}
+ .agc-rk-tile:hover{box-shadow:inset 0 2px 7px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.07),0 0 0 2px #92C64B}
+ .agc-rk-tile svg[viewBox]{width:52px;height:52px;grid-row:1/3}
+ .agc-rk-tile b{display:block;font-size:14.5px;font-weight:800;line-height:1.15}.agc-rk-tile small{display:block;font-size:12px;color:#c9cdd2;margin-top:2px}
+ .agc-rk-tile .w{min-width:0}.agc-rk-tile strong{font-size:22px;line-height:1;font-weight:800;color:var(--c)}
+ body.agc-rk-on .card[aria-label="My Profile"].agc-rk-first .tool-btn[data-step="1"]{box-shadow:0 0 0 2px #92C64B !important}
+}
+@media (max-width:900px){
+ body.agc-rk-on .hero .hero-text{flex:1 1 0 !important;min-width:0 !important}
+ body.agc-rk-on .agc-rk-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;margin:0 0 0 auto;padding:0;width:62px;align-self:center;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#131518;font-size:17px;line-height:1}
+ .agc-rk-pill svg[viewBox]{width:36px;height:36px}.agc-rk-pill strong{font-weight:800;color:var(--c)}
+}
+@media (min-width:701px) and (max-width:900px){body.agc-rk-on .agc-rk-pill{flex-direction:row;width:auto;padding:0 18px 0 11px;gap:10px;font-size:25px}.agc-rk-pill svg[viewBox]{width:46px;height:46px}}
+@media (min-width:901px) and (max-width:1300px){body.agc-rk-on .agc-rk-tile{grid-template-columns:36px minmax(0,1fr);gap:2px 7px;padding:0 7px}.agc-rk-tile svg[viewBox]{width:36px;height:36px}.agc-rk-tile b{font-size:12.5px}.agc-rk-tile small{font-size:10.5px;margin-top:1px;white-space:nowrap}.agc-rk-tile strong{font-size:17px}}
+</style>
+<script>
+/* ═══ 🏆 MISSION RANK, the way in (Chris, Dec 31 2026) ═══ Computer: the 'Update My Profile' tile becomes the Mission Rank tile and the five
+   step tiles work from day one. iPad and phone: a badge in the header, as high as the photo. Nothing shows unless the shell says so
+   (agc_rank_home), and the shell only does that for a partner the server switched on. */
+(function(){
+ var M=null,defs=null,tile=null,pill=null,esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+ function go(e){e.preventDefault();e.stopPropagation();try{window.parent.postMessage({type:'agc_rank_open'},'*')}catch(x){}}
+ function paint(){if(!M)return;
+  var old=document.querySelector('.card[aria-label="My Profile"] .tool-btn.no-icon'),hero=document.querySelector('.hero');if(!old||!hero)return;
+  window.AGC_RANK_ON=true;document.body.classList.add('agc-rk-on');
+  var card=old.closest('.card');if(card)card.classList.remove('steps-gated');
+  if(!defs){defs=document.createElement('div');defs.style.cssText='position:absolute;width:0;height:0;overflow:hidden';defs.innerHTML=M.defs;document.body.appendChild(defs)}
+  if(!tile){tile=document.createElement('button');tile.type='button';tile.className='agc-rk-tile';tile.onclick=go;old.parentNode.insertBefore(tile,old);
+   pill=document.createElement('button');pill.type='button';pill.className='agc-rk-pill';pill.onclick=go;hero.appendChild(pill)}
+  tile.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.score+'%');pill.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.score);
+  tile.style.setProperty('--c',M.color);pill.style.setProperty('--c',M.color);
+  tile.innerHTML=M.svg+'<span class="w"><b>'+esc(M.rank)+'</b><small>Mission Rank</small></span><strong>'+(+M.score||0)+'%</strong>';
+  pill.innerHTML=M.svg+'<strong>'+(+M.score||0)+'</strong>';
+  requestAnimationFrame(function(){requestAnimationFrame(function(){tile.classList.add('in');pill.classList.add('in')})})}
+ window.addEventListener('message',function(e){if(e.source!==window.parent||!e.data||e.data.type!=='agc_rank_home')return;M=e.data;paint()});
+ function ask(){try{window.parent.postMessage({type:'agc_rank_ask'},'*')}catch(e){}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ask);else ask();
 })();
 <\/script>
 </body>
@@ -43884,6 +43932,213 @@ body.m335-car #agc-cert-row{margin:22px 16px 0;position:relative;z-index:2}
    the Wix page code (agc_keys), because GitHub's secret scanner will not accept it in this file. */
 window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
 </script>
+<!-- ═══ 🏆 MISSION RANK (Chris, Dec 31 2026): rank page, legend, leaderboard and alias, EN / FR / ES. Data: GET missionRank, POST missionRankAlias -->
+<script type="text/plain" id="agc-rank-css">
+:host{all:initial}
+*{box-sizing:border-box;margin:0;padding:0}
+.rk-root{--g:#92C64B;--mut:#a9aeb4;--line:rgba(255,255,255,.13);--slow:cubic-bezier(.33,0,.2,1);position:fixed;left:0;right:0;bottom:0;top:var(--navh,84px);color:#fff;background:#000;font-family:'Wix Madefor Display',Arial,sans-serif;container:f/size;opacity:0;visibility:hidden;transition:opacity 1.2s var(--slow),visibility 0s 1.2s;overflow:hidden;-webkit-text-size-adjust:none}
+.rk-root.on{opacity:1;visibility:visible;transition-delay:0s}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#rank{position:absolute;inset:0;max-width:1440px;margin:auto;display:flex;flex-direction:column;transform:translateY(16px);transition:transform 1.4s var(--slow)}
+.on #rank{transform:none}
+.top{display:flex;align-items:center;gap:12px;padding:16px 36px 10px}.top h1{font-size:26px;font-weight:800}.top span{color:var(--mut);font-size:14px;margin:4px auto 0 6px}
+.x{border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;background:linear-gradient(#45484c,#303236);white-space:nowrap}
+.tst{display:none;border:1px dashed #6a6e73;border-radius:10px;overflow:hidden;font-size:12.5px}.tst.on{display:flex}.tst button{padding:8px 10px;color:#b9bec4;transition:background .9s var(--slow),color .9s}.tst [aria-pressed=true]{background:#3b3e42;color:#fff}
+.tabs{display:none}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:56px;padding:6px 36px 24px}
+.me{display:grid;min-height:0}.sum{min-height:0}
+.do{display:inline-flex;align-items:center;justify-content:center;gap:9px}.do em{font-style:normal;color:var(--g);font-weight:800}
+.lb{min-height:0;display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--line);background:rgba(20,22,24,.82);padding:18px 20px 16px;position:relative}
+.lb h3{font-size:18px;font-weight:800;margin-bottom:6px}
+.cols,.row{display:grid;grid-template-columns:30px 40px 1fr 66px 50px;gap:11px;align-items:center}
+.cols{font-size:12px;color:#8f959b;padding:0 19px 6px 10px}.cols span:nth-last-child(-n+2),.row .j,.row .s{text-align:right}
+.lbx{flex:1;min-height:0;position:relative}
+.rows{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 10px 6px 0;touch-action:pan-y;border-radius:8px;-webkit-mask-image:linear-gradient(transparent,#000 var(--ft,0px),#000 calc(100% - var(--fb,34px)),transparent);mask-image:linear-gradient(transparent,#000 var(--ft,0px),#000 calc(100% - var(--fb,34px)),transparent);-webkit-mask-size:calc(100% - 12px) 100%,12px 100%}
+.rows{scrollbar-width:none;-webkit-mask-size:auto}.rows::-webkit-scrollbar{display:none}
+.sbar{position:absolute;right:0;top:0;bottom:0;width:14px;border-radius:9px;cursor:pointer;touch-action:none}.sbar:before{content:"";position:absolute;inset:0 0 0 5px;border-radius:9px;background:rgba(255,255,255,.07)}
+.sbar i{position:absolute;right:0;width:9px;min-height:44px;border-radius:9px;background:#92C64B;transition:background 1.2s var(--slow)}
+.row{font-size:15px;height:48px;padding:0 10px;border-top:1px solid rgba(255,255,255,.07)}.row:first-child{border-color:transparent}
+.row svg{width:40px;height:40px}.row .p{color:#9ba1a7;font-variant-numeric:tabular-nums}.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .j{color:#c3c8cd;font-variant-numeric:tabular-nums}.row .s{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;color:var(--c)}.row em{font-style:normal;color:#aab0b5;font-size:13px;margin-left:7px}
+.row.you{background:rgba(146,198,75,.17);border-radius:9px;border-color:transparent;font-weight:700}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;min-height:36px}
+.jump{padding:8px 13px;font-size:13px;flex:none;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity 1.2s var(--slow),transform 1.2s var(--slow),visibility 0s 1.2s}.jump.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.note{color:#9ba1a7;font-size:13px;line-height:1.35}
+.gate{display:none;align-items:center;gap:14px;margin-top:10px;padding:12px 16px;border-radius:12px;background:rgba(146,198,75,.17)}.gate.on{display:flex}.gate svg{width:44px;height:44px;flex:none}.gate b{display:block;font-size:17px;font-weight:800;line-height:1.3}.gate b em{font-style:normal;color:var(--g)}.gate p{color:#d5d9dd;font-size:14.5px;margin-top:2px}.gate .do{margin-left:auto}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:20px;opacity:0;visibility:hidden;transition:opacity 1.4s var(--slow),visibility 0s 1.4s}.dim.on{opacity:1;visibility:inherit;transition-delay:0s}
+.leg{width:min(1160px,100%);max-height:100%;background:#1b1d1f;border:1px solid var(--line);border-radius:18px;padding:22px 32px 18px;display:flex;flex-direction:column;min-height:0}
+.leg header{display:flex;align-items:center;gap:14px;margin-bottom:14px}.leg h3{font-size:25px;font-weight:800;margin-right:auto}
+.lk{display:grid;grid-template-columns:1.6fr 1fr;gap:48px;min-height:0}.lc{min-height:0;overflow-y:auto;scrollbar-width:none}.lc::-webkit-scrollbar{display:none}
+.lc h4{font-size:17px;font-weight:800;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.lr{display:grid;grid-template-columns:44px 1fr auto 62px;gap:14px;align-items:center;min-height:min(68px,9.6cqh);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.07)}.lr:last-child{border:0}
+.lr strong{font-size:16px;font-weight:700}.lr>div em{font-style:normal;font-size:13px;font-weight:700;color:#f9a45c;margin-left:10px}.lr p{font-size:14px;line-height:1.4;color:#b9bec4;margin-top:2px}.lr .do{min-width:158px}
+.lr.ok{grid-template-columns:44px 1fr auto;min-height:min(50px,7cqh)}
+.bi{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 14px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18);background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.04) 24%,transparent 46%),repeating-linear-gradient(rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%,transparent 70%,rgba(0,0,0,.18)),linear-gradient(#5d5f65,#46484d 46%,#35363a)}.lr.ok .bi{width:36px;height:36px;border-radius:11px}
+.bi svg{width:54%;height:54%;fill:#0a0a0b;filter:drop-shadow(0 1px 0 rgba(255,255,255,.3))}
+.pt{text-align:right;font-size:14px;color:#a9aeb4;line-height:1.25;white-space:nowrap}.pt b{display:block;font-size:19px;font-weight:800;color:var(--g)}.lr.ok .pt{display:flex;align-items:center;gap:9px}.lr.ok .pt svg{width:18px;height:18px}
+.lt{display:none}.lf{color:#b9bec4;font-size:14.5px;line-height:1.45;flex:none;margin:-4px 0 14px;max-width:92ch}.lf b{display:block;color:#fff;font-size:18px;font-weight:800;margin-bottom:3px}
+.box{width:min(430px,100%);background:#1b1d1f;border:1px solid var(--line);border-radius:18px;padding:26px}.box h3{font-size:22px;font-weight:800}.box p{color:#c3c8cd;font-size:15px;line-height:1.45;margin:8px 0 16px}
+.box input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid #565b60;background:#0c0d0e;font-size:18px}
+.ed{font-size:14px;font-weight:600;color:var(--g);padding:10px 0 0}
+.msg{min-height:66px;line-height:1.35;font-size:14px;padding-top:9px;color:#c3c8cd}.msg.bad{color:#f9a45c}.msg.ok{color:var(--g)}
+.act{display:flex;gap:10px}.act .x{flex:1;padding:12px}.act .x[disabled]{opacity:.45;cursor:default}
+@container f (max-width:1000px){
+ .main{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:18px}
+ .lk{grid-template-columns:1.15fr 1fr;gap:30px}.lr{grid-template-columns:44px 1fr auto}.lr:not(.ok) .do{grid-column:2/4;grid-row:2;justify-self:start}.lr:not(.ok){padding:10px 0}
+}
+@container f (max-width:1000px) and (max-height:700px) and (min-width:701px){.main{grid-template-columns:1fr 1fr;grid-template-rows:1fr;gap:28px}}
+@container f (max-width:560px){
+ .top{padding:10px 18px 6px;gap:8px;flex-wrap:wrap}.top h1{font-size:19px;margin-right:auto}.top span{display:none}.top .x{padding:8px 12px}.tst.on{order:9;width:100%}.tst button{flex:1;padding:6px 4px}
+ .tabs{display:flex;margin:4px 18px 6px;border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:none}.tabs button{flex:1;padding:10px 2px;font-size:13.5px;font-weight:600;color:#b9bec4;transition:background 1s var(--slow),color 1s}.tabs [aria-pressed=true]{background:#3b3e42;color:#fff}
+ .main{display:block;position:relative;padding:0}.me{display:contents}
+ .sum,.lb{position:absolute;inset:6px 18px 14px;transition:opacity 1.4s var(--slow),visibility 0s 1.4s;opacity:0;visibility:hidden}
+ .main[data-v=me] .sum,.main[data-v=lb] .lb{opacity:1;visibility:inherit;transition-delay:0s}
+ .lb{padding:12px}.cols,.row{grid-template-columns:24px 32px 1fr 56px 40px;gap:7px}.cols{padding:0 18px 5px 6px;font-size:11.5px}.row{padding:0 6px;font-size:14.5px;height:42px}.row svg{width:32px;height:32px}
+ .gate{padding:10px 12px;gap:11px;flex-wrap:wrap}.gate>div{flex:1}.gate svg{width:36px;height:36px}.gate b{font-size:15px}.gate p{font-size:13.5px}.gate .do{width:100%;margin:0}
+ .dim{padding:12px}.leg{padding:16px 18px 12px;height:100%}.leg header{margin-bottom:10px}.leg h3{font-size:19px;line-height:1.2}
+ .lt{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:6px;flex:none}.lt button{flex:1;padding:11px 4px;font-size:14px;font-weight:600;color:#b9bec4;transition:background 1s var(--slow),color 1s}.lt [aria-pressed=true]{background:#3b3e42;color:#fff}
+ .lk{display:block;flex:1;position:relative}.lc{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.2s var(--slow),visibility 0s 1.2s}.lc.on{opacity:1;visibility:inherit;transition-delay:0s}.lc h4{display:none}
+ .lr{grid-template-columns:40px 1fr auto;gap:11px;min-height:66px}.lr:not(.ok){padding:9px 0}.lr strong{font-size:15px}.lr p{font-size:13.5px}.bi{width:40px;height:40px;border-radius:12px}.lf{font-size:12.5px;line-height:1.35;margin:-2px 0 10px}.lf b{font-size:15.5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+.mk{font-size:14px;line-height:1.4;color:#c3c8cd;margin:0 0 10px}.mk b{color:#fff;font-weight:700}
+.orb{position:absolute;inset:0;overflow:visible}.orb circle{fill:none;stroke-width:6}.orb .a{stroke:rgba(255,255,255,.12)}.orb .b{stroke:var(--c,var(--g));stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 5s var(--slow);transform:rotate(-90deg);transform-origin:center}
+#sum{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:clamp(10px,3cqh,28px);padding:14px 0 0;min-height:0}
+.hro{display:flex;align-items:center;justify-content:center;gap:38px}
+.rng{position:relative;width:min(204px,27cqh);aspect-ratio:1;flex:none;display:grid;place-items:center;text-align:center}.rng b{display:block;font-size:min(76px,10cqh);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--c);font-variant-numeric:tabular-nums}.rng small{display:block;color:#a9aeb4;font-size:15px;margin-top:4px}
+.wh{min-width:0}.wh p{font-size:17px;font-weight:700;color:#fff;margin-bottom:min(12px,1.5cqh)}.wh h2{font-size:min(46px,6.4cqh);font-weight:800;line-height:1.05;letter-spacing:-.015em}.wh strong{display:block;font-size:21px;font-weight:600;color:#c3c8cd;line-height:1.25;margin:5px 0 min(16px,2cqh)}.wh .x{font-size:13.5px;padding:8px 14px}
+.pth{display:flex;align-items:center;padding:0 6px 54px}.pth .st{position:relative;flex:none;width:min(64px,8.6cqh);height:min(64px,8.6cqh)}.pth svg{display:block;width:100%;height:100%}.pth .st:not(.ok) svg{opacity:.3;filter:grayscale(1)}.pth .st.now{width:min(92px,12cqh);height:min(92px,12cqh)}
+.pth span{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:15px;line-height:1.3;color:#a9aeb4}.pth .st:not(.now) span{top:calc(100% + 23px)}.pth small{display:block;font-size:14px;font-variant-numeric:tabular-nums;color:#8f959b}.pth .ok span{color:#fff}.pth .now span{font-weight:800}
+.sg{flex:1;height:9px;margin:0 4px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}.sg u{display:block;height:100%;width:0;border-radius:9px;background:var(--c);transition:width 1.1s linear}.on .sg u{width:var(--w);transition-delay:var(--d)}
+.goal{border:1px solid var(--line);border-radius:18px;background:rgba(20,22,24,.82);padding:20px 22px 10px}.goal h3{font-size:22px;font-weight:800;line-height:1.2}.goal>p{font-size:14.5px;line-height:1.4;color:#c3c8cd;margin:4px 0 10px}
+.ac{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;min-height:min(66px,8.6cqh);border-top:1px solid rgba(255,255,255,.08)}.ac strong{font-size:16px;font-weight:700}.ac em{font-style:normal;font-weight:800;color:var(--g);font-size:17px;margin-left:10px}.ac .do{min-width:166px;padding:11px 16px}
+.lr>i:empty{display:none}@container f (min-width:1001px){.lr>i:empty{display:block}}
+.tst [data-g=en]{border-left:1px dashed #6a6e73}.top h1,.tst button{white-space:nowrap}.top h1{margin-right:auto}
+@container f (max-width:1000px){#sum{gap:34px;padding:6px 0 4px}.pth{padding:0 30px 52px}.rng{width:204px}}
+@container f (max-height:640px) and (min-width:561px){.top{padding-top:10px}.main{padding-bottom:14px}#sum{gap:8px;padding-top:4px}.wh p{font-size:15px;margin-bottom:4px}.wh strong{font-size:17px;margin:2px 0 7px}.wh .x{padding:6px 12px}.pth{padding-bottom:46px}.pth span{font-size:13.5px}.pth small{font-size:12.5px}.pth .st:not(.now) span{top:calc(100% + 16px)}.goal{padding:11px 18px 3px}.goal h3{font-size:18px}.goal>p{font-size:13.5px;margin:2px 0 6px}.ac{min-height:50px}.ac .bi{width:36px;height:36px}.ac .do{padding:8px 14px}}
+@container f (max-width:1100px) and (min-width:1001px){.main{gap:32px}}
+@container f (max-width:560px){
+ .top{gap:6px}.top h1{font-size:18px}.top .x{padding:8px 10px;font-size:13.5px}.tst.on{font-size:12px}
+ #sum{gap:0;padding:0;justify-content:space-evenly}.hro{gap:18px;justify-content:flex-start}.rng{width:min(146px,21cqh)}.rng b{font-size:min(54px,8cqh)}.rng small{font-size:12.5px;margin-top:1px}.wh p{font-size:14px;margin-bottom:5px}.wh h2{font-size:30px}.wh strong{font-size:15.5px;margin:3px 0 9px;line-height:1.2}.wh .x{font-size:12.5px;padding:7px 11px}
+ .pth{padding:0 0 26px}.pth .st{width:min(44px,6.6cqh);height:min(44px,6.6cqh)}.pth .st.now{width:min(66px,10cqh);height:min(66px,10cqh)}.pth span{font-size:0;top:calc(100% + 4px)}.pth .st:not(.now) span{top:calc(100% + 15px)}.pth small{font-size:15px}.pth .now small{color:#fff;font-weight:800}.sg{height:7px;margin:0 2px}
+ .goal{padding:14px 14px 4px;border-radius:16px}.goal h3{font-size:18.5px}.goal>p{font-size:13.5px;margin:3px 0 8px}.ac{grid-template-columns:38px 1fr auto;gap:10px;min-height:min(62px,9.4cqh)}.ac .bi{width:38px;height:38px}.ac strong{font-size:14px;line-height:1.2;display:block}.ac em{margin:0;font-size:14px}.ac .do{min-width:0;font-size:13px;padding:9px 11px}
+ .mk{font-size:12.5px;margin-bottom:7px;line-height:1.3}.lb{inset:6px 12px 12px;padding:11px 10px}
+ .cols,.row{grid-template-columns:22px 28px minmax(0,1fr) 48px 32px;gap:6px}.cols{font-size:11px;padding:0 18px 4px 4px}.row{padding:0 4px;font-size:14px}.row svg{width:28px;height:28px}.row em{display:none}.row .s{font-size:16px}
+ .lr:not(.ok){padding:7px 0;min-height:0}.lr p{line-height:1.3;margin-top:1px}.lr:not(.ok) .do{padding:6px 14px;font-size:13px}.lr.ok{min-height:min(47px,5.6cqh)}.lr.ok .bi{width:32px;height:32px;border-radius:10px}
+ .lc{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:16px}
+}
+@container f (max-width:560px) and (max-height:600px){.top{padding-top:6px}.goal>p{display:none}.goal{padding:9px 12px 2px}.goal h3{font-size:16.5px;margin-bottom:5px}.gate>svg{display:none}.gate .do{padding:6px}.gate{margin-top:6px;gap:7px;padding:8px 10px}.wh h2{font-size:26px}}
+@container f (max-width:560px){.wh{flex:1}.wh h2{font-size:min(28px,6.6cqw)}.wh p{font-size:min(14px,3.4cqw);white-space:nowrap}.hro{gap:14px}.ac .do{white-space:normal;max-width:142px;line-height:1.15;padding:8px 10px;font-size:12.5px}.ac strong{font-size:13.5px}}
+</script>
+<style>body.agc-rk-open .alfc-fab{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity 1.2s cubic-bezier(.33,0,.2,1),visibility 0s 1.2s}</style>
+<script id="agc-rank-js">
+(function(){
+if(window.AGC_RANK)return;
+var CSS=(document.getElementById('agc-rank-css')||{}).textContent||'';
+const T={
+en:{ranks:['Cadet','Pilot','Navigator','Captain','Commander','Admiral'],why:'A higher score moves you up our list for missions in your area.',q:'Your last 12 months',back:'Back',legend:'Legend',close:'Close',tme:'My score',lb:'Leaderboard',edit:'Change my alias',sg:'Suggest another one',of:'of 100',calias:'Alias',cproj:'Projects',cscore:'Score',you:'you',top1:'Back to the top',mine:'To my place',note:'Same score? More projects goes first.',nh:'Your leaderboard alias',np:'Other partners see your alias, your score and your number of projects. Never your company, your last name or your city.',skip:'Keep mine',save:'Save',m0:'3 to 14 letters or numbers. Not your name or your company.',mp:'That one can’t be used, it points to you or your company. Pick a name nobody can connect to you.',mb:'That alias isn’t allowed. Please try another one.',mt:'That alias is taken. Please try another one.',mo:'That one is free.',mw:'Checking…',me:'We couldn’t save that just now. Please try again in a minute.',lgh:'Where your points come from',more:'Get more points',done:'Completed',pend:'Pending',rl:'Finishing My Profile gives you 25 points. Each of your first three jobs adds up to 25 more. After that, your job points are the average of your last 12 months. A date we or the client move never costs you anything.',
+p:[['Tax form','Upload your tax form in My Profile.'],['Banking','Add your banking details in My Profile.'],['Signed agreement','Sign the partner agreement in My Profile.'],['Basic info','Fill in your contact details, services and rates in My Profile.'],['Insurance','Upload your certificate in My Profile.'],['Quick reply','Answer a mission request the same day.'],['Estimate on time','Send your estimate within one working day.'],['Date confirmed','Confirm the install date within one working day.'],['Date kept','Install on the confirmed date.'],['Photos the same day','Upload your photos on install day, before you leave the site.'],['Every area in the photos','Show every area from the scope.'],['Done in one visit','Nobody has to go back because something was missed.'],['Invoice right the first time','Nothing on it needs to be corrected.'],['Done in AGC Flow','Confirm and upload there instead of by email.']],
+d:['Complete tax form','Add banking','Sign agreement','Complete basic info','Upload insurance','Answer requests','Send estimates','Confirm dates','Check my dates','Upload photos','Upload photos','See my projects','See my projects','Open my projects'],
+mk1:'Last 12 months.',mk2:'25 points for a complete profile, up to 75 for your projects.',lg12:'Your last 12 months count.',g1:n=>`You need <em>${n} points</em> to get on the leaderboard.`,g2:(h,d)=>`You have ${h}, so ${d} more to go.`,nx:(n,r)=>r?`${n} more point${n==1?'':'s'} to ${r}`:'You hold the highest rank.',fj:['Your first job','Each of your first three jobs can add up to 25 points.']},
+fr:{ranks:['Cadet','Pilote','Navigateur','Capitaine','Commandant','Amiral'],why:'Un meilleur score vous fait monter sur notre liste pour les missions de votre région.',q:'Vos 12 derniers mois',back:'Retour',legend:'Légende',close:'Fermer',tme:'Mon score',lb:'Classement',edit:'Changer mon alias',sg:'Proposer un autre alias',of:'sur 100',calias:'Alias',cproj:'Projets',cscore:'Score',you:'vous',top1:'Retour en haut',mine:'À ma place',note:'Même score ? Plus de projets passe devant.',nh:'Votre alias pour le classement',np:'Les autres partenaires voient votre alias, votre score et votre nombre de projets. Jamais votre entreprise, votre nom de famille ou votre ville.',skip:'Garder le mien',save:'Enregistrer',m0:'De 3 à 14 lettres ou chiffres. Ni votre nom, ni votre entreprise.',mp:'Impossible, cet alias mène à vous ou à votre entreprise. Choisissez un nom que personne ne peut relier à vous.',mb:'Cet alias n’est pas permis. Essayez-en un autre.',mt:'Cet alias est déjà pris. Essayez-en un autre.',mo:'Celui-ci est libre.',mw:'Vérification…',me:'L’enregistrement n’a pas fonctionné. Réessayez dans une minute.',lgh:'D’où viennent vos points',more:'Gagner des points',done:'Terminé',pend:'En attente',rl:'Un profil complet vous donne 25 points. Chacun de vos trois premiers projets en ajoute jusqu’à 25. Ensuite, vos points de projet sont la moyenne de vos 12 derniers mois. Une date déplacée par nous ou le client ne vous coûte rien.',
+p:[['Formulaire fiscal','Téléversez-le dans Mon profil.'],['Coordonnées bancaires','Ajoutez-les dans Mon profil.'],['Entente signée','Signez l’entente de partenariat dans Mon profil.'],['Informations de base','Remplissez vos coordonnées, services et tarifs dans Mon profil.'],['Assurance','Téléversez votre certificat dans Mon profil.'],['Réponse rapide','Répondez à une demande de mission le jour même.'],['Estimation à temps','Envoyez-la en un jour ouvrable.'],['Date confirmée','Confirmez la date en un jour ouvrable.'],['Date respectée','Installez à la date confirmée.'],['Photos le jour même','Téléversez vos photos le jour même, avant de quitter les lieux.'],['Chaque zone en photo','Montrez chaque zone du mandat.'],['Une seule visite','Personne ne doit revenir pour un oubli.'],['Facture juste du premier coup','Rien à corriger.'],['Fait dans AGC Flow','Confirmez et téléversez là plutôt que par courriel.']],
+d:['Remplir le formulaire','Ajouter ma banque','Signer l’entente','Remplir mes infos','Ajouter l’assurance','Répondre','Envoyer l’estimation','Confirmer les dates','Voir mes dates','Ajouter des photos','Ajouter des photos','Voir mes projets','Voir mes projets','Ouvrir mes projets'],
+mk1:'12 derniers mois.',mk2:'25 points pour un profil complet, jusqu’à 75 pour vos projets.',lg12:'Ce sont vos 12 derniers mois qui comptent.',g1:n=>`Il vous faut <em>${n} points</em> pour entrer au classement.`,g2:(h,d)=>`Vous en avez ${h}, il en manque ${d}.`,nx:(n,r)=>r?`Encore ${n} point${n==1?'':'s'} avant ${r}`:'Vous avez le rang le plus élevé.',fj:['Votre premier projet','Chacun de vos trois premiers projets peut ajouter jusqu’à 25 points.']},
+es:{ranks:['Cadete','Piloto','Navegante','Capitán','Comandante','Almirante'],why:'Un puntaje más alto te sube en nuestra lista para las misiones de tu zona.',q:'Tus últimos 12 meses',back:'Volver',legend:'Leyenda',close:'Cerrar',tme:'Mi puntaje',lb:'Clasificación',edit:'Cambiar mi alias',sg:'Sugerir otro',of:'de 100',calias:'Alias',cproj:'Proyectos',cscore:'Puntos',you:'tú',top1:'Volver arriba',mine:'A mi lugar',note:'¿Mismo puntaje? Más proyectos va primero.',nh:'Tu alias para la clasificación',np:'Los demás socios ven tu alias, tu puntaje y tu número de proyectos. Nunca tu empresa, tu apellido ni tu ciudad.',skip:'Conservar el mío',save:'Guardar',m0:'De 3 a 14 letras o números. Ni tu nombre ni tu empresa.',mp:'Ese no se puede usar, apunta a ti o a tu empresa. Elige un nombre que nadie pueda relacionar contigo.',mb:'Ese alias no está permitido. Prueba con otro.',mt:'Ese alias ya está en uso. Prueba con otro.',mo:'Ese está libre.',mw:'Revisando…',me:'No pudimos guardarlo. Inténtalo de nuevo en un minuto.',lgh:'De dónde vienen tus puntos',more:'Gana más puntos',done:'Completado',pend:'Pendiente',rl:'Completar Mi perfil te da 25 puntos. Cada uno de tus tres primeros proyectos suma hasta 25 más. Después, tus puntos de proyecto son el promedio de tus últimos 12 meses. Una fecha que movemos nosotros o el cliente no te cuesta nada.',
+p:[['Formulario fiscal','Súbelo en Mi perfil.'],['Datos bancarios','Agrégalos en Mi perfil.'],['Acuerdo firmado','Firma el acuerdo de socio en Mi perfil.'],['Información básica','Completa tus datos, servicios y tarifas en Mi perfil.'],['Seguro','Sube tu certificado en Mi perfil.'],['Respuesta rápida','Responde una solicitud de misión el mismo día.'],['Cotización a tiempo','Envíala en un día hábil.'],['Fecha confirmada','Confirma la fecha en un día hábil.'],['Fecha cumplida','Instala en la fecha confirmada.'],['Fotos el mismo día','Sube tus fotos el día de la instalación, antes de irte del sitio.'],['Cada área en las fotos','Muestra cada área del alcance.'],['En una sola visita','Nadie tiene que regresar por algo que faltó.'],['Factura correcta','Nada que corregir.'],['Hecho en AGC Flow','Confirma y sube todo ahí, no por correo.']],
+d:['Completar formulario','Agregar banco','Firmar acuerdo','Completar mis datos','Subir seguro','Responder','Enviar cotización','Confirmar fechas','Ver mis fechas','Subir fotos','Subir fotos','Ver mis proyectos','Ver mis proyectos','Abrir mis proyectos'],
+mk1:'Últimos 12 meses.',mk2:'25 puntos por un perfil completo, hasta 75 por tus proyectos.',lg12:'Cuentan tus últimos 12 meses.',g1:n=>`Necesitas <em>${n} puntos</em> para entrar en la clasificación.`,g2:(h,d)=>`Tienes ${h}, te faltan ${d}.`,nx:(n,r)=>r?`Te falta${n==1?'':'n'} ${n} punto${n==1?'':'s'} para ${r}`:'Tienes el rango más alto.',fj:['Tu primer proyecto','Cada uno de tus tres primeros proyectos puede sumar hasta 25 puntos.']}};
+const AT=[0,40,60,75,90,100],W=[5,5,5,5,5,8,7,8,9,9,9,9,8,8],
+ GO=[5,3,2,1,4,'projects','projects','projects','calendar','projects','projects','projects','projects','projects'],
+ KIND=i=>i>10?'job':T.en.d[i];
+const ST=[[0,255,86,78],[35,250,130,60],[60,248,176,62],[80,250,206,70],[89.99,250,214,80],[90,146,198,75]];
+const col=p=>{let i=1;while(i<5&&p>ST[i][0])i++;const a=ST[i-1],b=ST[i],k=Math.max(0,Math.min(1,(p-a[0])/(b[0]-a[0])));return`rgb(${[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k)).join(',')})`};
+const GR=(id,...c)=>`<linearGradient id="agcrk${id}" x1="0" y1="0" x2="0" y2="1">${c.map((v,i)=>`<stop offset="${i/(c.length-1)}" stop-color="${v}"/>`).join('')}</linearGradient>`;
+const DEF=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${GR('b0r','#a4a9af','#5b5f65')+GR('b0f','#4b4e53','#26282b')+GR('b1r','#f4f6f8','#7f868d')+GR('b1f','#a9b0b7','#6b7279')+GR('b2r','#ffffff','#b4bac0')+GR('b2f','#ffffff','#d3d8dd')+GR('b3r','#92C64B','#92C64B')+GR('b3f','#34373b','#0c0d0e')+GR('b4r','#FFF3C4','#B9790F')+GR('b4f','#FFDC73','#E5A11E')+GR('b5r','#FFF3C4','#E5A11E','#8F5B08')+GR('b5f','#3a3222','#0b0a08')+GR('b5s','#FFF0B5','#E5A11E')}</defs></svg>`;
+const star=(n,a,b)=>`<polygon points="${Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n-Math.PI/2,r=i%2?a:b;return(50+r*Math.cos(t)).toFixed(1)+','+(50+r*Math.sin(t)).toFixed(1)}).join(' ')}"/>`;
+const SH=['<circle cx="50" cy="50" r="38"/>','<path d="M50 9 87 22v27c0 21-16 34-37 43C29 83 13 70 13 49V22z"/>','<path d="M50 5 95 50 50 95 5 50z"/>','<path d="M29 11h42l22 39-22 39H29L7 50z"/>',star(24,39,47),star(16,37,49)];
+const S5='<path d="M12 1.8l3.1 6.4 7 .9-5.1 4.8 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.9 9.1l7-.9z"/>';
+const SY=[['<path d="M4 15.5 12 9l8 6.5v4.3L12 13.3l-8 6.5z" transform="translate(0 -2.3)"/>','#e3e6e9',2],['<path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z"/>','#0a0a0b',2.15],['<path d="M12 1.5c.9 5.8 4.7 9.6 10.5 10.5-5.8.9-9.6 4.7-10.5 10.5-.9-5.8-4.7-9.6-10.5-10.5C7.3 11.1 11.1 7.3 12 1.5z"/>','#0a0a0b',2.3],['<path d="M3 11.5 12 6l9 5.5v4.5L12 10.5 3 16zM3 18.8l9-5.5 9 5.5v4.5l-9-5.5-9 5.5z" transform="translate(0 -2.7)"/>','#92C64B',2.25],[S5,'#0a0a0b',2.3],[S5,'url(#agcrkb5s)',2.35]];
+const badge=n=>{const[s,c,k]=SY[n],q=n==2?.8:.84;return`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="url(#agcrkb${n}r)" stroke="#000" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round">${SH[n]}</g><g fill="url(#agcrkb${n}f)" stroke="#000" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round" transform="translate(${50-50*q} ${50-50*q}) scale(${q})">${SH[n]}</g><g fill="${c}" transform="translate(${50-12*k} ${50-12*k}) scale(${k})">${s}</g></svg>`};
+const BI=['<path fill-rule="evenodd" d="M5.5 1.5h9l5 5v14.5a1.5 1.5 0 0 1-1.5 1.5h-12.5a1.5 1.5 0 0 1-1.5-1.5v-18a1.5 1.5 0 0 1 1.5-1.5zM8 10.6v2h8v-2zM8 15v2h5.6v-2z"/>','<path d="M12 2.3 2.4 7.6v2.2h19.2V7.6z"/><rect x="4.2" y="11.3" width="2.8" height="7.2" rx=".5"/><rect x="10.6" y="11.3" width="2.8" height="7.2" rx=".5"/><rect x="17" y="11.3" width="2.8" height="7.2" rx=".5"/><rect x="2.4" y="19.6" width="19.2" height="2.3" rx=".7"/>','<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>','<circle cx="12" cy="7.5" r="5"/><path d="M2.8 22a9.2 9.2 0 0 1 18.4 0z"/>','<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>','<path d="M4.5 2.5h15a2.5 2.5 0 0 1 2.5 2.5v10.5a2.5 2.5 0 0 1-2.5 2.5h-7.2L6.5 22v-4H4.5A2.5 2.5 0 0 1 2 15.5V5a2.5 2.5 0 0 1 2.5-2.5z"/>','<path fill-rule="evenodd" d="M9 2h6a1 1 0 0 1 1 1v1h2.5A1.5 1.5 0 0 1 20 5.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-15A1.5 1.5 0 0 1 5.5 4H8V3a1 1 0 0 1 1-1zm1.1 14.7 6.4-6.4-1.5-1.5-4.9 4.9-2.3-2.3-1.5 1.5z"/>','<path fill-rule="evenodd" d="M7 2.5a1 1 0 0 1 1 1V5h8V3.5a1 1 0 0 1 2 0V5h1.5A2.5 2.5 0 0 1 22 7.5v12A2.5 2.5 0 0 1 19.5 22h-15A2.5 2.5 0 0 1 2 19.5v-12A2.5 2.5 0 0 1 4.5 5H6V3.5a1 1 0 0 1 1-1zM4.5 10.3V19a.5.5 0 0 0 .5.5h14a.5.5 0 0 0 .5-.5v-8.7z"/><rect x="6.4" y="12.3" width="3.1" height="2.7" rx=".6"/><rect x="10.45" y="12.3" width="3.1" height="2.7" rx=".6"/><rect x="14.5" y="12.3" width="3.1" height="2.7" rx=".6"/><rect x="6.4" y="15.9" width="3.1" height="2.2" rx=".6"/><rect x="10.45" y="15.9" width="3.1" height="2.2" rx=".6"/>','<path d="M4.6 1.8h2.1v20.4H4.6z"/><path d="M7.4 3.3c2.4-1.3 4.6-1.3 6.7 0s4.2 1.3 6.4 0v9.8c-2.2 1.3-4.4 1.3-6.4 0s-4.3-1.3-6.7 0z"/>','<path d="M9.2 3.5 7.7 5.6H4.6A2.6 2.6 0 0 0 2 8.2v9.7a2.6 2.6 0 0 0 2.6 2.6h14.8a2.6 2.6 0 0 0 2.6-2.6V8.2a2.6 2.6 0 0 0-2.6-2.6h-3.1l-1.5-2.1z"/><circle cx="12" cy="13" r="4.6" fill="#76787e"/><circle cx="12" cy="13" r="2.7"/>','<path fill-rule="evenodd" d="M3.5 4h17A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5v-13A1.5 1.5 0 0 1 3.5 4zm2 12.5h13l-4.2-5.6-3.3 4.2-2.3-2.8zM8 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>','<path fill-rule="evenodd" d="M12 1.8a7.4 7.4 0 0 0-7.4 7.4c0 5.6 7.4 13 7.4 13s7.4-7.4 7.4-13A7.4 7.4 0 0 0 12 1.8zm0 4.5a2.9 2.9 0 1 1 0 5.8 2.9 2.9 0 0 1 0-5.8z"/>','<path fill-rule="evenodd" d="M6 2h8.2l5.3 5.3V20a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V4a2 2 0 0 1 1.5-2zm4.6 15.4 6-6-1.8-1.8-4.2 4.2-2-2-1.8 1.8z"/>','<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2"/><rect x="13" y="2.5" width="8.5" height="5.5" rx="2"/><rect x="13" y="10" width="8.5" height="11.5" rx="2"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2"/>'];
+const ico=i=>`<i class="bi"><svg viewBox="0 0 24 24" aria-hidden="true">${BI[i]}</svg></i>`;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HTML=`<div class="rk-root" id="fr" role="region" aria-label="Mission Rank"><canvas id="cv"></canvas>${DEF}<section id="rank">
+<div class="top"><h1>Mission Rank</h1><div class="tst" id="tst" role="group" aria-label="Test view"><button data-w="high">High</button><button data-w="low">Below 70</button><button data-w="new">New</button><button data-g="en">EN</button><button data-g="fr">FR</button><button data-g="es">ES</button></div><button class="x" id="leg" data-t="legend"></button><button class="x" id="close" data-t="back"></button></div>
+<div class="tabs"><button data-tab="me" data-t="tme"></button><button data-tab="lb" data-t="lb"></button></div>
+<div class="main" id="mn"><div class="me"><div class="sum" id="sum">
+<div class="hro"><div class="rng"><svg class="orb" viewBox="0 0 100 100"><circle class="a" cx="50" cy="50" r="46"/><circle class="b" id="rg" cx="50" cy="50" r="46" pathLength="100"/></svg><div><b id="tot"></b><small data-t="of"></small></div></div><div class="wh"><p data-t="q"></p><h2 data-t="r2"></h2><strong data-t="ali"></strong><button class="x" id="edit" data-t="edit"></button></div></div>
+<div class="pth" id="lad"></div>
+<div class="goal"><h3 data-t="next"></h3><p data-t="why"></p><div id="acts"></div></div></div></div>
+<div class="lb"><h3 data-t="lb"></h3><p class="mk"><b data-t="mk1"></b> <span data-t="mk2"></span></p><div class="cols"><span></span><span></span><span data-t="calias"></span><span data-t="cproj"></span><span data-t="cscore"></span></div><div class="lbx"><div class="rows" id="rows" tabindex="0"></div><div class="sbar" id="sbar"><i></i></div></div><div class="gate" id="gate"></div><div class="foot"><p class="note" data-t="note"></p><button class="x jump" id="jump"></button></div></div></div>
+<div class="dim" id="ldim"><div class="leg" role="dialog" aria-modal="true" aria-labelledby="lgh"><header><h3 id="lgh" data-t="lgh"></h3><button class="x" id="lx" data-t="close"></button></header><p class="lf"><b data-t="lg12"></b><span data-t="rl"></span></p><div class="lt"><button data-p="0" data-t="more"></button><button data-p="1" data-t="done"></button></div><div class="lk" id="lgs"></div></div></div>
+<div class="dim" id="dim"><div class="box" role="dialog" aria-modal="true" aria-labelledby="nh"><h3 id="nh" data-t="nh"></h3><p data-t="np"></p><input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-labelledby="nh"><button class="ed" id="sg" data-t="sg"></button><div class="msg" id="msg" role="status"></div><div class="act"><button class="x" id="skip" data-t="skip"></button><button class="x" id="save" data-t="save"></button></div></div></div>
+</section></div>`;
+let host,sr,D=null,L='en',on=false,CASE='',run=0,still=false;
+const $=s=>sr.querySelector(s),$$=s=>[...sr.querySelectorAll(s)];
+const rk=p=>AT.reduce((a,v,i)=>p>=v?i:a,0);
+let LG='';
+function lang(){if(LG&&D&&D.test)return LG;let v='';try{const e=document.querySelector('[data-lang]');v=String(e&&e.getAttribute('data-lang')||'').slice(0,2).toLowerCase()}catch(e){}return T[v]?v:'en'}
+function build(){if(host)return;still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+ host=document.createElement('div');host.id='agc-rank';host.style.cssText='position:fixed;inset:0;z-index:1005;pointer-events:none';sr=host.attachShadow({mode:'open'});sr.innerHTML='<style>'+CSS+'</style>'+HTML;document.body.appendChild(host);bind()}
+const gain=i=>Math.round((W[i]-D.me.parts[i])*10)/10;
+const act=(i,plus)=>`<button class="x do" data-do="${i}">${T[L].d[i]}${plus?`<em>+${gain(i)}</em>`:''}</button>`;
+function draw(){if(!D||!host)return;L=lang();const t=T[L],me=D.me,MY=me.parts,TOT=me.score,K=rk(TOT),low=!D.board.some(r=>r[3]);
+ $('#fr').lang=L;const x={...t,r2:t.ranks[K],ali:me.alias||'',next:t.nx(AT[K+1]-TOT,t.ranks[K+1])};
+ $$('[data-t]').forEach(e=>{e.textContent=x[e.dataset.t]});
+ $('#tst').classList.toggle('on',!!D.test);$$('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==D.test));
+ $$('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==L));
+ $('#tot').textContent=TOT;$('.rng').style.setProperty('--c',col(TOT));if(on)$('#rg').style.strokeDashoffset=100-TOT;
+ $('#lad').innerHTML=t.ranks.map((x,i)=>`${i?`<i class="sg" style="--c:${col(TOT)};--w:${Math.max(0,Math.min(1,(TOT-AT[i-1])/(AT[i]-AT[i-1])))*100}%;--d:${(i-1)*.55}s"><u></u></i>`:''}<div class="st ${i<=K?'ok':''} ${i==K?'now':''}">${badge(i)}<span>${x}<small>${AT[i]}</small></span></div>`).join('');
+ const ix=W.map((w,i)=>i),miss=ix.filter(i=>MY[i]!=null&&MY[i]<W[i]).sort((a,b)=>gain(b)-gain(a)),full=ix.filter(i=>MY[i]!=null&&MY[i]>=W[i]);
+ $('#acts').innerHTML=miss.filter((i,n)=>miss.findIndex(y=>KIND(y)==KIND(i))==n).slice(0,2).map(i=>`<div class="ac">${ico(i)}<div><strong>${t.p[i][0]}</strong><em>+${gain(i)}</em></div>${act(i)}</div>`).join('');
+ $('#lgs').innerHTML=`<section class="lc" tabindex="0"><h4>${t.more}</h4>${miss.map(i=>`<div class="lr">${ico(i)}<div><strong>${t.p[i][0]}</strong>${MY[i]?'':`<em>${t.pend}</em>`}<p>${t.p[i][1]}</p></div>${act(i)}<span class="pt"><b>+${gain(i)}</b>${MY[i]} / ${W[i]}</span></div>`).join('')}${!me.jobs?`<div class="lr">${ico(8)}<div><strong>${t.fj[0]}</strong><p>${t.fj[1]}</p></div><i></i><span class="pt"><b>+25</b></span></div>`:''}</section><section class="lc" tabindex="0"><h4>${t.done}</h4>${full.map(i=>`<div class="lr ok">${ico(i)}<strong>${t.p[i][0]}</strong><span class="pt">${MY[i]} / ${W[i]}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10.5l4.3 4.3L16.5 5.5" fill="none" stroke="#92C64B" stroke-width="3"/></svg></span></div>`).join('')}</section>`;page(0);
+ let pos=0;$('#rows').innerHTML=D.board.map((r,i)=>{const o=D.board[i-1];if(!o||o[1]!=r[1]||o[2]!=r[2])pos=i+1;return`<div class="row ${r[3]?'you':''}" style="--c:${col(r[1])}"><span class="p">${pos}</span>${badge(rk(r[1]))}<span class="n">${esc(r[0])}${r[3]?`<em>${t.you}</em>`:''}</span><span class="j">${r[2]}</span><span class="s">${r[1]}</span></div>`}).join('');
+ const g=low&&D.need>TOT;$('#gate').classList.toggle('on',g);$('#gate').innerHTML=g?`${badge(K)}<div><b>${t.g1(D.need)}</b><p>${t.g2(TOT,D.need-TOT)}</p></div>${miss.length?act(miss[0],1):''}`:'';
+ $('#rows').setAttribute('aria-label',t.lb);fade()}
+const R=()=>$('#rows');
+function home_(){const r=R(),m=r.scrollHeight-r.clientHeight,y=$('.row.you');return y?Math.max(0,Math.min(m,y.offsetTop+y.offsetHeight/2-r.clientHeight/2)):m}
+function fade(){const r=R(),t=r.scrollTop,m=r.scrollHeight-r.clientHeight,b=m-t;r.style.setProperty('--ft',Math.min(34,t)+'px');r.style.setProperty('--fb',Math.min(34,Math.max(0,b))+'px');
+ const s=$('#sbar'),h=Math.max(44,s.clientHeight*r.clientHeight/(r.scrollHeight||1)),i=s.firstElementChild;s.style.display=m>1?'':'none';i.style.height=h+'px';const kt=m>0?t/m*(s.clientHeight-h):0;i.style.top=kt+'px';const rh=($('.row')||r).offsetHeight||48,k=Math.max(0,Math.min(D.board.length-1,Math.floor((t+kt+h/2-6)/rh)));if(D.board[k])i.style.background=col(D.board[k][1]);
+ const y=!!$('.row.you'),hm=home_(),j=$('#jump'),up=t>70;j.classList.toggle('on',up||y&&Math.abs(t-hm)>70);j.dataset.go=up?0:hm;j.textContent=up?T[L].top1:T[L].mine}
+function glide(to){const r=R(),a=r.scrollTop,d=to-a,ms=still?1:Math.min(2600,1100+Math.abs(d)*1.1),t0=performance.now(),me=++run;(function f(n){if(me!=run)return;const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;r.scrollTop=a+d*e;if(k<1)requestAnimationFrame(f)})(t0)}
+function place(){if(!D)return;run++;R().scrollTop=home_();fade()}
+function page(n){$$('.lc').forEach((e,i)=>e.classList.toggle('on',i==n));$$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==n))}
+function tab(x){$('#mn').dataset.v=x;$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==x));x=='lb'&&place()}
+const leg=v=>{$('#ldim').classList.toggle('on',!!v);if(v){page(0);setTimeout(()=>$('#lx').focus({preventScroll:true}),300)}};
+let ck,ok='';function msg(k){const m=$('#msg');m.textContent=T[L][k];m.className='msg '+(k=='mo'?'ok':k=='m0'||k=='mw'?'':'bad');$('#save').disabled=k!='mo';ok=k=='mo'?$('#nm').value.trim():''}
+function check(){clearTimeout(ck);const v=$('#nm').value.trim();if(!/^(?=.{3,14}$)[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(v))return msg('m0');msg('mw');ck=setTimeout(()=>call('missionRankAlias',{alias:v,mode:'check'}).then(r=>{if($('#nm').value.trim()==v)msg(T.en[r.code]?r.code:'me')},()=>{if($('#nm').value.trim()==v)msg('me')}),450)}
+function name(v){$('#dim').classList.toggle('on',!!v);if(v){$('#nm').value='';msg('m0');setTimeout(()=>$('#nm').focus({preventScroll:true}),500)}}
+function save(){const v=ok;if(!v)return;$('#save').disabled=true;call('missionRankAlias',{alias:v,mode:'save',case:CASE}).then(r=>{if(r.code!='mo')return msg(T.en[r.code]?r.code:'me');D.me.alias=r.alias||v;D.board.forEach(b=>{if(b[3])b[0]=D.me.alias});name(0);draw();place();tell()},()=>msg('me'))}
+const call=(n,b)=>window.AGC_RANK_CALL(n,b);
+function bind(){const f=$('#fr');f.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){const g=GO[+b.dataset.do];leg(0);window.AGC_RANK_GO&&window.AGC_RANK_GO(g)}});
+ $('#close').onclick=()=>shut();$('#edit').onclick=()=>name(1);$('#skip').onclick=()=>name(0);$('#leg').onclick=()=>leg(1);$('#lx').onclick=()=>leg(0);$('#save').onclick=save;$('#nm').oninput=check;$('#nm').onkeydown=e=>{if(e.key=='Enter')save()};
+ $('#sg').onclick=()=>{msg('mw');call('missionRankAlias',{mode:'suggest'}).then(r=>{$('#nm').value=r.alias||'';msg(r.alias?'mo':'me')},()=>msg('me'))};
+ $$('[data-p]').forEach(b=>b.onclick=()=>page(+b.dataset.p));$$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+ $$('[data-g]').forEach(b=>b.onclick=()=>{LG=b.dataset.g;draw();place();tell()});
+ $$('[data-w]').forEach(b=>b.onclick=()=>{CASE=b.dataset.w;load(1)});
+ const r=R();r.onscroll=fade;['wheel','pointerdown','touchstart','keydown'].forEach(e=>r.addEventListener(e,()=>run++,{passive:true}));$('#jump').onclick=()=>glide(+$('#jump').dataset.go);
+ const s=$('#sbar');let g=null;const mv=y=>{const h=s.firstElementChild.offsetHeight,b=s.getBoundingClientRect();r.scrollTop=(y-b.top-g)/(b.height-h)*(r.scrollHeight-r.clientHeight)};
+ s.addEventListener('pointerdown',e=>{run++;const b=s.firstElementChild.getBoundingClientRect();g=e.clientY>=b.top&&e.clientY<=b.bottom?e.clientY-b.top:b.height/2;s.classList.add('hold');s.setPointerCapture(e.pointerId);mv(e.clientY);e.preventDefault()});
+ s.addEventListener('pointermove',e=>{if(g!=null)mv(e.clientY)});['pointerup','pointercancel'].forEach(k=>s.addEventListener(k,()=>{g=null;s.classList.remove('hold')}));
+ s.addEventListener('wheel',e=>{run++;r.scrollTop+=e.deltaY},{passive:true});
+ addEventListener('keydown',e=>{if(!on||e.key!='Escape')return;$('#dim').classList.contains('on')?name(0):$('#ldim').classList.contains('on')?leg(0):shut()});
+ try{new ResizeObserver(()=>{if(on){stars();place()}}).observe($('#fr'));new ResizeObserver(()=>{if(on)place()}).observe($('.lbx'))}catch(e){}
+ tab('me')}
+let S=[],raf=0;function stars(){const c=$('#cv');c.width=c.offsetWidth;c.height=c.offsetHeight;S=Array.from({length:Math.round(c.width*c.height/17000)},()=>[Math.random()*c.width,Math.random()*c.height,Math.random()*1.1+.3,Math.random()*.035+.008])}
+function sky(){const c=$('#cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);for(const s of S){if(!still){s[0]-=s[3];if(s[0]<0)s[0]=c.width}x.globalAlpha=.14+s[2]*.28;x.fillStyle='#fff';x.beginPath();x.arc(s[0],s[1],s[2],0,7);x.fill()}raf=on&&!still?requestAnimationFrame(sky):0}
+function open(){if(!D)return;build();draw();const nav=document.querySelector('header.nav');$('#fr').style.setProperty('--navh',(nav?Math.round(nav.getBoundingClientRect().bottom):84)+'px');
+ host.style.pointerEvents='auto';on=true;tab('me');void $('#fr').offsetWidth;$('#fr').classList.add('on');requestAnimationFrame(()=>{$('#rg').style.strokeDashoffset=100-D.me.score});fab(0);stars();cancelAnimationFrame(raf);sky();place();setTimeout(()=>on&&$('#close').focus({preventScroll:true}),400);load()}
+/* ALFRED's button steps aside while the rank page is open, it would sit on the leaderboard's own button */
+function fab(v){document.body.classList.toggle('agc-rk-open',!v)}
+function shut(){if(!on)return;on=false;fab(1);leg(0);name(0);$('#fr').classList.remove('on');host.style.pointerEvents='none';$('#rg').style.strokeDashoffset=100}
+/* the way in, on Home: the computer tile and the iPad / phone badge. Home only gets the badge, the rank, the alias and the score */
+function tell(){if(!D||!window.AGC_RANK_HOME)return;L=lang();const K=rk(D.me.score);window.AGC_RANK_HOME({type:'agc_rank_home',defs:DEF,svg:badge(K),rank:T[L].ranks[K],alias:D.me.alias||'',score:D.me.score,color:col(D.me.score)})}
+let busy=null;function load(anim){if(busy&&!anim)return busy;const p=busy=call('missionRank'+(CASE?'?case='+CASE:'')).then(d=>{busy=null;if(!d||!d.on)return;D=d;CASE=d.test||'';tell();if(host){draw();if(on)place()}},()=>{busy=null});return p}
+window.AGC_RANK={open:open,close:shut,load:load,home:()=>{D?tell():load()},isOpen:()=>on};
+})();
+</script>
 <script>
 /* ═════════════════════════════════════════════════════════════════════════
    THE ROUTER
@@ -44949,6 +45204,14 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
         if (!r.ok) throw new Error((j && j.error) || (r.status === 404 ? 'Time off is not switched on yet.' : 'AGC could not be reached. Please try again.'));
         return j; }); });
   }
+  /* 🏆 MISSION RANK (Dec 31 2026): the server decides who has it (on: true) and only ever sends aliases of other partners */
+  window.AGC_RANK_CALL = function(name, body){ return toCall(name, body); };
+  window.AGC_RANK_HOME = function(m){ post('home', m); };
+  window.AGC_RANK_GO = function(k){
+    if (k === 'projects') show('projects');
+    else if (k === 'calendar') { show('home'); lastCalOpen = Date.now(); post('home', { type: 'agc_open_calendar' }); }
+    else { show('profile'); post('profile', { type: 'agc_open_step', step: k }); }
+  };
   window.AGC_PORTAL_TIMEOFF = {
     list: function(fresh){
       if (!gate.open || !gate.token) return Promise.resolve({ records: [], agcClosed: [] });
@@ -45109,6 +45372,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   window.AGC_ALFRED_OPENPROJECT = function(name, tab){ if (!name) return; show('projects'); post('projects', { type: 'agc_focus_project', name: name, tab: tab || '' }); };
   function show(name){
     if (NAMES.indexOf(name) < 0) return;
+    try { if (window.AGC_RANK) window.AGC_RANK.close(); } catch (e) {}
     start(name);
     if (name !== current) navSound('sec');                /* moving to another view: the website's soft swish (only while sound is on) */
     current = name;
@@ -45222,6 +45486,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       case 'agc_nav_morph':
         if (src === 'home') morphNavigate(m);
         return;
+      case 'agc_rank_ask': try { window.AGC_RANK.home(); } catch (e) {} return;   /* 🏆 Mission Rank */
+      case 'agc_rank_open': try { window.AGC_RANK.open(); } catch (e) {} return;
     }
     if (TO_HOME[t]) { if (src !== 'home') post('home', m); return; }
     if (TO_PROJECTS[t]) { if (src !== 'projects' && (!PHONE_LAZY || started.projects)) { start('projects'); post('projects', m); } return; }   /* 6.201: phones do not load My Projects just for Home's warning badges */
@@ -45536,7 +45802,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6414;   /* 6.414 (Dec 30 2026, Archibald, relay recIcH6SX5oMdIqle): every AGC logo in AGC Flow (menu bar, sign-in, project view, onboarding) is the one dimensional spinning mark. */ /* 6.413 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW): Shipping 'Date shipped' showed the day before (date read as UTC midnight), now read at noon. */ /* 6.412 (Dec 28 2026, Humphrey, relay recHTvOQAgG0repWV, Chris: 'not in the portal ... until it's fully done'): one-form tax card OUT of the portal again, Test Testerson included; tax step exactly as in 6.410 for everyone. The 6.411 portal hookup is kept on branch onetax-portal-6411. */ var AGC_BUILD_PREV_6411 = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 6415;   /* 6.415 (Dec 31 2026, Humphrey, relay rect26dYgJibW5HKp): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
+  var AGC_BUILD_WAS = 6414;   /* 6.414 (Dec 30 2026, Archibald, relay recIcH6SX5oMdIqle): every AGC logo in AGC Flow (menu bar, sign-in, project view, onboarding) is the one dimensional spinning mark. */ /* 6.413 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW): Shipping 'Date shipped' showed the day before (date read as UTC midnight), now read at noon. */ /* 6.412 (Dec 28 2026, Humphrey, relay recHTvOQAgG0repWV, Chris: 'not in the portal ... until it's fully done'): one-form tax card OUT of the portal again, Test Testerson included; tax step exactly as in 6.410 for everyone. The 6.411 portal hookup is kept on branch onetax-portal-6411. */ var AGC_BUILD_PREV_6411 = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the

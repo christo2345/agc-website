@@ -1623,3 +1623,123 @@ async function endVisit(instId) {
     if (v) await airtablePATCH('/' + BASE + '/' + VISITS_TABLE + '/' + v.id, { [VF.ended]: new Date().toISOString(), [VF.reason]: '🚪 Signed out' });
   } catch (e) { console.warn('endVisit', e && e.message); }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🏆 MISSION RANK (Dec 31 2026 · Humphrey 6.3 · DESK RELAY rect26dYgJibW5HKp, rules recLJZbHY1YHZwkWt)
+// GET missionRank -> the partner's own score, parts and alias, plus the leaderboard (70 points and up, 100 places at most) as
+// [alias, score, projects, mine]. Same score = more projects first. The alias lives on AGC INSTALLERS (ALIAS), the same on every contact
+// record of a company, and is read and written there. Nothing else about
+// anybody else ever leaves the server: no company, no name, no city, no email, no record id. POST missionRankAlias -> check, suggest or
+// save an alias. Only the partners in RANK_ON have it (Chris: Test Testerson only until he says so); everybody else gets { on: false }.
+// ═══════════════════════════════════════════════════════════════════════════
+const RANK_TABLE = 'tblCwUMmSkhwfS6mG';
+const RF = { score: 'fldwjU88SI4BGDARV', jobs: 'fld6qtpCGB75r1l7F', parts: 'fldbQleChgIHljYMx', ids: 'fldIra0O4Yc1LBB0s', test: 'fld3lsproduQ4QpAI' };
+const RANK_ON = new Set(['rec2oUAo2Nv9Xqqoj']);      // Test Testerson
+const RANK_TESTER = new Set(['rec2oUAo2Nv9Xqqoj']);  // gets the three test views (high, low, new) instead of a row of its own
+const RANK_STATUS_F = 'fldes2LEUrVdlP7Up';           // AGC INSTALLERS status, read live: DO NOT USE is never on the board
+const RANK_ALIAS_F = 'fldTutaZPV68nzXH2';            // AGC INSTALLERS · ALIAS
+const RANK_TOP = 100, RANK_MIN = 70;
+let rankCache = { at: 0, rows: null, people: null };
+export function options_missionRank(request) { return preflight(request); }
+export function options_missionRankAlias(request) { return preflight(request); }
+
+async function rankPages(path) {
+  const all = []; let offset = '';
+  do {
+    const r = await airtableGET(path + (offset ? '&offset=' + encodeURIComponent(offset) : ''));
+    if (!r.ok) throw new Error('mission rank read ' + r.status);
+    all.push(...(r.body.records || [])); offset = r.body.offset || '';
+  } while (offset);
+  return all;
+}
+async function rankLoad(fresh) {
+  if (!fresh && rankCache.rows && Date.now() - rankCache.at < 5 * 60 * 1000) return rankCache;
+  // alias and DO NOT USE come live from the installer records (both can change any day)
+  const people = new Map();
+  for (const r of await rankPages('/' + BASE + '/' + INSTALLERS_TABLE + '?returnFieldsByFieldId=true&pageSize=100&fields%5B%5D=' + RANK_STATUS_F + '&fields%5B%5D=' + RANK_ALIAS_F)) {
+    const f = r.fields || {};
+    people.set(r.id, { alias: String(f[RANK_ALIAS_F] || '').trim(), off: /DO NOT USE/i.test(String(f[RANK_STATUS_F] || '')) });
+  }
+  const rows = (await rankPages('/' + BASE + '/' + RANK_TABLE + '?returnFieldsByFieldId=true&pageSize=100')).map((r) => {
+    const f = r.fields || {}, p = (() => { try { return JSON.parse(f[RF.parts] || '[]'); } catch (e) { return []; } })();
+    const ids = String(f[RF.ids] || '').match(/rec[A-Za-z0-9]{14}/g) || [], who = ids.map((x) => people.get(x)).filter(Boolean);
+    return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: Math.max(0, Math.min(100, Math.round(Number(f[RF.score]) || 0))),
+      jobs: Number(f[RF.jobs]) || 0, parts: Array.from({ length: 14 }, (_, i) => (typeof p[i] === 'number' ? p[i] : null)), ids, test: String(f[RF.test] || '') };
+  });
+  rankCache = { at: Date.now(), rows, people };
+  return rankCache;
+}
+function rankMine(rows, inst, testCase) {
+  if (RANK_TESTER.has(inst.id)) return rows.find((r) => r.test === (/^(high|low|new)$/.test(testCase) ? testCase : 'high')) || null;
+  return rows.find((r) => !r.test && r.ids.indexOf(inst.id) >= 0) || null;
+}
+// GET /_functions/missionRank   (?case=high|low|new works for Test Testerson only)
+export async function get_missionRank(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    if (!RANK_ON.has(inst.id)) return okJson({ on: false }, request);
+    const { rows, people } = await rankLoad(false), me = rankMine(rows, inst, String((request.query && request.query.case) || ''));
+    if (!me) return okJson({ on: false }, request);
+    const alias = (people.get(inst.id) || {}).alias || me.alias;
+    const board = rows.filter((r) => r.score >= RANK_MIN && (r === me ? !me.off : !r.test && !r.off && r.alias))
+      .sort((a, b) => b.score - a.score || b.jobs - a.jobs || (a.alias < b.alias ? -1 : 1));
+    const top = board.slice(0, RANK_TOP), need = top.length < RANK_TOP ? RANK_MIN : top[RANK_TOP - 1].score + 1;
+    return okJson({ on: true, test: RANK_TESTER.has(inst.id) ? me.test : '', me: { alias, score: me.score, jobs: me.jobs, parts: me.parts },
+      board: top.map((r) => (r === me ? [alias, r.score, r.jobs, 1] : [r.alias, r.score, r.jobs])), need }, request);
+  } catch (e) { console.error('missionRank', e); return serverErrorJson(null, request); }
+}
+// ─── ALIAS RULES (the same answer codes the page shows: m0 shape, mb not allowed, mp points to the partner, mt taken, mo free) ───
+const rankNorm = (s) => String(s || '').replace(/\s/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[01345789$@]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g', $: 's', '@': 'a' }[c]));
+const RANK_NO = ['agc', 'alfred', 'groundcontrol', 'admin', 'fuck', 'shit', 'bitch', 'cunt', 'asshole', 'nazi', 'hitler', 'nigg', 'fagg', 'whore', 'penis', 'rapist', 'merde', 'putain', 'salope', 'connard', 'tabarnak', 'encule', 'puta', 'mierda', 'pendejo', 'cabron', 'verga', 'culero', 'chinga'];
+const RANK_GENERIC = ['signs', 'sign', 'graphics', 'graphic', 'wraps', 'wrap', 'install', 'installs', 'installation', 'installations', 'inc', 'ltd', 'llc', 'corp', 'company', 'the', 'and', 'com', 'net', 'org', 'www', 'gmail', 'hotmail', 'outlook', 'yahoo', 'icloud', 'live', 'info', 'sales', 'office', 'contact', 'services', 'street', 'avenue', 'road', 'unit', 'suite', 'north', 'south', 'east', 'west', 'canada', 'usa', 'united', 'states'];
+function rankOwnWords(inst) {
+  const f = (inst && inst.fields) || {}, out = new Set();
+  for (const k of ['FIRST NAME', 'LAST NAME', 'COMPANY', 'EMAIL 1', 'ACCOUNTING EMAIL:', 'WEBSITE', 'ADDRESS', 'STATE / PROVINCE', 'FIRST NAME:', 'LAST NAME:', 'ACCOUNT NAME:']) {
+    const p = String(Array.isArray(f[k]) ? f[k].join(' ') : (f[k] || '')).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(rankNorm);
+    [p.slice(0, 2).join(''), ...(k === 'COMPANY' ? [p.join('')] : []), ...p].forEach((x) => { if (x.length > 2 && RANK_GENERIC.indexOf(x) < 0) out.add(x); });
+  }
+  return [...out];
+}
+function rankJudge(alias, inst, people) {
+  if (!/^(?=.{3,14}$)[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(alias)) return 'm0';
+  const n = rankNorm(alias), one = (x) => x.replace(/(.)\1+/g, '$1');
+  if (RANK_NO.some((w) => n.includes(w) || one(n).includes(one(w)))) return 'mb';
+  if (/\d{4}/.test(alias.replace(/\s/g, '')) || rankOwnWords(inst).some((x) => x === n || (x.length > 3 && n.includes(x)) || (n.length > 4 && x.includes(n)))) return 'mp';
+  const own = (people.get(inst.id) || {}).alias || '';   // the same alias on a record = the same company
+  for (const x of people.values()) if (x.alias && x.alias !== own && rankNorm(x.alias) === n) return 'mt';
+  return 'mo';
+}
+const RANK_A = ['Lunar', 'Solar', 'Nova', 'Astro', 'Cosmic', 'Comet', 'Orbit', 'Star', 'Nebula', 'Galaxy', 'Saturn', 'Meteor', 'Titan', 'Vega', 'Zenith', 'Pulsar'];
+const RANK_B = ['Scout', 'Ranger', 'Falcon', 'Pilot', 'Rider', 'Beacon', 'Fox', 'Wolf', 'Hawk', 'Otter', 'Drifter', 'Runner', 'Spark', 'Hopper'];
+function rankSuggest(inst, people) {
+  for (let i = 0; i < 2000; i++) {
+    const v = RANK_A[Math.floor(Math.random() * RANK_A.length)] + ' ' + RANK_B[Math.floor(Math.random() * RANK_B.length)] + (i > 300 ? Math.floor(Math.random() * 90 + 10) : '');
+    if (rankJudge(v, inst, people) === 'mo') return v;
+  }
+  return '';
+}
+// POST /_functions/missionRankAlias   body: { mode: 'check' | 'suggest' | 'save', alias, case }
+export async function post_missionRankAlias(request) {
+  try {
+    const inst = await signedIn(request);
+    if (!inst) return authJson(request);
+    if (!RANK_ON.has(inst.id)) return forbiddenJson(request);
+    const b = (await request.body.json()) || {};
+    if (b.mode === 'save' && inst.__staff) return staffJson(request);
+    const { people } = await rankLoad(b.mode === 'save');
+    if (b.mode === 'suggest') { const s = rankSuggest(inst, people); return okJson({ code: s ? 'mo' : 'mt', alias: s }, request); }
+    const alias = String(b.alias || '').trim().slice(0, 40), code = rankJudge(alias, inst, people);
+    if (b.mode !== 'save' || code !== 'mo') return okJson({ code }, request);
+    // every contact record of this company carries the same alias: they all get the new one
+    const own = (people.get(inst.id) || {}).alias || '', ids = [inst.id, ...[...people].filter(([id, x]) => own && x.alias === own && id !== inst.id).map(([id]) => id)];
+    for (const id of ids) {
+      const r = await airtablePATCH('/' + BASE + '/' + INSTALLERS_TABLE + '/' + id, { [RANK_ALIAS_F]: alias });
+      if (!r.ok) { console.warn('missionRankAlias airtable error', r.status); rankCache.at = 0; return serverErrorJson('airtable write failed', request); }
+      if (people.has(id)) people.get(id).alias = alias; else people.set(id, { alias, off: false });
+    }
+    rankCache.at = 0;
+    return okJson({ code: 'mo', alias }, request);
+  } catch (e) { console.error('missionRankAlias', e); return serverErrorJson(null, request); }
+}

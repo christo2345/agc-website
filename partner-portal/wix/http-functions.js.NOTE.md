@@ -42,3 +42,6 @@ Dec 27 2026 (P1, relay rec8nAyQbWXK59QOs, Chris yes): INSTALLER_WRITABLE gets '�
 Dec 29 2026 (Humphrey, relay recLUpco7l2zXXpFf): INSTALLER_READABLE gets '🧾 ALL CLEAR' + '🧾 STILL OPEN', and cleanInstaller sends only the
 "- item" lines of STILL OPEN (never "still being checked" / "can't tell"). Two lines added in the Wix editor (everything else identical), SAVED,
 NOT PUBLISHED: a publish would also put the new credit application page live, which is not approved yet.
+
+Dec 31 2026 (Humphrey, relay rect26dYgJibW5HKp): Mission Rank endpoints added at the end of this mirror (GET missionRank, POST missionRankAlias).
+NOT PUBLISHED YET. Append that block to the live Wix file, above nothing, below endVisit; it needs no new import.
