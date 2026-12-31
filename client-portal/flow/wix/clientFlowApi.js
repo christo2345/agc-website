@@ -21,6 +21,7 @@
 import { response } from 'wix-http-functions';
 import { getSecret } from 'wix-secrets-backend';
 import { fetch } from 'wix-fetch';
+import crypto from 'crypto';
 import { clientFlowLookup, clientFlowLogin, clientFlowCheckTemp, clientFlowSendTemp, clientFlowCreatePassword, clientFlowForgotPassword, clientFlowInit, clientFlowOpen, clientFlowLogout } from 'backend/clientFlow.web';
 import { creditInit, creditSubmit } from 'backend/creditApp.web';   // the credit application's own backend (Archibald), the same one the standalone page uses
 import { sessionClient, clientProjectIds, airtable, BASE, CLIENTS, IF, isRecId, HANDS_OFF } from 'backend/clientFlowSession';
@@ -314,6 +315,51 @@ async function aProject(client, projectId) {
   return { project: p, items, itemColumns: columns, photos, stores, installerArea };
 }
 
+// ─── INSTALL PHOTOS (Humphrey, Dec 31 2026, relay recGlKg9UUjZCAz9I) ─────────────────────────────────
+// Chris: everything in the project's CLIENT PHOTOS folder shows, at once. Never the installer folder. The client never gets a Drive link: the page gets a sealed
+// pass for ONE project of the signed-in client, and only the photo worker (client-portal/photos) can open it. Secret in Wix: CLIENT_PHOTOS_PASS (same as PASS_SECRET there).
+// PHOTOS_LIVE = false: Test Testerson only. A master shows its own folders and those of its sub-projects this client may see.
+const PHOTOS_LIVE = false, PHOTOS_URL = 'https://client-photos.agcflow.workers.dev';
+const PH = { client: 'fldLVrk7fC847dXOc', installer: 'fld44KuWIqRkEqaN5' };
+export function photoFolders(text) {   // '[Store](https://drive...)' or just the link, one per line. Airtable's rich text writes _ as \\_
+  const o = [], re = /(?:\[([^\]]+)\]\()?<?https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{15,})/g, t = S(text).replace(/\\([_\-*[\]()#.&])/g, '$1'); let m;
+  while ((m = re.exec(t))) if (!o.some((x) => x.id === m[2])) o.push({ name: /^https?:/i.test(S(m[1])) ? '' : S(m[1]), id: m[2] });
+  return o;
+}
+export const placeName = (title) => S(title).replace(/^\D{0,6}\d{5}\s*(?:\/\s*\(?\d{5}\)?|\(\d{5}\))?\s*\/?\s*/, '').replace(/^[-\s]+/, '') || S(title);
+export function sealPass(data, secret) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', crypto.createHash('sha256').update(secret).digest(), iv);
+  return Buffer.concat([iv, c.update(JSON.stringify(data), 'utf8'), c.final(), c.getAuthTag()]).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function aPhotos(client, projectId) {
+  if (!isRecId(projectId) || HANDS_OFF_IDS.has(projectId)) return null;
+  const team = clientProjectIds(client).includes(projectId) ? [] : (await teamOf(client)).filter((t) => clientProjectIds(t).includes(projectId));
+  if (!team.length && !clientProjectIds(client).includes(projectId)) return null;
+  const names = [...new Set([...GATE_SRC, 'PROJECT STATUS', 'AGC #', 'PROJECT NAME:', 'TOTAL COST', 'STORE NAME(s)'])], rec = (await byIds(PROJECTS, [projectId], names))[0];
+  if (!rec || !visible(client, rec, team)) return null;
+  if (!PHOTOS_LIVE && !TEST_CONTACTS.includes(client.id)) return { off: true };
+  const title = S(rec.fields['PROJECT NAME:']), agc = (title.match(/^\s*(\d{5})\b/) || [])[1] || '';
+  let all = [rec];
+  if (agc && /MASTER/i.test(title + ' ' + sel(rec.fields['PROJECT STATUS']))) {
+    const f = `REGEX_MATCH({PROJECT NAME:} & "", "^\\\\s*\\\\d{5}\\\\s*(/|\\\\()\\\\s*\\\\(?${agc}\\\\b")`;
+    let offset = '';
+    do { const r = await airtable(`${BASE}/${PROJECTS}?${qs(names)}&filterByFormula=${encodeURIComponent(f)}${offset ? '&offset=' + offset : ''}`);
+      all.push(...(r.records || []).filter((x) => x.id !== projectId && visible(client, x, team))); offset = r.offset || ''; } while (offset);
+  }
+  const links = {};
+  for (let i = 0; i < all.length; i += 50) {
+    const r = await airtable(`${BASE}/${PROJECTS}?returnFieldsByFieldId=true&fields%5B%5D=${PH.client}&fields%5B%5D=${PH.installer}&filterByFormula=${encodeURIComponent('OR(' + all.slice(i, i + 50).map((x) => `RECORD_ID()="${x.id}"`).join(',') + ')')}`);
+    for (const x of r.records || []) links[x.id] = x.fields || {};
+  }
+  const never = new Set(Object.values(links).flatMap((f) => photoFolders(f[PH.installer]).map((x) => x.id))), stores = [], seen = new Set();
+  for (const x of all) {
+    const list = photoFolders((links[x.id] || {})[PH.client]).filter((d) => !never.has(d.id) && !seen.has(d.id)), place = [].concat(x.fields['STORE NAME(s)'] || []).map(S).filter(Boolean);
+    list.forEach((d, i) => { seen.add(d.id); stores.push([d.name || (list.length === 1 && place.length === 1 ? place[0] : placeName(x.fields['PROJECT NAME:'])) + (list.length > 1 && !d.name ? ' ' + (i + 1) : ''), d.id]); });
+  }
+  if (!stores.length) return { none: true };
+  return { url: PHOTOS_URL, pass: sealPass({ n: 'AGC ' + (agc ? agc + ' ' : '') + placeName(title), s: stores.slice(0, 400), x: Date.now() + 12 * 36e5 }, await getSecret('CLIENT_PHOTOS_PASS')) };
+}
+
 // My Statement (decision 2 + 6): from the QuickBooks fields, one total per currency, never mixed.
 async function aStatement(client) {
   const recs = await myProjectRecs(client, [...PRICING_SRC]);
@@ -357,6 +403,7 @@ export async function clientFlowHandle(request) {
     if (action === 'me') return out(request, 200, await aMe(client));
     if (action === 'projects') { const r = await aProjects(client, S(body.person), body.page); return r ? out(request, 200, r) : out(request, 403, { error: 'This person is not at your company.' }); }
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
+    if (action === 'photos') { const r = await aPhotos(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'statement') return out(request, 200, await aStatement(client));
     if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }
     if (action === 'creditInit') return out(request, 200, await aCreditInit(client));

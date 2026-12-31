@@ -72,7 +72,7 @@ def page_layer(pid, fname):
     global s
     i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i)
     blk = s[i:j]; k = blk.rindex('</body>')
-    s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read() + blk[k:] + s[j:]
+    s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read().replace('/*GALLERY*/', open(os.path.join(HERE, 'photos.client.js'), encoding='utf-8').read()) + blk[k:] + s[j:]
 page_layer('agc-page-home', 'home.client.html')
 # 7. My Projects: the section list and the nav pass through the client layer (projects.client.html) before they are drawn.
 def sub_in(pid, old, new, count=1):

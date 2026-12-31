@@ -32,6 +32,9 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.3.7 (Dec 31 2026, Humphrey, relay rec0uk77fCfp2p91H): My Account step 6, Credit Application. Not started = the credit form itself, inside the portal: the same file as
   the standalone page (credit-application/index.html), loaded from GitHub, so both stay the same. Submitted / Approved = a short line, no form. The server part is clientFlow
   actions creditInit / creditSubmit (wix/clientFlowApi.js), on the client's own sign-in. Test Testerson only until CREDIT_LIVE in build.py. 0.3.6 is Archibald's, not in main yet.
+  0.3.8 (Dec 31 2026, Humphrey, relay recGlKg9UUjZCAz9I): INSTALL PHOTOS in My Projects (photos.client.js, in its own shadow root). The server action `photos`
+  (wix/clientFlowApi.js, Test Testerson only until PHOTOS_LIVE) gives a sealed pass for one project, the photo worker (../../photos) brings the pictures.
+  Needs before it works: the worker deployed, secret CLIENT_PHOTOS_PASS in Wix = PASS_SECRET in Cloudflare, DRIVE_KEY in Cloudflare. Without them the page is as before.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
