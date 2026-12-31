@@ -1627,13 +1627,14 @@ async function endVisit(instId) {
 // ═══════════════════════════════════════════════════════════════════════════
 // 🏆 MISSION RANK (Dec 31 2026 · Humphrey 6.3 · DESK RELAY rect26dYgJibW5HKp, rules recLJZbHY1YHZwkWt)
 // GET missionRank -> the partner's own score, parts and alias, plus the leaderboard (70 points and up, 100 places at most) as
-// [alias, score, projects, mine]. Same score = more projects first. The alias lives on AGC INSTALLERS (ALIAS), the same on every contact
+// [alias, score, projects, mine]. Everybody has a place of his own: score, then projects, then whoever reached
+// that score first (SCORE SINCE), then the exact score. The alias lives on AGC INSTALLERS (ALIAS), the same on every contact
 // record of a company, and is read and written there. Nothing else about
 // anybody else ever leaves the server: no company, no name, no city, no email, no record id. POST missionRankAlias -> check, suggest or
 // save an alias. Only the partners in RANK_ON have it (Chris: Test Testerson only until he says so); everybody else gets { on: false }.
 // ═══════════════════════════════════════════════════════════════════════════
 const RANK_TABLE = 'tblCwUMmSkhwfS6mG';
-const RF = { score: 'fldwjU88SI4BGDARV', jobs: 'fld6qtpCGB75r1l7F', parts: 'fldbQleChgIHljYMx', ids: 'fldIra0O4Yc1LBB0s', test: 'fld3lsproduQ4QpAI' };
+const RF = { score: 'fldwjU88SI4BGDARV', jobs: 'fld6qtpCGB75r1l7F', parts: 'fldbQleChgIHljYMx', ids: 'fldIra0O4Yc1LBB0s', test: 'fld3lsproduQ4QpAI', since: 'fldkz3xEtuIvlk8Da' };
 const RANK_ON = new Set(['rec2oUAo2Nv9Xqqoj']);      // Test Testerson
 const RANK_TESTER = new Set(['rec2oUAo2Nv9Xqqoj']);  // gets the three test views (high, low, new) instead of a row of its own
 const RANK_STATUS_F = 'fldes2LEUrVdlP7Up';           // AGC INSTALLERS status, read live: DO NOT USE is never on the board
@@ -1663,7 +1664,7 @@ async function rankLoad(fresh) {
   const rows = (await rankPages('/' + BASE + '/' + RANK_TABLE + '?returnFieldsByFieldId=true&pageSize=100')).map((r) => {
     const f = r.fields || {}, p = (() => { try { return JSON.parse(f[RF.parts] || '[]'); } catch (e) { return []; } })();
     const ids = String(f[RF.ids] || '').match(/rec[A-Za-z0-9]{14}/g) || [], who = ids.map((x) => people.get(x)).filter(Boolean);
-    return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: Math.max(0, Math.min(100, Math.round(Number(f[RF.score]) || 0))),
+    return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: Math.max(0, Math.min(100, Math.round(Number(f[RF.score]) || 0))), exact: Number(f[RF.score]) || 0, since: String(f[RF.since] || '9999'),
       jobs: Number(f[RF.jobs]) || 0, parts: Array.from({ length: 14 }, (_, i) => (typeof p[i] === 'number' ? p[i] : null)), ids, test: String(f[RF.test] || '') };
   });
   rankCache = { at: Date.now(), rows, people };
@@ -1683,7 +1684,7 @@ export async function get_missionRank(request) {
     if (!me) return okJson({ on: false }, request);
     const alias = (people.get(inst.id) || {}).alias || me.alias;
     const board = rows.filter((r) => r.score >= RANK_MIN && (r === me ? !me.off : !r.test && !r.off && r.alias))
-      .sort((a, b) => b.score - a.score || b.jobs - a.jobs || (a.alias < b.alias ? -1 : 1));
+      .sort((a, b) => b.score - a.score || b.jobs - a.jobs || (a.since < b.since ? -1 : a.since > b.since ? 1 : 0) || b.exact - a.exact || (a.alias < b.alias ? -1 : 1));
     const top = board.slice(0, RANK_TOP), need = top.length < RANK_TOP ? RANK_MIN : top[RANK_TOP - 1].score + 1;
     return okJson({ on: true, test: RANK_TESTER.has(inst.id) ? me.test : '', me: { alias, score: me.score, jobs: me.jobs, parts: me.parts },
       board: top.map((r) => (r === me ? [alias, r.score, r.jobs, 1] : [r.alias, r.score, r.jobs])), need }, request);
