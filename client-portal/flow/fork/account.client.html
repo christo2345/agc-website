@@ -154,7 +154,7 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
         function(){ toForm({ type: 'agc_credit_init', lang: lang(), from: 'portal', error: ORDER }); }); }
     if (m.type === 'agc_credit_submit') { var id = m.requestId;
       window.AGC_CLIENT_CALL('creditSubmit', { answers: m.answers, hp: m.hp, openedMs: m.openedMs, captcha: m.captcha }).then(function(d){ d = d || {};
-        toForm({ type: 'agc_credit_result', requestId: id, ok: d.ok === true, status: d.status, error: d.error || (d.ok === true ? '' : 'Could not send. Please try again in a minute.') });
+        toForm({ type: 'agc_credit_result', requestId: id, ok: d.ok === true, status: d.status, captcha: d.captcha || undefined, error: d.error || (d.ok === true ? '' : 'Could not send. Please try again in a minute.') });
         if (d.ok === true) { data.me = null; setTimeout(function(){ if (current === 'credit') show('credit'); else dropForm(); }, 5000); } },
         function(){ toForm({ type: 'agc_credit_result', requestId: id, ok: false, error: 'Could not send. Please try again in a minute.' }); }); }
   });

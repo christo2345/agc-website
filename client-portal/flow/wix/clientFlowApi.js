@@ -332,7 +332,7 @@ async function aStatement(client) {
 // ─── THE ENDPOINT ────────────────────────────────────────────────────────────
 // CREDIT APPLICATION inside the portal (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H). The signed-in session says who this is; the browser never names a
 // client and never sends or gets a code. The code creditApp asks for is read here. Checks, robot check, saving and emails are creditApp's, as on the standalone page.
-// ORDER OF THE ARGUMENTS: to be confirmed by Archibald (relay recJukmUX7i9KgRsh) before this goes into Wix.
+// Arguments as confirmed by Archibald (Dec 31 2026, relay recJukmUX7i9KgRsh): the code is argument 2 on opening and sits inside payload on sending.
 const CREDIT_FILL = ['legal', 'address', 'phone', 'apName', 'apEmail', 'apPhone', 'invEmail', 'signer', 'email'];
 async function creditCode(client) { const r = await byIds(CLIENTS, [client.id], ['PORTAL CODE']); return S(r[0] && r[0].fields && r[0].fields['PORTAL CODE']); }
 async function aCreditInit(client) {
@@ -340,9 +340,9 @@ async function aCreditInit(client) {
   return { status, linked: !!d.linked, company: S(d.company), prefill: status === 'Not started' ? pick(d.prefill || {}, CREDIT_FILL) : {}, error: S(d.error) };
 }
 async function aCreditSubmit(client, b) {
-  const payload = { answers: b.answers && typeof b.answers === 'object' ? b.answers : {}, hp: S(b.hp).slice(0, 200), openedMs: Number(b.openedMs) || 0 };
-  const d = (await creditSubmit(client.id, payload, S(b.captcha).slice(0, 6000), await creditCode(client))) || {};
-  return d.ok === true ? { ok: true, status: 'Submitted' } : { ok: false, error: S(d.error) || 'Could not send. Please try again in a minute.' };
+  const payload = { answers: b.answers && typeof b.answers === 'object' ? b.answers : {}, hp: S(b.hp).slice(0, 200), openedMs: Number(b.openedMs) || 0, code: await creditCode(client) };
+  const d = (await creditSubmit(client.id, payload, S(b.captcha).slice(0, 6000))) || {};
+  return d.ok === true ? { ok: true, status: 'Submitted' } : { ok: false, error: S(d.error) || 'Could not send. Please try again in a minute.', captcha: d.captcha === 'retry' ? 'retry' : '' };
 }
 
 export async function clientFlowHandle(request) {
