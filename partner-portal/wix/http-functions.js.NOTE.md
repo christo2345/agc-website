@@ -44,4 +44,5 @@ Dec 29 2026 (Humphrey, relay recLUpco7l2zXXpFf): INSTALLER_READABLE gets '🧾 A
 NOT PUBLISHED: a publish would also put the new credit application page live, which is not approved yet.
 
 Dec 31 2026 (Humphrey, relay rect26dYgJibW5HKp): Mission Rank endpoints added at the end of this mirror (GET missionRank, POST missionRankAlias).
-NOT PUBLISHED YET. Append that block to the live Wix file, above nothing, below endVisit; it needs no new import.
+PUBLISHED Dec 31 2026, 5:50 PM Mexico City (Chris's typed yes), appended at the very end of the live file, nothing else changed or waiting in the editor.
+Answers only Test Testerson (RANK_ON); every other partner gets on: false. Goes with AGC Flow 6.415.
