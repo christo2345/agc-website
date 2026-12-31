@@ -1680,7 +1680,9 @@ export async function get_missionRank(request) {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
     if (!RANK_ON.has(inst.id)) return okJson({ on: false }, request);
-    const { rows, people } = await rankLoad(false), me = rankMine(rows, inst, String((request.query && request.query.case) || ''));
+    const { rows, people } = await rankLoad(false);
+    // a partner who was invited today has no line yet (the scores run once a day): he starts at 0
+    const me = rankMine(rows, inst, String((request.query && request.query.case) || '')) || (RANK_TESTER.has(inst.id) ? null : { id: '', alias: '', off: false, score: 0, exact: 0, since: '9999', jobs: 0, ids: [inst.id], test: '', parts: Array.from({ length: 14 }, (_, i) => (i < 5 ? 0 : null)) });
     if (!me) return okJson({ on: false }, request);
     const alias = (people.get(inst.id) || {}).alias || me.alias;
     const board = rows.filter((r) => r.score >= RANK_MIN && (r === me ? !me.off : !r.test && !r.off && r.alias))
@@ -1712,8 +1714,8 @@ function rankJudge(alias, inst, people) {
   for (const x of people.values()) if (x.alias && x.alias !== own && rankNorm(x.alias) === n) return 'mt';
   return 'mo';
 }
-const RANK_A = ['Lunar', 'Solar', 'Nova', 'Astro', 'Cosmic', 'Comet', 'Orbit', 'Star', 'Nebula', 'Galaxy', 'Saturn', 'Meteor', 'Titan', 'Vega', 'Zenith', 'Pulsar'];
-const RANK_B = ['Scout', 'Ranger', 'Falcon', 'Pilot', 'Rider', 'Beacon', 'Fox', 'Wolf', 'Hawk', 'Otter', 'Drifter', 'Runner', 'Spark', 'Hopper'];
+const RANK_A = 'Nebula Eclipse Vega Quasar Orion Saturn Aurora Orbit Equinox Star Astro Stellar Galaxy Pulsar Phobos Europa Gravity Meteor Rocket Halley Lunar Solar Photon Zenith Mars Venus Luna Titan Comet Pluto Neptune Apollo Polaris Nova Sirius Mercury Rigel Jupiter Callisto Cosmic'.split(' ');
+const RANK_B = 'Heron Rover Moose Bolt Eagle Tiger Hawk Lynx Pilot Wave Hopper Ranger Bison Falcon Drifter Storm Surfer Dancer Voyager Seeker Rider Flyer Lander Fox Beacon Raven Runner Koala Blaze Owl Echo Scout Gecko Cobra Flash Badger Spark Otter Racer Puma Bear Glider Wolf Panda'.split(' ');
 function rankSuggest(inst, people) {
   for (let i = 0; i < 2000; i++) {
     const v = RANK_A[Math.floor(Math.random() * RANK_A.length)] + ' ' + RANK_B[Math.floor(Math.random() * RANK_B.length)] + (i > 300 ? Math.floor(Math.random() * 90 + 10) : '');
