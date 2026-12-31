@@ -5,7 +5,7 @@ const T={tbluPxLbv2umXMK01:[mk('recAAAAAAAAAAAAAA',{fldpi1M74PzpRsBWW:'Ann@acme.
  tblINZSYWi3Sbc5Gw:[mk('a1',{fld3ILNizPRUeA3ei:'ap@x.com, ap2@x.com',fldUNwPa5ZBm8Vg2r:[{id:'recBBBBBBBBBBBBBB'}]})],tblUoB6l1p7PE1EcY:[]};
 globalThis.base={getTable:t=>({selectRecordsAsync:async()=>{reads++;return{records:T[t]}},createRecordAsync:async f=>{notes.push(f);T[t].push(mk('n'+notes.length,f))}})};
 let sent;globalThis.fetch=async(u,o)=>{sent=o&&o.body?JSON.parse(o.body).drafts:null;const j={drafts:{id:'d',conversation:'conv1'}};return{ok:true,clone(){return this},json:async()=>j}};
-console.log=()=>{};eval(blk);const L=s=>process.stdout.write(s+'\n');
+console.log=()=>{};eval(blk);const L0=0;const L=s=>process.stdout.write(s+'\n');
 (async()=>{
  const U='https://public.missiveapp.com/v1/drafts';
  for(const f of fs.readdirSync('/tmp/s')){const s=fs.readFileSync('/tmp/s/'+f,'utf8');const m=[...s.matchAll(/"((?:[^"\\]|\\.)*agc-acct-tiles(?:[^"\\]|\\.)*)"/g)].flatMap(x=>{try{return [JSON.parse('"'+x[1]+'"')]}catch(e){return []}}).filter(x=>/creditapplication/.test(x));
@@ -19,4 +19,7 @@ console.log=()=>{};eval(blk);const L=s=>process.stdout.write(s+'\n');
  await fetch(U,{method:'POST',body:JSON.stringify({drafts:{subject:'x',to_fields:[{address:'no@z.com'}],body:q}})});L(sent.body);
  await fetch(U,{method:'POST',body:JSON.stringify({drafts:{subject:'x',to_fields:[{address:'bob@x.com'}],body:'<p>Bonjour votre merci nous avec pour une votre</p>'+q}})});L(sent.body.slice(-330));
  T.tbluPxLbv2umXMK01.push(mk('recD1D1D1D1D1D1D1',{fldpi1M74PzpRsBWW:'dup@x.com',fldMX0cbjQPdab5oq:'aaa111bbb',fldzQMhCPPyEudeas:[{name:'19001 / a'},{name:'19002 / b'}]}),mk('recD2D2D2D2D2D2D2',{fldpi1M74PzpRsBWW:'dup@x.com',fldMX0cbjQPdab5oq:'aaa111bbb',fldzQMhCPPyEudeas:[{name:' 19003 / a'}]}));for(const sj of ['AGC 19003','AGC 19500','hello']){await fetch(U,{method:'POST',body:JSON.stringify({drafts:{subject:sj,to_fields:[{address:'dup@x.com'}],body:q}})});L(sj+' -> '+sent.body.match(/c=(\w+)/)[1]);}
+ T.tblINZSYWi3Sbc5Gw.push(mk('aD',{fldLC8jAwy1Bh7vK1:'30 DAYS',fld3ILNizPRUeA3ei:'ap@big.com'}),mk('aC',{fldLC8jAwy1Bh7vK1:'C.O.D.'}));const cc=(i,e,a)=>mk('rec'+i.repeat(14),{fldpi1M74PzpRsBWW:e,fldMX0cbjQPdab5oq:'aaa111bbb',fldPs4JJoesuPXGWO:a?[{id:a}]:null});
+ T.tbluPxLbv2umXMK01.push(cc('T','joe@big.com','aD'),cc('N','new@big.com',null),cc('O','cod@big.com','aC'),cc('G','x@gmail.com','aD'),cc('H','y@gmail.com',null));const tile=fs.readFileSync(__dirname+'/tile.html','utf8');const nn=notes.length;
+ for(const e of ['joe@big.com','new@big.com','stranger@big.com','ap@big.com','cod@big.com','y@gmail.com','stranger@none.com']){await fetch(U,{method:'POST',body:JSON.stringify({drafts:{subject:'x',conversation:'k'+e,to_fields:[{address:e}],body:tile+q}})});L(e+' -> '+(/CREDIT APP|credit-app|creditapp/i.test(sent.body)?'tile '+(sent.body.match(/c=(\w+)/)||[])[1]:'no tile')+' notes '+(notes.length-nn));}
  L('notes '+notes.length+' reads '+reads);})();
