@@ -102,6 +102,20 @@ window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type
 </script>
 """ + s[k:]
 
+# 7b. A notice that comes with the sign-in (staff view only) shows in the top bar (0.4.3). Nobody else gets one.
+sub("        if (m.firstName) gate.name = String(m.firstName).trim().split(/\\s+/)[0];\n        recordId = m.recordId;",
+    "        if (m.firstName) gate.name = String(m.firstName).trim().split(/\\s+/)[0];\n        try { window.AGC_CF_NOTICE(m.notice); } catch (e) {}\n        recordId = m.recordId;")
+k = s.rindex('</body>'); s = s[:k] + """<style id="cf-notice-css">
+#cf-notice{position:fixed;z-index:2147482000;top:19px;right:158px;max-width:430px;padding:7px 14px;border-radius:12px;border:1px solid rgba(242,179,61,.55);background:#0b0c0e;color:#F2B33D;font:700 12.5px/1.3 'Wix Madefor Display',Arial,sans-serif;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#cf-notice.on{opacity:1}
+@media (max-width:1199px){#cf-notice{top:auto;bottom:84px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center}}
+</style><script>
+window.AGC_CF_NOTICE = function(t){ var e = document.getElementById('cf-notice'); if (!t) { if (e) e.remove(); return; }
+  if (!e) { e = document.createElement('div'); e.id = 'cf-notice'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = String(t).slice(0, 200);
+  setTimeout(function(){ e.classList.add('on'); }, 1800); if (innerWidth < 1200) setTimeout(function(){ e.classList.remove('on'); }, 14000); };
+</script>
+""" + s[k:]
+
 # 8. Shell wording and menu for clients: My Profile is My Account; installer tiles (calendar, upload invoice, service area, Site Monkey) are off.
 sub("profile: 'My Profile' };", "profile: 'My Account' };")
 sub("vtPut(pf, ps, true, 'My Profile')", "vtPut(pf, ps, true, 'My Account')")
@@ -234,7 +248,8 @@ sub(r'<img class="top-bar-logo" src="data:image/webp;base64,[^"]+" alt="AGC" />'
 #     and a document written by the shell takes the shell's address. CREDIT_LIVE = False: Test Testerson only. At launch: True, nothing else.
 CREDIT_LIVE = False
 sub("  var alfData = null, alfAt = 0, alfTok = '';\n", "  var alfData = null, alfAt = 0, alfTok = '';\n"
-    "  window.AGC_CF_CREDIT = function(){ var id = String(window.AGC_CLIENT_ID || ''); return !!(gate.open && gate.token && /^rec[A-Za-z0-9]{14}$/.test(id)" + ("" if CREDIT_LIVE else " && id === 'reckgKTMZzDhuCFKN'") + "); };\n"
+    "  window.AGC_CF_CREDIT = function(){ var id = String(window.AGC_CLIENT_ID || ''); return !!(gate.open && gate.token && /^rec[A-Za-z0-9]{14}$/.test(id)" + ("" if CREDIT_LIVE else  " && id === 'reckgKTMZzDhuCFKN'") + "); };\n"
+    "  window.AGC_CF_TESTER = function(){ return !!(gate.open && gate.token && window.AGC_CLIENT_ID === 'reckgKTMZzDhuCFKN'); };\n"
     "  window.AGC_CF_WRITE = function(frame, html){ setTimeout(function(){ var d = frame.contentDocument; d.open(); d.write(html); d.close(); }, 0); };\n")
 _i = s.index('<div class="step-btn locked" data-step="5"'); _j = s.index('    </div>\n    <div class="sidebar-footer">', _i); _five = s[_i:_j]
 _six = _five.replace('data-step="5"', 'data-step="6"').replace('navigateToStep(5)', 'navigateToStep(6)').replace('#3b82f6', '#a855f7').replace('59,130,246', '168,85,247').replace('#93c5fd', '#d8b4fe') \

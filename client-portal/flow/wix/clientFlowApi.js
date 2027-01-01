@@ -78,16 +78,19 @@ const sel = (v) => S(v && typeof v === 'object' && !Array.isArray(v) ? v.name : 
 const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && isRecId(x)) : []);
 const qs = (names) => names.map((n) => 'fields%5B%5D=' + encodeURIComponent(n)).join('&');
 async function byIds(table, recIds, names) {
-  const outRecs = [];
-  for (let i = 0; i < recIds.length; i += 50) {
-    const chunk = recIds.slice(i, i + 50), f = 'OR(' + chunk.map((id) => `RECORD_ID()="${id}"`).join(',') + ')';
-    let offset = '';
+  const chunks = [], got = [];
+  for (let i = 0; i < recIds.length; i += 50) chunks.push(recIds.slice(i, i + 50));
+  const one = async (n) => {
+    const f = 'OR(' + chunks[n].map((id) => `RECORD_ID()="${id}"`).join(',') + ')'; let offset = ''; got[n] = [];
     do {
       const r = await airtable(`${BASE}/${table}?${qs(names)}&filterByFormula=${encodeURIComponent(f)}${offset ? '&offset=' + offset : ''}`);
-      outRecs.push(...(r.records || [])); offset = r.offset || '';
+      got[n].push(...(r.records || [])); offset = r.offset || '';
     } while (offset);
-  }
-  return outRecs;
+  };
+  // two at a time (Jan 1 2027): a client with 600 projects took 13 calls one after the other. Never more: Airtable allows 5 a second for the whole base.
+  let next = 0; const lane = async () => { while (next < chunks.length) await one(next++); };
+  await Promise.all([lane(), lane()]);
+  return got.flat();
 }
 const pick = (fields, names) => { const o = {}; for (const n of names) if (fields && Object.prototype.hasOwnProperty.call(fields, n)) o[n] = fields[n]; return o; };
 const att = (v) => (Array.isArray(v) ? v.filter((a) => a && a.url).map((a) => ({ url: a.url, filename: S(a.filename), type: S(a.type), size: a.size || 0, thumb: a.thumbnails && a.thumbnails.large ? a.thumbnails.large.url : '' })) : []);
@@ -182,11 +185,19 @@ function cleanProject(rec, serviceNames) {
   return { id: rec.id, createdTime: rec.createdTime, fields: o };
 }
 
-async function myProjectRecs(client, names) {
+// My Projects and My Statement ask at the same moment: the projects are read once and shared for 45 seconds, per client and per list of projects.
+const RECS = new Map();
+async function myProjectRecs(client) {
   const want = clientProjectIds(client);
   if (!want.length) return [];
-  const recs = await byIds(PROJECTS, want, [...new Set([...names, ...GATE_SRC, 'PROJECT STATUS', 'AGC #', 'PROJECT NAME:', 'TOTAL COST'])]);
-  return recs.filter((r) => visible(client, r));
+  const key = client.id + '|' + crypto.createHash('sha256').update(want.join()).digest('hex'), hit = RECS.get(key);
+  let job = hit && Date.now() - hit.at < 45000 ? hit.job : null;
+  if (!job) {
+    if (RECS.size > 100) RECS.clear();
+    job = byIds(PROJECTS, want, [...new Set([...PROJECT_READ, ...PRICING_SRC, ...GATE_SRC])]);
+    RECS.set(key, { at: Date.now(), job }); job.catch(() => RECS.delete(key));
+  }
+  return (await job).filter((r) => visible(client, r));
 }
 
 const INSTALLER_ADDR = 'ADDRESS (from INSTALLER(S)) 2';
@@ -212,6 +223,7 @@ async function aShipping(client, projectId, b) {
   if (note) { const old = S((rec.fields || {})['SHIPMENT NOTES']).trim(); f['SHIPMENT NOTES'] = (old ? old + '\n' : '') + 'From the client (' + new Date().toISOString().slice(0, 10) + '): ' + note; }
   if (!Object.keys(f).length) return { error: 'Nothing to save.' };
   await airtable(`${BASE}/${PROJECTS}/${projectId}`, { method: 'PATCH', body: { fields: f } });
+  RECS.clear();
   return { ok: true, saved: Object.keys(f) };
 }
 
@@ -230,7 +242,7 @@ async function aMe(client) {
 }
 
 async function aProjects(client) {
-  const recs = await myProjectRecs(client, [...PROJECT_READ, ...PRICING_SRC]);
+  const recs = await myProjectRecs(client);
   const names = await serviceNamesFor(recs);
   return { projects: recs.map((r) => cleanProject(r, names)).sort((a, b) => S(b.fields['AGC #']).localeCompare(S(a.fields['AGC #']))) };
 }
@@ -312,7 +324,7 @@ async function aPhotos(client, projectId) {
 
 // My Statement (decision 2 + 6): from the QuickBooks fields, one total per currency, never mixed.
 async function aStatement(client) {
-  const recs = await myProjectRecs(client, [...PRICING_SRC]);
+  const recs = await myProjectRecs(client);
   const rows = recs.filter((r) => S((r.fields || {})['📒 QBO INVOICE #']) || S((r.fields || {})['DATE INVOICED:'])).map((r) => {
     const f = r.fields || {}, st = sel(f['📒 QBO STATUS']);
     const open = /OPEN|OVERDUE|PART/.test(st) && !/PAID$/.test(st);
