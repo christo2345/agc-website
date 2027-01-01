@@ -7707,6 +7707,7 @@ window.AGC_ALFRED_PORTAL = (function(){
   function answer(text, hintId, hintKind, via){
     var more = /^\s*tell me more:\s*/i.test(text), q0 = more ? String(text).replace(/^\s*tell me more:\s*/i, '') : text;
     touched = null; var chipP = null;
+    var rankA = null; try { rankA = window.AGC_RANK && window.AGC_RANK.talk ? window.AGC_RANK.talk(q0) : null; } catch (e) {}   /* 🏆 Mission Rank: answered from the partner's own live score, before the word list ('my score' used to be blocked) */
     return rules().then(function(r){
       var dataP = window.AGC_ALFRED_DATA ? window.AGC_ALFRED_DATA().catch(function(){ return null; }) : Promise.resolve(null);
       var rule = blockedBy(q0, r);
@@ -7722,6 +7723,7 @@ window.AGC_ALFRED_PORTAL = (function(){
         });
         return res;
       };
+      if (rankA) return done(rankA, 'answered', 'mission rank');
       if (rule) return dataP.then(function(data){ var pj = data ? projectFor(q0, hintId, data) : { p: null, pm: { name: '', phone: '' } };
         return done(outOfBounds(r, pj.pm), 'blocked', 'blocked: ' + rule, pj); });
       var ask0 = more ? q0 : text, words = ' ' + norm(text) + ' ';
@@ -8047,6 +8049,7 @@ function act(t){
     if(!el){shut();tab(/ctThird|privacy/.test(q)?'contact':/cs-open/.test(q)?'proof':/open-tool/.test(q)?'services':'');return}
     close(true);setTimeout(function(){el.click()},420);return}
   /* PORTAL 6.129: a button that opens one project in My Projects, on one of its tabs ("proj:<project name>|map") */
+  if(t.indexOf('rank:')===0){close(true);setTimeout(function(){if(window.AGC_RANK)AGC_RANK.act(t)},420);return}
   if(t.indexOf('proj:')===0){var pq=t.slice(5).split('|');close(true);setTimeout(function(){if(window.AGC_ALFRED_OPENPROJECT)AGC_ALFRED_OPENPROJECT(pq[0],pq[1]||'')},420);return}
   if(t.indexOf('go:')===0){shut();tab(t.slice(3));return}}
 
@@ -44241,25 +44244,25 @@ function slip(){const box=$('#lt'),d=$('.ha'),to=box&&box.querySelector('[aria-p
  if(still||!f||Math.abs(f.x-t.x)<1)return;
  const dl=t.x-f.x,fw=dl>0,sp=(b,a)=>{const l=fw?f.x+dl*b:f.x+dl*a,e=(fw?f.x+dl*a:f.x+dl*b)+t.w;return[l,e-l]},fr=(p,w,k,o)=>({offset:o,transform:tf(p,t.y+(t.h-k)/2),width:w+'px',height:k+'px'}),a=sp(.12,.8),b=sp(.88,1.03),q=t.w*.94;
  hA=d.animate([{offset:0,transform:tf(f.x,f.y),width:f.w+'px',height:f.h+'px'},fr(a[0],a[1],t.h*.84,.42),fr(b[0],b[1],t.h*.92,.7),fr(t.x+(t.w-q)/2+(fw?1:-1)*t.w*.02,q,t.h*1.1,.84),fr(t.x,t.w,t.h,1)],{duration:1300,easing:'cubic-bezier(.4,0,.2,1)'});const me=hA;me.onfinish=()=>{if(hA==me)hA=null}}
-let pg=0;function pages(w,f){if(!w)return[[0],[2],[4],[6]];const o=[[0,1],[0,2],[1],[2],[3,1],[3,2],[4],[5]];[6,7].forEach(i=>{const n=$$('.lc')[i].querySelectorAll('.lr').length,m=i==6?(f>600?6:4):(f>600?11:8);n>m?o.push([i,1],[i,2]):o.push([i])});return o}
+let pgv=-1,pg=0;function pages(w,f){if(!w)return[[0],[2],[4],[6]];const o=[[0,1],[0,2],[1],[2],[3,1],[3,2],[4],[5]];[6,7].forEach(i=>{const n=$$('.lc')[i].querySelectorAll('.lr').length,m=i==6?(f>600?6:4):(f>600?11:8);n>m?o.push([i,1],[i,2]):o.push([i])});return o}
 function page(n,to){const w=$('#fr').offsetWidth<=560,P=pages(w,$('#fr').offsetHeight);if(to!=null)n=P.findIndex(x=>x[0]==to-(w?0:to%2));pg=Math.max(0,Math.min(P.length-1,n));const [i0,h]=P[pg],a=i0-i0%2;
  $$('.lc').forEach((e,i)=>{e.classList.toggle('on',i==i0||!w&&i==i0+1);const d=[...e.children].slice(1).filter(x=>x.className!='ml'),nt=e.querySelector('.ml'),c=Math.ceil(d.length/2);e.style.setProperty('--n',d.length);e.classList.toggle('many',i>5&&!w&&d.length>(i==6?6:$('#fr').offsetHeight<640?7:9));if(nt)nt.hidden=w&&h==1;d.forEach((x,k)=>x.hidden=w&&i==i0&&(h==1?k>=c:h==2?k<c:false))});
- $$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==a));slip();$('#pn').textContent=pg+1+' / '+P.length;$('#pp').disabled=!pg;$('#pq').disabled=pg==P.length-1}
+ $$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==a));slip();$('#pn').textContent=pg+1+' / '+P.length;if(on&&$('#ldim').classList.contains('on')&&pgv!=i0){pgv=i0;guide('r'+i0)}$('#pp').disabled=!pg;$('#pq').disabled=pg==P.length-1}
 /* the 'x more points to ...' panel: closed stays closed for this partner until the rank changes */
 const GK=()=>'agc_rank_goal_'+(window.AGC_RANK_WHO?window.AGC_RANK_WHO():''),kept=()=>{try{return localStorage.getItem(GK())===String(rk(D.me.score))}catch(e){return shutK===rk(D.me.score)}};let shutK=-1;
 function goal(v,save){$('#rank').classList.toggle('nog',!v);if(save){shutK=v?-1:rk(D.me.score);try{v?localStorage.removeItem(GK()):localStorage.setItem(GK(),String(shutK))}catch(e){}}}
 function tab(x){$('#mn').dataset.v=x;$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==x));x=='lb'&&place()}
-const leg=v=>{if(v&&!lay())push('pop');else if(!v&&!popping&&$('#ldim').classList.contains('on'))back('pop');$('#ldim').classList.toggle('on',!!v);if(v){page(0);setTimeout(()=>$('#lx').focus({preventScroll:true}),300)}};
+const leg=v=>{if(v&&on)setTimeout(()=>guide('r0'));else if(!v&&on)quiet();if(v&&!lay())push('pop');else if(!v&&!popping&&$('#ldim').classList.contains('on'))back('pop');$('#ldim').classList.toggle('on',!!v);if(v){page(0);setTimeout(()=>$('#lx').focus({preventScroll:true}),300)}};
 let ck,ok='';function msg(k){const m=$('#msg');m.textContent=T[L][k];m.className='msg '+(k=='mo'?'ok':k=='m0'||k=='mw'?'':'bad');$('#save').disabled=k!='mo';ok=k=='mo'?$('#nm').value.trim():''}
 function check(){clearTimeout(ck);const v=$('#nm').value.trim();if(!/^(?=.{3,14}$)[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(v))return msg('m0');msg('mw');ck=setTimeout(()=>call('missionRankAlias',{alias:v,mode:'check'}).then(r=>{if($('#nm').value.trim()==v)msg(T.en[r.code]?r.code:'me')},()=>{if($('#nm').value.trim()==v)msg('me')}),450)}
 const lay=()=>$('#ldim').classList.contains('on')||$('#dim').classList.contains('on');
-function name(v){if(v&&!lay())push('pop');else if(!v&&!popping&&$('#dim').classList.contains('on'))back('pop');$('#dim').classList.toggle('on',!!v);if(v){$('#nm').value='';msg('m0');setTimeout(()=>$('#nm').focus({preventScroll:true}),500)}}
+function name(v){if(v&&on)guide('alias');else if(!v&&on)quiet();if(v&&!lay())push('pop');else if(!v&&!popping&&$('#dim').classList.contains('on'))back('pop');$('#dim').classList.toggle('on',!!v);if(v){$('#nm').value='';msg('m0');setTimeout(()=>$('#nm').focus({preventScroll:true}),500)}}
 function save(){const v=ok;if(!v)return;$('#save').disabled=true;call('missionRankAlias',{alias:v,mode:'save',case:CASE}).then(r=>{if(r.code!='mo')return msg(T.en[r.code]?r.code:'me');D.me.alias=r.alias||v;D.board.forEach(b=>{if(b[2])b[0]=D.me.alias});name(0);draw();place();tell()},()=>msg('me'))}
 const call=(n,b)=>window.AGC_RANK_CALL(n,b);
 function bind(){const f=$('#fr');f.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){start(+b.dataset.do)}});
  $('#close').onclick=leave;$('#edit').onclick=()=>name(1);$('#skip').onclick=()=>name(0);$('#leg').onclick=()=>leg(1);$('#lx').onclick=()=>leg(0);$('#save').onclick=save;$('#nm').oninput=check;$('#nm').onkeydown=e=>{if(e.key=='Enter')save()};
  $('#sg').onclick=()=>{msg('mw');call('missionRankAlias',{mode:'suggest'}).then(r=>{$('#nm').value=r.alias||'';msg(r.alias?'mo':'me')},()=>msg('me'))};
- $('#lt').onclick=e=>{const b=e.target.closest('[data-p]');b&&page(0,+b.dataset.p)};$('#pp').onclick=()=>page(pg-1);$('#pq').onclick=()=>page(pg+1);$('#gx').onclick=()=>goal(0,1);$('#gm').onclick=()=>goal(1,1);$$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+ $('#lt').onclick=e=>{const b=e.target.closest('[data-p]');b&&page(0,+b.dataset.p)};$('#pp').onclick=()=>page(pg-1);$('#pq').onclick=()=>page(pg+1);$('#gx').onclick=()=>goal(0,1);$('#gm').onclick=()=>{goal(1,1);guide('goal')};$$('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);b.dataset.tab=='lb'?guide('lb'):quiet()});
  $$('[data-g]').forEach(b=>b.onclick=()=>{LG=b.dataset.g;draw();place();tell()});
  $$('[data-w]').forEach(b=>b.onclick=()=>{CASE=b.dataset.w;SIM=[];load(1)});
  const r=R();r.onscroll=fade;['wheel','pointerdown','touchstart','keydown'].forEach(e=>r.addEventListener(e,()=>run++,{passive:true}));$('#jump').onclick=()=>glide(+$('#jump').dataset.go);
@@ -44294,7 +44297,7 @@ function saved(kind,st){if(!task||on||Date.now()-task.at>2700000)return;const st
 function comeBack(done){const k=task;if(depth[depth.length-1]=='act'){depth.pop();ours++;try{history.back()}catch(e){ours--}}task=null;if(k)clearTimeout(k.t);if(k)D=k.old;
  going=true;try{window.AGC_RANK_UNDER&&base&&window.AGC_RANK_UNDER(base)}finally{going=false}{const m=()=>{if(!on||!depth.length)return;try{history.replaceState({agcRank:depth.slice()},'','#mission-rank')}catch(e){}};setTimeout(m,350)}open(1);if(!k||!(done||k.saved))return load();
  const t=T[L];if(D.test){SIM.push({i:k.i,at:Date.now()+(k.i==4?15000:0)})}
- setTimeout(()=>load(0,1).then(()=>{if(!grown)say(t.pass);let n=0;const again=()=>{if(grown||++n>12||!on)return;load(0,1);setTimeout(again,15000)};grown||setTimeout(again,15000)}),900);grown=false}
+ setTimeout(()=>load(0,1).then(()=>{if(!grown){say(t.pass);guide('x',t.pass)}let n=0;const again=()=>{if(grown||++n>12||!on)return;load(0,1);setTimeout(again,15000)};grown||setTimeout(again,15000)}),900);grown=false}
 let grown=false,SIM=[],sayT=0;
 function say(x){const e=$('#say');e.textContent=x;e.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove('on'),9000)}
 /* only in the test views of Test Testerson, whose numbers are made up: what he just did is added to them, so he can watch the score move */
@@ -44303,20 +44306,91 @@ function pretend(d){if(!d.test||!SIM.length)return d;const m=d.me;for(const x of
 /* from the old score to the new one, slowly: number, circle and bar first, then rank, lists and place */
 let run2=0;function grow(a,d){const id=++run2,b=d.me.score,t0=performance.now(),ms=still?1:4200,n=W.findIndex((w,i)=>(d.me.parts[i]||0)>(a.me.parts[i]||0));grown=true;
  say(n<0?'+'+F(b-a.me.score):T[L].got(T[L].p[n][0],F(b-a.me.score)));$('.rng').style.setProperty('--c',col(b));$('#rg').style.strokeDashoffset=100-b;const j=$('.jb');if(j){j.style.setProperty('--w',b+'%');j.style.setProperty('--c',col(b))}
- (function step(now){if(id!=run2)return;const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);$('#tot').textContent=F1(k<1?Math.floor((a.me.score+(b-a.me.score)*e)*10)/10:b);if(k<1)return requestAnimationFrame(step);draw();place()})(t0)}
+ (function step(now){if(id!=run2)return;const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);$('#tot').textContent=F1(k<1?Math.floor((a.me.score+(b-a.me.score)*e)*10)/10:b);if(k<1)return requestAnimationFrame(step);draw();place()})(t0);{const a_=A[L],k0=rk(a.me.score),k1=rk(b);if(n>=0)guide('x',a_.grow(T[L].p[n][0],F(b-a.me.score),F(b))+(k1>k0?' '+a_.up(T[L].ranks[k1]):''))}}
 function leave(){if(depth[depth.length-1]=='page')back('page');else depth=[];shut()}
 function open(again){if(!D)return;if(on)return;build();if(!again){base=(window.AGC_RANK_VIEW&&window.AGC_RANK_VIEW())||'home';task=null;push('page')}draw();const nav=document.querySelector('header.nav');$('#fr').style.setProperty('--navh',(nav?Math.round(nav.getBoundingClientRect().bottom):84)+'px');
- host.style.pointerEvents='auto';on=true;tab('me');goal(!kept());void $('#fr').offsetWidth;$('#fr').classList.add('on');requestAnimationFrame(()=>{$('#rg').style.strokeDashoffset=100-D.me.score});fab(0);stars();cancelAnimationFrame(raf);sky();place();setTimeout(()=>on&&$('#close').focus({preventScroll:true}),400);load()}
+ host.style.pointerEvents='auto';on=true;tab('me');goal(!kept());void $('#fr').offsetWidth;$('#fr').classList.add('on');requestAnimationFrame(()=>{$('#rg').style.strokeDashoffset=100-D.me.score});fab(0);stars();cancelAnimationFrame(raf);sky();place();setTimeout(()=>on&&$('#close').focus({preventScroll:true}),400);if(!again)guide('page');load()}
 /* ALFRED's button steps aside while the rank page is open, it would sit on the leaderboard's own button */
 function fab(v){document.body.classList.toggle('agc-rk-open',!v)}
-function shut(keep){if(!on)return;on=false;run2++;fab(1);{const p=popping;popping=true;leg(0);name(0);popping=p}$('#say').classList.remove('on');$('#fr').classList.remove('on');host.style.pointerEvents='none';$('#rg').style.strokeDashoffset=100}
+function shut(keep){if(!on)return;on=false;run2++;fab(1);{const p=popping;popping=true;leg(0);name(0);popping=p}$('#say').classList.remove('on');quiet();$('#fr').classList.remove('on');host.style.pointerEvents='none';$('#rg').style.strokeDashoffset=100}
 /* the way in, on Home: the computer tile and the iPad / phone badge. Home only gets the badge, the rank, the alias and the score */
 function tell(){if(!D||!window.AGC_RANK_HOME)return;if(!document.body.classList.contains('agc-has-rank')){document.body.classList.add('agc-has-rank');const e=document.querySelector('#links .ap-rank');e&&e.removeAttribute('hidden');if(/^#mission-rank/.test(FIRST))setTimeout(()=>open(),1200)}L=lang();const K=rk(D.me.score);window.AGC_RANK_HOME({type:'agc_rank_home',defs:DEF,svg:badge(K),rank:T[L].ranks[K],alias:D.me.alias||'',score:D.me.score,shown:F1(D.me.score),color:col(D.me.score)})}
+/* ═══ FIELD OPS ALFRED ═══ He reads the same D, T and RU the page shows, so there is no second copy of a number or a rule. He changes nothing. */
+const A={en:{
+ page:(r,s,n,x,b,g)=>`You’re ${/^A/.test(r)?'an':'a'} ${r} with ${s}. ${n} more point${n=='1'?'':'s'} and you’re ${/^A/.test(x)?'an':'a'} ${x}.`+(b?` The quickest ${g}: ${b.toLowerCase().replace(/agc flow/,'AGC Flow')}.`:''),top:'You’re an Admiral with a perfect 100. I’d salute, but I’m holding the tray.',zero:'Everybody starts at zero, and the first points are paperwork. Your tax form, banking and agreement are five each.',
+ goal:(a,b)=>`These bring you the most right now: ${a}${b?', then '+b:''}. Press the button and I’ll meet you back here.`,
+ r:['Two halves: your profile and your projects. Only the last twelve months count.','Six ranks. Captain opens the leaderboard, Admiral takes a perfect hundred.','Five steps, five points each. Keep your certificate current, an expired one takes its five back.','These are the nine things we look at on a project. Fast and complete beats fancy.','On the board everybody is an alias. Same score? More projects goes first.','What we or the client change never costs you a point.','This is what is still open, the biggest gain on top.','And this is what you already have in the bank.'],
+ on:(p,n)=>`You’re in place ${p} of ${n}. Others only see your alias.`,off:(x,d)=>`The leaderboard starts at ${x} points. You’re ${d} away.`,
+ alias:'Pick a name nobody can connect to you or your company. I check whether it is free while you type.',
+ grow:(x,n,s)=>`${x} is in, plus ${n}. You’re at ${s} now.`,up:r=>`That makes you ${/^A/.test(r)?'an':'a'} ${r}. Congratulations.`,
+ who:'I can’t share that. On the leaderboard everybody is only an alias, and that includes you.',int:'I can’t share how AGC rates partners internally. Your Mission Rank score is yours to see, with every point explained.',
+ worth:(x,a,b)=>`${x}: up to ${b} points. You have ${a}.`,none:(x,b)=>`${x}: up to ${b} points. There is nothing on record for it yet, and that never counts against you.`,
+ why:(s,a,b,k)=>`Your score is ${s}: ${a} of 25 for your profile and ${b} of up to ${k} for your projects.`,lost:'Still open:',full:'You have every point there is. Well done.',
+ see:'Open Mission Rank',rul:'Open the rules',ali:'Change my alias'},
+fr:{
+ page:(r,s,n,x,b,g)=>`Vous êtes ${r} avec ${s}. Encore ${n} point${parseFloat(n)<2?'':'s'} et vous êtes ${x}.`+(b?` Le plus rapide, ${g} point${g=='1'?'':'s'} : ${b.toLowerCase().replace(/agc flow/,'AGC Flow')}.`:''),top:'Vous êtes Amiral avec un parfait 100. Je saluerais, mais je tiens le plateau.',zero:'Tout le monde part de zéro, et les premiers points sont de la paperasse. Formulaire fiscal, banque et entente : cinq chacun.',
+ goal:(a,b)=>`Voici ce qui rapporte le plus maintenant : ${a}${b?', puis '+b:''}. Appuyez sur le bouton, on se retrouve ici.`,
+ r:['Deux moitiés : votre profil et vos projets. Seuls les douze derniers mois comptent.','Six rangs. Capitaine ouvre le classement, Amiral demande un cent parfait.','Cinq étapes, cinq points chacune. Gardez votre certificat à jour, un certificat expiré reprend ses cinq points.','Voici les neuf choses que nous regardons sur un projet. Rapide et complet, c’est gagné.','Au classement, chacun n’est qu’un alias. Même score ? Plus de projets passe devant.','Ce que nous ou le client changeons ne vous coûte jamais un point.','Voici ce qui reste ouvert, le plus gros gain en premier.','Et voici ce que vous avez déjà en poche.'],
+ on:(p,n)=>`Vous êtes à la place ${p} sur ${n}. Les autres ne voient que votre alias.`,off:(x,d)=>`Le classement commence à ${x} points. Il vous en manque ${d}.`,
+ alias:'Choisissez un nom que personne ne peut relier à vous ou à votre entreprise. Je vérifie s’il est libre pendant que vous écrivez.',
+ grow:(x,n,s)=>`${x} : c’est reçu, plus ${n}. Vous êtes maintenant à ${s}.`,up:r=>`Vous voilà ${r}. Félicitations.`,
+ who:'Je ne peux pas le dire. Au classement, chacun n’est qu’un alias, et vous aussi.',int:'Je ne peux pas dire comment AGC évalue ses partenaires à l’interne. Votre score Mission Rank, lui, est à vous, chaque point est expliqué.',
+ worth:(x,a,b)=>`${x} : jusqu’à ${b} points. Vous en avez ${a}.`,none:(x,b)=>`${x} : jusqu’à ${b} points. Rien n’est encore enregistré, et cela ne vous coûte jamais rien.`,
+ why:(s,a,b,k)=>`Votre score est de ${s} : ${a} sur 25 pour votre profil et ${b} sur ${k} au plus pour vos projets.`,lost:'Encore ouvert :',full:'Vous avez tous les points possibles. Bravo.',
+ see:'Ouvrir Mission Rank',rul:'Ouvrir les règles',ali:'Changer mon alias'},
+es:{
+ page:(r,s,n,x,b,g)=>`Eres ${r} con ${s}. ${n} punto${n=='1'?'':'s'} más y eres ${x}.`+(b?` Lo más rápido, ${g} punto${g=='1'?'':'s'}: ${b.toLowerCase().replace(/agc flow/,'AGC Flow')}.`:''),top:'Eres Almirante con un 100 perfecto. Te saludaría, pero llevo la bandeja.',zero:'Todos empiezan en cero, y los primeros puntos son papeleo. Formulario fiscal, banco y acuerdo: cinco cada uno.',
+ goal:(a,b)=>`Esto es lo que más suma ahora: ${a}${b?', y después '+b:''}. Presiona el botón y nos vemos aquí de nuevo.`,
+ r:['Dos mitades: tu perfil y tus proyectos. Solo cuentan los últimos doce meses.','Seis rangos. Capitán abre la clasificación, Almirante pide un cien perfecto.','Cinco pasos, cinco puntos cada uno. Mantén tu certificado vigente, uno vencido se lleva sus cinco puntos.','Estas son las nueve cosas que miramos en un proyecto. Rápido y completo gana.','En la clasificación todos son solo un alias. ¿Mismo puntaje? Más proyectos va primero.','Lo que cambiamos nosotros o el cliente nunca te cuesta un punto.','Esto es lo que sigue abierto, lo que más suma va arriba.','Y esto es lo que ya tienes en la bolsa.'],
+ on:(p,n)=>`Estás en el lugar ${p} de ${n}. Los demás solo ven tu alias.`,off:(x,d)=>`La clasificación empieza en ${x} puntos. Te faltan ${d}.`,
+ alias:'Elige un nombre que nadie pueda relacionar contigo o con tu empresa. Reviso si está libre mientras escribes.',
+ grow:(x,n,s)=>`${x}: recibido, más ${n}. Ahora tienes ${s}.`,up:r=>`Con eso eres ${r}. Felicidades.`,
+ who:'Eso no lo puedo compartir. En la clasificación todos son solo un alias, y tú también.',int:'No puedo compartir cómo AGC califica a sus socios internamente. Tu puntaje de Mission Rank sí es tuyo, con cada punto explicado.',
+ worth:(x,a,b)=>`${x}: hasta ${b} puntos. Tienes ${a}.`,none:(x,b)=>`${x}: hasta ${b} puntos. Todavía no hay nada registrado, y eso nunca te resta.`,
+ why:(s,a,b,k)=>`Tu puntaje es ${s}: ${a} de 25 por tu perfil y ${b} de hasta ${k} por tus proyectos.`,lost:'Sigue abierto:',full:'Tienes todos los puntos posibles. Bien hecho.',
+ see:'Abrir Mission Rank',rul:'Abrir las reglas',ali:'Cambiar mi alias'}};
+const open_=()=>W.map((w,i)=>i).filter(i=>D.me.parts[i]!=null&&D.me.parts[i]<W[i]).sort((a,b)=>gain(b)-gain(a));
+/* his voice: one or two short sentences per view, once per visit, always about this partner. Sound off = silent. Moving on stops the old line at once */
+const SPOKEN={};let gT=0;
+const quiet=()=>{clearTimeout(gT);try{if(!document.querySelector('.alfc.open')&&window.AGC_hush)AGC_hush()}catch(e){}};
+function guide(k,x){quiet();L=lang();const a=A[L],t=T[L],s=D.me.score,K=rk(s),m=open_();let l='';
+ if(k=='page')l=K>4?a.top:s<=0?a.zero:a.page(t.ranks[K],F(s),F(AT[K+1]-s),t.ranks[K+1],m.length?t.p[m[0]][0]:'',m.length?F(gain(m[0])):'');
+ else if(k=='goal')l=m.length?a.goal(t.p[m[0]][0],m[1]!=null?t.p[m[1]][0]:''):a.full;
+ else if(k=='lb'){const i=D.board.findIndex(r=>r[2]);l=i<0?a.off(F(D.need),F(D.need-s)):a.on(i+1,D.board.length)}
+ else if(k=='alias')l=a.alias;else if(k[0]=='r')l=a.r[+k.slice(1)];else l=x;
+ if(!l||(!x&&SPOKEN[k]))return;gT=setTimeout(()=>{if(!on)return;SPOKEN[k]=1;try{if(window.AGC_soundOn&&AGC_soundOn()&&!(window.AGC_voiceMuted&&AGC_voiceMuted())&&window.AGC_say){AGC_say(l,L,true);return}}catch(e){}
+  if($('#fr').offsetWidth>700&&!lay())say(l)},900)}
+/* his answers in the chat. null = not about Mission Rank, the rest of ALFRED takes it */
+function talk(q){if(!D)return null;L=lang();const n=' '+String(q||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ')+' ',h=r=>r.test(n),a=A[L],t=T[L],u=RU[L],me=D.me,K=rk(me.score),m=open_();
+ const ctx=/^ (what am i missing|what do i miss|what s missing|que me manque t il|qu est ce qui me manque|il me manque quoi|que me falta|que me hace falta) +$/.test(n)||h(/ (mission rank|ranks?|ranking|my score|score|scores|leaderboard|alias|aliases|cadet|pilot|navigator|captain|commander|admiral|rangs?|classement|capitaine|commandant|amiral|navigateur|pilote|rango|puntaje|clasificacion|cadete|piloto|navegante|capitan|comandante|almirante) /)||(h(/ (points?|puntos?) /)&&!h(/ (meeting|access|contact|point of|entry) /));
+ if(h(/ (job score|agc rating|total rating|internal (score|rating)|rate me|how (does|do) agc rate|evalue|califica) /))return{paras:[a.int],acts:[[a.see,'rank:open']]};
+ if(h(/ (margin|markup|profit|client s?|clients?|quickbooks|marge|margen|ganancia) /))return null;
+ const named=D.board.some(r=>!r[2]&&n.includes(' '+r[0].toLowerCase()+' ')),last3=h(/ (last (three|3)|trois derniers|ultimos tres) .*(count|extra|comptent|cuentan|plus|mas) /),worth=h(/ (how much|what) (is|are|s) .* worth |combien vaut|cuanto vale/);
+ if(!ctx&&!named&&!last3&&!worth)return null;
+ if(named||(h(/ (who is|who s|whose|real name|which (company|partner|installer)|qui est|quelle entreprise|vrai nom|quien es|que empresa|nombre real) /)&&!h(/ (on|sur|en) (the |le |la )?(leaderboard|classement|clasificacion) /)&&!h(/ (my|mon|mi) (real|vrai|nombre) /)))return{paras:[a.who],acts:[[a.see,'rank:open']]};
+ const it=(s,i)=>s[1][i][1].replace(/<\/span>/g,'\n').replace(/<[^>]+>/g,'').trim().split('\n'),go=m.slice(0,2).map(i=>[t.d[i],'rank:do:'+i]),R=(p,x)=>({paras:p,acts:(x||[[a.rul,'rank:rules'],[a.see,'rank:open']])});
+ if(h(/ (alias|aliases) /))return R(it(u.l,1).concat(t.al+' '+(me.alias||'')),[[a.ali,'rank:alias'],[a.see,'rank:open']]);
+ const P=[/ (tax|w9|w 9|w8|fiscal) /,/ (bank|banking|eft|ach|bancaires?|banque|banco|bancarios) /,/ (agreement|contract|entente|contrat|acuerdo|contrato) /,/ (basic info|basic information|informations? de base|informacion basica) /,/ (insurance|certificate|coi|expired|assurance|certificat|expire|seguro|certificado|vencido) /,/ (quick reply|reply|answer(ing)? requests?|reponse|respuesta) /,/ (estimates?|quotes?|estimation|cotizacion) /,/ (confirm(ed|ing)?( the)? dates?|date confirmed|date confirmee|fecha confirmada) /,/ (dates? kept|keep(ing)? (the )?dates?|date respectee|fecha cumplida) /,/ (photos? the same day|same day|photos?|pictures?|fotos?) /,/ (every area|areas?|zones?) /,/ (one visit|return visit|come back|go back|revisit|visite|visita) /,/ (invoices?|facture|factura) /,/ (agc flow) /];
+ const i=P.findIndex(r=>h(r));
+ if(i>=0){const w=i<5?(i==4?u.ins:t.p[i][1]):u.s[i-5],v=me.parts[i];return R([v==null?a.none(t.p[i][0],W[i]):a.worth(t.p[i][0],F(v),W[i]),w],(v!=null&&v<W[i]?[[t.d[i],'rank:do:'+i]]:[]).concat([[a.rul,'rank:rules']]))}
+ if(worth&&!ctx)return null;
+ if(last3||h(/ (last three|trois derniers|ultimos tres|last 3) /))return R(it(u.h,3).concat(t.ml));
+ if(h(/ (who is|who can|get on|how do i get on|qui|quien|estar|entrer|entrar|minimum) /)&&h(/ (leaderboard|classement|clasificacion) /)){const b=D.board.findIndex(r=>r[2]);return R([it(u.l,0)[0],b<0?a.off(F(D.need),F(D.need-me.score)):a.on(b+1,D.board.length)],b<0?go.concat([[a.see,'rank:open']]):0)}
+ if(h(/ (same score|tie|tied|egalite|empate|mismo puntaje|meme score) /))return R(it(u.l,2));
+ if(h(/ (lose|lost|losing|come off|cost|drop|dropped|goes down|went down|perd|perdu|perdre|pierdo|perder|baja|bajo|resta) /))return R([u.ins,it(u.n,0)[0]]);
+ if(h(/ (12|twelve|months?|how long|mois|meses|old) /))return R(it(u.h,0));
+ if(h(/ (when|update|updated|updates|how fast|quand|mis a jour|cuando|actualiza) /))return R(it(u.h,4));
+ if(h(/ (what (does|do) .* (do|get|bring)|benefit|why should|worth it|for me|good for|sert|apporte|avantage|sirve|beneficio|gano) /))return R(it(u.h,5));
+ const miss=m.slice(0,5).map(i=>`${t.p[i][0]} +${G(i)}`),sum=(x,y)=>me.parts.slice(x,y).reduce((a,b)=>a+(b||0),0),pro=sum(0,5),job=Math.round((me.score-pro)*10)/10,cap=25*Math.min(3,me.jobs||0);
+ if(h(/ (why|explain|come from|made up|calculated|pourquoi|comment|calcul|calcule|por que|como se) /)&&h(/ (my|mon|mi|score|puntaje|points|puntos) /)&&!h(/ (how does|how do(es)? .* work|comment fonctionne|como funciona|next|more|plus|mas) /))return R([a.why(F(me.score),F(pro),F(job),cap||25)].concat(miss.length?[a.lost].concat(miss):[a.full]),go.concat([[a.see,'rank:open']]));
+ if(h(/ (how|works?|rules?|fonctionne|regles?|funciona|reglas?|earn) /)&&!h(/ (next|more|get to|become|reach|improve|higher|prochain|devenir|monter|siguiente|llegar|subir|mejorar|mas|plus|gagner|ganar) /))return R([u.h[1][1][0]+'. '+it(u.h,1)[0],u.h[1][2][0]+'. '+it(u.h,2)[0],it(u.h,0)[0]]);
+ return R([K>4?a.top:a.page(t.ranks[K],F(me.score),F(AT[K+1]-me.score),t.ranks[K+1],'','')].concat(miss.length?[a.lost].concat(miss):[a.full]),go.concat([[a.see,'rank:open']]))}
+function act_(x){const k=String(x).split(':');open();setTimeout(()=>{if(k[1]=='rules')leg(1);else if(k[1]=='alias')name(1);else if(k[1]=='do')start(+k[2])},k[1]=='do'?900:1400)}
 /* never old, nothing to refresh: a quiet look every minute and whenever he comes back to the tab. Only a real change redraws the page */
 let seen='',clock=0;function tick(){if(clock)return;clock=setInterval(()=>{document.hidden||load()},60000);document.addEventListener('visibilitychange',()=>{document.hidden||load()})}
 let busy=null;function load(anim,now){if(busy&&!anim&&!now)return busy;const q=[CASE?'case='+CASE:'',now?'now=1':''].filter(Boolean).join('&');const p=busy=call('missionRank'+(q?'?'+q:'')).then(d=>{busy=null;if(!d||!d.on)return;d=pretend(d);const j=JSON.stringify(d);tick();if(j===seen&&!anim)return;seen=j;const was=D;D=d;CASE=d.test||'';tell();if(on&&was&&was.test==d.test&&d.me.score>was.me.score&&!anim)grow(was,d);else if(host){draw();if(on)place()}},()=>{busy=null;if(!D&&tries<8)setTimeout(()=>{D||load()},Math.min(60000,3000*++tries))});return p}
 let tries=0;
-window.AGC_RANK={open:()=>open(),close:()=>{const o=on;if(!popping&&!going)(task=null,unwind());shut()},saved:saved,pending:v=>!!(task&&!on&&(v=='profile'?typeof task.go=='number':v==task.go)),back:()=>comeBack(0),has:()=>!!D,home:()=>{D?tell():load()},isOpen:()=>on};
+window.AGC_RANK={open:()=>open(),close:()=>{const o=on;if(!popping&&!going)(task=null,unwind());shut()},saved:saved,pending:v=>!!(task&&!on&&(v=='profile'?typeof task.go=='number':v==task.go)),back:()=>comeBack(0),has:()=>!!D,talk:talk,act:act_,home:()=>{D?tell():load()},isOpen:()=>on};
 })();
 </script>
 <script>
@@ -45990,7 +46064,7 @@ window.AGC_RANK={open:()=>open(),close:()=>{const o=on;if(!popping&&!going)(task
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6418;   /* 6.418 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
+  var AGC_BUILD = 6419;   /* 6.419 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
   var AGC_BUILD_WAS = 6414;   /* 6.414 (Dec 30 2026, Archibald, relay recIcH6SX5oMdIqle): every AGC logo in AGC Flow (menu bar, sign-in, project view, onboarding) is the one dimensional spinning mark. */ /* 6.413 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW): Shipping 'Date shipped' showed the day before (date read as UTC midnight), now read at noon. */ /* 6.412 (Dec 28 2026, Humphrey, relay recHTvOQAgG0repWV, Chris: 'not in the portal ... until it's fully done'): one-form tax card OUT of the portal again, Test Testerson included; tax step exactly as in 6.410 for everyone. The 6.411 portal hookup is kept on branch onetax-portal-6411. */ var AGC_BUILD_PREV_6411 = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
