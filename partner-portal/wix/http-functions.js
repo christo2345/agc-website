@@ -1640,7 +1640,7 @@ const RANK_TESTER = new Set(['rec2oUAo2Nv9Xqqoj']);  // gets the three test view
 const RANK_STATUS_F = 'fldes2LEUrVdlP7Up';           // AGC INSTALLERS status, read live: DO NOT USE is never on the board
 const RANK_ALIAS_F = 'fldTutaZPV68nzXH2';            // AGC INSTALLERS · ALIAS
 const RANK_TOP = 100, RANK_MIN = 75;
-let rankCache = { at: 0, rows: null, people: null };
+let rankCache = { at: 0, rows: null, people: null }, rankReading = null, rankGen = 0;
 const rankDown = (v) => Math.max(0, Math.min(100, Math.floor((Number(v) || 0) * 10 + 1e-6) / 10));   // one decimal, never rounded up
 export function options_missionRank(request) { return preflight(request); }
 export function options_missionRankAlias(request) { return preflight(request); }
@@ -1660,28 +1660,38 @@ async function rankPages(path) {
   } while (offset);
   return all;
 }
-async function rankLoad(fresh) {
-  if (!fresh && rankCache.rows && Date.now() - rankCache.at < 60 * 1000) return rankCache;
+// reading everything takes a moment: two askers at the same time share one read (Jan 1 2027)
+async function rankLoad(fresh, keep = 60 * 1000) {
+  if (!fresh && rankCache.rows && Date.now() - rankCache.at < keep) return rankCache;
+  if (rankReading) return rankReading;
+  const p = rankReading = rankLoadNow();
+  try { return await p; } finally { if (rankReading === p) rankReading = null; }
+}
+async function rankLoadNow() {
+  const gen = rankGen;
   // alias and DO NOT USE come live from the installer records (both can change any day)
-  const people = new Map();
+  const people = new Map(), line = rankPages('/' + BASE + '/' + RANK_TABLE + '?returnFieldsByFieldId=true&pageSize=100'); line.catch(() => {});   // both lists side by side
   for (const r of await rankPages('/' + BASE + '/' + INSTALLERS_TABLE + '?returnFieldsByFieldId=true&pageSize=100&fields%5B%5D=' + RANK_STATUS_F + '&fields%5B%5D=' + RANK_ALIAS_F)) {
     const f = r.fields || {};
     people.set(r.id, { alias: String(f[RANK_ALIAS_F] || '').trim(), off: /DO NOT USE/i.test(String(f[RANK_STATUS_F] || '')) });
   }
-  const rows = (await rankPages('/' + BASE + '/' + RANK_TABLE + '?returnFieldsByFieldId=true&pageSize=100')).map((r) => {
+  const rows = (await line).map((r) => {
     const f = r.fields || {}, p = (() => { try { return JSON.parse(f[RF.parts] || '[]'); } catch (e) { return []; } })();
     const ids = String(f[RF.ids] || '').match(/rec[A-Za-z0-9]{14}/g) || [], who = ids.map((x) => people.get(x)).filter(Boolean);
     return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: rankDown(f[RF.score]), since: String(f[RF.since] || '9999'),
       jobs: Number(f[RF.jobs]) || 0, parts: Array.from({ length: 14 }, (_, i) => (typeof p[i] === 'number' ? p[i] : null)), ids, test: String(f[RF.test] || ''), name: String(f[RF.name] || ''), at: String(f[RF.at] || '') };
   });
-  rankCache = { at: Date.now(), rows, people };
-  return rankCache;
+  const all = { at: Date.now(), rows, people };
+  if (gen === rankGen) rankCache = all;   // an alias saved in the meantime: this read is already old
+  return all;
 }
 function rankMine(rows, inst, testCase) {
   if (RANK_TESTER.has(inst.id)) return rows.find((r) => r.test === (/^(high|low|new)$/.test(testCase) ? testCase : 'high')) || null;
   return rows.find((r) => !r.test && r.ids.indexOf(inst.id) >= 0) || null;
 }
-const rankName = (inst) => { const f = (inst && inst.fields) || {}, v = (x) => String(Array.isArray(x) ? x[0] : x || '').trim(); return v(f['COMPANY']).split(' - ')[0].trim() || [v(f['FIRST NAME']), v(f['LAST NAME'])].filter(Boolean).join(' '); };
+// the signed-in record comes by FIELD ID (partnerSession): FIRST NAME, LAST NAME, COMPANY, EMAIL 1, ACCOUNTING EMAIL:, WEBSITE, ADDRESS, STATE / PROVINCE, FIRST NAME:, LAST NAME:
+const RANK_ME = { first: 'fldy6FqMqAnbn3aAY', last: 'fldDCZfYpL4BhlTlD', company: 'fld1tWSQG0N6eUkAy', rest: ['fldNqCuxttmg4GsWn', 'fldB4gpgkg6jC5SiT', 'fldyZVTLI5dEuoKfU', 'fldQyrHZxQ8YYIeLa', 'fld5mR5cYus5qtmnA', 'fld7kWuTeVY6a90nM', 'fldVRru69i6JRDfZ9'] };
+const rankName = (inst) => { const f = (inst && inst.fields) || {}, v = (x) => String(Array.isArray(x) ? x[0] : x || '').trim(); return [v(f[RANK_ME.first]), v(f[RANK_ME.last])].filter(Boolean).join(' ') || v(f[RANK_ME.company]).split(' - ')[0].trim(); };
 // ─── RIGHT AWAY (Chris, Dec 31, relay rec0mWcRtp3Ga83Mj) ─── whenever somebody looks at Mission Rank, the server first asks Airtable what changed since the
 // last look (partner records, projects, photos, partner record lines) and works out ONLY those companies again. So a score on a screen is never old, and no
 // automation had to be added. Two looks within 20 seconds share one. Everything that goes wrong here is only logged: the saved scores are shown, and the
@@ -1806,7 +1816,7 @@ async function rankReadMany(table, F, list, one) {   // OR(...) in slices, side 
 }
 const RANK_SAME = {}; // IN THE LIVE FILE ONLY: the few companies that are on file under two names (never in this public copy; kept in the daily run's script)
 const rankKey = (s) => { const n = String(s || '').replace(/\s+/g, ' ').split(' - ')[0].trim().toLowerCase(); return RANK_SAME[n] || n; };
-let rankLook = { at: 0, run: null };
+let rankLook = { at: 0, run: null, began: 0 };
 async function rankFresh() {
   const { rows } = await rankLoad(true), mark = rows.find((r) => r.test === 'high'), start = new Date();
   // the last look is kept on the first test line (UPDATED). Never further back than a day and a half: the daily run has the rest.
@@ -1844,9 +1854,16 @@ async function rankFresh() {
   }
   return stamp();
 }
-async function rankSoon() {
-  if (!rankLook.run && Date.now() - rankLook.at > 20e3) rankLook.run = rankFresh().catch((e) => console.error('missionRank fresh', e)).then(() => { rankLook = { at: Date.now(), run: null }; });
-  if (rankLook.run) await Promise.race([rankLook.run, new Promise((ok) => setTimeout(ok, 6000))]);   // never keeps the page waiting: the next look has it
+// Jan 1 2027 (Chris: the tile takes too long): an ordinary look does not wait for it any more, the page looks again every minute and has it then. Only
+// right after an action (now=1) the answer waits. If a look was cut off half way (no end after 30 seconds), the next one starts again and waits for it.
+async function rankSoon(wait) {
+  const stuck = rankLook.run && Date.now() - rankLook.began > 30e3;
+  if (stuck) console.warn('missionRank: the last look was cut off, this one waits');
+  if (stuck || (!rankLook.run && Date.now() - rankLook.at > 20e3)) {
+    const me = { at: 0, run: null, began: Date.now() }; rankLook = me;
+    me.run = rankFresh().catch((e) => console.error('missionRank fresh', e)).then(() => { if (rankLook === me) rankLook = { at: Date.now(), run: null, began: 0 }; });
+  }
+  if (rankLook.run && (wait || stuck)) await Promise.race([rankLook.run, new Promise((ok) => setTimeout(ok, 6000))]);   // never keeps the page waiting: the next look has it
 }
 // GET /_functions/missionRank   (?case=high|low|new works for Test Testerson only)
 export async function get_missionRank(request) {
@@ -1854,8 +1871,9 @@ export async function get_missionRank(request) {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
     if (!RANK_ON.has(inst.id)) return okJson({ on: false }, request);
-    await rankSoon();
-    const { rows, people } = await rankLoad(false);
+    const now = String((request.query && request.query.now) || '') === '1';
+    await rankSoon(now);
+    const { rows, people } = await rankLoad(false, now ? 60 * 1000 : 10 * 60 * 1000);   // the saved list at once, never older than 10 minutes
     // a partner who was invited today has no line yet (the scores run once a day): he starts at 0
     const me = rankMine(rows, inst, String((request.query && request.query.case) || '')) || (RANK_TESTER.has(inst.id) ? null : { id: '', alias: '', off: false, score: 0, since: '9999', jobs: 0, ids: [inst.id], test: '', parts: Array.from({ length: 14 }, (_, i) => (i < 5 ? 0 : null)) });
     if (!me) return okJson({ on: false }, request);
@@ -1874,9 +1892,9 @@ const RANK_NO = ['agc', 'alfred', 'groundcontrol', 'admin', 'fuck', 'shit', 'bit
 const RANK_GENERIC = ['signs', 'sign', 'graphics', 'graphic', 'wraps', 'wrap', 'install', 'installs', 'installation', 'installations', 'inc', 'ltd', 'llc', 'corp', 'company', 'the', 'and', 'com', 'net', 'org', 'www', 'gmail', 'hotmail', 'outlook', 'yahoo', 'icloud', 'live', 'info', 'sales', 'office', 'contact', 'services', 'street', 'avenue', 'road', 'unit', 'suite', 'north', 'south', 'east', 'west', 'canada', 'usa', 'united', 'states'];
 function rankOwnWords(inst) {
   const f = (inst && inst.fields) || {}, out = new Set();
-  for (const k of ['FIRST NAME', 'LAST NAME', 'COMPANY', 'EMAIL 1', 'ACCOUNTING EMAIL:', 'WEBSITE', 'ADDRESS', 'STATE / PROVINCE', 'FIRST NAME:', 'LAST NAME:', 'ACCOUNT NAME:']) {
+  for (const k of [RANK_ME.first, RANK_ME.last, RANK_ME.company, ...RANK_ME.rest]) {
     const p = String(Array.isArray(f[k]) ? f[k].join(' ') : (f[k] || '')).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(rankNorm);
-    [p.slice(0, 2).join(''), ...(k === 'COMPANY' ? [p.join('')] : []), ...p].forEach((x) => { if (x.length > 2 && RANK_GENERIC.indexOf(x) < 0) out.add(x); });
+    [p.slice(0, 2).join(''), ...(k === RANK_ME.company ? [p.join('')] : []), ...p].forEach((x) => { if (x.length > 2 && RANK_GENERIC.indexOf(x) < 0) out.add(x); });
   }
   return [...out];
 }
@@ -1917,7 +1935,7 @@ export async function post_missionRankAlias(request) {
       if (!r.ok) { console.warn('missionRankAlias airtable error', r.status); rankCache.at = 0; return serverErrorJson('airtable write failed', request); }
       if (people.has(id)) people.get(id).alias = alias; else people.set(id, { alias, off: false });
     }
-    rankCache.at = 0;
+    rankCache.at = 0; rankGen++; rankReading = null;
     return okJson({ code: 'mo', alias }, request);
   } catch (e) { console.error('missionRankAlias', e); return serverErrorJson(null, request); }
 }
