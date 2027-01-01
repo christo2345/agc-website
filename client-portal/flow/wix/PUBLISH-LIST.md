@@ -4,6 +4,14 @@ Draft for Chris's publish decision (Dec 29 2026). P3, Dec 25 2026; updated to Cl
 
 Hard date (Chris, Dec 28): live, tested and signed off before Tue Jan 12, 10 AM Mexico City, when the January client email goes out with an 'Open my client portal' button.
 
+## LAUNCH LIST, Jan 29 2027: the February 2 client email (Barnaby, Chris on relay rec9stoStvnWkzhwQ, Dec 31 2026)
+Words and design are approved (preview 4). Before Chris ticks APPROVED BY CHRIS on MARKETING SENDS recnhhNovRVdJUKOW:
+- [ ] The client portal is really live.
+- [ ] Every line of the email checked once more against the live portal, the eight crew lines included.
+- [ ] Every client's own link checked.
+- [ ] Install photos show in the portal (relay recGlKg9UUjZCAz9I)? Then ask Chris if the photo line goes back in, with a new preview.
+- Ticked, the email sends itself to all clients on February 2. Only Chris ticks it. No desk does.
+
 ## 0. STATUS CHECK, Dec 28 2026 (Humphrey, read only, nothing changed)
 - The Client Flow Wix part is ALREADY LIVE. The published site serves `/_functions/clientFlowPage`, and www.americangraphiccontractors.com/client-portal shows the Client Flow sign-in.
 - The editor's backend files `clientFlow.web.js`, `clientFlowApi.js` and `clientFlowSession.js` match GitHub main line for line.
