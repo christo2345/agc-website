@@ -15933,7 +15933,23 @@ function setCompany(company){
     el.textContent=String(company||'').trim();
     if(el.textContent)el.title=el.textContent;else el.removeAttribute('title');   // full name on hover when it is cut short
   });
+  coFit();
 }
+/* 6.426: the company name takes the type of the "My Projects" title itself (font, weight, spacing, size) and gets smaller until it fits beside the figure */
+function coFit(){
+  try{
+    const el=document.getElementById('projects-company'),box=el&&el.closest('.card-budget'),card=el&&el.closest('.card'),h=card&&card.querySelector('.card-title');
+    if(!h||!box||getComputedStyle(el).position!=='absolute'||box.closest('.projects-summary-row').querySelector('.weather-alerts:not([style*="none"])')){if(el)el.style.cssText='';return;}
+    const c=getComputedStyle(h),px=parseFloat(c.fontSize)||26,set=(k,v)=>el.style.setProperty(k,v,'important');
+    set('font-family',c.fontFamily);set('font-weight',c.fontWeight);set('font-style',c.fontStyle);set('font-stretch',c.fontStretch);set('line-height','1.15');
+    const em=(parseFloat(c.letterSpacing)||0)/px;
+    let right=0;box.querySelectorAll('.card-budget-label,.card-budget-amount,.card-budget-loading,.card-budget-count').forEach(x=>{const r=document.createRange();r.selectNodeContents(x);right=Math.max(right,x.offsetWidth?Math.min(x.offsetWidth,r.getBoundingClientRect().width||0):0)});
+    const room=box.clientWidth-16-16-right-22;let f=px;
+    const put=()=>{set('font-size',f+'px');set('letter-spacing',(em*f).toFixed(2)+'px')};put();
+    if(el.scrollWidth>room){f=Math.max(11,f*room/el.scrollWidth);put();let n=0;while(el.scrollWidth>room&&f>11&&n++<30){f-=.5;put()}}
+  }catch(_e){}
+}
+try{window.addEventListener('resize',function(){setTimeout(coFit,60)});document.addEventListener('DOMContentLoaded',function(){const b=document.getElementById('projects-budget');if(!b)return;new ResizeObserver(function(){coFit()}).observe(b);new MutationObserver(function(){coFit()}).observe(document.getElementById('projects-budget-amount'),{childList:true,characterData:true,subtree:true});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(coFit)})}catch(_e){}
 
 // ─── STEP COMPLETION DETECTION ─────────────────────────────────────────────
 // Mirrors the auto-complete logic inside html1's loadRecord() — a step is
@@ -19389,19 +19405,36 @@ function showInvoiceSuccess(){
 /* 6.425 (Chris, Jan 1 2027): the tile's badge, rank and score use the room the tile has */
 @media (min-width:901px){
  body.agc-rk-on .agc-rk-tile{container-type:size;display:flex;align-items:center;justify-content:center;padding:0}
- body.agc-rk-on .agc-rk-tile svg[viewBox]{width:min(33cqw,58cqh);height:min(33cqw,58cqh);flex:none}
+ body.agc-rk-on .agc-rk-tile svg[viewBox]{width:min(24cqw,44cqh);height:min(24cqw,44cqh);flex:none}
  body.agc-rk-on .agc-rk-tile .tx{margin-left:min(5cqw,16px);min-width:0;display:block;text-align:left}
- body.agc-rk-on .agc-rk-tile b{font-size:clamp(13.5px,min(8.4cqw,15cqh),24px);line-height:1.1;white-space:nowrap}
- body.agc-rk-on .agc-rk-tile small{font-size:clamp(11px,min(5.3cqw,10cqh),15px);margin-top:min(3cqh,5px);white-space:nowrap}
- body.agc-rk-on .agc-rk-tile strong{display:block;font-size:clamp(17px,min(12.4cqw,21cqh),36px);line-height:1.05;margin-top:min(4cqh,7px)}
+ body.agc-rk-on .agc-rk-tile b{font-size:clamp(12.5px,min(6.5cqw,12cqh),18.5px);line-height:1.1;white-space:nowrap}
+ body.agc-rk-on .agc-rk-tile small{font-size:clamp(10.5px,min(4.7cqw,8.6cqh),13px);margin-top:min(3cqh,5px);white-space:nowrap}
+ body.agc-rk-on .agc-rk-tile strong{display:block;font-size:clamp(16px,min(9cqw,16.5cqh),26px);line-height:1.05;margin-top:min(4cqh,7px)}
 }
+/* 6.426 (Chris, Jan 1 2027): the company name in the earnings box is set exactly like the "My Projects" title, on one line (coFit makes it smaller
+   until it fits), and "Total AGC Earnings" stands right above its figure */
 @media (min-width:901px) and (hover:hover) and (pointer:fine){
- html body .cards .card .card-budget > .cb-head > .cb-company{color:#fff !important;font-size:clamp(16px,1.25vw,23px) !important;line-height:1.2 !important;letter-spacing:.2px !important;white-space:normal;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
- html body .cards .card .projects-summary-row:has(> .weather-alerts:not([style*="none"])) > .card-budget > .cb-head > .cb-company{font-size:13.5px !important;line-height:1.15 !important}
+ html body .cards .card .projects-summary-row > .card-budget{position:relative;justify-content:center !important;gap:3px !important}
+ html body .cards .card .projects-summary-row > .card-budget > .cb-head{display:flex !important;justify-content:flex-end;margin:0 !important}
+ html body .cards .card .projects-summary-row > .card-budget > .cb-head > .card-budget-label{margin:0 !important;line-height:1.1}
+ html body .cards .card .projects-summary-row > .card-budget .card-budget-main{margin:0 !important;line-height:1}
+ html body .cards .card .projects-summary-row > .card-budget .card-budget-count{margin:0 !important}
+ html body .cards .card .projects-summary-row:not(:has(> .weather-alerts:not([style*="none"]))) > .card-budget > .cb-head > .cb-company{position:absolute;left:16px;top:50%;bottom:auto;transform:translateY(-50%) !important;max-width:none;white-space:nowrap;overflow:visible;text-transform:none !important;color:#fff !important}
+ html body .cards .card .projects-summary-row:has(> .weather-alerts:not([style*="none"])) > .card-budget > .cb-head > .cb-company{color:#fff !important;font-size:12.5px !important;text-transform:none !important}
 }
 @media (min-width:901px) and (max-height:760px) and (hover:hover) and (pointer:fine){
- html body .cards .card .projects-summary-row:not(:has(> .weather-alerts:not([style*="none"]))) > .card-budget > .cb-head > .cb-company{position:absolute;left:14px;top:50%;transform:translateY(-50%) !important;max-width:calc(100% - 180px);font-size:clamp(14px,1.2vw,18px) !important;line-height:1.15 !important}
- html body .cards .card .card-budget > .cb-head > .card-budget-label{margin-left:auto}
+ html body .cards .card .projects-summary-row > .card-budget{gap:1px !important;padding-top:4px !important;padding-bottom:4px !important}
+ html body .cards .card .projects-summary-row > .card-budget .card-budget-amount{font-size:clamp(20px,4.2vh,32px) !important;line-height:1 !important}
+ html body .cards .card .projects-summary-row > .card-budget .card-budget-count{font-size:10px !important;line-height:1.1 !important}
+}
+/* 6.426 (Chris): iPad on its side: the badge stands above Commander, Mission Rank and the score, so the narrow tile is filled without crowding */
+@media (min-width:901px) and (pointer:coarse){
+ body.agc-rk-on .agc-rk-tile{flex-direction:column;gap:min(5cqh,6px)}
+ body.agc-rk-on .agc-rk-tile svg[viewBox]{width:min(36cqh,46cqw);height:min(36cqh,46cqw)}
+ body.agc-rk-on .agc-rk-tile .tx{margin:0;text-align:center}
+ body.agc-rk-on .agc-rk-tile b{font-size:clamp(12px,min(14.5cqh,11cqw),20px);line-height:1.05}
+ body.agc-rk-on .agc-rk-tile small{font-size:clamp(10px,min(10.5cqh,8cqw),14px);margin-top:min(1.5cqh,3px);line-height:1.1}
+ body.agc-rk-on .agc-rk-tile strong{font-size:clamp(14px,min(17cqh,14cqw),25px);margin-top:min(2cqh,4px);line-height:1}
 }
 </style>
 <script>
@@ -44021,7 +44054,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .row svg{width:40px;height:40px}.row .p{color:#9ba1a7;font-variant-numeric:tabular-nums}.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .j{color:#c3c8cd;font-variant-numeric:tabular-nums}.row .s{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;color:var(--c)}.row em{font-style:normal;color:#aab0b5;font-size:13px;margin-left:7px}
 .row.you{background:rgba(146,198,75,.17);border-radius:9px;border-color:transparent;font-weight:700}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;min-height:36px}
-.jump{padding:8px 13px;font-size:13px;flex:none;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity 1.2s var(--slow),transform 1.2s var(--slow),visibility 0s 1.2s}.jump.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 .note{color:#9ba1a7;font-size:13px;line-height:1.35}
 .gate{display:none;align-items:center;gap:14px;margin-top:10px;padding:12px 16px;border-radius:12px;background:rgba(146,198,75,.17)}.gate.on{display:flex}.gate svg{width:44px;height:44px;flex:none}.gate b{display:block;font-size:17px;font-weight:800;line-height:1.3}.gate b em{font-style:normal;color:var(--g)}.gate p{color:#d5d9dd;font-size:14.5px;margin-top:2px}.gate .do{margin-left:auto}
 .dim{position:absolute;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:20px;opacity:0;visibility:hidden;transition:opacity 1.4s var(--slow),visibility 0s 1.4s}.dim.on{opacity:1;visibility:inherit;transition-delay:0s}
@@ -44175,7 +44207,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #sum{--nb:min(50px,7.2cqh)}#lad{gap:34px}#lad .nb{min-width:92px}#lad .nb strong{font-size:15px}#lad .nb small{font-size:13px}#lad .tk{--m:21px;font-size:12.5px}#lad .jb{height:8px}
 .nog #sum .rng{width:min(236px,32cqh)}.nog #sum .rng b{font-size:min(72px,9.8cqh)}.nog #sum .rng small{font-size:16px}.nog #sum .wh p{font-size:18px}.nog #sum .wh h2{font-size:min(58px,8cqh)}.nog #sum .wh>strong{font-size:24px}.nog #sum .al{font-size:15.5px}.nog #sum{--nb:min(70px,10cqh)}.nog #lad .nb strong{font-size:18px}.nog #lad .nb small{font-size:14px}.nog #lad .tk{--m:27px;font-size:13.5px}}
 @container f (min-width:561px) and (max-width:1000px) and (min-height:900px){.leg{height:900px;max-height:100%}}
-.row.you .n{line-height:1.2}.row.you em{display:block;margin:1px 0 0;font-size:12.5px;font-weight:600}
+.row.you .n{line-height:1.2}@container f (min-width:1001px) and (max-width:1300px){.cols,.row{grid-template-columns:24px 36px minmax(0,1fr) 48px;gap:8px}.row.you .n{font-size:13.8px;letter-spacing:-.2px}}.row.you em{display:block;margin:1px 0 0;font-size:12.5px;font-weight:600}
 @container f (max-width:560px){.rr{gap:8px}.rr span{font-size:11.6px}.rr strong{font-size:14.4px}.rr strong em{font-size:11px}}
 @container f (max-width:560px) and (max-height:600px){.wh p{margin-bottom:1px}.wh h2{font-size:21px}.al{margin:0 0 4px}#rank:not(.nog) #lad{margin-top:20px}.wh button{padding:5px 12px!important}}
 
@@ -44202,7 +44234,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #rank .top{transition:opacity .7s var(--slow),visibility 0s}#rank:has(.dim.on) .top{opacity:0;visibility:hidden;transition:opacity .5s var(--slow),visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){.tn.go>i{transition:none}}
 /* 6.423: a narrower leaderboard on the computer, the room goes to his own side */
-@container f (min-width:1001px){.main{grid-template-columns:minmax(0,1fr) clamp(320px,27cqw,392px);gap:52px}.lb .mk{line-height:1.4}
+@container f (min-width:1001px){.main{grid-template-columns:minmax(0,1fr) clamp(342px,27cqw,392px);gap:52px}.lb .mk{line-height:1.4}
 #sum .rng{width:min(196px,26cqh)}#sum .rng b{font-size:min(60px,8cqh)}#sum .wh h2{font-size:min(52px,7cqh)}.nog #sum .rng{width:min(262px,34cqh)}.nog #sum .rng b{font-size:min(80px,10.6cqh)}.nog #sum .wh h2{font-size:min(66px,8.8cqh)}}
 /* change my alias: X at the top right, the alias he has now, and a real button for a suggestion */
 .box{width:min(470px,100%)}.box header{display:flex;align-items:center;justify-content:space-between;gap:14px}.box p{margin:10px 0 18px}
@@ -44210,8 +44242,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .nl{display:block;font-size:14px;font-weight:700;color:#fff;margin-bottom:8px}#dim #sg{display:block;width:100%;margin-top:10px;padding:14px;font-size:16px;font-weight:700}#dim .msg{min-height:0;height:54px;padding-top:10px}
 @container f (max-width:560px){.box{padding:20px 18px}.box h3{font-size:20px}}
 /* room for ALFRED in the corner */
-#rank .foot{padding-right:58px}
-@container f (max-width:560px){#rank .foot{padding-right:62px}#rank .foot .note{font-size:12px}.jump{padding:8px 10px;font-size:12px}.pgr{padding-right:66px}}
+#rank .foot{min-height:24px}@container f (min-width:1001px){#rank .foot{margin-left:-8px;margin-right:-8px}}
+@container f (max-width:560px){.pgr{padding-right:66px}}
 #rank #lad.full{grid-template-columns:minmax(0,1fr) auto}#lad.full .jw{margin-left:26px}#lad.full .nb{margin-left:16px}.nb.adm{position:relative}.nb.adm .spk{position:absolute;left:50%;top:0;pointer-events:none;transform:translateX(-50%)}
 .adm .gw{display:none}.adm #gm{display:none}
 .qc-pixels{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
@@ -44301,7 +44333,7 @@ const HTML=`<div class="rk-root" id="fr" role="region" aria-label="Mission Rank"
 <div class="hro"><div class="nb adm" id="admb"></div><div class="rng"><svg class="orb" viewBox="0 0 100 100"><circle class="a" cx="50" cy="50" r="46"/><circle class="b" id="rg" cx="50" cy="50" r="46" pathLength="100"/><g class="rt"><path d="M50 .9V7.1" transform="rotate(144 50 50)"/><path d="M50 .9V7.1" transform="rotate(216 50 50)"/><path d="M50 .9V7.1" transform="rotate(270 50 50)"/><path d="M50 .9V7.1" transform="rotate(324 50 50)"/><path d="M50 .9V7.1" transform="rotate(360 50 50)"/></g></svg><div><b id="tot"></b><small data-t="of"></small></div></div><div class="wh"><p data-t="q"></p><h2 data-t="r2"></h2><strong data-t="ali"></strong><span class="al" id="al"></span><div class="bt"><button class="x" id="edit" data-snd="open" data-t="edit"></button><button class="x" id="gm" data-t="more"></button></div></div></div>
 <div class="nx" id="lad"></div>
 <div class="gw"><div class="goal"><button class="xx tmx" id="gx" data-snd="close">✕</button><h3 data-t="next"></h3><p data-t="why"></p><div id="acts"></div></div></div></div></div>
-<div class="lb"><header><h3 data-t="lb"></h3><span class="cap" id="cap"></span></header><p class="mk"><b data-t="mk1"></b> <span data-t="mk2"></span></p><div class="cols"><span></span><span></span><span data-t="calias"></span><span data-t="cscore"></span></div><div class="lbx"><div class="rows" id="rows" tabindex="0"></div><div class="sb" id="sb" aria-hidden="true"><i></i></div></div><div class="gate" id="gate"></div><div class="foot"><p class="note" data-t="note"></p><button class="x jump" id="jump"></button></div></div></div>
+<div class="lb"><header><h3 data-t="lb"></h3><span class="cap" id="cap"></span></header><p class="mk"><b data-t="mk1"></b> <span data-t="mk2"></span></p><div class="cols"><span></span><span></span><span data-t="calias"></span><span data-t="cscore"></span></div><div class="lbx"><div class="rows" id="rows" tabindex="0"></div><div class="sb" id="sb" aria-hidden="true"><i></i></div></div><div class="gate" id="gate"></div><div class="foot"><p class="note" data-t="note"></p></div></div></div>
 <div class="dim" id="ldim"><div class="leg" role="dialog" aria-modal="true" aria-labelledby="lgh"><header><h3 id="lgh" data-t="legend"></h3><button class="tmx" id="lx" data-snd="close">✕</button></header><div class="lt" id="lt"></div><div class="lk" id="lgs"></div><div class="pgr"><button class="x" id="pp" data-snd="sec" data-t="prev"></button><span id="pn"></span><button class="x" id="pq" data-snd="sec" data-t="nxt"></button></div></div></div>
 <div class="dim" id="dim"><div class="box" role="dialog" aria-modal="true" aria-labelledby="nh"><header><h3 id="nh" data-t="nh"></h3><button class="tmx" id="nx" data-snd="close">✕</button></header><p data-t="np"></p><div class="cur"><small data-t="cura"></small><b id="cura"></b></div><label class="nl" for="nm" data-t="newa"></label><input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="x" id="sg" data-t="sg"></button><div class="msg" id="msg" role="status"></div><div class="act"><button class="x" id="skip" data-snd="close" data-t="skip"></button><button class="x" id="save" data-t="save"></button></div></div></div>
 </section></div>`;
@@ -44324,7 +44356,7 @@ function draw(){if(!D||!host)return;L=lang();const t=T[L],u=RU[L],me=D.me,MY=me.
  const ix=W.map((w,i)=>i),miss=ix.filter(i=>MY[i]!=null&&MY[i]<W[i]).sort((a,b)=>gain(b)-gain(a)),full=ix.filter(i=>MY[i]!=null&&MY[i]>=W[i]);
  $('#acts').innerHTML=miss.filter((i,n)=>miss.findIndex(y=>KIND(y)==KIND(i))==n).slice(0,2).map(i=>`<div class="ac">${ico(i)}<div><strong>${t.p[i][0]}</strong><em>+${G(i)}</em></div>${act(i)}</div>`).join('');
  const tx=([h,q],k)=>`<section class="lc" tabindex="0"><h4>${h}</h4>${q.map(([a,b],i)=>`<div class="tx${k?' ti':''}">${k?ico(k[i]):''}<div><strong>${a}</strong><p>${b}</p></div></div>`).join('')}</section>`,pr=(i,d)=>`<div class="lr ru">${ico(i)}<div><strong>${t.p[i][0]}</strong>${d?`<p>${d}</p>`:''}</div><span class="pt">${i>4?`<i>${u.up}</i> `:''}<b>${W[i]}</b></span></div>`;
- $('#lt').innerHTML='<i class="ha" aria-hidden="true"></i>'+u.tabs.map((x,i)=>`<button data-snd="pop" data-p="${i*2}">${x}</button>`).join('');hc=null;if(hA){hA.cancel();hA=null}$('#gx').setAttribute('aria-label',t.close);$('#close').setAttribute('aria-label',t.back);plate();
+ $('#lt').innerHTML='<i class="ha" aria-hidden="true"></i>'+u.tabs.map((x,i)=>`<button data-snd="pop" data-p="${i*2}">${x}</button>`).join('');hc=null;if(hA){hA.cancel();hA=null}$('#gx').setAttribute('aria-label',t.close);$('#close').setAttribute('aria-label',t.back);plate();setTimeout(fine);
  $('#lgs').innerHTML=tx(u.h,[7,3,6,16,17,11])+`<section class="lc" tabindex="0"><h4>${u.r}</h4>${t.ranks.map((x,i)=>`<div class="rr">${badge(i)}<strong>${x}${i==3?`<em>${t.lbo}</em>`:''}</strong><span>${i==5?u.f100:u.f(AT[i])}</span></div>`).join('')}</section><section class="lc" tabindex="0"><h4>${u.a}</h4>${[0,1,2,3,4].map(i=>pr(i,i==4?u.ins:'')).join('')}</section><section class="lc" tabindex="0"><h4>${u.b}</h4>${u.s.map((d,i)=>pr(i+5,d)).join('')}<p class="ml">${t.ml}</p></section>`+tx(u.l,[3,4,13,14])+tx(u.n,[7,6,0,15])+`<section class="lc my" tabindex="0"><h4>${t.more}</h4>${miss.map(i=>`<div class="lr">${ico(i)}<div><strong>${t.p[i][0]}</strong>${MY[i]?'':`<em>${t.pend}</em>`}<p>${t.p[i][1]}</p></div>${act(i)}<span class="pt"><b>+${G(i)}</b>${F(MY[i])} / ${W[i]}</span></div>`).join('')}${!me.jobs?`<div class="lr">${ico(8)}<div><strong>${t.fj[0]}</strong><p>${t.fj[1]}</p></div><i></i><span class="pt"><b>+25</b></span></div>`:''}</section><section class="lc" tabindex="0"><h4>${t.done}</h4>${full.map(i=>`<div class="lr ok">${ico(i)}<strong>${t.p[i][0]}</strong><span class="pt">${F(MY[i])} / ${W[i]}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10.5l4.3 4.3L16.5 5.5" fill="none" stroke="#92C64B" stroke-width="3"/></svg></span></div>`).join('')}${me.jobs?`<p class="ml">${t.ml}</p>`:''}</section>`;page(pg);
  $('#rows').innerHTML=D.board.map((r,i)=>{return`<div class="row ${r[2]?'you':''}" style="--c:${col(r[1])}"><span class="p">${i+1}</span>${badge(rk(r[1]))}<span class="n">${esc(r[2]?me.name||r[0]:r[0])}${r[2]?`<em>${esc(me.alias)}</em>`:''}</span><span class="s">${F1(r[1])}</span></div>`}).join('');
  const g=low&&D.need>TOT,mn=D.need;$('#gate').classList.toggle('on',g);$('#gate').innerHTML=g?`${badge(rk(mn))}<div><b>${mn==75?t.g0:t.g1(F(mn))}</b><p>${t.g2(F1(TOT),F(mn-TOT),F(mn))}</p></div>${miss.length?act(miss[0],1):''}`:'';
@@ -44338,7 +44370,7 @@ function rowClick(){const e=R(),w=$('.row');if(!w)return;const k=Math.floor((e.s
 function home_(){const r=R(),m=r.scrollHeight-r.clientHeight,y=$('.row.you');return y?Math.max(0,Math.min(m,y.offsetTop+y.offsetHeight/2-r.clientHeight/2)):m}
 function fade(){const r=R(),t=r.scrollTop,m=r.scrollHeight-r.clientHeight,b=m-t;r.style.setProperty('--ft',Math.min(34,t)+'px');r.style.setProperty('--fb',Math.min(34,Math.max(0,b))+'px');
  knob();
- const y=!!$('.row.you'),hm=home_(),j=$('#jump'),up=t>70;j.classList.toggle('on',up||y&&Math.abs(t-hm)>70);j.dataset.go=up?0:hm;j.textContent=up?T[L].top1:T[L].mine}
+ }
 function glide(to){const r=R(),a=r.scrollTop,d=to-a,ms=still?1:Math.min(2600,1100+Math.abs(d)*1.1),t0=performance.now(),me=++run;(function f(n){if(me!=run)return;const k=Math.max(0,Math.min(1,(n-t0)/ms)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;r.scrollTop=a+d*e;if(k<1)requestAnimationFrame(f)})(t0)}
 function place(){if(!D)return;run++;rowAt=-1;hand=0;R().scrollTop=home_();fade()}
 /* rules menu: moves like the two hero buttons on the website, leading edge first, the tail catches up */
@@ -44358,8 +44390,12 @@ function page(n,to){const w=$('#fr').offsetWidth<=560,P=pages(w,$('#fr').offsetH
 const GK=()=>'agc_rank_goal_'+(window.AGC_RANK_WHO?window.AGC_RANK_WHO():''),kept=()=>{try{return localStorage.getItem(GK())===String(rk(D.me.score))}catch(e){return shutK===rk(D.me.score)}};let shutK=-1;
 function goal(v,save){if(rk(D.me.score)>4)v=0;$('#rank').classList.toggle('nog',!v);if(save){shutK=v?-1:rk(D.me.score);try{v?localStorage.removeItem(GK()):localStorage.setItem(GK(),String(shutK))}catch(e){}}}
 /* the plate of the menu at the top sits under the chosen button; Rules while the Rules are open */
+/* 6.426 (Chris): the small print under the leaderboard on one line; only where ALFRED's button stands on it does it keep clear of him */
+function fine(){const n=$('.note'),f=$('.foot');if(!n||!f||!f.offsetWidth)return;const a=document.querySelector('.alfc-fab'),q=f.getBoundingClientRect(),g=a&&a.getBoundingClientRect();
+ f.style.paddingRight=g&&g.width&&g.left<q.right&&g.bottom>q.top-6&&g.top<q.bottom+6?Math.ceil(q.right-g.left+8)+'px':'0px';n.style.whiteSpace='nowrap';let z=13;n.style.fontSize=z+'px';
+ const room=()=>f.clientWidth-parseFloat(f.style.paddingRight);while(n.scrollWidth>room()+.5&&z>11){z-=.25;n.style.fontSize=z+'px'}if(n.scrollWidth>room()+.5){n.style.whiteSpace='normal';n.style.fontSize='12px'}}
 function plate(go){const n=$('#tn');if(!n)return;const b=$('#ldim').classList.contains('on')?$('#leg'):[...n.querySelectorAll('[aria-pressed=true]')].find(x=>x.offsetWidth)||n.querySelector('[data-tab=me]');if(!b||!b.offsetWidth)return;n.classList.toggle('go',!!go);const i=n.firstChild;i.style.width=b.offsetWidth+'px';i.style.transform='translateX('+(b.offsetLeft)+'px)'}
-function tab(x){$('#mn').dataset.v=x;$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==x));plate(1);x=='lb'&&place()}
+function tab(x){$('#mn').dataset.v=x;$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==x));plate(1);x=='lb'&&(place(),fine())}
 const leg=v=>{if(v&&on)setTimeout(()=>guide('r0'));else if(!v&&on)quiet();if(v&&!lay())push('pop');else if(!v&&!popping&&$('#ldim').classList.contains('on'))back('pop');$('#ldim').classList.toggle('on',!!v);plate(1);if(v){page(0);setTimeout(()=>$('#lx').focus({preventScroll:true}),300)}};
 let ck,ok='';function msg(k){const m=$('#msg');m.textContent=T[L][k];m.className='msg '+(k=='mo'?'ok':k=='m0'||k=='mw'?'':'bad');$('#save').disabled=k!='mo';ok=k=='mo'?$('#nm').value.trim():''}
 function check(){clearTimeout(ck);const v=$('#nm').value.trim();if(!/^(?=.{3,14}$)[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(v))return msg('m0');msg('mw');ck=setTimeout(()=>call('missionRankAlias',{alias:v,mode:'check'}).then(r=>{if($('#nm').value.trim()==v)msg(T.en[r.code]?r.code:'me')},()=>{if($('#nm').value.trim()==v)msg('me')}),450)}
@@ -44373,14 +44409,14 @@ function bind(){const f=$('#fr');f.addEventListener('click',e=>{const b=e.target
  $('#lt').onclick=e=>{const b=e.target.closest('[data-p]');b&&page(0,+b.dataset.p)};$('#pp').onclick=()=>page(pg-1);$('#pq').onclick=()=>page(pg+1);$('#gx').onclick=()=>goal(0,1);$('#gm').onclick=()=>{goal(1,1);guide('goal')};$$('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);b.dataset.tab=='lb'?guide('lb'):quiet()});
  
  
- const r=R();r.onscroll=()=>{fade();rowClick()};['wheel','pointerdown','touchstart','keydown'].forEach(e=>r.addEventListener(e,()=>run++,{passive:true}));$('#jump').onclick=()=>glide(+$('#jump').dataset.go);
+ const r=R();r.onscroll=()=>{fade();rowClick()};['wheel','pointerdown','touchstart','keydown'].forEach(e=>r.addEventListener(e,()=>run++,{passive:true}));
  {const b=$('#sb'),e=r;let off=0;const to=y=>{const q=b.getBoundingClientRect(),z=q.height/b.clientHeight||1,k=b.firstChild.offsetHeight,f=((y-q.top)/z-off)/(b.clientHeight-k);run++;hand=performance.now();e.scrollTop=Math.max(0,Math.min(1,f))*(e.scrollHeight-e.clientHeight)};
  b.onpointerdown=v=>{v.preventDefault();const q=b.firstChild.getBoundingClientRect(),z=q.height/b.firstChild.offsetHeight||1;off=v.clientY>=q.top&&v.clientY<=q.bottom?(v.clientY-q.top)/z:b.firstChild.offsetHeight/2;b.setPointerCapture(v.pointerId);b.classList.add('drag');to(v.clientY)};
  b.onpointermove=v=>b.classList.contains('drag')&&to(v.clientY);b.onpointerup=b.onpointercancel=()=>b.classList.remove('drag');b.addEventListener('wheel',v=>{hand=performance.now();run++;e.scrollTop+=v.deltaY},{passive:true})}
- ['wheel','pointerdown','pointermove','touchmove','keydown'].forEach(e=>r.addEventListener(e,()=>hand=performance.now(),{passive:true}));$('#jump').addEventListener('click',()=>hand=performance.now()+1500);
+ ['wheel','pointerdown','pointermove','touchmove','keydown'].forEach(e=>r.addEventListener(e,()=>hand=performance.now(),{passive:true}));
  $$('.dim').forEach(d=>d.addEventListener('pointerdown',e=>{if(e.target!=d)return;sfx('close');d.id=='dim'?name(0):leg(0)}));
  addEventListener('keydown',e=>{if(!on||e.key!='Escape'||document.querySelector('.alfc.open'))return;sfx(lay()?'close':'sec');$('#dim').classList.contains('on')?name(0):$('#ldim').classList.contains('on')?leg(0):leave()},true);
- try{new ResizeObserver(()=>{if(on){stars();place();page(pg);plate()}}).observe($('#fr'));new ResizeObserver(()=>{if(on)place()}).observe($('.lbx'));new ResizeObserver(()=>{if(!hA){hc=null;slip()}}).observe($('#lt'))}catch(e){}
+ try{new ResizeObserver(()=>{if(on){stars();place();page(pg);plate();fine()}}).observe($('#fr'));new ResizeObserver(()=>{if(on)place()}).observe($('.lbx'));new ResizeObserver(()=>{if(!hA){hc=null;slip()}}).observe($('#lt'))}catch(e){}
  tab('me')}
 let S=[],raf=0;function stars(){const c=$('#cv');c.width=c.offsetWidth;c.height=c.offsetHeight;S=Array.from({length:Math.round(c.width*c.height/17000)},()=>[Math.random()*c.width,Math.random()*c.height,Math.random()*1.1+.3,Math.random()*.035+.008])}
 function sky(){const c=$('#cv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);for(const s of S){if(!still){s[0]-=s[3];if(s[0]<0)s[0]=c.width}x.globalAlpha=.14+s[2]*.28;x.fillStyle='#fff';x.beginPath();x.arc(s[0],s[1],s[2],0,7);x.fill()}raf=on&&!still?requestAnimationFrame(sky):0}
@@ -46427,7 +46463,7 @@ window.AGC_RANK={who:n=>{n=String(n||'').replace(/\s+/g,' ').trim().slice(0,60);
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6425;   /* 6.425 (Jan 1 2027, Chris): larger Mission Rank tile, company name white and larger in the earnings box, no page menu behind an open Mission Rank pop-up. 6.424 (Jan 1 2027, Chris): the Mission Rank tile shows at once after the sign-in (last score kept on his device), the server's answer follows; the green text bar on Mission Rank is gone. 6.423 (Jan 1 2027, Chris): Mission Rank: sliding menu and round X, narrower leaderboard, his real name on his own row; Mission Rank and Sign out placed in the menu; the sign-in never hides behind Mission Rank. 6.422 (Jan 1 2027, Chris): the test switcher (High / Admiral / Below Captain / New / EN FR ES) is off the Mission Rank page. 6.421 (Jan 1 2027, Chris): the rank badge on the profile photo, slowly breathing. 6.420 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
+  var AGC_BUILD = 6426;   /* 6.426 (Jan 1 2027, Chris): company name in the type of the My Projects title, one line; Total AGC Earnings right above its figure; Mission Rank tile a size smaller. 6.425 (Jan 1 2027, Chris): larger Mission Rank tile, company name white and larger in the earnings box, no page menu behind an open Mission Rank pop-up. 6.424 (Jan 1 2027, Chris): the Mission Rank tile shows at once after the sign-in (last score kept on his device), the server's answer follows; the green text bar on Mission Rank is gone. 6.423 (Jan 1 2027, Chris): Mission Rank: sliding menu and round X, narrower leaderboard, his real name on his own row; Mission Rank and Sign out placed in the menu; the sign-in never hides behind Mission Rank. 6.422 (Jan 1 2027, Chris): the test switcher (High / Admiral / Below Captain / New / EN FR ES) is off the Mission Rank page. 6.421 (Jan 1 2027, Chris): the rank badge on the profile photo, slowly breathing. 6.420 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
   var AGC_BUILD_WAS = 6414;   /* 6.414 (Dec 30 2026, Archibald, relay recIcH6SX5oMdIqle): every AGC logo in AGC Flow (menu bar, sign-in, project view, onboarding) is the one dimensional spinning mark. */ /* 6.413 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW): Shipping 'Date shipped' showed the day before (date read as UTC midnight), now read at noon. */ /* 6.412 (Dec 28 2026, Humphrey, relay recHTvOQAgG0repWV, Chris: 'not in the portal ... until it's fully done'): one-form tax card OUT of the portal again, Test Testerson included; tax step exactly as in 6.410 for everyone. The 6.411 portal hookup is kept on branch onetax-portal-6411. */ var AGC_BUILD_PREV_6411 = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
