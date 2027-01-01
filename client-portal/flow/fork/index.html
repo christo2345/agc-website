@@ -6696,8 +6696,7 @@ var waiting=false;
    taps up too); the switch pulses until then. Turning it off with the switch keeps it off for the rest of the visit.
    ("Sometimes the audio stops working on mobile"): a phone can pause the audio when it locks, takes a call or goes to the background;
    every tap now wakes it up again (music, sounds and ALFRED's voice). */
-var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');
-if(pref()&&!isPortal){waiting=true;btn.classList.add('wait')}
+var userOff=false,isPortal=false;   /* Client Flow: always quiet on load, only a press on the sound switch turns it on (Chris, Jan 1 2027) */
 /* 6.181 (Chris: "its still loading muted"): in the portal the switch is ON from the moment the page opens (no pulse). The browser still
    holds the actual sound until the first tap, so it starts on the first tap anywhere; if this browser already allows sound, it starts at once. */
 if(isPortal){waiting=true;

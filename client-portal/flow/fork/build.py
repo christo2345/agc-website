@@ -245,6 +245,11 @@ s = s[:_j] + '  ' + _six.strip() + '\n\n' + s[_j:]
 sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n',
        '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n    .sidebar .sidebar-inner .step-btn[data-step="6"] .step-pill::before{content:"6"}\n')
 
+# 22. STARTS QUIET (Chris, Jan 1 2027, relay recuRTv8OtHBLcvBp): no sound on any visit until the sound switch itself is pressed.
+sub("""var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');
+if(pref()&&!isPortal){waiting=true;btn.classList.add('wait')}""",
+    "var userOff=false,isPortal=false;   /* Client Flow: always quiet on load, only a press on the sound switch turns it on (Chris, Jan 1 2027) */")
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
 # 21. Sign-in logo without the flickering square, and the mini-cards and the next view grow as one (Chris, Dec 31 2026, relay recgcowEpq4ZdUfoE).
