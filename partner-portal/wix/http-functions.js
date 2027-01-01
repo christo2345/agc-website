@@ -1626,35 +1626,42 @@ async function endVisit(instId) {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🏆 MISSION RANK (Dec 31 2026 · Humphrey 6.3 · DESK RELAY rect26dYgJibW5HKp, rules recLJZbHY1YHZwkWt)
-// GET missionRank -> the partner's own score, parts and alias, plus the leaderboard (70 points and up, 100 places at most) as
-// [alias, score, projects, mine]. Everybody has a place of his own: score, then projects, then whoever reached
+// GET missionRank -> the partner's own score, parts and alias, plus the leaderboard (Captain and up = 75 points, 100 places at most) as
+// [alias, score, mine]. Only the partner himself gets his real name, for his own screen. Everybody has a place of his own: score, then projects, then whoever reached
 // that score first (SCORE SINCE), then the exact score. The alias lives on AGC INSTALLERS (ALIAS), the same on every contact
 // record of a company, and is read and written there. Nothing else about
 // anybody else ever leaves the server: no company, no name, no city, no email, no record id. POST missionRankAlias -> check, suggest or
 // save an alias. Only the partners in RANK_ON have it (Chris: Test Testerson only until he says so); everybody else gets { on: false }.
 // ═══════════════════════════════════════════════════════════════════════════
 const RANK_TABLE = 'tblCwUMmSkhwfS6mG';
-const RF = { score: 'fldwjU88SI4BGDARV', jobs: 'fld6qtpCGB75r1l7F', parts: 'fldbQleChgIHljYMx', ids: 'fldIra0O4Yc1LBB0s', test: 'fld3lsproduQ4QpAI', since: 'fldkz3xEtuIvlk8Da' };
+const RF = { score: 'fldwjU88SI4BGDARV', jobs: 'fld6qtpCGB75r1l7F', parts: 'fldbQleChgIHljYMx', ids: 'fldIra0O4Yc1LBB0s', test: 'fld3lsproduQ4QpAI', since: 'fldkz3xEtuIvlk8Da', name: 'fldstIA1dGx7pOdvn', line: 'fld7t5AjM05pntoty', at: 'fldHfGzTqfjuguWdN' };
 const RANK_ON = new Set(['rec2oUAo2Nv9Xqqoj']);      // Test Testerson
 const RANK_TESTER = new Set(['rec2oUAo2Nv9Xqqoj']);  // gets the three test views (high, low, new) instead of a row of its own
 const RANK_STATUS_F = 'fldes2LEUrVdlP7Up';           // AGC INSTALLERS status, read live: DO NOT USE is never on the board
 const RANK_ALIAS_F = 'fldTutaZPV68nzXH2';            // AGC INSTALLERS · ALIAS
-const RANK_TOP = 100, RANK_MIN = 70;
+const RANK_TOP = 100, RANK_MIN = 75;
 let rankCache = { at: 0, rows: null, people: null };
+const rankDown = (v) => Math.max(0, Math.min(100, Math.floor((Number(v) || 0) * 10 + 1e-6) / 10));   // one decimal, never rounded up
 export function options_missionRank(request) { return preflight(request); }
 export function options_missionRankAlias(request) { return preflight(request); }
 
+// Airtable answers 5 questions a second for the whole base: never more than two of ours at a time, so the other pages keep their room
+let rankBusy = 0; const rankLine = [];
+async function rankTurn(work) {
+  if (rankBusy >= 2) await new Promise((ok) => rankLine.push(ok)); else rankBusy++;
+  try { return await work(); } finally { const next = rankLine.shift(); if (next) next(); else rankBusy--; }
+}
 async function rankPages(path) {
   const all = []; let offset = '';
   do {
-    const r = await airtableGET(path + (offset ? '&offset=' + encodeURIComponent(offset) : ''));
+    const r = await rankTurn(() => airtableGET(path + (offset ? '&offset=' + encodeURIComponent(offset) : '')));
     if (!r.ok) throw new Error('mission rank read ' + r.status);
     all.push(...(r.body.records || [])); offset = r.body.offset || '';
   } while (offset);
   return all;
 }
 async function rankLoad(fresh) {
-  if (!fresh && rankCache.rows && Date.now() - rankCache.at < 5 * 60 * 1000) return rankCache;
+  if (!fresh && rankCache.rows && Date.now() - rankCache.at < 60 * 1000) return rankCache;
   // alias and DO NOT USE come live from the installer records (both can change any day)
   const people = new Map();
   for (const r of await rankPages('/' + BASE + '/' + INSTALLERS_TABLE + '?returnFieldsByFieldId=true&pageSize=100&fields%5B%5D=' + RANK_STATUS_F + '&fields%5B%5D=' + RANK_ALIAS_F)) {
@@ -1664,8 +1671,8 @@ async function rankLoad(fresh) {
   const rows = (await rankPages('/' + BASE + '/' + RANK_TABLE + '?returnFieldsByFieldId=true&pageSize=100')).map((r) => {
     const f = r.fields || {}, p = (() => { try { return JSON.parse(f[RF.parts] || '[]'); } catch (e) { return []; } })();
     const ids = String(f[RF.ids] || '').match(/rec[A-Za-z0-9]{14}/g) || [], who = ids.map((x) => people.get(x)).filter(Boolean);
-    return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: Math.max(0, Math.min(100, Math.round(Number(f[RF.score]) || 0))), exact: Number(f[RF.score]) || 0, since: String(f[RF.since] || '9999'),
-      jobs: Number(f[RF.jobs]) || 0, parts: Array.from({ length: 14 }, (_, i) => (typeof p[i] === 'number' ? p[i] : null)), ids, test: String(f[RF.test] || '') };
+    return { id: r.id, alias: (who.find((x) => x.alias) || {}).alias || '', off: who.some((x) => x.off), score: rankDown(f[RF.score]), since: String(f[RF.since] || '9999'),
+      jobs: Number(f[RF.jobs]) || 0, parts: Array.from({ length: 14 }, (_, i) => (typeof p[i] === 'number' ? p[i] : null)), ids, test: String(f[RF.test] || ''), name: String(f[RF.name] || ''), at: String(f[RF.at] || '') };
   });
   rankCache = { at: Date.now(), rows, people };
   return rankCache;
@@ -1674,22 +1681,189 @@ function rankMine(rows, inst, testCase) {
   if (RANK_TESTER.has(inst.id)) return rows.find((r) => r.test === (/^(high|low|new)$/.test(testCase) ? testCase : 'high')) || null;
   return rows.find((r) => !r.test && r.ids.indexOf(inst.id) >= 0) || null;
 }
+const rankName = (inst) => { const f = (inst && inst.fields) || {}, v = (x) => String(Array.isArray(x) ? x[0] : x || '').trim(); return v(f['COMPANY']).split(' - ')[0].trim() || [v(f['FIRST NAME']), v(f['LAST NAME'])].filter(Boolean).join(' '); };
+// ─── RIGHT AWAY (Chris, Dec 31, relay rec0mWcRtp3Ga83Mj) ─── whenever somebody looks at Mission Rank, the server first asks Airtable what changed since the
+// last look (partner records, projects, photos, partner record lines) and works out ONLY those companies again. So a score on a screen is never old, and no
+// automation had to be added. Two looks within 20 seconds share one. Everything that goes wrong here is only logged: the saved scores are shown, and the
+// daily run (INSTALLER SCORE, 5:45 AM) works out everybody again anyway.
+// 🏆 MISSION RANK, how a score is made. The same code runs in AGC Flow's server (right away, only the companies that changed) and in the daily run (everybody, safety net) (Humphrey 6.3, Chris by voice Dec 31 2026, relay recOUe4Xs5BvMw2H4 + recowwTd4RZP5P8CP, rules rec1QczlvOaMcXcKi)
+// 25 points for the profile (5 x 5) + up to 75 for the jobs of the last 12 months. Not written down or not decided never costs a point.
+// Up to three jobs: each adds up to 25. From the fourth on the last three count extra (Chris, Dec 31, relay recBIvnzX96VWnACK): points of a part = (average of the last three + 12 month average) / 2,
+// a part that is on record in none of the last three = its 12 month average, and the 75 are the parts on record added up, so 'My points' and the total agree.
+function rankScores({projects, qa, journal, inst, lines, today}) {
+  const S = v => (v == null ? '' : String(v)).trim(), MS = 864e5;
+  const plus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * MS).toISOString().slice(0, 10);
+  const days = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / MS);
+  // days nobody has to answer. Only ever in the partner's favor. Years after 2027: the fixed dates still count, the moving ones have to be added.
+  const HOL = new Set(['2026-12-28', '2027-02-15', '2027-03-26', '2027-05-24', '2027-05-31', '2027-07-05', '2027-08-02', '2027-09-06', '2027-10-11', '2027-11-25']);
+  const FIX = new Set(['01-01', '07-01', '07-04', '11-11', '12-24', '12-25', '12-26', '12-31']);
+  const off = d => HOL.has(d) || FIX.has(d.slice(5)) || [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay());
+  const wd = (a, b) => { let n = 0; while (a < b) { a = plus(a, 1); if (!off(a)) n++; } return n; };
+  const W = {keep: 9, back: 9, area: 9, photo: 9, reply: 8, conf: 8, right: 8, flow: 8, est: 7};
+  const ORDER = ['reply', 'est', 'conf', 'keep', 'photo', 'area', 'back', 'right', 'flow'];
+  const START = {keep: '2026-11-02', back: '2026-11-02', area: '2026-11-16', photo: '2026-11-16', reply: '2026-11-16', conf: '2026-11-02', right: '2026-08-01', flow: '2026-12-10', est: '2026-11-02'};
+  const PART = {'DATE KEPT': 'keep', 'DONE IN ONE VISIT': 'back', 'EVERY AREA IN THE PHOTOS': 'area', 'PHOTOS THE SAME DAY': 'photo', 'QUICK REPLY': 'reply', 'DATE CONFIRMED': 'conf', 'INVOICE RIGHT THE FIRST TIME': 'right', 'DONE IN AGC FLOW': 'flow', 'ESTIMATE ON TIME': 'est'};
+  const SAME = {}; // IN THE LIVE FILE ONLY: the few companies that are on file under two names (never in this public copy; kept in the daily run's script)
+  const nameOf = s => S(s).replace(/\s+/g, ' ').split(' - ')[0].trim(), norm = s => { const n = nameOf(s).toLowerCase(); return SAME[n] || n; };
+  const SKIP = new Set(['17329', '17334', '19043', '19072', '18341']);
+  // installer status changes per project, from the journal (its 3 AM look shows yesterday evening)
+  const ch = {};
+  for (const r of journal) for (const m of S(r.changes).matchAll(/\[(\d+):(\d+) (AM|PM)\] INSTALLER STATUS: (.+?) -> (.+?) \[by/g)) {
+    const a = S(r.agc), day = S(r.day); if (!a || !day) continue;
+    const h = Number(m[1]) % 12 + (m[3] === 'PM' ? 12 : 0); (ch[a] = ch[a] || []).push([h < 5 ? plus(day, -1) : day, h, m[4], m[5]]);
+  }
+  // a status set after the journal's last look (it looks every 4 hours) counts from today on
+  for (const p of projects) if (p.fresh) { const l = ch[S(p.agc)] = ch[S(p.agc)] || [], z = l.length ? l.slice().sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1]).pop() : null; if (z && z[3] !== p.inst) l.push([today, 23, z[3], p.inst]); }
+  for (const l of Object.values(ch)) l.sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1]);
+  const up = {}; for (const q of qa) if (q.at) for (const p of q.projects) (up[p] = up[p] || []).push([new Date(q.at).toLocaleDateString('en-CA', {timeZone: 'America/Vancouver'}), q.source]);
+  // partner record: looked back lines (O) and the ones written while it happened (E)
+  const E = {}, O = {};
+  for (const l of lines) {
+    const k = PART[l.part], id = S(l.agc) + '|' + norm(l.partner) + '|' + k; if (!k) continue;
+    if (!/^Looked back/.test(l.saw)) { (E[id] = E[id] || []).push(l); continue; }
+    if (l.says ? !/OWN MISS/.test(l.says) && /KNOW/.test(l.says) : l.counts !== 'YES') continue;
+    const m = l.saw.match(/\. (\d+) days? later/);
+    O[id] = l.says && !/OWN MISS/.test(l.says) ? 1 : /MISS:/.test(l.saw) ? 0 : m ? Math.max(0, 9 - Number(m[1])) / 9 : 1;
+  }
+  const co = {}, C = k => co[k] || (co[k] = {k, name: '', ids: new Set(), jobs: []});
+  const from = plus(today, -365), info = new Map(inst.map(i => [i.id, i]));
+  const late = (k, n) => Math.max(0, W[k] - Math.max(0, n - 1)) / W[k];
+  for (const p of projects) {
+    const n = S(p.agc), day = S(p.day);
+    if (!n || !day || day > today || day < from || SKIP.has(n) || p.test || p.testDay || /CANCEL/.test(p.status + p.inst) || /MASTER/.test(p.title + p.status)) continue;
+    const x = ch[n] || [], sub = /^\s*\d{5}\s*(\/|\()\s*\(?\d{5}/.test(p.title), us = (up[p.id] || []), ud = [...new Set(us.map(u => u[0]))].sort();
+    const span = (frm, to) => { let s = null; for (const [d, , a, b] of x) { if (b.includes(frm)) s = d; if (s && to.some(t => b.includes(t)) && d >= s) return wd(s, d); if (s && a.includes(frm) && !to.some(t => b.includes(t))) s = null; } return null; };
+    const g = {}, est = span('NEED QUOTE', ['QUOTES RECEIVED', 'CONFIRMED']), conf = span('NEED CONFIRMATION', ['CONFIRMED']);
+    if (est != null) g.est = late('est', est); if (conf != null) g.conf = late('conf', conf);
+    if (day >= START.photo) {
+      const af = ud.find(u => u >= day);
+      if (af) g.photo = Math.max(0, 9 - days(day, af)) / 9; else if (!sub && days(day, today) >= 3 && !ud.length) g.photo = 0;
+      if (day >= START.flow && ud.length) g.flow = us.some(u => /PORTAL/.test(u[1])) ? 1 : 0;
+    }
+    if (x.some(c => /REVISED/.test(c[3])) || /REVISED/.test(p.inst)) g.right = 0; else if (/MATCH/.test(p.inv)) g.right = 1;
+    const seen = new Set();
+    for (const q of p.partners) {
+      if (/Testerson/.test(q.name)) continue;
+      const k = norm(q.name), c = C(k); c.ids.add(q.id); if (!c.name) c.name = nameOf(q.name); if (seen.has(k)) continue; seen.add(k);
+      const o = {}, ev = key => E[n + '|' + k + '|' + key] || [];
+      for (const w of ORDER) {
+        let z; // a number 0 to 1 | 'wait' the PM decides or it is not there yet | 'norec' nobody wrote it down | undefined does not apply
+        if (day < START[w]) z = 'norec';
+        else if (w === 'photo' || w === 'flow') z = w in g ? g[w] : sub ? undefined : 'wait';
+        else if (w === 'est') z = w in g ? g[w] : x.some(c => /NEED QUOTE/.test(c[2] + c[3])) ? 'wait' : undefined;
+        else if (w === 'conf') z = w in g ? g[w] : 'norec';
+        else if (w === 'right') z = w in g ? g[w] : /NEED INVOICE|INVOICE RECEIVED|UPCOMING|CONFIRM|PHOTOS/.test(p.inst) ? 'wait' : 'norec';
+        else {
+          const says = l => /OWN MISS/.test(l.says) ? 'miss' : /NOT THE PARTNER|BY PHONE/.test(l.says) ? 'ok' : /KNOW/.test(l.says) ? 'no' : '';
+          const r = ev(w);
+          if (w === 'reply') {
+            const v = r.map(l => { const s = says(l); return s === 'ok' ? 1 : s === 'no' ? 'norec' : s !== 'miss' && l.counts !== 'YES' ? 'wait' : l.request && l.answer ? Math.max(0, 8 - wd(l.request.slice(0, 10), l.answer.slice(0, 10))) / 8 : s === 'miss' ? 0 : 'wait'; });
+            z = !v.length ? 'norec' : v.filter(y => typeof y === 'number').sort((a, b) => b - a)[0]; if (z === undefined) z = v.includes('wait') ? 'wait' : 'norec';
+          } else {
+            const open = r.filter(l => l.counts === 'PM DECIDES' || l.says), v = open.map(says);
+            z = v.includes('miss') ? 0 : v.includes('') ? 'wait' : v.includes('no') ? 'norec' : w === 'area' && !ud.length ? 'wait' : w === 'back' && p.revisit && !v.length ? 'wait' : 1;
+          }
+        }
+        if ((z === undefined || z === 'norec') && O[n + '|' + k + '|' + w] !== undefined) z = O[n + '|' + k + '|' + w];
+        if (typeof z === 'number') o[w] = z;
+      }
+      c.jobs.push({day, n: Number(n), o});
+    }
+  }
+  const worked = new Set(Object.keys(co));
+  for (const i of inst) { if (!nameOf(i.name) || /Testerson/.test(i.name)) continue; const k = norm(i.name); if (/DORMANT|No Longer|DO NOT USE|TEMPER/i.test(i.status) && !worked.has(k)) continue; const c = C(k); c.ids.add(i.id); if (!c.name || k in co && !worked.has(k)) c.name = c.name || nameOf(i.name); }
+  const byAlias = {}; for (const i of inst) if (i.alias) (byAlias[i.alias] = byAlias[i.alias] || []).push(i.id);
+  // one decimal, always rounded down: only a perfect partner reads 100, and 74.9 is not a Captain
+  const r1 = x => Math.floor(x * 10 + 1e-6) / 10, out = [];
+  for (const c of Object.values(co)) {
+    const b = [...c.ids].map(i => info.get(i)).filter(Boolean), any = f => b.some(i => i[f]);
+    const on = [any('tax'), any('bank'), any('agreement'), any('basic'), b.some(i => i.insured >= today)].map(v => v ? 5 : 0);
+    const jobs = c.jobs.sort((x, y) => x.day < y.day ? 1 : x.day > y.day ? -1 : y.n - x.n), many = jobs.length > 3;
+    const avg = (l, w) => { const v = l.map(j => j.o[w]).filter(z => z !== undefined); return v.length ? {a: v.reduce((x, y) => x + y, 0) / v.length, n: v.length} : null; };
+    const N = {}, parts = ORDER.map(w => { const all = avg(jobs, w), last = many && avg(jobs.slice(0, 3), w); if (!all) return null; N[w] = many ? 1 : all.n; return W[w] * (last ? (last.a + all.a) / 2 : all.a); });
+    let s = 0, t = 0; ORDER.forEach((w, i) => { if (N[w]) { s += parts[i] * N[w]; t += W[w] * N[w]; } });
+    const score = r1(on.reduce((x, y) => x + y, 0) + (t ? s / t * 25 * Math.min(3, c.jobs.length) : 0)); if (score <= 0) continue;
+    for (const i of [...c.ids]) for (const j of byAlias[(info.get(i) || {}).alias] || []) c.ids.add(j); // one alias = one company
+    out.push({name: c.name, score, jobs: c.jobs.length, parts: [...on, ...parts.map(x => x === null ? null : r1(x))], k: c.k, ids: [...c.ids].sort(), off: b.some(i => /DO NOT USE/.test(i.status))});
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+const RANK_T = { projects: 'tblziZ2NmNH2m3HfJ', qa: 'tblmNG7lRVdpmfrqU', journal: 'tbl9aiouckrOpaW7r', lines: 'tblEAlheXloQteJZW' };
+const RANK_PF = { agc: 'fldun3cFC3XoZgKbq', title: 'fldX3JuLARQL4lEek', status: 'fld8AMx5M1isDckxq', inst: 'fldLpwJGWII49fUGk', day: 'fldA1kSKZSDYL7mpp', testDay: 'fldzx77WJ8VawGV4d', test: 'fldtit312xKKboIHi', inv: 'fldnjKh0Wko3aLwlo', revisit: 'fldLwQPgIVRoMQDHJ', partners: 'fld2vCkGYGAFZg7vY', qa: 'fldginpq5JHtWeZJG' };
+const RANK_QF = { source: 'fld5lC8CUA05RcVXw', at: 'fldINJtN89zh9x4Uw', projects: 'fldkGQyUANoCAg5qm' };
+const RANK_JF = { agc: 'fldulqEPH2gyEFkKa', day: 'fld5LmxLuhxG6DxWz', changes: 'fldwJmqjQCcxXCVwY' };
+const RANK_LF = { part: 'fldDFay9Qbb5tSd5h', agc: 'fldF0ppdTtF3BxiA8', partner: 'fld6ByEzUSU4O6tzs', counts: 'fldvFuXi8GeUPWLMC', says: 'fld8vIiw16SQ9HuB8', saw: 'fldYg92A9qYUyRAzs', request: 'fldRVgHzljdjjAnKD', answer: 'fldQA15KLNQIf3sG7' };
+const RANK_IF = { name: 'fld1tWSQG0N6eUkAy', status: RANK_STATUS_F, alias: RANK_ALIAS_F, insured: 'fldVP9kAhoNIyq3mS', form: 'fldKPWUWwRlr5ZkPb', t1: 'fldDUybK2qOMkZfWD', t2: 'fldQzq8XPZXO0V1h5', bank: 'fldIp8XN4wpvm4wxU', agreement: 'fldaCvY7QI8x4w1zk', basic: 'fld5KZChknDiEB64r' };
+async function rankRead(table, F, formula) {
+  return (await rankPages('/' + BASE + '/' + table + '?returnFieldsByFieldId=true&pageSize=100' + Object.values(F).map((f) => '&fields%5B%5D=' + f).join('') + (formula ? '&filterByFormula=' + encodeURIComponent(formula) : '')))
+    .map((r) => { const o = { id: r.id }; for (const k in F) o[k] = (r.fields || {})[F[k]]; return o; });
+}
+async function rankReadMany(table, F, list, one) {   // OR(...) in slices, side by side
+  const jobs = []; for (let i = 0; i < list.length; i += 60) jobs.push(rankRead(table, F, 'OR(' + list.slice(i, i + 60).map(one).join(',') + ')'));
+  return [].concat(...await Promise.all(jobs));
+}
+const RANK_SAME = {}; // IN THE LIVE FILE ONLY: the few companies that are on file under two names (never in this public copy; kept in the daily run's script)
+const rankKey = (s) => { const n = String(s || '').replace(/\s+/g, ' ').split(' - ')[0].trim().toLowerCase(); return RANK_SAME[n] || n; };
+let rankLook = { at: 0, run: null };
+async function rankFresh() {
+  const { rows } = await rankLoad(true), mark = rows.find((r) => r.test === 'high'), start = new Date();
+  // the last look is kept on the first test line (UPDATED). Never further back than a day and a half: the daily run has the rest.
+  const last = Math.max(Date.parse((mark && mark.at) || '') || 0, Date.now() - 36 * 3600e3), since = new Date(last - 60e3).toISOString();
+  const after = (...f) => "IS_AFTER(LAST_MODIFIED_TIME(" + f.map((x) => '{' + x + '}').join(',') + "),DATETIME_PARSE('" + since + "'))";
+  const [ci, cp, cq, cl] = await Promise.all([
+    rankRead(INSTALLERS_TABLE, { name: RANK_IF.name }, after('COMPANY', 'STATUS', 'ALIAS', 'Liability Insurance Expiry Date', 'COMPLETED EFT APPLICATION', '👷🏽 BASIC INFORMATION COMPLETE?', '📝 CONTRACTOR AGREEMENT COMPLETE?', '📄 W9 FORM COMPLETE?', 'W8 BEN / E COMPLETE?', '🤝 TAX FORM')),
+    rankRead(RANK_T.projects, { partners: RANK_PF.partners }, after('INSTALLER STATUS', 'PROJECT STATUS', 'DATE SCHEDULED:', 'INSTALLER(S)', '🧾 BILL CHECK', 'REVISIT DATE 1:', 'Date Cancelled')),
+    rankRead(RANK_T.qa, { projects: RANK_QF.projects }, after('LAST PHOTO AT', 'SOURCE', 'PROJECT')),
+    rankRead(RANK_T.lines, { partner: RANK_LF.partner }, after('PM SAYS', 'COUNTS', 'FIRST ANSWER (MOUNTAIN)', 'WHAT WE SAW'))]);
+  const byId = (l) => 'RECORD_ID()="' + l + '"', qp = [...new Set([].concat(...cq.map((q) => q.projects || [])))];
+  const more = qp.length ? await rankReadMany(RANK_T.projects, { partners: RANK_PF.partners }, qp, byId) : [];
+  const touched = [...cp, ...more], stamp = async () => { if (mark) { const at = start.toISOString(), r = await airtablePATCH('/' + BASE + '/' + RANK_TABLE + '/' + mark.id, { [RF.at]: at }); if (r.ok) mark.at = at; } };
+  if (!ci.length && !touched.length && !cl.length) return stamp();
+  const V = (x) => (x == null ? '' : typeof x === 'object' && !Array.isArray(x) ? x.name || '' : String(x)).trim();
+  const inst = (await rankRead(INSTALLERS_TABLE, RANK_IF)).map((i) => ({ id: i.id, name: V(i.name), status: V(i.status), alias: V(i.alias), insured: V(i.insured).slice(0, 10), tax: !['', 'NOT A TAX FORM', 'UNREADABLE'].includes(V(i.form)) || !!i.t1 || !!i.t2, bank: !!i.bank, agreement: !!i.agreement, basic: !!i.basic }));
+  const info = new Map(inst.map((i) => [i.id, i])), keys = new Set([...ci.map((x) => rankKey(V(x.name))), ...[].concat(...touched.map((p) => (p.partners || []).map((id) => rankKey((info.get(id) || {}).name)))), ...cl.map((l) => rankKey(V(l.partner)))]);
+  keys.delete(''); if (keys.size > 25) { console.warn('missionRank: ' + keys.size + ' companies changed, the daily run takes them'); return stamp(); }
+  const names = [...new Set(inst.filter((i) => keys.has(rankKey(i.name))).map((i) => i.name))]; if (!names.length) return stamp();
+  const projects = (await rankReadMany(RANK_T.projects, RANK_PF, names, (n) => 'FIND("' + n.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '",{INSTALLER(S)}&"")')).filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i);
+  const agc = projects.map((p) => V(p.agc)).filter(Boolean), isAgc = (n) => '{AGC #}="' + n + '"', qaIds = [...new Set([].concat(...projects.map((p) => p.qa || [])))], today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+  const [journal, lines, qa, fresh] = await Promise.all([
+    agc.length ? rankReadMany(RANK_T.journal, RANK_JF, agc, isAgc) : [], agc.length ? rankReadMany(RANK_T.lines, RANK_LF, agc, isAgc) : [], qaIds.length ? rankReadMany(RANK_T.qa, RANK_QF, qaIds, byId) : [],
+    rankRead(RANK_T.projects, { agc: RANK_PF.agc }, "IS_AFTER(LAST_MODIFIED_TIME({INSTALLER STATUS}),DATEADD(NOW(),-12,'hours'))")]);
+  const isFresh = new Set(fresh.map((x) => x.id));
+  const out = rankScores({ today, inst, qa: qa.map((q) => ({ source: V(q.source), at: q.at, projects: q.projects || [] })), journal: journal.map((j) => ({ agc: V(j.agc), day: V(j.day).slice(0, 10), changes: V(j.changes) })), lines: lines.map((l) => { const o = {}; for (const k in RANK_LF) o[k] = V(l[k]); return o; }),
+    projects: projects.map((p) => ({ id: p.id, agc: V(p.agc), title: V(p.title), status: V(p.status), inst: V(p.inst), day: V(p.day).slice(0, 10), testDay: V(p.testDay), test: !!p.test, inv: V(p.inv), revisit: V(p.revisit), fresh: isFresh.has(p.id), partners: (p.partners || []).map((id) => ({ id, name: (info.get(id) || {}).name || '' })) })) }).filter((o) => keys.has(o.k) && o.ids.some((i) => (info.get(i) || {}).alias));
+  const now = new Date().toISOString();
+  for (const o of out) {   // the partner's line in MISSION RANK, written only when something is different
+    const mine = rows.filter((r) => !r.test && r.ids.some((i) => o.ids.includes(i))), row = mine.find((r) => r.name === o.name) || mine[0];
+    if (!row) continue;   // a brand new partner gets his line and his alias from the daily run
+    if (row.score === o.score && row.jobs === o.jobs && JSON.stringify(row.parts) === JSON.stringify(o.parts)) continue;
+    const r = await airtablePATCH('/' + BASE + '/' + RANK_TABLE + '/' + row.id, { [RF.score]: o.score, [RF.jobs]: o.jobs, [RF.parts]: JSON.stringify(o.parts), [RF.ids]: o.ids.join('\n'), [RF.at]: now, ...(row.score === o.score ? {} : { [RF.since]: today }) });
+    if (r.ok) Object.assign(row, { score: o.score, jobs: o.jobs, parts: o.parts, ids: o.ids, at: now, since: row.score === o.score ? row.since : today }); else console.warn('missionRank write', r.status);
+  }
+  return stamp();
+}
+async function rankSoon() {
+  if (!rankLook.run && Date.now() - rankLook.at > 20e3) rankLook.run = rankFresh().catch((e) => console.error('missionRank fresh', e)).then(() => { rankLook = { at: Date.now(), run: null }; });
+  if (rankLook.run) await Promise.race([rankLook.run, new Promise((ok) => setTimeout(ok, 6000))]);   // never keeps the page waiting: the next look has it
+}
 // GET /_functions/missionRank   (?case=high|low|new works for Test Testerson only)
 export async function get_missionRank(request) {
   try {
     const inst = await signedIn(request);
     if (!inst) return authJson(request);
     if (!RANK_ON.has(inst.id)) return okJson({ on: false }, request);
+    await rankSoon();
     const { rows, people } = await rankLoad(false);
     // a partner who was invited today has no line yet (the scores run once a day): he starts at 0
-    const me = rankMine(rows, inst, String((request.query && request.query.case) || '')) || (RANK_TESTER.has(inst.id) ? null : { id: '', alias: '', off: false, score: 0, exact: 0, since: '9999', jobs: 0, ids: [inst.id], test: '', parts: Array.from({ length: 14 }, (_, i) => (i < 5 ? 0 : null)) });
+    const me = rankMine(rows, inst, String((request.query && request.query.case) || '')) || (RANK_TESTER.has(inst.id) ? null : { id: '', alias: '', off: false, score: 0, since: '9999', jobs: 0, ids: [inst.id], test: '', parts: Array.from({ length: 14 }, (_, i) => (i < 5 ? 0 : null)) });
     if (!me) return okJson({ on: false }, request);
     const alias = (people.get(inst.id) || {}).alias || me.alias;
     const board = rows.filter((r) => r.score >= RANK_MIN && (r === me ? !me.off : !r.test && !r.off && r.alias))
-      .sort((a, b) => b.score - a.score || b.jobs - a.jobs || (a.since < b.since ? -1 : a.since > b.since ? 1 : 0) || b.exact - a.exact || (a.alias < b.alias ? -1 : 1));
-    const top = board.slice(0, RANK_TOP), need = top.length < RANK_TOP ? RANK_MIN : top[RANK_TOP - 1].score + 1;
-    return okJson({ on: true, test: RANK_TESTER.has(inst.id) ? me.test : '', me: { alias, score: me.score, jobs: me.jobs, parts: me.parts },
-      board: top.map((r) => (r === me ? [alias, r.score, r.jobs, 1] : [r.alias, r.score, r.jobs])), need }, request);
+      .sort((a, b) => b.score - a.score || b.jobs - a.jobs || (a.since < b.since ? -1 : a.since > b.since ? 1 : 0) || (a.alias < b.alias ? -1 : 1));
+    const top = board.slice(0, RANK_TOP), need = top.length < RANK_TOP ? RANK_MIN : top[RANK_TOP - 1].score + 0.1;
+    return okJson({ on: true, test: RANK_TESTER.has(inst.id) ? me.test : '', me: { alias, name: rankName(inst), score: me.score, jobs: me.jobs, parts: me.parts },
+      board: top.map((r) => (r === me ? [alias, r.score, 1] : [r.alias, r.score])), need: Math.round(need * 10) / 10 }, request);
   } catch (e) { console.error('missionRank', e); return serverErrorJson(null, request); }
 }
 // ─── ALIAS RULES (the same answer codes the page shows: m0 shape, mb not allowed, mp points to the partner, mt taken, mo free) ───

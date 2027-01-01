@@ -46,3 +46,8 @@ NOT PUBLISHED: a publish would also put the new credit application page live, wh
 Dec 31 2026 (Humphrey, relay rect26dYgJibW5HKp): Mission Rank endpoints added at the end of this mirror (GET missionRank, POST missionRankAlias).
 PUBLISHED Dec 31 2026, 5:50 PM Mexico City (Chris's typed yes), appended at the very end of the live file, nothing else changed or waiting in the editor.
 Answers only Test Testerson (RANK_ON); every other partner gets on: false. Goes with AGC Flow 6.415.
+
+Dec 31 2026, evening (Humphrey, relays recmyxhjAXUKoOWWp, rec0mWcRtp3Ga83Mj, rec43Fz98H7NDnKZt): Mission Rank part of this mirror is AHEAD of the live file.
+Captain (75) opens the board, one decimal rounded down, the partner's own name for his own screen, no project counts for others, and scores worked out
+right away (rankFresh: only the companies that changed since the last look). NOT PUBLISHED yet, goes with AGC Flow 6.416 after Chris's typed yes.
+The live file also holds a small list of company names that are on file twice (SAME / RANK_SAME); it is left empty here on purpose.
