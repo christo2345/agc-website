@@ -1,0 +1,243 @@
+<style id="cf-loc-style">
+/* MY LOCATIONS, THE GLOBE (Archibald, Jan 1 2027, Chris by voice, relay recF9RNGelyrWLoXn). The same globe as the project map of AGC Flow (Mapbox dark-v11, gray),
+   every store of the client's own projects as a pin. The list of stores and their spots comes from the server (action 'locations'); this page looks nothing up. */
+#cf-acc.cf-loc{padding:0!important;overflow:hidden!important;display:block;position:relative;animation:none!important}
+.lg{position:absolute;inset:0;overflow:hidden;background:#000;border-radius:0;--lgT:cubic-bezier(.33,0,.2,1)}
+.lg-map{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}.lg.on .lg-map{opacity:1}
+.lg-map .mapboxgl-canvas{filter:grayscale(100%) brightness(2.0);outline:none}
+.lg-map .mapboxgl-ctrl-attrib,.lg-map .mapboxgl-ctrl-logo{display:none!important}
+.lg-top{position:absolute;left:18px;right:18px;top:16px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.lg-top>*{pointer-events:auto}
+.lg-top h2{margin:0 8px 0 2px!important;text-shadow:0 2px 14px #000;pointer-events:none}
+.lg-b,.lg-s input{height:42px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,#6b6b6b,#3f3f3f);color:#fff;font:800 13px 'Wix Madefor Display',Arial,sans-serif;
+  padding:0 12px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.5);transition:border-color .5s ease,filter .5s ease,opacity .6s ease,transform .6s var(--lgT)}
+.lg-b:hover{filter:brightness(1.14)}.lg-b:focus-visible,.lg-s input:focus{outline:none;border-color:#fff}
+.lg-b small{font:700 12px 'Wix Madefor Display',Arial,sans-serif;opacity:.72}
+.lg-b.set{border-color:#92C64B;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),0 0 0 1px #92C64B,0 6px 18px rgba(0,0,0,.5)}
+.lg-b svg{width:16px;height:16px;flex:none}.lg-b .car{width:12px;height:12px;transition:transform .6s var(--lgT)}.lg-dd.open .car{transform:rotate(180deg)}
+.lg-clear{opacity:0;visibility:hidden;transform:translateY(-4px)}.lg-clear.show{opacity:1;visibility:visible;transform:none}
+.lg-s{position:relative;flex:0 1 165px;min-width:140px;z-index:0}.lg-s input{width:100%;padding-left:38px;cursor:text;background:rgba(12,12,14,.9)!important;color:#fff!important;font-weight:600;font-size:14px}#cf-acc .lg-s input:not(#_):not(#_):not(#_):not(#_),#cf-acc .lg-s input:not(#_):not(#_):not(#_):not(#_):focus{background:rgba(12,12,14,.92)!important;box-shadow:inset 0 2px 8px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.5)!important;color-scheme:dark;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.3)!important}#cf-acc .lg-s input:not(#_):not(#_):not(#_):not(#_):focus{border-color:#fff!important}#cf-acc .lg-s input:not(#_):not(#_):not(#_):not(#_)::placeholder{color:rgba(255,255,255,.65)!important;-webkit-text-fill-color:rgba(255,255,255,.65)!important}
+.lg-s svg{position:absolute;left:13px;top:13px;width:16px;height:16px;pointer-events:none;color:#c0c0c0}
+.lg-dd{position:relative}.lg-dd.open{z-index:9}
+.lg-menu{position:absolute;left:0;top:50px;min-width:240px;max-height:min(360px,calc(100vh - 260px));overflow:auto;padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(14,14,16,.97);box-shadow:0 18px 50px rgba(0,0,0,.8);
+  opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .55s ease,transform .6s var(--lgT),visibility 0s .6s;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.lg-dd.open .lg-menu{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.lg-o{display:flex;width:100%;align-items:center;gap:10px;padding:9px 11px;border:0;border-radius:10px;background:none;color:#fff;font:700 14px 'Wix Madefor Display',Arial,sans-serif;text-align:left;cursor:pointer;transition:background .45s ease}
+.lg-o:hover,.lg-o:focus-visible{background:rgba(255,255,255,.1);outline:none}.lg-o[aria-selected=true]{background:rgba(146,198,75,.2)}
+.lg-o i{flex:1;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-o small{font-size:12px;color:#b5b5b5}.lg-o img{width:24px;height:24px;border-radius:6px;object-fit:contain;background:#fff}
+.lg-foot{position:absolute;left:18px;bottom:16px;z-index:4;max-width:calc(100% - 36px);padding:8px 13px;border-radius:11px;background:rgba(10,10,12,.8);border:1px solid rgba(255,255,255,.14);font-size:13px;color:#d8d8d8;transition:opacity .6s ease}
+.lg-foot b{color:#fff}
+/* pins: Mapbox moves the outer box, only the inner one is styled and animated */
+.lg-pin{cursor:pointer;transition:opacity .9s ease}
+.lg-pin>span{display:flex;align-items:center;justify-content:center;animation:lgPin 1s ease both;transition:filter .5s ease}
+.lg-pin:hover>span{filter:brightness(1.15)}.lg-pin:focus-visible{outline:none}.lg-pin:focus-visible>span{box-shadow:0 0 0 3px #fff}
+@keyframes lgPin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.lg-logo{width:48px;height:48px;border-radius:10px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.7);border:2px solid #92C64B;background:#fff;box-sizing:border-box}.lg-logo img{width:100%;height:100%;object-fit:contain;display:block}
+.lg-name{min-width:48px;height:48px;max-width:150px;box-sizing:border-box;border-radius:24px;border:2px solid #92C64B;background:#101012;color:#fff;font:800 12px/1.15 'Wix Madefor Display',Arial,sans-serif;padding:0 12px;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.7)}
+.lg-name em{font-style:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lg-n{width:50px;height:50px;border-radius:50%;box-sizing:border-box;border:2px solid #92C64B;background:#101012;color:#fff;font:900 16px 'Wix Madefor Display',Arial,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.7),0 0 0 6px rgba(146,198,75,.2)}.lg-n.big{width:62px;height:62px;font-size:18px}
+/* card and list: one panel on the right, a sheet on phones */
+.lg-side{position:absolute;right:18px;top:74px;bottom:16px;width:min(380px,calc(100% - 36px));z-index:6;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(13,13,15,.95);box-shadow:0 20px 60px rgba(0,0,0,.8);
+  opacity:0;visibility:hidden;transform:translateX(26px);transition:opacity .8s ease,transform .9s var(--lgT),visibility 0s .9s;overflow:hidden}
+.lg-side.card{bottom:auto;max-height:calc(100% - 90px)}
+.lg-side.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.lg-h{display:flex;gap:13px;align-items:center;padding:15px 52px 13px 16px;border-bottom:1px solid rgba(255,255,255,.12)}.lg-h img{width:52px;height:52px;border-radius:11px;object-fit:contain;background:#fff;flex:none}
+.lg-h b{display:block;font-size:17px;line-height:1.25}.lg-h span{display:block;font-size:13px;line-height:1.45;color:#bdbdbd;margin-top:3px}
+.lg-x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:10px;border:0;background:none;color:#c8c8c8;font-size:25px;line-height:1;cursor:pointer;transition:background .5s ease,color .5s ease}.lg-x:hover,.lg-x:focus-visible{background:rgba(255,255,255,.14);color:#fff;outline:none}
+.lg-list{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.lg-j,.lg-r{flex:none;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));padding:11px 12px;color:#fff;font-family:'Wix Madefor Display',Arial,sans-serif;text-align:left}
+.lg-j b{display:block;font-size:14px;line-height:1.35}.lg-m{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px;font-size:13px;color:#cfcfcf}.lg-j .lg-b{height:38px;width:100%;justify-content:center}
+.lg-r{display:flex;gap:11px;align-items:center;cursor:pointer;transition:border-color .5s ease,background .5s ease}.lg-r:hover,.lg-r:focus-visible{border-color:rgba(255,255,255,.45);outline:none}.lg-r img,.lg-r .ph{width:36px;height:36px;border-radius:8px;object-fit:contain;background:#fff;flex:none}.lg-r .ph{background:#1b1b1e;border:1px solid #92C64B;box-sizing:border-box}
+.lg-r b{display:block;font-size:14px}.lg-r span{display:block;font-size:12px;color:#b5b5b5;margin-top:2px}.lg-r>div{min-width:0;flex:1}
+.lg.nomap .lg-msg{padding-right:430px}@media (max-width:700px){.lg.nomap .lg-msg{padding-right:30px}}
+.lg-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#bdbdbd;font-size:16px;line-height:1.6;transition:opacity .8s ease}
+.cf-pill.plan{background:rgba(255,255,255,.14)}.cf-pill.go{background:rgba(59,130,246,.24);color:#93c5fd}.cf-pill.off{background:rgba(239,68,68,.2);color:#f87171}
+@media (max-width:1180px){.lg-top h2{flex:0 0 100%}.lg-side{top:168px}.lg-side.card{max-height:calc(100% - 186px)}}
+@media (max-width:700px){#cf-acc.cf-loc{position:fixed!important;inset:0 0 54px 0;z-index:3}html:root body.m-open:has(.lg) #m230-bar > #m224-next#m224-next{display:none!important}
+  .lg-top{left:10px;right:10px;top:10px;gap:7px}.lg-top h2{display:none}.lg-s{flex:1 1 0;min-width:0}.lg-b{height:40px;padding:0 11px;font-size:12px}.lg-row:last-child{gap:5px}.lg-row:last-child .lg-b{padding:0 9px;gap:5px;letter-spacing:-.1px}.lg-s input{height:40px;font-size:16px}.lg-s svg{top:12px}
+  .lg-row{display:flex;flex:0 0 100%;gap:7px}.lg-row .lg-dd{flex:1 1 0;min-width:0}.lg-row .lg-dd>.lg-b{width:100%;justify-content:space-between}.lg-row .lg-dd .v{overflow:hidden;text-overflow:ellipsis}.lg-row .lg-dd>.lg-b small{display:none}
+  .lg-menu{min-width:0;width:calc(100vw - 20px);max-height:48vh}.lg-dd:nth-child(2) .lg-menu{left:auto;right:0}
+  .lg-side,.lg-side.card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:66%;border-radius:20px 20px 0 0;transform:translateY(40px)}.lg-side.list{height:calc(100% - 156px);max-height:none}.lg-side.show.show{transform:none}
+  .lg-foot{left:10px;bottom:10px;font-size:12px}.lg-logo,.lg-name{height:42px}.lg-logo{width:42px}}
+@media (min-width:701px){.lg-row{display:contents}}
+@media (prefers-reduced-motion:reduce){.lg *{animation:none!important;transition-duration:.01s!important}}
+</style>
+<script id="cf-loc-js">
+(function(){
+  var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function S(v){ return v == null ? '' : Array.isArray(v) ? v.map(S).filter(Boolean).join(', ') : typeof v === 'object' ? String(v.name || '') : String(v); }
+  function low(s){ return S(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function lang(){ return (window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'; }
+  function day(d){ var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString({ fr: 'fr-CA', es: 'es-MX' }[lang()] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  var CALM = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, PH = window.matchMedia && matchMedia('(max-width:700px)');
+  var ICON = { find: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    car: '<svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' };
+
+  /* ── the public Mapbox key (pk.) comes from the portal shell, never from this file ── */
+  var KEY = '', keyWait = [];
+  window.addEventListener('message', function(e){ if (e.source !== window.parent) return; var m = e.data || {};
+    if (m.type === 'agc_keys' && m.keys && typeof m.keys.mapbox === 'string' && m.keys.mapbox) { KEY = m.keys.mapbox; keyWait.splice(0).forEach(function(f){ f(); }); }
+    if (m.type === 'agc_view') { if (!m.active && PH && PH.matches) drop(); else if (m.active && box && box.isConnected && !map && ready) globe(); } });
+  function key(){ return KEY ? Promise.resolve() : new Promise(function(ok, no){ var t = setTimeout(function(){ no(new Error('no map key')); }, 9000); keyWait.push(function(){ clearTimeout(t); ok(); }); }); }
+  var lib = null;
+  function load(){
+    if (window.mapboxgl) return Promise.resolve(); if (lib) return lib;
+    lib = new Promise(function(ok, no){ var c = document.createElement('link'), j = document.createElement('script');
+      c.rel = 'stylesheet'; c.href = 'https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css'; c.integrity = 'sha384-u+wVUwl2ZXoPOrUMU3wYTEFmS6t764q435vp50Tj0SzRboIuzorj6aGCzOsK/YyR'; c.crossOrigin = 'anonymous'; document.head.appendChild(c);
+      j.src = 'https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js'; j.integrity = 'sha384-TmJWW+PnOuP/1K/pvN0A7ml6DLXEHNL/Wpxdbm6RiS8yBg3XWOiuWwk46Jf7F59u'; j.crossOrigin = 'anonymous';
+      j.onload = function(){ ok(); }; j.onerror = function(){ lib = null; j.remove(); no(new Error('map library')); }; document.head.appendChild(j); });
+    return lib;
+  }
+
+  var box = null, map = null, ready = false, pins = {}, places = [], regions = {}, jobs = {}, missing = 0, shown = [], F = null, side = '', sel = null, spin = 0, moves = 0, seq = 0;
+  function $(q){ return box && box.querySelector(q); }
+  function drop(){ cancelAnimationFrame(spin); pins = {}; if (map) { try { map.remove(); } catch (e) {} } map = null; if (box) box.classList.remove('on', 'nomap'); }
+
+  /* ── what a project says to the client ── */
+  function word(f){ var s = S(f['PROJECT STATUS']); return /^(Cancelled|Delayed)$/i.test(s) ? s : S(f.PROGRESS) || s || 'Being planned'; }
+  function open(f){ return !/^(Complete|Cancelled)$/i.test(word(f)); }
+  function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function date(f){ return S(f['DATE SCHEDULED:']).slice(0, 10); }
+  function cls(w){ return /^Complete$/.test(w) ? 'paid' : /Cancelled/.test(w) ? 'off' : /Delayed|Wrapping/.test(w) ? 'open' : /planned/.test(w) ? 'plan' : 'go'; }
+
+  function keep(p, but){ return (but === 'brand' || !F.brand || p.brand === F.brand) && (but === 'region' || !F.region || p.region === F.region) && (but === 'open' || !F.open || p.open) && (but === 'soon' || !F.soon || p.soon) && (!F.q || p.hay.indexOf(F.q) >= 0); }
+  function tally(f){ var m = {}; places.forEach(function(p){ if (p[f] && keep(p, f)) m[p[f]] = (m[p[f]] || 0) + 1; }); return m; }
+
+  /* ── page ── */
+  function shell(){
+    return '<div class="lg-map" role="application" aria-label="' + E(L('My Locations')) + '"></div><div class="lg-msg">' + E(L('Loading...')) + '</div>' +
+      '<div class="lg-top"><h2>' + E(L('My Locations')) + '</h2><label class="lg-s">' + ICON.find + '<input type="text" autocomplete="off" spellcheck="false" placeholder="' + E(L('Store or city')) + '" aria-label="' + E(L('Store or city')) + '"></label>' +
+      '<button class="lg-b" data-a="list" aria-pressed="false">' + E(L('List')) + '</button><div class="lg-row">' + dd('brand') + dd('region') + '</div>' +
+      '<div class="lg-row"><button class="lg-b" data-a="open" aria-pressed="false"></button><button class="lg-b" data-a="soon" aria-pressed="false"></button><button class="lg-b lg-clear" data-a="clear">' + E(L('Clear')) + '</button></div></div>' +
+      '<div class="lg-foot" aria-live="polite"></div><div class="lg-side" role="dialog" aria-label="' + E(L('My Locations')) + '"></div>';
+  }
+  function dd(k){ return '<div class="lg-dd" data-k="' + k + '"><button class="lg-b" aria-haspopup="listbox" aria-expanded="false"></button><div class="lg-menu" role="listbox"></div></div>'; }
+  /* only Canadian stores: provinces; only US: states; both: regions */
+  function wideName(){ var ca = 0, us = 0; places.forEach(function(p){ if (!p.region) return; if (/^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$/.test(p.region)) ca = 1; else us = 1; }); return ca && us ? 'All regions' : us ? 'All states' : 'All provinces'; }
+  function regionName(r){ return L(regions[r] || r); }
+  function bar(){
+    ['brand', 'region'].forEach(function(k){
+      var d = $('.lg-dd[data-k=' + k + ']'), n = tally(k), all = 0, keys = Object.keys(n); keys.forEach(function(x){ all += n[x]; });
+      var nm = function(x){ return k === 'region' ? regionName(x) : x; }, any = L(k === 'brand' ? 'All stores' : wideName());
+      if (F[k] && !n[F[k]]) { n[F[k]] = 0; keys.push(F[k]); }
+      keys.sort(function(a, b){ return n[b] - n[a] || nm(a).localeCompare(nm(b)); });
+      var b = d.firstChild; b.className = 'lg-b' + (F[k] ? ' set' : ''); b.innerHTML = '<span class="v">' + E(F[k] ? nm(F[k]) : any) + '</span><small>' + (F[k] ? n[F[k]] : keys.length) + '</small>' + ICON.car;
+      d.lastChild.innerHTML = '<button class="lg-o" role="option" data-v="" aria-selected="' + !F[k] + '"><i>' + E(any) + '</i><small>' + all + '</small></button>' + keys.map(function(x){ var logo = k === 'brand' && (places.filter(function(p){ return p.brand === x && p.logo; })[0] || {}).logo;
+        return '<button class="lg-o" role="option" data-v="' + E(x) + '" aria-selected="' + (F[k] === x) + '">' + (logo ? '<img src="' + E(logo) + '" alt="" onerror="this.remove()">' : '') + '<i>' + E(nm(x)) + '</i><small>' + n[x] + '</small></button>'; }).join('');
+    });
+    [['open', 'Open work'], ['soon', 'Upcoming installs']].forEach(function(x){ var b = $('[data-a=' + x[0] + ']'), n = places.filter(function(p){ return p[x[0]] && keep(p, x[0]); }).length;
+      b.className = 'lg-b' + (F[x[0]] ? ' set' : ''); b.setAttribute('aria-pressed', F[x[0]]); b.innerHTML = E(L(x[1])) + ' <small>' + n + '</small>'; });
+    $('.lg-clear').classList.toggle('show', !!(F.brand || F.region || F.open || F.soon || F.q));
+  }
+  function foot(){ var no = shown.filter(function(p){ return !p.at; }).length, n = shown.length;
+    $('.lg-foot').innerHTML = '<b>' + n + '</b> ' + E(L(n === 1 ? 'store' : 'stores')) + (no ? '. ' + E(L(no === 1 ? '{n} has no exact address yet, see the list.' : '{n} have no exact address yet, see the list.').replace('{n}', no)) : ''); }
+  function apply(go){ shown = places.filter(function(p){ return keep(p); }); bar(); foot(); if (side === 'list') list(); else if (sel && shown.indexOf(sel) < 0) shut(); feed(); if (go) fit(); }
+
+  /* ── card and list ── */
+  function pane(kind, h){ var s = $('.lg-side'); side = kind; s.className = 'lg-side ' + kind; s.innerHTML = '<button class="lg-x" data-a="shut" aria-label="' + E(L('Close')) + '">\u00d7</button>' + h; void s.offsetWidth; s.classList.add('show'); var b = $('[data-a=list]'); b.classList.toggle('set', kind === 'list'); b.setAttribute('aria-pressed', kind === 'list'); }
+  function shut(){ var s = $('.lg-side'); side = ''; sel = null; if (s) s.classList.remove('show'); var b = $('[data-a=list]'); if (b) { b.classList.remove('set'); b.setAttribute('aria-pressed', 'false'); } }
+  function pic(p){ return p.logo ? '<img src="' + E(p.logo) + '" alt="" onerror="this.remove()">' : ''; }
+  function card(p){
+    sel = p; pane('card', '<div class="lg-h">' + pic(p) + '<div><b>' + E(p.name) + '</b><span>' + E(p.address || L('Address to be confirmed')) + '</span></div></div><div class="lg-list">' + p.jobs.map(function(j){ var f = j.fields, w = word(f), d = date(f);
+      return '<div class="lg-j"><b>' + E(S(f['PROJECT NAME:']) || 'AGC #' + S(f['AGC #'])) + '</b><div class="lg-m"><span class="cf-pill ' + cls(w) + '">' + E(L(w)) + '</span><span>' + E(d ? L('Install date') + ': ' + day(d) : L('Install date to be confirmed')) + '</span></div><button class="lg-b" data-job="' + E(j.id) + '">' + E(L('Open project')) + '</button></div>'; }).join('') + '</div>');
+  }
+  function list(some){
+    var ps = some || shown; if (!some) sel = null;
+    pane('list', '<div class="lg-h"><div><b>' + ps.length + ' ' + E(L(ps.length === 1 ? 'store' : 'stores')) + '</b></div></div><div class="lg-list">' + (ps.length ? ps.map(function(p){ var n = p.jobs.filter(function(j){ return open(j.fields); }).length;
+      return '<button class="lg-r" data-p="' + E(p.id) + '">' + (pic(p) || '<i class="ph"></i>') + '<div><b>' + E(p.name) + '</b><span>' + E(p.address || L('Address to be confirmed')) + '</span><span>' + E(n ? n + ' ' + L(n === 1 ? 'open project' : 'open projects') : L('Nothing open')) + '</span></div></button>'; }).join('') : '<div class="cf-empty" style="padding:16px">' + E(L('No store fits these filters.')) + '</div>') + '</div>');
+  }
+
+  /* ── globe ── */
+  function pad(){ var ph = PH && PH.matches, h = box ? box.clientHeight : 600; return ph ? { top: 168, left: 40, right: 40, bottom: side ? Math.round(h * .5) : 70 } : { top: 130, left: 70, right: side ? 440 : 70, bottom: 80 }; }
+  /* the whole globe on screen: as tall as the space between the buttons and the bottom line */
+  function wide(){ var P = pad(), h = box ? Math.min(box.clientHeight - P.top - P.bottom + 40, box.clientWidth - 30) : 500; return Math.max(.2, Math.log(Math.max(h, 200) / 1.17 * Math.PI / 512) / Math.LN2); }
+  function free(){ return !F.brand && !F.region && !F.open && !F.soon && !F.q; }
+  function fit(first){
+    if (!map) return; cancelAnimationFrame(spin); var ps = shown.filter(function(p){ return p.at; }), ms = CALM ? 0 : first ? 5200 : 3600;
+    if (!ps.length) { map.easeTo({ center: [-95, 48], zoom: wide(), duration: ms, easing: ease }); return; }
+    var b = new mapboxgl.LngLatBounds(); ps.forEach(function(p){ b.extend([p.at[1], p.at[0]]); });
+    if (free()) { var m = b.getCenter(), lat = Math.max(-35, Math.min(42, m.lat)), P = pad(); map.easeTo({ center: [m.lng, lat], zoom: wide(), bearing: 0, pitch: 0, offset: [(P.left - P.right) / 2, (P.top - P.bottom) / 2], duration: ms, easing: ease }); return; }   /* nothing picked: the globe itself */
+    var c = map.cameraForBounds(b, { padding: pad(), maxZoom: 11 }); if (!c) return;
+    map.easeTo({ center: c.center, zoom: Math.max(c.zoom, wide()), bearing: 0, pitch: 0, duration: ms, easing: ease });
+  }
+  function glide(at, zoom){ if (!map) return; cancelAnimationFrame(spin); var P = pad(), ph = PH && PH.matches; map.easeTo({ center: [at[1], at[0]], zoom: zoom, offset: [(P.left - P.right) / 2, ph ? (P.top - P.bottom) / 2 : 20], duration: CALM ? 0 : 3000, easing: ease }); }
+  function feed(){ var s = map && map.getSource && map.__ok && map.getSource('lg'); if (s) s.setData(geo()); }
+  function geo(){ return { type: 'FeatureCollection', features: shown.filter(function(p){ return p.at; }).map(function(p){ return { type: 'Feature', properties: { id: p.id }, geometry: { type: 'Point', coordinates: [p.at[1], p.at[0]] } }; }) }; }
+  function pin(h, label, tap){ var e = document.createElement('div'); e.className = 'lg-pin'; e.tabIndex = 0; e.setAttribute('role', 'button'); e.setAttribute('aria-label', label); e.innerHTML = h;
+    e.addEventListener('click', function(x){ x.stopPropagation(); tap(); }); e.addEventListener('keydown', function(x){ if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); x.stopPropagation(); tap(); } }); return e; }
+  function named(p){ return '<span class="lg-name"><em></em></span>'.replace('<em></em>', '<em>' + E(p.brand || p.name) + '</em>'); }
+  function byId(id){ return places.filter(function(p){ return p.id === id; })[0]; }
+  function draw(){
+    if (!map || !map.__ok || !map.isSourceLoaded('lg')) return; var now = {};
+    map.querySourceFeatures('lg').forEach(function(f){
+      var q = f.properties, c = f.geometry.coordinates, k = q.cluster ? 'c' + q.cluster_id + '_' + q.point_count + '_' + c[0].toFixed(3) : 'p' + q.id; if (now[k]) return; now[k] = 1; if (pins[k]) return;
+      var el; if (q.cluster) el = pin('<span class="lg-n' + (q.point_count > 99 ? ' big' : '') + '">' + q.point_count + '</span>', q.point_count + ' ' + L('stores'), function(){ burst(q.cluster_id, q.point_count, c); });
+      else { var p = byId(q.id); if (!p) return; el = pin(p.logo ? '<span class="lg-logo"><img alt="" src="' + E(p.logo) + '"></span>' : named(p), p.name, function(){ card(p); glide(p.at, Math.max(map.getZoom(), 12)); });
+        var im = el.querySelector('img'); if (im) im.onerror = function(){ p.logo = ''; el.innerHTML = named(p); }; }
+      pins[k] = new mapboxgl.Marker({ element: el, anchor: 'center', occludedOpacity: 0 }).setLngLat(c).addTo(map);
+    });
+    Object.keys(pins).forEach(function(k){ if (now[k]) return; var m = pins[k], e = m.getElement(); delete pins[k]; e.style.pointerEvents = 'none'; var s = e.firstChild; if (s) { s.style.animation = 'none'; s.style.transition = 'opacity .7s ease'; void s.offsetWidth; s.style.opacity = '0'; } setTimeout(function(){ m.remove(); }, CALM ? 0 : 720); });
+  }
+  /* a group opens by zooming in; stores on the very same spot (one mall, one address) open as a short list */
+  function burst(id, n, c){ var s = map.getSource('lg'); s.getClusterLeaves(id, 200, 0, function(er, fs){ if (er || !fs) return; var b = new mapboxgl.LngLatBounds(); fs.forEach(function(f){ b.extend(f.geometry.coordinates); });
+    var w = b.getEast() - b.getWest(), h = b.getNorth() - b.getSouth(); if (Math.max(w, h) < .0008) { list(fs.map(function(f){ return byId(f.properties.id); }).filter(Boolean)); glide([c[1], c[0]], Math.max(map.getZoom(), 14)); return; }
+    s.getClusterExpansionZoom(id, function(er2, z){ cancelAnimationFrame(spin); var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16.5 }); map.easeTo({ center: cam ? cam.center : c, zoom: Math.max(cam ? cam.zoom : 0, er2 ? 0 : z + .15, map.getZoom() + .4), duration: CALM ? 0 : 3000, easing: ease }); }); }); }
+  function paint(){
+    /* the colors of the project map in AGC Flow */
+    var P = function(l, a, v){ try { map.setPaintProperty(l, a, v); } catch (e) {} };
+    P('water', 'fill-color', '#7a8a9a'); P('water-shadow', 'fill-color', '#4a4a4a'); ['land', 'landcover', 'landuse', 'national-park', 'land-structure-polygon'].forEach(function(l){ P(l, 'fill-color', '#848d96'); });
+    ((map.getStyle() || {}).layers || []).forEach(function(y){ var id = y.id.toLowerCase(); if (y.type === 'line' && /road|street|bridge/.test(id)) P(y.id, 'line-color', '#000000');
+      if (y.type === 'symbol' && /place|city|town|state|country|label/.test(id)) { P(y.id, 'text-color', '#ffffff'); P(y.id, 'text-halo-color', '#000000'); P(y.id, 'text-halo-width', 2); } });
+    try { map.setFog({ range: [.8, 8], color: '#3a3f45', 'high-color': '#5a636d', 'horizon-blend': .03, 'space-color': '#000000', 'star-intensity': .5 }); } catch (e) {}
+  }
+  function globe(){
+    var my = ++seq; return Promise.all([key(), load()]).then(function(){
+      if (my !== seq || !box || !box.isConnected || map) return; if (!mapboxgl.supported()) throw new Error('no webgl'); mapboxgl.accessToken = KEY;
+      map = new mapboxgl.Map({ container: $('.lg-map'), style: 'mapbox://styles/mapbox/dark-v11', projection: 'globe', center: [-20, 20], zoom: wide() - .35, antialias: !(PH && PH.matches), maxPitch: 0, dragRotate: false, attributionControl: false });
+      map.touchZoomRotate.disableRotation(); map.scrollZoom.setWheelZoomRate(1 / 450); window.__lgMap = map;
+      map.on('error', function(e){ if (!map || map.__ok) return; var s = e && e.error && e.error.status; if (s === 401 || s === 403) fail(); });
+      map.on('load', function(){ if (!map) return; paint(); map.addSource('lg', { type: 'geojson', data: geo(), cluster: true, clusterRadius: 58, clusterMaxZoom: 17 }); map.addLayer({ id: 'lg-hid', type: 'circle', source: 'lg', paint: { 'circle-radius': 1, 'circle-opacity': 0 } });
+        map.__ok = true; map.on('render', draw); box.classList.add('on'); $('.lg-msg').style.opacity = 0; $('.lg-msg').style.pointerEvents = 'none'; fit(true); });
+      ['mousedown', 'touchstart', 'wheel'].forEach(function(v){ map.on(v, function(){ moves++; }); }); map.on('click', function(){ menus(); if (side === 'card') shut(); });
+    }).catch(fail);
+  }
+  function fail(){ if (!box || !box.isConnected) return; drop(); $('.lg-msg').textContent = L('The globe cannot be shown on this device. Your stores are in the list.'); $('.lg-msg').style.opacity = 1; box.classList.add('nomap'); if (!side) list(); }
+
+  /* ── taps ── */
+  function menus(but){ [].forEach.call(box.querySelectorAll('.lg-dd'), function(d){ if (d !== but) { d.classList.remove('open'); d.firstChild.setAttribute('aria-expanded', 'false'); } }); }
+  function tap(e){
+    var t = e.target.closest && e.target.closest('button'); if (!t) { if (!e.target.closest('.lg-menu')) menus(); return; }
+    var d = t.closest('.lg-dd'), a = t.getAttribute('data-a');
+    if (d && !t.classList.contains('lg-o')) { menus(d); var o = d.classList.toggle('open'); t.setAttribute('aria-expanded', o); return; }
+    menus();
+    if (d) { F[d.getAttribute('data-k')] = t.getAttribute('data-v'); return apply(true); }
+    if (a === 'open' || a === 'soon') { F[a] = !F[a]; return apply(true); }
+    if (a === 'clear') { F = { brand: '', region: '', open: false, soon: false, q: '' }; $('.lg-s input').value = ''; if (side === 'card') shut(); return apply(true); }
+    if (a === 'list') { if (side === 'list') shut(); else list(); return; }
+    if (a === 'shut') return shut();
+    if (t.hasAttribute('data-p')) { var p = byId(t.getAttribute('data-p')); if (p) { card(p); if (p.at) glide(p.at, 13); } return; }
+    if (t.hasAttribute('data-job')) { var j = jobs[t.getAttribute('data-job')]; if (j) window.parent.postMessage({ type: 'agc_go_to_projects', project: S(j.fields['PROJECT NAME:']) }, '*'); }
+  }
+  window.AGC_CF_LOCATIONS = {
+    /* pane = #cf-acc; get = the account page's reader (kept for the visit) */
+    open: function(pane, get, still){
+      drop(); ready = false; F = { brand: '', region: '', open: false, soon: false, q: '' }; side = ''; sel = null;
+      pane.classList.add('cf-loc'); pane.innerHTML = ''; box = document.createElement('div'); box.className = 'lg'; box.innerHTML = shell(); pane.appendChild(box); bar(); var mine = box;
+      box.addEventListener('click', tap); box.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; if ($('.lg-dd.open')) menus(); else if (side) shut(); });
+      var t = 0; $('.lg-s input').addEventListener('input', function(){ clearTimeout(t); var v = low(this.value).trim(); t = setTimeout(function(){ if (box === mine) { F.q = v; apply(true); } }, 650); });
+      return Promise.all([get('locations'), get('projects')]).then(function(r){
+        if (!still() || box !== mine) return; jobs = {}; (r[1].projects || []).forEach(function(p){ jobs[p.id] = { id: p.id, fields: p.fields || {} }; }); regions = r[0].regions || {}; var now = today();
+        places = (r[0].places || []).map(function(p){ var js = (p.projects || []).map(function(i){ return jobs[i]; }).filter(Boolean).sort(function(a, b){ return open(b.fields) - open(a.fields) || date(b.fields).localeCompare(date(a.fields)) || S(b.fields['AGC #']).localeCompare(S(a.fields['AGC #'])); });
+          return { id: p.id, name: p.name, address: p.address, region: p.region, brand: p.brand, at: p.at, logo: p.logo, jobs: js, open: js.some(function(j){ return open(j.fields); }), soon: js.some(function(j){ return open(j.fields) && date(j.fields) >= now; }),
+            hay: low([p.name, p.brand, p.address, (regions[p.region] || ''), L(regions[p.region] || '')].join(' ')) }; }).filter(function(p){ return p.jobs.length; });
+        ready = true; if (!places.length) { $('.lg-msg').textContent = L('Your stores will show here with your first project.'); $('.lg-top').style.display = 'none'; $('.lg-foot').style.display = 'none'; return; }
+        apply(false); return globe();
+      }, function(){ if (still() && box === mine) $('.lg-msg').textContent = L('This could not be loaded. Please try again.'); });
+    },
+    close: function(pane){ seq++; drop(); box = null; ready = false; if (pane) pane.classList.remove('cf-loc'); }
+  };
+  window.addEventListener('agc-cf-lang', function(){ if (!box || !box.isConnected || !ready || !places.length) return; var was = side, p = sel, q = $('.lg-s input'); $('.lg-top h2').textContent = L('My Locations'); q.placeholder = L('Store or city'); $('[data-a=list]').textContent = L('List'); $('.lg-clear').textContent = L('Clear'); bar(); foot(); if (was === 'list') list(); else if (p) card(p); });
+})();
+<\/script>

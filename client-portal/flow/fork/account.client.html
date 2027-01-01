@@ -74,8 +74,10 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
     current = sec; shownAt = Date.now(); creditSee(); var p = ensurePane(); if (!p) return; document.body.classList.add('m-open');
     [].forEach.call(document.querySelectorAll('.step-btn'), function(b){ var st = STEPS[+b.getAttribute('data-step')]; b.classList.toggle('active', !!st && st[2] === sec); });
     p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
+    var loc = window.AGC_CF_LOCATIONS; if (loc) loc.close(p);
+    if (sec === 'locations' && loc) { loc.open(p, get, function(){ return current === sec; }); return; }   /* the globe: locations.client.html */
     p.innerHTML = '<div class="cf-empty">' + E(L('Loading...')) + '</div>';
-    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
+    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, credit: credit }[sec] || details;
     go().then(function(h){ if (current === sec) p.innerHTML = h; if (sec === 'pay') pay(); }, function(){ if (current === sec) p.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
   }
   function details(){
@@ -117,14 +119,6 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
           return '<tr><td>' + E(r.agc) + '</td><td class="hide-s">' + E(r.name) + '</td><td>' + E(r.invoice) + '<div class="cf-note">' + E(day(r.invoiced)) + '</div></td><td class="hide-s">' + E(day(r.due)) + '</td><td class="r">' + money(r.amount, r.currency) + '</td><td><span class="cf-pill ' + cls + '">' + E(st) + '</span></td></tr>'; }).join('') +
         '</tbody></table></div>';
       return h;
-    });
-  }
-  function locations(){
-    return get('projects').then(function(d){
-      var seen = {}, list = [];
-      (d.projects || []).forEach(function(p){ var f = p.fields || {}; String(txt(f['STORE NAME(s)']) || '').split(/\s*,\s*/).forEach(function(n){ if (n && !seen[n]) { seen[n] = 1; list.push(n); } }); });
-      return '<h2>' + E(L('My Locations')) + '</h2><p class="cf-sub">' + E(L('The stores on your AGC projects.')) + '</p>' +
-        (list.length ? '<div class="cf-card cf-grid">' + list.map(function(n){ return '<div class="cf-kv"><b>' + E(n) + '</b></div>'; }).join('') + '</div>' : '<div class="cf-card cf-empty">' + E(L('Your stores will show here with your first project.')) + '</div>');
     });
   }
   /* Where the company stands comes from the status on its A/R record (Not started, Submitted, Approved). The status is all the server sends:

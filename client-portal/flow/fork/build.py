@@ -93,6 +93,7 @@ sub_in('agc-page-projects', "    'nav-closeout':'" + CAM[:40],
        "    'nav-pricing':'<circle cx=\"12\" cy=\"12\" r=\"10.4\"/><path fill=\"none\" stroke=\"#131519\" stroke-width=\"2.1\" stroke-linecap=\"round\" d=\"M15.2 8.6c-.6-1-1.8-1.6-3.2-1.6-1.9 0-3.2 1-3.2 2.4 0 3.2 6.6 1.7 6.6 5 0 1.5-1.4 2.6-3.4 2.6-1.5 0-2.8-.7-3.4-1.8M12 5.2v1.8M12 17v1.8\"/>',\n"
        "    'nav-cfphotos':'" + CAM + "',\n    'nav-closeout':'" + CAM[:40])
 sub_in('agc-page-projects', "'nav-closeout':[R,B,G,Y]};", "'nav-closeout':[R,B,G,Y],'nav-items':[G,Y,R,B],'nav-pricing':[B,Y,G,R],'nav-cfphotos':[R,B,G,Y]};")
+page_layer('agc-page-profile', 'locations.client.html')   # My Locations, the globe; account.client.html opens it
 page_layer('agc-page-profile', 'account.client.html')
 # 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
 k = s.rindex('</body>'); s = s[:k] + """<script>
@@ -249,6 +250,10 @@ sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"]
 sub("""var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');
 if(pref()&&!isPortal){waiting=true;btn.classList.add('wait')}""",
     "var userOff=false,isPortal=false;   /* Client Flow: always quiet on load, only a press on the sound switch turns it on (Chris, Jan 1 2027) */")
+
+# 23. MY LOCATIONS, THE GLOBE (Archibald, Jan 1 2027, relay recF9RNGelyrWLoXn): My Account gets the public Mapbox key too, and only that one.
+sub("    if (keys && name !== 'profile') post(name, { type: 'agc_keys', keys: keys });", "    if (keys && name !== 'profile') post(name, { type: 'agc_keys', keys: keys });\n    if (keys && keys.mapbox && name === 'profile') post(name, { type: 'agc_keys', keys: { mapbox: keys.mapbox } });")
+sub("    ['home', 'projects'].forEach(function(n){\n      if (!started[n]) return;\n      if (ridSent[n]) restart(n);", "    if (started.profile && keys.mapbox) post('profile', { type: 'agc_keys', keys: { mapbox: keys.mapbox } });\n    ['home', 'projects'].forEach(function(n){\n      if (!started[n]) return;\n      if (ridSent[n]) restart(n);")
 
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
