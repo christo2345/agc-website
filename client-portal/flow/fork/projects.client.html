@@ -42,6 +42,7 @@
 .cf-who select:focus{border-color:rgba(146,198,75,.75);box-shadow:0 0 0 2px rgba(146,198,75,.28)}
 @media (max-width:900px){.cf-who{padding:8px 12px 0}.cf-who select{font-size:16px}}
 </style>
+<script id="cf-gallery-js">/*GALLERY*/<\/script>
 <script id="cf-proj-js">
 (function(){
   var L = function(k){ try { return (window.AGC_CF_T && window.AGC_CF_T(k)) || k; } catch (e) { return k; } };
@@ -100,6 +101,23 @@
     var n = String((p.raw && p.raw['NOTES FOR THE CLIENT']) || '').replace(/\\([\-*_.\\])/g, '$1').trim();
     return n ? '<div class="cf-note">' + E(n) + '</div>' : '';
   }
+  /* 0.3.8 (Humphrey, Dec 31 2026, relay recGlKg9UUjZCAz9I): INSTALL PHOTOS. The server says which photos (the project's CLIENT PHOTOS folders), the photo
+     worker brings them, photos.client.js shows them. No answer or not switched on = the page works as before. */
+  var gals = {};
+  function gal(id){
+    if (!gals[id]) gals[id] = (window.AGC_CLIENT_CALL ? window.AGC_CLIENT_CALL('photos', { projectId: id }) : Promise.reject()).then(function(a){
+      if (!a || !a.url || !a.pass) return null; var k = '?k=' + encodeURIComponent(a.pass), u = a.url;
+      return fetch(u + '/list' + k).then(function(r){ if (!r.ok) throw new Error('photos ' + r.status); return r.json(); }).then(function(j){
+        var st = (j.stores || []).map(function(x){ return { name: x.name, bytes: x.bytes, s: x.s, ph: x.ph.map(function(y){ return { s: x.s, p: y[0], r: y[1], w: y[2] || '', n: y[3] || 0, d: y[4] || 0 }; }) }; });
+        return st.length ? { at: Date.now(), stores: st, src: function(y, w){ return u + '/view' + k + '&s=' + y.s + '&p=' + y.p + '&w=' + w; }, photo: function(y){ return u + '/photo' + k + '&s=' + y.s + '&p=' + y.p; }, zip: function(x){ return u + '/zip' + k + (x ? '&s=' + x.s : ''); } } : null; });
+    }).then(function(g){ gals[id].__v = g; return g; }).catch(function(e){ delete gals[id]; throw e; });
+    return gals[id];
+  }
+  function galNow(p){ return (p && gals[p.id] && gals[p.id].__v) || null; }
+  function galShow(el, g){
+    el.innerHTML = '<div id="cf-gal" style="position:relative;flex:1;min-height:0;width:100%;height:100%"></div>';
+    window.AGC_CF_GALLERY(el.firstChild, { lang: (window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en', stores: g.stores, src: g.src, photo: g.photo, zip: g.zip });
+  }
   function photosHtml(d, p){
     var ph = (d.photos || []).concat((p.raw && p.raw['INSTALLATION PHOTOS']) || []);
     var seen = {}; ph = ph.filter(function(a){ if (!a || !a.url || seen[a.url]) return false; seen[a.url] = 1; return true; });
@@ -111,6 +129,14 @@
       var p = this._p, el = panel(); if (!el) return;
       el.innerHTML = head(L(label)) + '<div class="cf-wrap" id="cf-' + id + '"><div class="cf-empty">' + E(L('Loading...')) + '</div></div>';
       var box = function(){ return document.getElementById('cf-' + id); };
+      if (id === 'cfphotos' && window.AGC_CF_GALLERY) {
+        /* opened again after a minute: the folder is read again, so a photo the PM just added is there */
+        var old = galNow(p); if (old && Date.now() - old.at > 60000) delete gals[p.id];
+        gal(p.id).catch(function(){ return null; }).then(function(g){ if (cur !== p || el.getAttribute('data-sec') !== id) return;
+          if (g) return galShow(el, g);
+          return project(p.id).then(function(d){ var b = box(); if (b) b.innerHTML = fill(d, p); }, function(){ var b = box(); if (b) b.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; }); });
+        return;
+      }
       if (id === 'pricing') { var b = box(); if (b) b.innerHTML = pricingHtml(p); return; }
       if (id === 'cfcloseout') { var c = box(); if (c) c.innerHTML = notesHtml(null, p); return; }
       project(p.id).then(function(d){ var b = box(); if (b && el.getAttribute('data-sec') === id) b.innerHTML = fill(d, p); },
@@ -240,12 +266,12 @@
       sections.splice(at >= 0 ? at + 1 : sections.length, 0, s);
     });
     /* Items and Photos are known only once the project is read: the button goes away if there is nothing to show. */
-    project(p.id).then(function(d){
-      if (cur !== p) return;
+    Promise.all([project(p.id), gal(p.id).catch(function(){ return null; })]).then(function(two){
+      var d = two[0], g = two[1]; if (cur !== p) return;
       if ('installerArea' in d && !window.__cfShipOK) { window.__cfShipOK = 1; try { if (typeof _currentSection !== 'undefined' && _sectionMap[_currentSection]) _sectionMap[_currentSection].render(); } catch (x) {} }
       if (!(d.items || []).length || !(d.itemColumns || []).length) hideNav('nav-items', 'items');
       var ph = (d.photos || []).concat(F(p)['INSTALLATION PHOTOS'] || []);
-      if (!ph.length) hideNav('nav-cfphotos', 'cfphotos');
+      if (!ph.length && !g) hideNav('nav-cfphotos', 'cfphotos');
       else if (!document.getElementById('nav-cfphotos') && !p.__cfPhotoRedraw) { p.__cfPhotoRedraw = 1; try { if (typeof selectProject === 'function') selectProject(p.id); } catch (x) {} }
     }, function(){});
     /* Scope: the AGC notes live in Closeout now, and the client can add shipping from here when there is none yet. */
@@ -258,7 +284,7 @@
       s.render = function(){ var out = r.apply(this, arguments); try { var el = panel(); if (el && window.__cfShipOK && !el.querySelector('.cf-ship-add')) el.insertAdjacentHTML('beforeend', '<div style="padding:0 16px 16px"><button type="button" class="cf-btn gray cf-ship-add" data-cf-ship="1">' + E(L('Edit shipping')) + '</button></div>'); } catch (e) {} return out; };
     });
   };
-  function hasPhotos(p){ try { var d = full[p.id] && full[p.id].__v; return !!(((F(p)['INSTALLATION PHOTOS'] || []).length) || (d && (d.photos || []).length)); } catch (e) { return false; } }
+  function hasPhotos(p){ if (galNow(p)) return true; try { var d = full[p.id] && full[p.id].__v; return !!(((F(p)['INSTALLATION PHOTOS'] || []).length) || (d && (d.photos || []).length)); } catch (e) { return false; } }
   function hideNav(nid, sid){
     var b = document.getElementById(nid); if (b) b.style.display = 'none';
     try { if (window._navItems) window._navItems = window._navItems.filter(function(x){ return x.id !== nid; }); } catch (e) {}

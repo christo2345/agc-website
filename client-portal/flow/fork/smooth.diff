@@ -1,0 +1,91 @@
+diff --git a/partner-portal/index.html b/partner-portal/index.html
+index e8c45d3..6fb69d1 100644
+--- a/partner-portal/index.html
++++ b/partner-portal/index.html
+@@ -100,7 +100,11 @@ html.agc-solo-phone{--alfc-b:max(22px,env(safe-area-inset-bottom))}
+     animation:agcLockIn .7s cubic-bezier(.16,1,.3,1) both}
+   @keyframes agcLockIn{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+   .agc-lock-top{padding:clamp(20px,4.4vh,42px) clamp(20px,5vw,52px) clamp(14px,2.8vh,26px);text-align:center;border-bottom:1px solid rgba(0,0,0,.6);box-shadow:0 1px 0 rgba(255,255,255,.08)}
+-  .agc-lock-logo{display:block;margin:0 auto;height:clamp(84px,15vh,132px);width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(0 14px 22px rgba(0,0,0,.62)) drop-shadow(0 4px 6px rgba(0,0,0,.35));-webkit-user-drag:none;user-select:none}
++  .agc-lock-logo{display:block;margin:0 auto;height:clamp(84px,15vh,132px);width:auto;max-width:70%;object-fit:contain;transform:translateZ(0);will-change:transform;backface-visibility:hidden;-webkit-user-drag:none;user-select:none}
++  /* the logo turns: a drop-shadow filter on a moving picture is redrawn with every frame and shows as a flickering square round it.
++     The shadow is now a still, soft one on the card and the logo moves on its own layer (Chris, Dec 31 2026) */
++  .agc-lock-top{--lh:clamp(84px,15vh,132px);--lp:clamp(20px,4.4vh,42px);background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.30) 30%,rgba(0,0,0,.14) 60%,rgba(0,0,0,.04) 84%,rgba(0,0,0,0)) 50% calc(var(--lp) + var(--lh)*.04)/calc(var(--lh)*1.5) calc(var(--lh)*1.16) no-repeat}
++  @media (max-width:520px){.agc-lock-top{--lp:16px}}
+   .agc-lock-title{margin:clamp(14px,3vh,24px) 0 8px;font-size:clamp(22px,3.3vh,28px);font-weight:900;letter-spacing:-.3px;color:#fff}
+   .agc-lock-sub{margin:0 auto;max-width:420px;font-size:clamp(13.5px,1.9vh,15px);line-height:1.45;color:#e4e4e8}
+   .agc-lock-spin{width:26px;height:26px;margin:16px auto 2px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#92C64B;animation:agcLockSpin .8s linear infinite}
+@@ -8781,10 +8785,15 @@ window.AGC_LOOK_FIELD = {
+     d.body.appendChild(shield); d.body.appendChild(box);
+ 
+     /* the element being opened: hold it still, in view, and let this routine place it */
+-    var keep = { transform: E.style.transform, origin: E.style.transformOrigin, clip: E.style.clipPath, will: E.style.willChange,
+-                 transition: E.style.transition, opacity: E.style.opacity, visibility: E.style.visibility };
+-    E.style.animation = 'none'; E.style.transition = 'none'; E.style.transformOrigin = '0 0';
+-    E.style.willChange = 'transform, clip-path'; E.style.visibility = 'visible'; E.style.opacity = '1';
++    /* its size on the page before any scaling: on small windows a view is laid out larger and zoomed out to fit */
++    var z = E.offsetWidth ? t.w / E.offsetWidth : 1, lw = t.w / z, lh = t.h / z;
++    var keep = {};
++    ['transform', 'transform-origin', 'clip-path', 'will-change', 'transition', 'opacity', 'visibility'].forEach(function(k){ keep[k] = [E.style.getPropertyValue(k), E.style.getPropertyPriority(k)]; });
++    function put(k, v){ E.style.setProperty(k, v, 'important'); }
++    function back(k){ if (keep[k][0]) E.style.setProperty(k, keep[k][0], keep[k][1]); else E.style.removeProperty(k); }
++    E.style.animation = 'none'; put('transition', 'none'); put('transform-origin', '0 0');
++    put('will-change', 'transform, clip-path'); put('visibility', 'visible'); put('opacity', '1');
++    window.__agcMorphing = (window.__agcMorphing || 0) + 1;   /* the page-fitting timer (fitViews) waits: it used to wipe the placing below half way, so the view trailed behind the card */
+     var dimKeep = dim ? { opacity: dim.style.opacity, transition: dim.style.transition } : null;
+     if (dim) dim.style.transition = 'none';
+     var fadeKeep = fade ? { opacity: fade.style.opacity } : null;
+@@ -8798,12 +8807,13 @@ window.AGC_LOOK_FIELD = {
+       /* the target fills the card (scaled to cover it, centred), trimmed to the card's outline */
+       var s = Math.max(bw / t.w, bh / t.h);
+       var left = bx + bw / 2 - t.w * s / 2, top = by + bh / 2 - t.h * s / 2;
+-      E.style.transform = 'translate(' + (left - t.x) + 'px,' + (top - t.y) + 'px) scale(' + s + ')';
+-      var ix = Math.max(0, (t.w - bw / s) / 2), iy = Math.max(0, (t.h - bh / s) / 2);
+-      E.style.clipPath = 'inset(' + iy + 'px ' + ix + 'px ' + iy + 'px ' + ix + 'px round ' + (br / s) + 'px)';
++      var sz = s * z;
++      put('transform', 'translate(' + (left - t.x) + 'px,' + (top - t.y) + 'px) scale(' + sz + ')');
++      var ix = Math.max(0, (lw - bw / sz) / 2), iy = Math.max(0, (lh - bh / sz) / 2);
++      put('clip-path', 'inset(' + iy + 'px ' + ix + 'px ' + iy + 'px ' + ix + 'px round ' + (br / sz) + 'px)');
+       /* the mini-card's face and label melt away as it grows */
+-      skin.style.opacity = String(1 - smooth(.10, .80, p));
+-      inner.style.opacity = String(1 - smooth(0, .45, p));
++      skin.style.opacity = String(1 - smooth(.04, .86, p));
++      inner.style.opacity = String(1 - smooth(.04, .62, p));
+       inner.style.transform = 'scale(' + (1 + 1.3 * smooth(0, .6, p)) + ')';
+       box.style.borderColor = 'rgba(255,255,255,' + (.3 * (1 - smooth(.75, 1, p))) + ')';
+       if (dim) dim.style.opacity = String(1 - .85 * smooth(0, .8, p));
+@@ -8813,9 +8823,9 @@ window.AGC_LOOK_FIELD = {
+       if (over) return; over = true;
+       cancelAnimationFrame(raf); clearTimeout(guard);
+       try { if (o.done) o.done(); } catch (x) {}
+-      E.style.transform = keep.transform; E.style.transformOrigin = keep.origin; E.style.clipPath = keep.clip; E.style.willChange = keep.will;
+-      E.style.opacity = keep.opacity; E.style.visibility = keep.visibility;
+-      setTimeout(function(){ E.style.transition = keep.transition; }, 80);
++      ['transform', 'transform-origin', 'clip-path', 'will-change', 'opacity', 'visibility'].forEach(back);
++      window.__agcMorphing = Math.max(0, (window.__agcMorphing || 1) - 1);
++      setTimeout(function(){ back('transition'); }, 80);
+       if (dim) { dim.style.opacity = dimKeep.opacity; setTimeout(function(){ dim.style.transition = dimKeep.transition; }, 80); }
+       if (fade) fade.style.opacity = fadeKeep.opacity;
+       if (box.parentNode) box.parentNode.removeChild(box);
+@@ -45561,8 +45571,12 @@ window.AGC_RANK={open:open,close:shut,load:load,home:()=>{D?tell():load()},isOpe
+     post(view, { type: 'agc_view', active: true });   /* its stars are in view from the first moment */
+     document.body.classList.add('agc-instant');      /* no cross-fade: the morph does the work */
+     try {
++      /* the views sit under the menu bar: the mini-card's place is measured inside Home, so Home's own place on the page is added,
++         and the card grows to where the view really is, not to the whole window */
++      var hr = frames.home.getBoundingClientRect(), hz = frames.home.offsetWidth ? hr.width / frames.home.offsetWidth : 1, vr = frames[view].getBoundingClientRect();
+       window.agcMorphRun({
+-        rect: m.rect, radius: m.radius, bg: m.bg, icon: m.icon, label: m.label, accent: m.accent,
++        rect: { x: hr.left + m.rect.x * hz, y: hr.top + m.rect.y * hz, w: m.rect.w * hz, h: m.rect.h * hz }, targetRect: { x: vr.left, y: vr.top, w: vr.width, h: vr.height },
++        radius: (m.radius || 14) * hz, bg: m.bg, icon: m.icon, label: m.label, accent: m.accent,
+         target: frames[view], dim: frames.home, duration: MORPH_MS,
+         done: function(){ showInstant(view); morphing = false; }
+       });
+@@ -45778,6 +45792,7 @@ window.AGC_RANK={open:open,close:shut,load:load,home:()=>{D?tell():load()},isOpe
+   }
+   function profKey(d){ try { var a = d.querySelector('.step-btn.active'), st = d.getElementById('part-stage'); return (a ? a.getAttribute('data-step') : '0') + '/' + (st ? st.getAttribute('data-part') : '') + '/' + (d.body.className.indexOf('m-open') > -1 ? 'o' : ''); } catch (e) { return ''; } }
+   function fitViews(){
++    if (window.__agcMorphing) { setTimeout(fitViews, 200); return; }   /* a mini-card is growing into a view: fit it once it has arrived */
+     try {
+       var W = window.innerWidth, touch = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+       var on = W > 700 && (W < 1200 || touch), key = '';

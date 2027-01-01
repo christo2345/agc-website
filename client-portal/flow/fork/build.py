@@ -72,7 +72,7 @@ def page_layer(pid, fname):
     global s
     i = s.index('<script type="text/plain" id="%s">' % pid); j = s.index('</script>', i)
     blk = s[i:j]; k = blk.rindex('</body>')
-    s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read() + blk[k:] + s[j:]
+    s = s[:i] + blk[:k] + open(os.path.join(HERE, fname), encoding='utf-8').read().replace('/*GALLERY*/', open(os.path.join(HERE, 'photos.client.js'), encoding='utf-8').read()) + blk[k:] + s[j:]
 page_layer('agc-page-home', 'home.client.html')
 # 7. My Projects: the section list and the nav pass through the client layer (projects.client.html) before they are drawn.
 def sub_in(pid, old, new, count=1):
@@ -229,6 +229,25 @@ IMG = 'https://raw.githubusercontent.com/christo2345/agc-website/main/brand/agc-
 sub('<img src="https://i.imgur.com/ymL7ry3.png" alt="AGC"/>', '<img src="' + IMG + '" alt="AGC"/>')
 sub(r'<img class="top-bar-logo" src="data:image/webp;base64,[^"]+" alt="AGC" />', '<img class="top-bar-logo" src="' + IMG + '" alt="AGC" />', regex=True)
 
+# 20. CREDIT APPLICATION (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): step 6 of My Account opens the credit form inside the portal (account.client.html).
+#     The shell only says whether the step is on, and writes the form into its frame from here: Google's robot check needs the box's own address,
+#     and a document written by the shell takes the shell's address. CREDIT_LIVE = False: Test Testerson only. At launch: True, nothing else.
+CREDIT_LIVE = False
+sub("  var alfData = null, alfAt = 0, alfTok = '';\n", "  var alfData = null, alfAt = 0, alfTok = '';\n"
+    "  window.AGC_CF_CREDIT = function(){ var id = String(window.AGC_CLIENT_ID || ''); return !!(gate.open && gate.token && /^rec[A-Za-z0-9]{14}$/.test(id)" + ("" if CREDIT_LIVE else " && id === 'reckgKTMZzDhuCFKN'") + "); };\n"
+    "  window.AGC_CF_WRITE = function(frame, html){ setTimeout(function(){ var d = frame.contentDocument; d.open(); d.write(html); d.close(); }, 0); };\n")
+_i = s.index('<div class="step-btn locked" data-step="5"'); _j = s.index('    </div>\n    <div class="sidebar-footer">', _i); _five = s[_i:_j]
+_six = _five.replace('data-step="5"', 'data-step="6"').replace('navigateToStep(5)', 'navigateToStep(6)').replace('#3b82f6', '#a855f7').replace('59,130,246', '168,85,247').replace('#93c5fd', '#d8b4fe') \
+    .replace('US Tax Forms', 'Credit Application').replace('W-9 / W-8', 'Payment terms')
+_six = re.sub(r'(<svg viewBox="0 0 24 24"[^>]*>).*?</svg>', r'\1<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/></svg>', _six, flags=re.S)
+if _six.count('data-step="6"') != 1 or 'Credit Application' not in _six: sys.exit('PATCH FAILED: step 6')
+s = s[:_j] + '  ' + _six.strip() + '\n\n' + s[_j:]
+sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n',
+       '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n    .sidebar .sidebar-inner .step-btn[data-step="6"] .step-pill::before{content:"6"}\n')
+
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
+# 21. Sign-in logo without the flickering square, and the mini-cards and the next view grow as one (Chris, Dec 31 2026, relay recgcowEpq4ZdUfoE).
+#     Same change as AGC Flow 6.420, kept as a patch because the fork stays on vendor 6.401.
+subprocess.run(['patch', '-s', '--no-backup-if-mismatch', out, os.path.join(HERE, 'smooth.diff')], check=True)
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
