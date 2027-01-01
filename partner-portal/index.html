@@ -19385,6 +19385,24 @@ function showInvoiceSuccess(){
 @media (max-width:900px){.agc-rk-pin{width:44%;margin:-22% 0 0 -22%}}
 @keyframes agcRkPin{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.agc-rk-pin svg[viewBox]{animation:none}}
+
+/* 6.425 (Chris, Jan 1 2027): the tile's badge, rank and score use the room the tile has */
+@media (min-width:901px){
+ body.agc-rk-on .agc-rk-tile{container-type:size;display:flex;align-items:center;justify-content:center;padding:0}
+ body.agc-rk-on .agc-rk-tile svg[viewBox]{width:min(33cqw,58cqh);height:min(33cqw,58cqh);flex:none}
+ body.agc-rk-on .agc-rk-tile .tx{margin-left:min(5cqw,16px);min-width:0;display:block;text-align:left}
+ body.agc-rk-on .agc-rk-tile b{font-size:clamp(13.5px,min(8.4cqw,15cqh),24px);line-height:1.1;white-space:nowrap}
+ body.agc-rk-on .agc-rk-tile small{font-size:clamp(11px,min(5.3cqw,10cqh),15px);margin-top:min(3cqh,5px);white-space:nowrap}
+ body.agc-rk-on .agc-rk-tile strong{display:block;font-size:clamp(17px,min(12.4cqw,21cqh),36px);line-height:1.05;margin-top:min(4cqh,7px)}
+}
+@media (min-width:901px) and (hover:hover) and (pointer:fine){
+ html body .cards .card .card-budget > .cb-head > .cb-company{color:#fff !important;font-size:clamp(16px,1.25vw,23px) !important;line-height:1.2 !important;letter-spacing:.2px !important;white-space:normal;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ html body .cards .card .projects-summary-row:has(> .weather-alerts:not([style*="none"])) > .card-budget > .cb-head > .cb-company{font-size:13.5px !important;line-height:1.15 !important}
+}
+@media (min-width:901px) and (max-height:760px) and (hover:hover) and (pointer:fine){
+ html body .cards .card .projects-summary-row:not(:has(> .weather-alerts:not([style*="none"]))) > .card-budget > .cb-head > .cb-company{position:absolute;left:14px;top:50%;transform:translateY(-50%) !important;max-width:calc(100% - 180px);font-size:clamp(14px,1.2vw,18px) !important;line-height:1.15 !important}
+ html body .cards .card .card-budget > .cb-head > .card-budget-label{margin-left:auto}
+}
 </style>
 <script>
 /* ═══ 🏆 MISSION RANK, the way in (Chris, Dec 31 2026) ═══ Computer: the 'Update My Profile' tile becomes the Mission Rank tile and the five
@@ -19403,7 +19421,7 @@ function showInvoiceSuccess(){
    var pf=document.getElementById('pfp');if(pf){var pw=document.createElement('div');pw.className='agc-rk-pfw';pf.parentNode.insertBefore(pw,pf);pw.appendChild(pf);pin=document.createElement('button');pin.type='button';pin.className='agc-rk-pin';pin.onclick=go;pw.appendChild(pin)}}
   tile.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown+'%');pill.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown);
   tile.style.setProperty('--c',M.color);pill.style.setProperty('--c',M.color);
-  tile.innerHTML=M.svg+'<span class="w"><b>'+esc(M.rank)+'</b><small>Mission Rank</small></span><strong>'+esc(M.shown)+'%</strong>';
+  tile.innerHTML=M.svg+'<span class="tx"><b>'+esc(M.rank)+'</b><small>Mission Rank</small><strong>'+esc(M.shown)+'%</strong></span>';
   pill.innerHTML=M.svg+'<strong>'+esc(M.shown)+'</strong>';
   if(pin){pin.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown+'%');if(pin.getAttribute('data-r')!==M.rank){pin.setAttribute('data-r',M.rank);pin.innerHTML=M.svg}}
   requestAnimationFrame(function(){requestAnimationFrame(function(){tile.classList.add('in');pill.classList.add('in');pin&&pin.classList.add('in')})})}
@@ -44180,6 +44198,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 @container f (max-width:560px){.top .tmx{width:36px;height:36px}.tn{order:9;width:100%;padding:4px;border-radius:13px}.tn button{flex:1;min-width:0;padding:0 4px;height:34px;font-size:11.5px;letter-spacing:.05em;border-radius:10px}.tn>i{top:4px;height:34px;border-radius:10px}.tn [data-tab=lb]{display:block}}
 @container f (max-width:560px) and (max-height:600px){.tn button{height:29px}.tn>i{height:29px}}
 @container f (max-width:560px){.goal{min-height:62px;box-sizing:border-box}}
+/* 6.425 (Chris): a pop-up is open: the title, the sliding menu and the X of the page are gone */
+#rank .top{transition:opacity .7s var(--slow),visibility 0s}#rank:has(.dim.on) .top{opacity:0;visibility:hidden;transition:opacity .5s var(--slow),visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){.tn.go>i{transition:none}}
 /* 6.423: a narrower leaderboard on the computer, the room goes to his own side */
 @container f (min-width:1001px){.main{grid-template-columns:minmax(0,1fr) clamp(320px,27cqw,392px);gap:52px}.lb .mk{line-height:1.4}
@@ -46407,7 +46427,7 @@ window.AGC_RANK={who:n=>{n=String(n||'').replace(/\s+/g,' ').trim().slice(0,60);
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 6424;   /* 6.424 (Jan 1 2027, Chris): the Mission Rank tile shows at once after the sign-in (last score kept on his device), the server's answer follows; the green text bar on Mission Rank is gone. 6.423 (Jan 1 2027, Chris): Mission Rank: sliding menu and round X, narrower leaderboard, his real name on his own row; Mission Rank and Sign out placed in the menu; the sign-in never hides behind Mission Rank. 6.422 (Jan 1 2027, Chris): the test switcher (High / Admiral / Below Captain / New / EN FR ES) is off the Mission Rank page. 6.421 (Jan 1 2027, Chris): the rank badge on the profile photo, slowly breathing. 6.420 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
+  var AGC_BUILD = 6425;   /* 6.425 (Jan 1 2027, Chris): larger Mission Rank tile, company name white and larger in the earnings box, no page menu behind an open Mission Rank pop-up. 6.424 (Jan 1 2027, Chris): the Mission Rank tile shows at once after the sign-in (last score kept on his device), the server's answer follows; the green text bar on Mission Rank is gone. 6.423 (Jan 1 2027, Chris): Mission Rank: sliding menu and round X, narrower leaderboard, his real name on his own row; Mission Rank and Sign out placed in the menu; the sign-in never hides behind Mission Rank. 6.422 (Jan 1 2027, Chris): the test switcher (High / Admiral / Below Captain / New / EN FR ES) is off the Mission Rank page. 6.421 (Jan 1 2027, Chris): the rank badge on the profile photo, slowly breathing. 6.420 (Dec 31 2026, Humphrey, relays rect26dYgJibW5HKp, recmyxhjAXUKoOWWp, reco2K2td985FuI1k): Mission Rank: score, ranks, legend, leaderboard and alias. Shown only to a partner the server switches on (Test Testerson); everybody else sees 6.414 */
   var AGC_BUILD_WAS = 6414;   /* 6.414 (Dec 30 2026, Archibald, relay recIcH6SX5oMdIqle): every AGC logo in AGC Flow (menu bar, sign-in, project view, onboarding) is the one dimensional spinning mark. */ /* 6.413 (Dec 28 2026, Humphrey, relay recDBOBivDrEF9UsW): Shipping 'Date shipped' showed the day before (date read as UTC midnight), now read at noon. */ /* 6.412 (Dec 28 2026, Humphrey, relay recHTvOQAgG0repWV, Chris: 'not in the portal ... until it's fully done'): one-form tax card OUT of the portal again, Test Testerson included; tax step exactly as in 6.410 for everyone. The 6.411 portal hookup is kept on branch onetax-portal-6411. */ var AGC_BUILD_PREV_6411 = 6411;   /* 6.411 (Dec 28 2026, Humphrey, relay reccAClAefSTf4t0r, Chris yes ~10:30 AM): one-form tax card back in My Profile for TEST TESTERSON ONLY (rec2oUAo2Nv9Xqqoj) so Chris can preview it; the form now asks instead of ticking answers, talks only to our own portal address, and comes pre-filled from My Profile. Every other partner keeps the old tax step. */ var AGC_BUILD_PREV_6410 = 6410;   /* 6.410 (Dec 28 2026, Humphrey, relay recTgeBN9C9CR2v7B, Chris: STOP + REMOVE): one-form tax card taken OUT of the portal for every partner, Test Testerson included; the old tax step (W-9 / W-8BEN / W-8BEN-E cards + upload) as in 6.406 / 6.408. The one-form system stays standalone (partner-portal/taxform/) until Chris approves it. */ var AGC_BUILD_PREV_6406 = 6406;   /* 6.406 (Dec 27 2026, P1, relay rec8nAyQbWXK59QOs, Chris yes): optional Birthday (day + month) in My Profile, Notes part */ var AGC_BUILD_PREV_6405 = 6405;   /* 6.405 (Dec 23 2026, P2, relay rec1tnxl6EK1yN08Q): banking 'Saved.' line no longer promises a phone call (EN/FR/ES) */ var AGC_BUILD_PREV = 6404;   /* 6.404 (Dec 23 2026, P2, relay rechcgLIsyi3mPK3k, Chris yes): bank numbers changed without a new void cheque = My Profile asks for one (EN/FR/ES) + banking alert wording (backend) */ window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
