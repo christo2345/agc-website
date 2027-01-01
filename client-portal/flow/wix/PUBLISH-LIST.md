@@ -89,3 +89,7 @@ Old notes:
 ## Install photos (Humphrey, Dec 31 2026, relay recGlKg9UUjZCAz9I), not saved in Wix yet
 - backend/clientFlowApi.js: action `photos` (new import: crypto). PHOTOS_LIVE = false = Test Testerson only.
 - Secrets Manager: CLIENT_PHOTOS_PASS, the same value as PASS_SECRET of the Cloudflare worker client-photos. Chris makes and types it, nobody else.
+
+## PUBLISHED Jan 1 2027, 10:39 AM Mexico City (Humphrey, Chris's typed yes for Client Flow 0.4.0)
+- backend/clientFlowApi.js in Wix = the version of Dec 28 + creditInit / creditSubmit + `photos` (Test Testerson only, off until CLIENT_PHOTOS_PASS and the worker are there).
+- NOT in it: the filter by person / colleagues (relay recT2XdGkFSPH6CRb, teamOf). It waits for its own yes. The file in this folder has it, the live one has `const teamOf = async () => [];` instead.
