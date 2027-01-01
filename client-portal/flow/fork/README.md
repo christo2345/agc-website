@@ -41,3 +41,4 @@ Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), M
 Next: backend phone page (clientFlowPage), publish list, live Test Testerson sign-in, SECURITY SHIELD.
   0.3.9 (Dec 31 2026, Humphrey, relay recOKMYCSpYgzQR3D): CREDIT APPLICATION shows the form only to a company without payment terms (A/R, TERMS: with any number of days = Approved card) that has not applied yet. The server refuses too.
   0.4.0 (Dec 31 2026, Humphrey, relay recgcowEpq4ZdUfoE): sign-in logo without the flickering square; mini-cards and the next view grow as one (smooth.diff, the same change as AGC Flow 6.420). LIVE Jan 1 2027 with 0.3.6 to 0.3.9; credit application and install photos for Test Testerson only.
+  0.4.1 (Jan 1 2027, Humphrey): the five My Account cards on Home open on a computer and iPad (they were blocked by a partner-portal style).
