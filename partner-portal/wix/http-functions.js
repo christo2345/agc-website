@@ -1688,8 +1688,9 @@ const rankName = (inst) => { const f = (inst && inst.fields) || {}, v = (x) => S
 // daily run (INSTALLER SCORE, 5:45 AM) works out everybody again anyway.
 // 🏆 MISSION RANK, how a score is made. The same code runs in AGC Flow's server (right away, only the companies that changed) and in the daily run (everybody, safety net) (Humphrey 6.3, Chris by voice Dec 31 2026, relay recOUe4Xs5BvMw2H4 + recowwTd4RZP5P8CP, rules rec1QczlvOaMcXcKi)
 // 25 points for the profile (5 x 5) + up to 75 for the jobs of the last 12 months. Not written down or not decided never costs a point.
-// Up to three jobs: each adds up to 25. From the fourth on the last three count extra (Chris, Dec 31, relay recBIvnzX96VWnACK): points of a part = (average of the last three + 12 month average) / 2,
-// a part that is on record in none of the last three = its 12 month average, and the 75 are the parts on record added up, so 'My points' and the total agree.
+// Up to three jobs: each adds up to 25. From the fourth on the last three count extra (Chris, Dec 31): points of a part = (average of the last three + 12 month average) / 2;
+// a part that is on record in none of the last three = its 12 month average. A part weighs as much as the number of projects that have it on record
+// (Chris, Dec 31, relay rec054WvjDtoUWYEn: 'Yes, as long as it doesn't throw the balance off'), so the parts don't add up exactly to the total.
 function rankScores({projects, qa, journal, inst, lines, today}) {
   const S = v => (v == null ? '' : String(v)).trim(), MS = 864e5;
   const plus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * MS).toISOString().slice(0, 10);
@@ -1780,7 +1781,7 @@ function rankScores({projects, qa, journal, inst, lines, today}) {
     const on = [any('tax'), any('bank'), any('agreement'), any('basic'), b.some(i => i.insured >= today)].map(v => v ? 5 : 0);
     const jobs = c.jobs.sort((x, y) => x.day < y.day ? 1 : x.day > y.day ? -1 : y.n - x.n), many = jobs.length > 3;
     const avg = (l, w) => { const v = l.map(j => j.o[w]).filter(z => z !== undefined); return v.length ? {a: v.reduce((x, y) => x + y, 0) / v.length, n: v.length} : null; };
-    const N = {}, parts = ORDER.map(w => { const all = avg(jobs, w), last = many && avg(jobs.slice(0, 3), w); if (!all) return null; N[w] = many ? 1 : all.n; return W[w] * (last ? (last.a + all.a) / 2 : all.a); });
+    const N = {}, parts = ORDER.map(w => { const all = avg(jobs, w), last = many && avg(jobs.slice(0, 3), w); if (!all) return null; N[w] = all.n; return W[w] * (last ? (last.a + all.a) / 2 : all.a); });
     let s = 0, t = 0; ORDER.forEach((w, i) => { if (N[w]) { s += parts[i] * N[w]; t += W[w] * N[w]; } });
     const score = r1(on.reduce((x, y) => x + y, 0) + (t ? s / t * 25 * Math.min(3, c.jobs.length) : 0)); if (score <= 0) continue;
     for (const i of [...c.ids]) for (const j of byAlias[(info.get(i) || {}).alias] || []) c.ids.add(j); // one alias = one company
