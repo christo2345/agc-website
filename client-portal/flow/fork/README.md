@@ -46,3 +46,8 @@ Next: backend phone page (clientFlowPage), publish list, live Test Testerson sig
   0.4.1 (Jan 1 2027, Humphrey, live): the five My Account cards on Home open on a computer and iPad (they were blocked by a partner-portal style).
   0.4.3 (Jan 1 2027, Humphrey): never published. The sign-in notice for staff view shows in the top bar. The test view of a real client's projects was dropped by Chris and is not in the code.
   0.4.4 (Jan 1 2027, Humphrey): credit application: In review and Approved stand in the middle; three test views for Test Testerson only (AGC_CF_TESTER).
+  0.5.0 (Jan 1 2027, Humphrey, relay recnCbfMuCA4eW7iE + recGPujVXGaVFUOQv): My Calendar for clients (home.client.html, the vendor calendar with the
+       client's own dates; tentative = amber; opens a project by record id). View Calendar back on Home, My Calendar in the menu. My Team is gone.
+       Five sections, same order and names on Home and in My Account: 1 My Details, 2 My Statement, 3 Make a Payment, 4 My Locations, 5 Credit Application
+       (four while the credit step is off: My Account then takes two places). My Details is AGC Flow's Contact Info card and saves by itself
+       (server action saveMe: own name, phones, website, address only). Staff view: saveMe, shipping and creditSubmit are refused by the server.

@@ -5,7 +5,13 @@
   if (window.AGC_CF_T) return;
   var D = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
-    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
+    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Calendar': ['Mon calendrier', 'Mi calendario'], 'View Calendar': ['Voir le calendrier', 'Ver calendario'], 'My Project Calendar': ['Calendrier de mes projets', 'Calendario de mis proyectos'],
+    'Install date': ['Date d’installation', 'Fecha de instalación'], 'Tentative date': ['Date provisoire', 'Fecha tentativa'], 'tentative': ['provisoire', 'tentativa'], 'more': ['de plus', 'más'], 'projects': ['projets', 'proyectos'], 'Previous': ['Précédent', 'Anterior'],
+    'No projects scheduled this month.': ['Aucun projet prévu ce mois-ci.', 'No hay proyectos programados este mes.'],
+    'First name': ['Prénom', 'Nombre'], 'Last name': ['Nom de famille', 'Apellido'], 'Ext.': ['Poste tél.', 'Ext.'], 'Saving...': ['Enregistrement...', 'Guardando...'], 'Saved': ['Enregistré', 'Guardado'],
+    'AGC keeps this one up to date for you.': ['AGC tient ce champ à jour pour vous.', 'AGC mantiene este dato al día por usted.'], 'This one can’t be empty.': ['Ce champ ne peut pas être vide.', 'Este campo no puede quedar vacío.'],
+    'Please enter the full phone number.': ['Veuillez entrer le numéro de téléphone complet.', 'Ingrese el número de teléfono completo.'], 'The extension is a number.': ['Le poste est un numéro.', 'La extensión es un número.'],
+    'That could not be saved. Please try again.': ['Impossible d’enregistrer. Veuillez réessayer.', 'No se pudo guardar. Inténtelo de nuevo.'], 'This is a view only session. Nothing was saved.': ['Session en lecture seule. Rien n’a été enregistré.', 'Sesión de solo lectura. No se guardó nada.'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
@@ -54,7 +60,7 @@
     'Hey': ['Bonjour', 'Hola'], 'Sign in': ['Se connecter', 'Iniciar sesión'], 'Password': ['Mot de passe', 'Contraseña'], 'Forgotten your password?': ['Mot de passe oublié?', '¿Olvidó su contraseña?'],
     'Enter your password to open Client Flow.': ['Entrez votre mot de passe pour ouvrir Client Flow.', 'Ingrese su contraseña para abrir Client Flow.'],
     'Ask ALFRED': ['Demander à ALFRED', 'Pregúntele a ALFRED'], 'Ask ALFRED anything…': ['Posez votre question à ALFRED…', 'Pregúntele a ALFRED…'], 'Send': ['Envoyer', 'Enviar'],
-    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
+    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Call AGC': ['Appeler AGC', 'Llamar a AGC'], 'Email AGC': ['Écrire à AGC', 'Escribir a AGC'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
     'Tap to open': ['Touchez pour ouvrir', 'Toque para abrir'], 'Cancel': ['Annuler', 'Cancelar'], 'Click to close or open': ['Cliquez pour fermer ou ouvrir', 'Clic para cerrar o abrir'],
     'Turn sound off': ['Couper le son', 'Silenciar'], 'Tap to turn the sound back on': ['Touchez pour remettre le son', 'Toque para activar el sonido'],
     'Full / compact cards': ['Cartes pleines / compactes', 'Tarjetas completas / compactas'],

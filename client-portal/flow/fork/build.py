@@ -93,6 +93,12 @@ sub_in('agc-page-projects', "    'nav-closeout':'" + CAM[:40],
        "    'nav-pricing':'<circle cx=\"12\" cy=\"12\" r=\"10.4\"/><path fill=\"none\" stroke=\"#131519\" stroke-width=\"2.1\" stroke-linecap=\"round\" d=\"M15.2 8.6c-.6-1-1.8-1.6-3.2-1.6-1.9 0-3.2 1-3.2 2.4 0 3.2 6.6 1.7 6.6 5 0 1.5-1.4 2.6-3.4 2.6-1.5 0-2.8-.7-3.4-1.8M12 5.2v1.8M12 17v1.8\"/>',\n"
        "    'nav-cfphotos':'" + CAM + "',\n    'nav-closeout':'" + CAM[:40])
 sub_in('agc-page-projects', "'nav-closeout':[R,B,G,Y]};", "'nav-closeout':[R,B,G,Y],'nav-items':[G,Y,R,B],'nav-pricing':[B,Y,G,R],'nav-cfphotos':[R,B,G,Y]};")
+# 0.5.0: the phone's title over a section says the client's section, with its icon; no 'Which form?' button
+sub_in('agc-page-profile', "lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:'Insurance',5:'US Tax Forms'}[act.dataset.step]||''):'';\n    var sp=",
+       "lab=act?({1:'My Details',2:'My Statement',3:'Make a Payment',4:'My Locations',5:'Credit Application'}[act.dataset.step]||''):'', lab0=({1:'Basic Info',2:'Contract',3:'Banking',4:'My Portal',5:'Banking'})[act?act.dataset.step:0]; try{ if(window.AGC_CF_T) lab=AGC_CF_T(lab); }catch(e){}\n    var sp=")
+sub_in('agc-page-profile', "var h=mk?mk(lab):'';", "var h=mk?mk(lab0):'';")
+sub_in('agc-page-profile', "    if(act&&act.dataset.step==='5'){ if(!wb){", "    if(false){ if(!wb){")
+sub_in('agc-page-profile', "t.classList.toggle('m241-tax',!!(act&&act.dataset.step==='5'));", "")
 page_layer('agc-page-profile', 'account.client.html')
 # 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
 k = s.rindex('</body>'); s = s[:k] + """<script>
@@ -116,17 +122,22 @@ window.AGC_CF_NOTICE = function(t){ var e = document.getElementById('cf-notice')
 </script>
 """ + s[k:]
 
-# 8. Shell wording and menu for clients: My Profile is My Account; installer tiles (calendar, upload invoice, service area, Site Monkey) are off.
+# 8. Shell wording and menu for clients: My Profile is My Account; installer tiles (upload invoice, service area, Site Monkey) are off; My Calendar is the client's own since 0.5.0.
 sub("profile: 'My Profile' };", "profile: 'My Account' };")
 sub("vtPut(pf, ps, true, 'My Profile')", "vtPut(pf, ps, true, 'My Account')")
 sub('<span class="ap-t">My Profile</span>', '<span class="ap-t">My Account</span>')
 sub("'My Profile': 'This is your profile. Work through the steps, from basic info to tax forms, so AGC can send you work and pay you.'",
-    "'My Account': 'This is your account. Your details, your project manager, your statement and payments, all in one place.'")
+    "'My Account': 'This is your account. Your details, your statement, your payments and your locations, all in one place.'")
 sub('"My Profile": ["Five steps. Fewer than most ladders, and a lot less wobbly.", "Think of it as a very short obstacle course."]',
     '"My Account": ["All the paperwork, none of the paper.", "Everything in one place. Even the invoices, sadly."]')
+_c = "This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.'"
+if s.count(_c) != 3: sys.exit('PATCH FAILED: calendar lines')
+s = s.replace(_c, "This is your calendar. Your install dates are all here. Tap one to open the project.'")
+sub("You have no installs scheduled right now. You can add your time off here so we plan around it.'", "You have no installs scheduled right now. They show here as soon as a date is set.'")
+sub('"My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."]', '"My Calendar": ["Dates only. The ladders stay with us.", "No reminders about dentists, I promise."]')
 k = s.rindex('</body>'); s = s[:k] + """<style id="cf-shell-menu">
 /* CLIENT FLOW: installer tiles are not in the client menu */
-#links [data-nav="calendar"],#links [data-nav="invoice"],#links [data-nav="area"],#links a.ap[href*="sitesurvey"]{display:none!important}
+#links [data-nav="invoice"],#links [data-nav="area"],#links a.ap[href*="sitesurvey"]{display:none!important}
 </style>
 """ + s[k:]
 
@@ -243,7 +254,7 @@ IMG = 'https://raw.githubusercontent.com/christo2345/agc-website/main/brand/agc-
 sub('<img src="https://i.imgur.com/ymL7ry3.png" alt="AGC"/>', '<img src="' + IMG + '" alt="AGC"/>')
 sub(r'<img class="top-bar-logo" src="data:image/webp;base64,[^"]+" alt="AGC" />', '<img class="top-bar-logo" src="' + IMG + '" alt="AGC" />', regex=True)
 
-# 20. CREDIT APPLICATION (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): step 6 of My Account opens the credit form inside the portal (account.client.html).
+# 20. CREDIT APPLICATION (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): the last step of My Account opens the credit form inside the portal (account.client.html).
 #     The shell only says whether the step is on, and writes the form into its frame from here: Google's robot check needs the box's own address,
 #     and a document written by the shell takes the shell's address. CREDIT_LIVE = False: Test Testerson only. At launch: True, nothing else.
 CREDIT_LIVE = False
@@ -251,14 +262,13 @@ sub("  var alfData = null, alfAt = 0, alfTok = '';\n", "  var alfData = null, al
     "  window.AGC_CF_CREDIT = function(){ var id = String(window.AGC_CLIENT_ID || ''); return !!(gate.open && gate.token && /^rec[A-Za-z0-9]{14}$/.test(id)" + ("" if CREDIT_LIVE else  " && id === 'reckgKTMZzDhuCFKN'") + "); };\n"
     "  window.AGC_CF_TESTER = function(){ return !!(gate.open && gate.token && window.AGC_CLIENT_ID === 'reckgKTMZzDhuCFKN'); };\n"
     "  window.AGC_CF_WRITE = function(frame, html){ setTimeout(function(){ var d = frame.contentDocument; d.open(); d.write(html); d.close(); }, 0); };\n")
-_i = s.index('<div class="step-btn locked" data-step="5"'); _j = s.index('    </div>\n    <div class="sidebar-footer">', _i); _five = s[_i:_j]
-_six = _five.replace('data-step="5"', 'data-step="6"').replace('navigateToStep(5)', 'navigateToStep(6)').replace('#3b82f6', '#a855f7').replace('59,130,246', '168,85,247').replace('#93c5fd', '#d8b4fe') \
-    .replace('US Tax Forms', 'Credit Application').replace('W-9 / W-8', 'Payment terms')
-_six = re.sub(r'(<svg viewBox="0 0 24 24"[^>]*>).*?</svg>', r'\1<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/></svg>', _six, flags=re.S)
-if _six.count('data-step="6"') != 1 or 'Credit Application' not in _six: sys.exit('PATCH FAILED: step 6')
-s = s[:_j] + '  ' + _six.strip() + '\n\n' + s[_j:]
-sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n',
-       '    .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}\n    .sidebar .sidebar-inner .step-btn[data-step="6"] .step-pill::before{content:"6"}\n')
+# 0.5.0: five steps (My Team is gone), so Credit Application is step 5, with a card icon, and My Locations (4) wears a map pin.
+def step_icon(n, paths):
+    global s
+    i = s.index('<div class="step-btn locked" data-step="%d"' % n); j = s.index('</svg>', s.index('<svg viewBox="0 0 24 24"', i)); g = s.index('>', s.index('<svg viewBox="0 0 24 24"', i)) + 1
+    s = s[:g] + paths + s[j:]
+step_icon(4, '<path d="M12 21.5s7.2-6.6 7.2-12A7.2 7.2 0 0 0 4.8 9.5c0 5.4 7.2 12 7.2 12z"/><circle cx="12" cy="9.5" r="2.6"/>')
+step_icon(5, '<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/>')
 
 # 22. STARTS QUIET (Chris, Jan 1 2027, relay recuRTv8OtHBLcvBp): no sound on any visit until the sound switch itself is pressed.
 sub("""var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');

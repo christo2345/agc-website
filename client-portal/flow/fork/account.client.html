@@ -49,6 +49,18 @@ html.cf-views.cf-form #cf-credit{top:64px}
 @media (max-width:1180px) and (min-width:701px){html.cf-views:not(.cf-form) #cf-acc{padding-top:70px}}
 @media (max-width:700px){#cf-views{position:fixed;top:10px;left:10px;right:10px;gap:6px}#cf-views button{flex:1;padding:0 6px;font-size:13px}html.cf-views:not(.cf-form) #cf-acc{padding-top:64px}html.cf-views.cf-form #cf-credit{top:56px}#cf-acc:has(.cf-mid){position:fixed;inset:0 0 60px;overflow:hidden}}
 .cf-empty{color:#9a9a9a;font-style:italic}
+/* My Details: AGC Flow's card, as tall as it needs, no scrolling */
+#cf-acc:has(.cf-det){padding:0;animation-duration:.9s}
+#cf-acc .cf-det{display:flex!important;flex:1;min-height:0;width:100%}
+#cf-acc .cf-det #part-stage{display:flex!important;flex:1;min-height:0;width:100%}
+#cf-acc .cf-det #part-1{max-width:none!important;animation:none!important;--pc:239,68,68}
+.cf-dh{flex-shrink:0;padding:14px 20px;border-bottom:1px solid #1a1a1a;background:linear-gradient(180deg,rgba(48,48,48,.95) 0%,rgba(22,22,22,.98) 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.5),inset 4px 0 0 #ef4444;display:flex;align-items:center;gap:8px;color:#ef4444}
+.cf-dh svg{width:20px;height:20px;flex-shrink:0}.cf-dh span{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:1.8px}
+#cf-saved{margin-left:auto;font-size:14px;font-weight:700;color:#a3d65a;opacity:0;transition:opacity .9s ease}#cf-saved.on{opacity:1}#cf-saved.bad{color:#f0a500}
+@media (min-width:701px) and (max-width:900px){#cf-acc .cf-det .p1-top-row{grid-template-columns:minmax(0,1fr)!important}#cf-acc .cf-det .p1-top-row>*{border-right:0!important}}
+@media (max-width:700px){#cf-acc:has(.cf-det){justify-content:flex-start!important}#cf-acc .cf-det{align-items:flex-start;flex:0 0 auto!important;justify-content:flex-start!important;margin-top:0!important}#cf-acc .cf-det #part-stage{margin-top:0!important;justify-content:flex-start!important;align-content:flex-start!important}#cf-acc .cf-det #part-stage,#cf-acc .cf-det #part-1{flex:0 0 auto;width:100%}
+ #cf-acc .cf-det .p1-top-row>div:has(#p1-email){display:flex!important;order:5}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-mobile){order:7}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-ext){order:8}#cf-acc .cf-det .p1-top-row>div:has(#p1-address){order:9!important}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-role){order:10}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-terms){order:11}}
+#cf-acc .cf-det .field-input[readonly]{opacity:.72;cursor:default}
 .cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
 @media (max-width:700px){.cf-credit{padding:30px 22px;gap:16px}.cf-credit img{width:78px;height:78px}.cf-credit p{font-size:18px}#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
 /* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
@@ -63,17 +75,17 @@ html.cf-views.cf-form #cf-credit{top:64px}
   function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
   function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   document.documentElement.classList.add('cf-acc');
-  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your Client Success Manager', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'], 6: ['Credit Application', 'Payment terms', 'credit'] };
+  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Statement', 'Invoices & balance', 'statement'], 3: ['Make a Payment', 'Card or bank transfer', 'pay'], 4: ['My Locations', 'Your stores', 'locations'], 5: ['Credit Application', 'Payment terms', 'credit'] };
   var data = { me: null, projects: null, statement: null };
   function get(a){ if (data[a]) return Promise.resolve(data[a]); return window.AGC_CLIENT_CALL(a).then(function(d){ data[a] = d || {}; return data[a]; }); }
   var pane = null, current = '', shownAt = 0;
-  /* 0.3.7 (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): CREDIT APPLICATION, step 6. The form itself opens here, inside the portal (Chris, Dec 31).
+  /* 0.3.7 (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): CREDIT APPLICATION, the last step (5 since 0.5.0). The form itself opens here, inside the portal (Chris, Dec 31).
      The shell says for whom the step is on; not signed in = not in the list. */
   function creditOn(){ try { return !!(window.parent && window.parent.AGC_CF_CREDIT && window.parent.AGC_CF_CREDIT()); } catch (e) { return false; } }
   /* On a computer this page is ready before the client signs in, so the step joins the list right after. */
-  var b6 = document.querySelector('.step-btn[data-step="6"]'), b6in = b6 && b6.parentNode;
-  function creditStep(){ if (!b6 || !b6in) return; var on = creditOn(); if (on && !b6.isConnected) b6in.appendChild(b6); else if (!on && b6.isConnected) b6.remove(); }
-  creditStep(); var b6t = setInterval(function(){ creditStep(); if (b6 && b6.isConnected) clearInterval(b6t); }, 700);
+  var b5 = document.querySelector('.step-btn[data-step="5"]'), b5in = b5 && b5.parentNode;
+  function creditStep(){ if (!b5 || !b5in) return; var on = creditOn(); if (on && !b5.isConnected) b5in.appendChild(b5); else if (!on && b5.isConnected) b5.remove(); }
+  creditStep(); var b5t = setInterval(function(){ creditStep(); if (b5 && b5.isConnected) clearInterval(b5t); }, 700);
   function ensurePane(){
     var mi = document.getElementById('main-inner'); if (!mi) return null;
     if (!pane || !pane.isConnected) { pane = document.createElement('div'); pane.id = 'cf-acc'; mi.appendChild(pane); }
@@ -85,36 +97,50 @@ html.cf-views.cf-form #cf-credit{top:64px}
     [].forEach.call(document.querySelectorAll('.step-btn'), function(b){ var st = STEPS[+b.getAttribute('data-step')]; b.classList.toggle('active', !!st && st[2] === sec); });
     p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
     p.innerHTML = '<div class="cf-empty">' + E(L('Loading...')) + '</div>';
-    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
+    var go = { details: details, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
     go().then(function(h){ if (current === sec) p.innerHTML = h; if (sec === 'pay') pay(); }, function(){ if (current === sec) p.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
   }
+  /* MY DETAILS (0.5.0, Chris, Jan 1 2027: "I wanted it to be similar to the vendor portal"): AGC Flow's own Contact Info card, same
+     markup, fields and styles, with the client's fields in it. It saves by itself when a field is left, like AGC Flow. Company,
+     role, email (the sign-in) and payment terms are AGC's to change. */
+  var EDIT = { 'p1-fname': 'NAME', 'p1-lname': 'LAST NAME', 'p1-phone': 'Phone', 'cf-ext': 'EXT:', 'cf-mobile': 'Mobile / Direct', 'p1-website': 'Website', 'p1-address': 'ADDRESS:' };
+  function svgOf(id){ var x = document.querySelector('#part-stage #' + id), l = x && x.closest('.field-group'), v = l && l.querySelector('.field-label svg'); return v ? v.outerHTML : ''; }
+  var ICON = null;
+  function field(label, id, icon, val, o){ o = o || {};
+    return '<div class="field-group"><label class="field-label" for="' + id + '">' + (ICON[icon] || '') + E(L(label)) + (o.req ? ' <span style="color:rgb(var(--pc,239,68,68));font-size:16px;font-weight:900;line-height:1;">*</span>' : '') + '</label>' +
+      '<input class="field-input" id="' + id + '" type="' + (o.type || 'text') + '" value="' + E(val || '') + '" placeholder=" "' + (EDIT[id] ? '' : ' readonly aria-readonly="true" title="' + E(L('AGC keeps this one up to date for you.')) + '"') + '></div>'; }
+  function two(x, y){ return '<div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #1a1a1a;"><div class="portal-panel p1-col" style="border-right:1px solid #1a1a1a;">' + x + '</div><div class="portal-panel p1-col">' + y + '</div></div>'; }
+  function one(x){ return '<div class="portal-panel" style="border-bottom:1px solid #1a1a1a;">' + x + '</div>'; }
   function details(){
     return get('me').then(function(d){
       var m = d.me || {}, c = d.company || {};
-      var kv = [[L('Name'), [m['NAME'], m['LAST NAME']].filter(Boolean).join(' ')], [L('Company'), m['BUSINESS']], [L('Role'), m['ROLE']], [L('Email'), m['EMAIL ADDRESS']],
-        [L('Phone'), [txt(m['Phone']), m['EXT:'] ? 'ext ' + m['EXT:'] : ''].filter(Boolean).join(' ')], [L('Mobile'), txt(m['Mobile / Direct'])], [L('Address'), txt(m['ADDRESS:'])],
-        [L('Website'), txt(m['Website'])], [L('Payment terms'), txt(c['TERMS:'])]].filter(function(x){ return x[1]; });
-      return '<h2>' + E(L('My Details')) + '</h2><p class="cf-sub">' + E(L('This is what AGC has on file for you.')) + '</p>' +
-        '<div class="cf-card cf-grid">' + kv.map(function(x){ return '<div class="cf-kv"><span>' + E(x[0]) + '</span><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>' +
-        '<p class="cf-note">' + E(L('Something changed? Tell your PM, or reply to any AGC email, and we will update it for you.')) + '</p>';
+      if (!ICON) ICON = { co: svgOf('p1-company'), user: svgOf('p1-fname'), mail: svgOf('p1-email'), tel: svgOf('p1-phone'), web: svgOf('p1-website'), pin: svgOf('p1-address') };
+      [].forEach.call(document.querySelectorAll('.part-card.active-part'), function(x){ if (!x.closest('#cf-acc')) x.classList.remove('active-part'); });   /* the partner page's own card is hidden; the phone's fit looks at this one */
+      return '<div id="step-content" class="cf-det"><div class="part-stage" id="part-stage" data-part="1"><div class="part-card active-part" id="part-1"><div class="part-body">' +
+        '<div class="cf-dh">' + ICON.user + '<span>' + E(L('Contact Info')) + '</span><b id="cf-saved" role="status"></b></div>' +
+        '<div class="p1-fields-row"><div class="p1-top-row">' +
+        one(field('Company', 'p1-company', 'co', txt(m['BUSINESS']))) +
+        two(field('First name', 'p1-fname', 'user', txt(m['NAME']), { req: 1 }), field('Last name', 'p1-lname', 'user', txt(m['LAST NAME']), { req: 1 })) +
+        one(field('Email', 'p1-email', 'mail', txt(m['EMAIL ADDRESS']), { type: 'email' })) +
+        two(field('Phone', 'p1-phone', 'tel', txt(m['Phone']), { req: 1, type: 'tel' }), field('Website', 'p1-website', 'web', txt(m['Website']))) +
+        two(field('Mobile', 'cf-mobile', 'tel', txt(m['Mobile / Direct']), { type: 'tel' }), field('Ext.', 'cf-ext', 'tel', txt(m['EXT:']))) +
+        two(field('Role', 'cf-role', 'user', txt(m['ROLE'])), field('Payment terms', 'cf-terms', 'co', txt(c['TERMS:']))) +
+        one(field('Address', 'p1-address', 'pin', txt(m['ADDRESS:']), { req: 1 })) +
+        '</div></div></div></div></div></div>';
     });
   }
-  /* 0.2.7 (live test Dec 28): the PM field reads 'Name — (phone)'; the client sees the name only (no dashes), the phone has its own line. */
-  function pmName(v){ return txt(v).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').trim(); }
-  function team(){
-    return get('projects').then(function(d){
-      var seen = {}, pms = [];
-      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = pmName(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
-        if (/cancel/i.test(txt(f['PROJECT STATUS']))) return;   /* 0.2.7: cancelled projects are not in My Projects either */
-        if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
-        if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
-      return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your Client Success Manager is your one point of contact, from estimate to photos.')) + '</p>' +
-        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Client Success Manager')) + '</span><b>' + E(x.name) + '</b></div>' +
-          (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
-          '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
-         : '<div class="cf-card cf-empty">' + E(L('Your PM will show here as soon as a project is assigned.')) + '</div>');
-    });
+  var saveBusy = Promise.resolve();
+  function saved(t, bad){ var s = document.getElementById('cf-saved'); if (!s) return; s.textContent = t; s.className = t ? 'on' + (bad ? ' bad' : '') : ''; clearTimeout(saved.t); if (t && !bad) saved.t = setTimeout(function(){ s.className = ''; }, 5000); }
+  function keep(el){
+    var k = EDIT[el.id], me = (data.me && data.me.me) || null, v = el.value.trim(), must = /^(p1-fname|p1-lname|p1-phone|p1-address)$/.test(el.id); if (!k || !me || v === txt(me[k])) return;
+    if (must && !v) { el.value = txt(me[k]); return saved(L('This one can’t be empty.'), 1); }
+    if (/phone|mobile/.test(el.id) && v && v.replace(/\D/g, '').length < 10) return saved(L('Please enter the full phone number.'), 1);
+    if (el.id === 'cf-ext' && v && !/^\d{1,6}$/.test(v)) return saved(L('The extension is a number.'), 1);
+    saved(L('Saving...'));
+    saveBusy = saveBusy.then(function(){ var b = {}; b[k] = v; return window.AGC_CLIENT_CALL('saveMe', { fields: b }); }).then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || ''); me[k] = v; saved(L('Saved')); }).catch(function(e){ var t = String((e && e.message) || ''); saved(L(/ 403$/.test(t) ? 'This is a view only session. Nothing was saved.' : !t || /^clientFlow|fetch|network/i.test(t) ? 'That could not be saved. Please try again.' : t), 1); });
   }
+  /* the partner page's own autosave never hears this card */
+  ['input', 'change', 'keydown'].forEach(function(t){ window.addEventListener(t, function(ev){ var e = ev.target; if (!e || !e.closest || !e.closest('.cf-det')) return; ev.stopPropagation(); if (t === 'change') keep(e); if (t === 'keydown' && ev.key === 'Enter') e.blur(); }, true); });
   function statement(){
     return get('statement').then(function(d){
       var rows = d.rows || [], due = d.balanceDue || {}, cur = Object.keys(due);

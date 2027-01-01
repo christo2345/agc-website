@@ -241,6 +241,23 @@ async function aMe(client) {
   return { me, company: ar, greeting: greet, payUrl: PAY_URL };
 }
 
+// MY DETAILS (0.5.0): a client changes their own name, phones, website and address. Nothing else, and only on their own record.
+const ME_EDIT = { 'NAME': 60, 'LAST NAME': 60, 'Phone': 40, 'EXT:': 6, 'Mobile / Direct': 40, 'Website': 200, 'ADDRESS:': 300 }, ME_MUST = ['NAME', 'LAST NAME', 'Phone', 'ADDRESS:'];
+async function aSaveMe(client, b) {
+  const inn = (b && b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields)) ? b.fields : {}, f = {};
+  for (const k of Object.keys(inn)) {
+    if (!Object.prototype.hasOwnProperty.call(ME_EDIT, k)) return { error: 'That could not be saved. Please try again.' };
+    const v = S(inn[k]).replace(/[\u0000-\u001f<>]/g, ' ').trim();
+    if (v.length > ME_EDIT[k]) return { error: 'That could not be saved. Please try again.' };
+    if (!v && ME_MUST.includes(k)) return { error: 'This one can’t be empty.' };
+    if ((k === 'Phone' || k === 'Mobile / Direct') && v && v.replace(/\D/g, '').length < 10) return { error: 'Please enter the full phone number.' };
+    if (k === 'EXT:') { if (v && !/^\d{1,6}$/.test(v)) return { error: 'The extension is a number.' }; f[k] = v ? Number(v) : null; } else f[k] = v;
+  }
+  if (!Object.keys(f).length) return { error: 'That could not be saved. Please try again.' };
+  await airtable(`${BASE}/${CLIENTS}/${client.id}`, { method: 'PATCH', body: { fields: f } });
+  return { ok: true };
+}
+
 async function aProjects(client) {
   const recs = await myProjectRecs(client);
   const names = await serviceNamesFor(recs);
@@ -369,6 +386,9 @@ export async function clientFlowHandle(request) {
     let body = {};
     try { body = await request.body.json(); } catch (e) { body = {}; }
     const action = S(body && body.action);
+    // Staff view is view only: nothing that writes runs (0.5.0).
+    if (client.__staff && ['saveMe', 'shipping', 'creditSubmit'].includes(action)) return out(request, 403, { error: 'This is a view only session. Nothing was saved.' });
+    if (action === 'saveMe') { const r = await aSaveMe(client, body || {}); return out(request, 200, r); }
     if (action === 'me') return out(request, 200, await aMe(client));
     if (action === 'projects') return out(request, 200, await aProjects(client));
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }

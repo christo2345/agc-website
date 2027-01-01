@@ -1,6 +1,6 @@
 <style id="cf-home-style">
 /* CLIENT FLOW (P1, Dec 21 2026): Home for clients. My Profile becomes My Account (no onboarding steps, no progress),
-   Total AGC Earnings becomes Balance due (from My Statement), View Calendar becomes My Statement. */
+   Total AGC Earnings becomes Balance due (from My Statement). View Calendar opens the client's own calendar (0.5.0). */
 .card.steps-gated .profile-status-row,.card.steps-gated .step-badge-warn,.card.steps-gated .step-status-tag,
 .card.steps-gated .step-badge-check,.card.steps-gated .tool-btn-stepnum,.card .card-warning-icon{display:none!important}
 /* 0.4.1: the partner page blocks these cards until a set-up step is done (pointer-events:none). Clients have no set-up steps, so they always open. */
@@ -11,10 +11,33 @@
 #projects-budget-loading{display:none!important}
 .card-budget .cb-due-note{font-size:11px;letter-spacing:.6px;color:rgba(255,255,255,.7);margin-top:2px}
 @media (max-width:900px){
- html:root body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:var(--cf-cal,"My Statement")!important}
+ html:root body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:var(--cf-cal,"My Calendar")!important}
  html:root body .cards .card .tool-btn[aria-label="Update My Profile"] .tool-btn-label::after{content:var(--cf-acc,"My Account")!important}
  html:root body .cards .card .tool-btn[aria-label="View Projects"] .tool-btn-label::after{content:var(--cf-proj,"My Projects")!important}
 }
+/* five cards, or four while Credit Application is off: then My Account takes two places, so there is never a hole */
+.card.steps-gated.cf-four .tool-btn[data-step="5"]{display:none!important}
+@media (min-width:901px){.card.steps-gated.cf-four .tool-btn[aria-label="Update My Profile"]{grid-column:span 2!important}}
+/* MY CALENDAR for clients: no time off; a tentative date is amber with a dashed edge */
+#cal-off-btn,#cal-off-panel{display:none!important}
+#cal-fs .cal-event{max-width:100%;transition:background .7s ease,border-color .7s ease,transform .7s ease,box-shadow .7s ease}
+#cal-fs .cal-event span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cal-fs .cal-event::after{display:none}
+@media (min-width:901px) and (max-height:900px){#cal-fs .cal-day{padding:5px}#cal-fs .cal-daynum{position:absolute;left:5px;top:5px;margin:0}#cal-fs .cal-events-wrap{padding-left:28px;box-sizing:border-box}#cal-fs .cal-event{padding:5px 8px;font-size:12px;line-height:1.25}#cal-fs .cal-event em{margin-top:1px;font-size:10.5px}}
+#cal-fs .cal-event.cf-tent{border:1px dashed #f0a500}
+#cal-fs .cal-event em{display:block;margin-top:3px;font-size:11px;font-style:normal;font-weight:800;color:#f0a500}
+#cal-fs .cal-day.cf-tent{background:rgba(240,165,0,.16)!important;border-color:rgba(240,165,0,.75)!important}
+#cal-fs .cal-more{font-size:13px;font-weight:800;color:#fff!important;background:none;border:0;padding:4px 10px;cursor:pointer;font-family:inherit}
+#cal-fs .cal-grid{transition:opacity .5s ease}
+#cal-fs .cal-fs-body{display:flex;flex-direction:column}
+#cf-cal-key{flex:0 0 auto;display:flex;gap:22px;justify-content:center;padding-top:12px;font:700 13px/1 'Wix Madefor Display',Arial,sans-serif;color:#d6d6d6}
+#cf-cal-key i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:8px;vertical-align:-1px;background:#92C64B}#cf-cal-key i.t{background:#f0a500}
+#cf-cal-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+#cf-cal-list button{min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#5d5f65,#35363a);color:#fff;font:700 15px/1.3 'Wix Madefor Display',Arial,sans-serif;text-align:left;cursor:pointer;transition:border-color .7s ease}
+#cf-cal-list button:hover{border-color:#92C64B}#cf-cal-list button.cf-tent{border:1px dashed #f0a500}
+#cf-cal-list .pg{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#d6d6d6;font-size:13px}#cf-cal-list .pg button{min-width:48px;text-align:center}#cf-cal-list .pg button:disabled{opacity:.3;cursor:default}
+@media (max-width:900px){#cal-fs .cal-day.cf-tent.has-projects{background:#f0a500!important;border-color:#f0a500!important}#cf-cal-key{font-size:12px;padding-top:10px}}
+@media (prefers-reduced-motion:reduce){#cal-fs .cal-grid,#cal-fs .cal-event{transition:none}}
 </style>
 <script id="cf-home-js">
 (function(){
@@ -26,10 +49,14 @@
     catch (e) { try { window.parent.postMessage({ type: 'agc_go_to_onboarding' }, '*'); } catch (x) {} }
   }
   function pay(){ try { window.parent.postMessage({ type: 'agc_client_pay' }, '*'); } catch (e) {} }
-  var STEPS = { 1: ['My Details', 'details'], 2: ['My Team', 'team'], 3: ['My Invoices', 'statement'], 4: ['Make a Payment', 'pay'], 5: ['My Locations', 'locations'] };
+  var STEPS = { 1: ['My Details', 'details'], 2: ['My Statement', 'statement'], 3: ['Make a Payment', 'pay'], 4: ['My Locations', 'locations'], 5: ['Credit Application', 'credit'] };
+  function creditOn(){ try { return !!(window.parent && window.parent.AGC_CF_CREDIT && window.parent.AGC_CF_CREDIT()); } catch (e) { return false; } }
   function relabel(){
     var pc = document.querySelector('.card.steps-gated');
     if (pc) {
+      pc.classList.toggle('cf-four', !creditOn());
+      var loc = pc.querySelector('.tool-btn.step[data-step="4"] .tool-btn-icon'), pin = document.querySelector('.tool-btn[onclick*="service_area"] .tool-btn-icon');
+      if (loc && pin && !loc.__cf) { loc.__cf = 1; loc.innerHTML = pin.innerHTML.replace(/gt4/g, 'cfg4').replace('#ff86c0', '#b4e06a').replace(/#db2777/g, '#7ab33a'); }   /* My Locations wears the portal's own map pin */
       setText(pc.querySelector('.card-title'), L('My Account'));
       setText(document.getElementById('profile-desc'), L('Your details, your statement and payments, all in one place.'));
       var img = pc.querySelector('.card-front-img'); if (img) img.alt = L('My Account');
@@ -43,11 +70,9 @@
     }
     var lab = document.querySelector('#projects-budget .card-budget-label'); setText(lab, L('Balance due'));
     var cal = document.querySelector('.tool-btn[aria-label="View Calendar"]');
-    if (cal && !cal.__cf) { cal.__cf = 1; cal.removeAttribute('onclick'); cal.onclick = null;
-      cal.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopImmediatePropagation(); go('statement', cal); }, true); }
-    if (cal) setText(cal.querySelector('.tool-btn-label'), L('My Statement'));
+    if (cal) setText(cal.querySelector('.tool-btn-label'), L('View Calendar'));
     var r = document.documentElement.style;
-    r.setProperty('--cf-cal', JSON.stringify(L('My Statement'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
+    r.setProperty('--cf-cal', JSON.stringify(L('My Calendar'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
   }
   /* Balance due: the client's open invoices from My Statement (QuickBooks figures), one line per currency. */
   var due = null;
@@ -69,7 +94,68 @@
   /* The vendor's earnings sweep is replaced: Home's figure is the balance due. */
   try { renderBudget = function(){ paintDue(); }; } catch (e) {}
   try { fetchProjectsBudgetTotal = function(){ loadDue(); return Promise.resolve(); }; } catch (e) {}
-  relabel(); loadDue();
+  /* MY CALENDAR (0.5.0, Chris, Jan 1 2027): AGC Flow's calendar with the client's own install dates. The server decides what is in the
+     list (their projects and the ones they are copied on, never installer names or notes). A date opens its project; a day with
+     more than one project shows them first. */
+  var KEYD = /^(\d{4}-\d{2}-\d{2})/, calN = 0;
+  function lc(){ return ({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || 'en-US'; }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function word(v){ return v == null ? '' : Array.isArray(v) ? v.map(word).join(', ') : typeof v === 'object' ? String(v.name || '') : String(v); }
+  function setCal(list){
+    var m = new Map(); calN = 0;
+    (list || []).forEach(function(p){ var f = p.fields || {}, k = word(f['DATE SCHEDULED:']).match(KEYD); if (!k || /cancel/i.test(word(f['PROJECT STATUS']))) return;
+      if (!m.has(k[1])) m.set(k[1], []); calN++;
+      m.get(k[1]).push({ id: p.id, name: word(f['PROJECT NAME:']).trim() || 'AGC #' + word(f['AGC #']), tent: /tentative/i.test(word(f['📅 DATE STATUS'])) }); });
+    if (!m.size) m.set('', []);   /* never the vendor's sample day on an empty calendar */
+    _calProjectDates = m; if (document.querySelector('#cal-fs.show')) renderCalendar();
+  }
+  var calAt = 0;
+  function loadCal(){ if (!window.AGC_CLIENT_CALL || Date.now() - calAt < 60000) return; calAt = Date.now();
+    window.AGC_CLIENT_CALL('projects').then(function(d){ setCal(d && d.projects); }, function(){ calAt = 0; }); }
+  function openProject(p){ try { dismissProjectPopup(); closeCalendarFullscreen(); window.parent.postMessage({ type: 'agc_go_to_projects', project: p.id }, '*'); } catch (e) {} }
+  function pick(day, list){
+    if (list.length === 1) return openProject(list[0]);
+    var pop = document.getElementById('proj-popup'), body = pop.querySelector('.proj-popup-body'), at = 0, N = 5;
+    pop.querySelector('.proj-popup-title').textContent = cap(day.toLocaleDateString(lc(), { weekday: 'long', month: 'long', day: 'numeric' }));
+    document.getElementById('proj-popup-name').textContent = list.length + ' ' + L('projects'); pop.querySelector('.proj-popup-yes').style.display = 'none';
+    (function draw(){ body.innerHTML = '<div id="cf-cal-list"></div>'; var w = body.firstChild;
+      list.slice(at, at + N).forEach(function(p){ var b = document.createElement('button'); b.type = 'button'; b.textContent = p.name + (p.tent ? ' (' + L('tentative') + ')' : ''); if (p.tent) b.className = 'cf-tent'; b.onclick = function(){ openProject(p); }; w.appendChild(b); });
+      if (list.length > N) { var g = document.createElement('div'); g.className = 'pg'; [-1, 0, 1].forEach(function(d){ var b = document.createElement(d ? 'button' : 'span'); if (!d) b.textContent = (at / N + 1) + ' / ' + Math.ceil(list.length / N);
+        else { b.type = 'button'; b.textContent = d < 0 ? '\u2039' : '\u203a'; b.setAttribute('aria-label', L(d < 0 ? 'Previous' : 'Next')); b.disabled = d < 0 ? !at : at + N >= list.length; b.onclick = function(){ at += d * N; draw(); }; } g.appendChild(b); }); w.appendChild(g); } })();
+    pop.classList.add('show');
+  }
+  function paintCal(){
+    var grid = document.getElementById('cal-grid'), lab = document.getElementById('cal-fs-month'), none = document.getElementById('cal-fs-empty'); if (!grid || !lab) return;
+    var first = new Date(_calYear, _calMonth, 1), days = new Date(_calYear, _calMonth + 1, 0).getDate(), today = dateKey(new Date()), n = 0, i;
+    function el(t, c, x){ var e = document.createElement(t); e.className = c; if (x != null) e.textContent = x; return e; }
+    grid.classList.remove('loading'); grid.textContent = ''; grid.style.setProperty('grid-template-rows', 'auto repeat(' + Math.ceil((first.getDay() + days) / 7) + ',minmax(0,1fr))', 'important'); lab.textContent = cap(first.toLocaleDateString(lc(), { month: 'long', year: 'numeric' }).replace(' de ', ' '));
+    for (i = 0; i < 7; i++) grid.appendChild(el('div', 'cal-dow', cap(new Date(2026, 1, 1 + i).toLocaleDateString(lc(), { weekday: 'short' }).replace('.', ''))));
+    function off(d){ var c = el('div', 'cal-day other-month'); c.appendChild(el('div', 'cal-daynum', d.getDate())); grid.appendChild(c); }
+    for (i = 0; i < first.getDay(); i++) off(new Date(_calYear, _calMonth, 1 - first.getDay() + i));
+    for (i = 1; i <= days; i++) (function(d){
+      var k = dateKey(d), list = _calProjectDates.get(k) || [], c = el('div', 'cal-day' + (k === today ? ' today' : '') + (list.length ? ' has-projects' : '') + (list.length && list.every(function(p){ return p.tent; }) ? ' cf-tent' : ''));
+      c.appendChild(el('div', 'cal-daynum', d.getDate())); var w = el('div', 'cal-events-wrap'); c.appendChild(w); grid.appendChild(c); if (!list.length) return; n += list.length;
+      c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', d.toLocaleDateString(lc(), { month: 'long', day: 'numeric' }) + ': ' + list.map(function(p){ return p.name; }).join(', ')); c.style.cursor = 'pointer';
+      c.onclick = function(){ pick(d, list); }; c.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d, list); } };
+      list.slice(0, 3).forEach(function(p){ var b = el('div', 'cal-event' + (p.tent ? ' cf-tent' : '')), s = document.createElement('span'); s.textContent = p.name; b.title = p.name; b.appendChild(s); if (p.tent) { var t = document.createElement('em'); t.textContent = L('Tentative date'); b.appendChild(t); }
+        b.onclick = function(ev){ ev.stopPropagation(); openProject(p); }; w.appendChild(b); });
+      /* only what fits in the day is drawn; the rest is one tap away */
+      if (w.clientHeight) { var more = el('div', 'cal-more'), ev; function rest(){ ev = w.querySelectorAll('.cal-event').length; if (ev < list.length) { more.textContent = '+' + (list.length - ev) + ' ' + L('more'); w.appendChild(more); } } rest();
+        function tall(){ return [].reduce.call(w.children, function(a, x){ return a + x.offsetHeight + 5; }, -5); } while (tall() > w.clientHeight + 1 && w.querySelectorAll('.cal-event').length > 1) { [].pop.call([].slice.call(w.querySelectorAll('.cal-event'))).remove(); rest(); }
+        if (tall() > w.clientHeight + 1) { if (list.length > 1) { w.textContent = ''; var all = el('div', 'cal-event', list.length + ' ' + L('projects')); w.appendChild(all); } else { var em = w.querySelector('em'); if (em) em.remove(); var sp = w.querySelector('span'); if (sp && tall() > w.clientHeight + 1) sp.style.webkitLineClamp = 1; } } }
+    })(new Date(_calYear, _calMonth, i));
+    var rem = (7 - (first.getDay() + days) % 7) % 7; for (i = 1; i <= rem; i++) off(new Date(_calYear, _calMonth + 1, i));
+    if (none) { none.style.display = n ? 'none' : 'block'; none.textContent = L('No projects scheduled this month.'); }
+    if (!document.getElementById('cf-cal-key')) { var key = el('div', ''); key.id = 'cf-cal-key'; grid.parentNode.appendChild(key); }
+    var q = document.getElementById('cf-cal-key'), html = '<span><i></i>' + L('Install date') + '</span><span><i class="t"></i>' + L('Tentative date') + '</span>'; if (q.__h !== html) { q.__h = html; q.innerHTML = html; }
+  }
+  try {
+    setCal([]); renderCalendar = paintCal; buildCalendarFromEntries = function(){}; calLoadTimeOff = function(){ return Promise.resolve(); };
+    var ocf = openCalendarFullscreen; openCalendarFullscreen = function(){ loadCal(); var r = ocf.apply(this, arguments); setTimeout(renderCalendar, 60); return r; };
+    var fade = 0, nav0 = calNav; calNav = function(d){ var g = document.getElementById('cal-grid'); g.style.opacity = 0; clearTimeout(fade); fade = setTimeout(function(){ nav0(d); g.style.opacity = 1; }, 480); };
+    window.addEventListener('resize', function(){ if (document.querySelector('#cal-fs.show')) renderCalendar(); });
+  } catch (e) { console.warn('cf calendar', e); }
+  relabel(); loadDue(); setTimeout(loadCal, 1500);
   var mo = new MutationObserver(function(){ relabel(); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   setInterval(relabel, 1500);
 })();

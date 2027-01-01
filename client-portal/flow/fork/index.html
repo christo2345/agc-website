@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.4.4: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.5.0: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -7812,8 +7812,9 @@ window.AGC_ALFRED_PORTAL = (function(){
   A.dates = A.when = function(c){ var ps = c.focus.length ? c.focus : c.ps.filter(active);
     if (!ps.length) return { paras: [W('You have no active projects right now.', 'Vous n’avez aucun projet actif pour le moment.', 'No tiene proyectos activos por ahora.')], acts: [] };
     return { paras: ps.slice(0, 6).map(function(p){ var d = dateOf(p), dl = S(p.fields['PROJECT STATUS']) === 'Delayed';
-      return '📅 ' + title(p) + ': ' + (d ? (dl ? W('delayed, new date ', 'retardé, nouvelle date le ', 'retrasado, nueva fecha el ') : W('installing ', 'installation le ', 'instalación el ')) + day(d) + '.'
+      return '📅 ' + title(p) + ': ' + (d ? (dl ? W('delayed, new date ', 'retardé, nouvelle date le ', 'retrasado, nueva fecha el ') : W('installing ', 'installation le ', 'instalación el ')) + day(d) + (/tentative/i.test(S(p.fields['📅 DATE STATUS'])) ? W(' (tentative)', ' (date provisoire)', ' (fecha tentativa)') : '') + '.'
         : W('not scheduled yet. Your ' + CSM() + ' will confirm the date.', 'pas encore planifié. Votre ' + CSM() + ' confirmera la date.', 'aún sin programar. Su ' + CSM() + ' confirmará la fecha.')); }), acts: [] }; };
+  A.cal = function(c){ var r = A.dates(c); return { paras: [W('My Calendar is in the menu at the top. It shows your install dates, and a tap on one opens the project.', 'Mon calendrier est dans le menu du haut. Il montre vos dates d’installation, et toucher une date ouvre le projet.', 'Mi calendario está en el menú de arriba. Muestra sus fechas de instalación, y al tocar una se abre el proyecto.')].concat(r.paras.slice(0, 3)), acts: [[W('Open My Calendar', 'Ouvrir Mon calendrier', 'Abrir Mi calendario'), 'sel:#links [data-nav=calendar]']] }; };
   A.owe = function(c){ var st = c.statement || {}, b = st.balanceDue || {}, ks = Object.keys(b).filter(function(k){ return b[k] > 0; });
     if (!ks.length) return { paras: ['💰 ' + W('Nothing is due right now. All paid up.', 'Rien à payer pour le moment. Tout est réglé.', 'No hay nada pendiente. Todo pagado.')], acts: [] };
     var rows = (st.rows || []).filter(function(r){ return r.open; }), late = rows.filter(function(r){ return r.overdueDays > 0; });
@@ -7884,6 +7885,7 @@ window.AGC_ALFRED_PORTAL = (function(){
     ['invoice', /\b(invoice|invoices|bill|facture|factures|factura|facturas)\b/],
     ['po', /\b(po|p o|purchase order|bon de commande|bc|orden de compra|oc)\b/],
     ['ship', /\b(ship|shipping|shipped|tracking|track (?:my|the|it|our)|tracking number|carrier|delivery|deliver|courier|expedi\w*|livr\w*|colis|suivi|envio|enviado|paquete|rastreo|entrega)\b/],
+    ['cal', /\b(calendar|calendrier|calendario)\b/],
     ['csm', /\b(pm|manager|project manager|success manager|csm|contact|who do i|who is|call|phone|email|gestionnaire|charge de projet|joindre|gerente|contacto|llamar|quien)\b/],
     ['files', /\b(file|files|layout|layouts|plan|plans|drawing|survey|estimate|quote|photo|photos|pictures|fichier|maquette|releve de site|estimation|soumission|archivo|diseno|plano|cotizacion|foto|fotos)\b/],
     ['price', /\b(price|cost|how much|total|prix|cout|combien|precio|costo|cuanto cuesta)\b/],
@@ -13851,7 +13853,13 @@ window.AGC_LOOK_FIELD = {
   if (window.AGC_CF_T) return;
   var D = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
-    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
+    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Calendar': ['Mon calendrier', 'Mi calendario'], 'View Calendar': ['Voir le calendrier', 'Ver calendario'], 'My Project Calendar': ['Calendrier de mes projets', 'Calendario de mis proyectos'],
+    'Install date': ['Date d’installation', 'Fecha de instalación'], 'Tentative date': ['Date provisoire', 'Fecha tentativa'], 'tentative': ['provisoire', 'tentativa'], 'more': ['de plus', 'más'], 'projects': ['projets', 'proyectos'], 'Previous': ['Précédent', 'Anterior'],
+    'No projects scheduled this month.': ['Aucun projet prévu ce mois-ci.', 'No hay proyectos programados este mes.'],
+    'First name': ['Prénom', 'Nombre'], 'Last name': ['Nom de famille', 'Apellido'], 'Ext.': ['Poste tél.', 'Ext.'], 'Saving...': ['Enregistrement...', 'Guardando...'], 'Saved': ['Enregistré', 'Guardado'],
+    'AGC keeps this one up to date for you.': ['AGC tient ce champ à jour pour vous.', 'AGC mantiene este dato al día por usted.'], 'This one can’t be empty.': ['Ce champ ne peut pas être vide.', 'Este campo no puede quedar vacío.'],
+    'Please enter the full phone number.': ['Veuillez entrer le numéro de téléphone complet.', 'Ingrese el número de teléfono completo.'], 'The extension is a number.': ['Le poste est un numéro.', 'La extensión es un número.'],
+    'That could not be saved. Please try again.': ['Impossible d’enregistrer. Veuillez réessayer.', 'No se pudo guardar. Inténtelo de nuevo.'], 'This is a view only session. Nothing was saved.': ['Session en lecture seule. Rien n’a été enregistré.', 'Sesión de solo lectura. No se guardó nada.'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
@@ -13900,7 +13908,7 @@ window.AGC_LOOK_FIELD = {
     'Hey': ['Bonjour', 'Hola'], 'Sign in': ['Se connecter', 'Iniciar sesión'], 'Password': ['Mot de passe', 'Contraseña'], 'Forgotten your password?': ['Mot de passe oublié?', '¿Olvidó su contraseña?'],
     'Enter your password to open Client Flow.': ['Entrez votre mot de passe pour ouvrir Client Flow.', 'Ingrese su contraseña para abrir Client Flow.'],
     'Ask ALFRED': ['Demander à ALFRED', 'Pregúntele a ALFRED'], 'Ask ALFRED anything…': ['Posez votre question à ALFRED…', 'Pregúntele a ALFRED…'], 'Send': ['Envoyer', 'Enviar'],
-    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
+    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Call AGC': ['Appeler AGC', 'Llamar a AGC'], 'Email AGC': ['Écrire à AGC', 'Escribir a AGC'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
     'Tap to open': ['Touchez pour ouvrir', 'Toque para abrir'], 'Cancel': ['Annuler', 'Cancelar'], 'Click to close or open': ['Cliquez pour fermer ou ouvrir', 'Clic para cerrar o abrir'],
     'Turn sound off': ['Couper le son', 'Silenciar'], 'Tap to turn the sound back on': ['Touchez pour remettre le son', 'Toque para activar el sonido'],
     'Full / compact cards': ['Cartes pleines / compactes', 'Tarjetas completas / compactas'],
@@ -19669,7 +19677,7 @@ function showInvoiceSuccess(){
 <\/script>
 <style id="cf-home-style">
 /* CLIENT FLOW (P1, Dec 21 2026): Home for clients. My Profile becomes My Account (no onboarding steps, no progress),
-   Total AGC Earnings becomes Balance due (from My Statement), View Calendar becomes My Statement. */
+   Total AGC Earnings becomes Balance due (from My Statement). View Calendar opens the client's own calendar (0.5.0). */
 .card.steps-gated .profile-status-row,.card.steps-gated .step-badge-warn,.card.steps-gated .step-status-tag,
 .card.steps-gated .step-badge-check,.card.steps-gated .tool-btn-stepnum,.card .card-warning-icon{display:none!important}
 /* 0.4.1: the partner page blocks these cards until a set-up step is done (pointer-events:none). Clients have no set-up steps, so they always open. */
@@ -19680,10 +19688,33 @@ function showInvoiceSuccess(){
 #projects-budget-loading{display:none!important}
 .card-budget .cb-due-note{font-size:11px;letter-spacing:.6px;color:rgba(255,255,255,.7);margin-top:2px}
 @media (max-width:900px){
- html:root body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:var(--cf-cal,"My Statement")!important}
+ html:root body .cards .card .tool-btn[aria-label="View Calendar"] .tool-btn-label::after{content:var(--cf-cal,"My Calendar")!important}
  html:root body .cards .card .tool-btn[aria-label="Update My Profile"] .tool-btn-label::after{content:var(--cf-acc,"My Account")!important}
  html:root body .cards .card .tool-btn[aria-label="View Projects"] .tool-btn-label::after{content:var(--cf-proj,"My Projects")!important}
 }
+/* five cards, or four while Credit Application is off: then My Account takes two places, so there is never a hole */
+.card.steps-gated.cf-four .tool-btn[data-step="5"]{display:none!important}
+@media (min-width:901px){.card.steps-gated.cf-four .tool-btn[aria-label="Update My Profile"]{grid-column:span 2!important}}
+/* MY CALENDAR for clients: no time off; a tentative date is amber with a dashed edge */
+#cal-off-btn,#cal-off-panel{display:none!important}
+#cal-fs .cal-event{max-width:100%;transition:background .7s ease,border-color .7s ease,transform .7s ease,box-shadow .7s ease}
+#cal-fs .cal-event span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cal-fs .cal-event::after{display:none}
+@media (min-width:901px) and (max-height:900px){#cal-fs .cal-day{padding:5px}#cal-fs .cal-daynum{position:absolute;left:5px;top:5px;margin:0}#cal-fs .cal-events-wrap{padding-left:28px;box-sizing:border-box}#cal-fs .cal-event{padding:5px 8px;font-size:12px;line-height:1.25}#cal-fs .cal-event em{margin-top:1px;font-size:10.5px}}
+#cal-fs .cal-event.cf-tent{border:1px dashed #f0a500}
+#cal-fs .cal-event em{display:block;margin-top:3px;font-size:11px;font-style:normal;font-weight:800;color:#f0a500}
+#cal-fs .cal-day.cf-tent{background:rgba(240,165,0,.16)!important;border-color:rgba(240,165,0,.75)!important}
+#cal-fs .cal-more{font-size:13px;font-weight:800;color:#fff!important;background:none;border:0;padding:4px 10px;cursor:pointer;font-family:inherit}
+#cal-fs .cal-grid{transition:opacity .5s ease}
+#cal-fs .cal-fs-body{display:flex;flex-direction:column}
+#cf-cal-key{flex:0 0 auto;display:flex;gap:22px;justify-content:center;padding-top:12px;font:700 13px/1 'Wix Madefor Display',Arial,sans-serif;color:#d6d6d6}
+#cf-cal-key i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:8px;vertical-align:-1px;background:#92C64B}#cf-cal-key i.t{background:#f0a500}
+#cf-cal-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+#cf-cal-list button{min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#5d5f65,#35363a);color:#fff;font:700 15px/1.3 'Wix Madefor Display',Arial,sans-serif;text-align:left;cursor:pointer;transition:border-color .7s ease}
+#cf-cal-list button:hover{border-color:#92C64B}#cf-cal-list button.cf-tent{border:1px dashed #f0a500}
+#cf-cal-list .pg{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#d6d6d6;font-size:13px}#cf-cal-list .pg button{min-width:48px;text-align:center}#cf-cal-list .pg button:disabled{opacity:.3;cursor:default}
+@media (max-width:900px){#cal-fs .cal-day.cf-tent.has-projects{background:#f0a500!important;border-color:#f0a500!important}#cf-cal-key{font-size:12px;padding-top:10px}}
+@media (prefers-reduced-motion:reduce){#cal-fs .cal-grid,#cal-fs .cal-event{transition:none}}
 </style>
 <script id="cf-home-js">
 (function(){
@@ -19695,10 +19726,14 @@ function showInvoiceSuccess(){
     catch (e) { try { window.parent.postMessage({ type: 'agc_go_to_onboarding' }, '*'); } catch (x) {} }
   }
   function pay(){ try { window.parent.postMessage({ type: 'agc_client_pay' }, '*'); } catch (e) {} }
-  var STEPS = { 1: ['My Details', 'details'], 2: ['My Team', 'team'], 3: ['My Invoices', 'statement'], 4: ['Make a Payment', 'pay'], 5: ['My Locations', 'locations'] };
+  var STEPS = { 1: ['My Details', 'details'], 2: ['My Statement', 'statement'], 3: ['Make a Payment', 'pay'], 4: ['My Locations', 'locations'], 5: ['Credit Application', 'credit'] };
+  function creditOn(){ try { return !!(window.parent && window.parent.AGC_CF_CREDIT && window.parent.AGC_CF_CREDIT()); } catch (e) { return false; } }
   function relabel(){
     var pc = document.querySelector('.card.steps-gated');
     if (pc) {
+      pc.classList.toggle('cf-four', !creditOn());
+      var loc = pc.querySelector('.tool-btn.step[data-step="4"] .tool-btn-icon'), pin = document.querySelector('.tool-btn[onclick*="service_area"] .tool-btn-icon');
+      if (loc && pin && !loc.__cf) { loc.__cf = 1; loc.innerHTML = pin.innerHTML.replace(/gt4/g, 'cfg4').replace('#ff86c0', '#b4e06a').replace(/#db2777/g, '#7ab33a'); }   /* My Locations wears the portal's own map pin */
       setText(pc.querySelector('.card-title'), L('My Account'));
       setText(document.getElementById('profile-desc'), L('Your details, your statement and payments, all in one place.'));
       var img = pc.querySelector('.card-front-img'); if (img) img.alt = L('My Account');
@@ -19712,11 +19747,9 @@ function showInvoiceSuccess(){
     }
     var lab = document.querySelector('#projects-budget .card-budget-label'); setText(lab, L('Balance due'));
     var cal = document.querySelector('.tool-btn[aria-label="View Calendar"]');
-    if (cal && !cal.__cf) { cal.__cf = 1; cal.removeAttribute('onclick'); cal.onclick = null;
-      cal.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopImmediatePropagation(); go('statement', cal); }, true); }
-    if (cal) setText(cal.querySelector('.tool-btn-label'), L('My Statement'));
+    if (cal) setText(cal.querySelector('.tool-btn-label'), L('View Calendar'));
     var r = document.documentElement.style;
-    r.setProperty('--cf-cal', JSON.stringify(L('My Statement'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
+    r.setProperty('--cf-cal', JSON.stringify(L('My Calendar'))); r.setProperty('--cf-acc', JSON.stringify(L('My Account'))); r.setProperty('--cf-proj', JSON.stringify(L('My Projects')));
   }
   /* Balance due: the client's open invoices from My Statement (QuickBooks figures), one line per currency. */
   var due = null;
@@ -19738,7 +19771,68 @@ function showInvoiceSuccess(){
   /* The vendor's earnings sweep is replaced: Home's figure is the balance due. */
   try { renderBudget = function(){ paintDue(); }; } catch (e) {}
   try { fetchProjectsBudgetTotal = function(){ loadDue(); return Promise.resolve(); }; } catch (e) {}
-  relabel(); loadDue();
+  /* MY CALENDAR (0.5.0, Chris, Jan 1 2027): AGC Flow's calendar with the client's own install dates. The server decides what is in the
+     list (their projects and the ones they are copied on, never installer names or notes). A date opens its project; a day with
+     more than one project shows them first. */
+  var KEYD = /^(\d{4}-\d{2}-\d{2})/, calN = 0;
+  function lc(){ return ({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || 'en-US'; }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function word(v){ return v == null ? '' : Array.isArray(v) ? v.map(word).join(', ') : typeof v === 'object' ? String(v.name || '') : String(v); }
+  function setCal(list){
+    var m = new Map(); calN = 0;
+    (list || []).forEach(function(p){ var f = p.fields || {}, k = word(f['DATE SCHEDULED:']).match(KEYD); if (!k || /cancel/i.test(word(f['PROJECT STATUS']))) return;
+      if (!m.has(k[1])) m.set(k[1], []); calN++;
+      m.get(k[1]).push({ id: p.id, name: word(f['PROJECT NAME:']).trim() || 'AGC #' + word(f['AGC #']), tent: /tentative/i.test(word(f['📅 DATE STATUS'])) }); });
+    if (!m.size) m.set('', []);   /* never the vendor's sample day on an empty calendar */
+    _calProjectDates = m; if (document.querySelector('#cal-fs.show')) renderCalendar();
+  }
+  var calAt = 0;
+  function loadCal(){ if (!window.AGC_CLIENT_CALL || Date.now() - calAt < 60000) return; calAt = Date.now();
+    window.AGC_CLIENT_CALL('projects').then(function(d){ setCal(d && d.projects); }, function(){ calAt = 0; }); }
+  function openProject(p){ try { dismissProjectPopup(); closeCalendarFullscreen(); window.parent.postMessage({ type: 'agc_go_to_projects', project: p.id }, '*'); } catch (e) {} }
+  function pick(day, list){
+    if (list.length === 1) return openProject(list[0]);
+    var pop = document.getElementById('proj-popup'), body = pop.querySelector('.proj-popup-body'), at = 0, N = 5;
+    pop.querySelector('.proj-popup-title').textContent = cap(day.toLocaleDateString(lc(), { weekday: 'long', month: 'long', day: 'numeric' }));
+    document.getElementById('proj-popup-name').textContent = list.length + ' ' + L('projects'); pop.querySelector('.proj-popup-yes').style.display = 'none';
+    (function draw(){ body.innerHTML = '<div id="cf-cal-list"></div>'; var w = body.firstChild;
+      list.slice(at, at + N).forEach(function(p){ var b = document.createElement('button'); b.type = 'button'; b.textContent = p.name + (p.tent ? ' (' + L('tentative') + ')' : ''); if (p.tent) b.className = 'cf-tent'; b.onclick = function(){ openProject(p); }; w.appendChild(b); });
+      if (list.length > N) { var g = document.createElement('div'); g.className = 'pg'; [-1, 0, 1].forEach(function(d){ var b = document.createElement(d ? 'button' : 'span'); if (!d) b.textContent = (at / N + 1) + ' / ' + Math.ceil(list.length / N);
+        else { b.type = 'button'; b.textContent = d < 0 ? '\u2039' : '\u203a'; b.setAttribute('aria-label', L(d < 0 ? 'Previous' : 'Next')); b.disabled = d < 0 ? !at : at + N >= list.length; b.onclick = function(){ at += d * N; draw(); }; } g.appendChild(b); }); w.appendChild(g); } })();
+    pop.classList.add('show');
+  }
+  function paintCal(){
+    var grid = document.getElementById('cal-grid'), lab = document.getElementById('cal-fs-month'), none = document.getElementById('cal-fs-empty'); if (!grid || !lab) return;
+    var first = new Date(_calYear, _calMonth, 1), days = new Date(_calYear, _calMonth + 1, 0).getDate(), today = dateKey(new Date()), n = 0, i;
+    function el(t, c, x){ var e = document.createElement(t); e.className = c; if (x != null) e.textContent = x; return e; }
+    grid.classList.remove('loading'); grid.textContent = ''; grid.style.setProperty('grid-template-rows', 'auto repeat(' + Math.ceil((first.getDay() + days) / 7) + ',minmax(0,1fr))', 'important'); lab.textContent = cap(first.toLocaleDateString(lc(), { month: 'long', year: 'numeric' }).replace(' de ', ' '));
+    for (i = 0; i < 7; i++) grid.appendChild(el('div', 'cal-dow', cap(new Date(2026, 1, 1 + i).toLocaleDateString(lc(), { weekday: 'short' }).replace('.', ''))));
+    function off(d){ var c = el('div', 'cal-day other-month'); c.appendChild(el('div', 'cal-daynum', d.getDate())); grid.appendChild(c); }
+    for (i = 0; i < first.getDay(); i++) off(new Date(_calYear, _calMonth, 1 - first.getDay() + i));
+    for (i = 1; i <= days; i++) (function(d){
+      var k = dateKey(d), list = _calProjectDates.get(k) || [], c = el('div', 'cal-day' + (k === today ? ' today' : '') + (list.length ? ' has-projects' : '') + (list.length && list.every(function(p){ return p.tent; }) ? ' cf-tent' : ''));
+      c.appendChild(el('div', 'cal-daynum', d.getDate())); var w = el('div', 'cal-events-wrap'); c.appendChild(w); grid.appendChild(c); if (!list.length) return; n += list.length;
+      c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', d.toLocaleDateString(lc(), { month: 'long', day: 'numeric' }) + ': ' + list.map(function(p){ return p.name; }).join(', ')); c.style.cursor = 'pointer';
+      c.onclick = function(){ pick(d, list); }; c.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d, list); } };
+      list.slice(0, 3).forEach(function(p){ var b = el('div', 'cal-event' + (p.tent ? ' cf-tent' : '')), s = document.createElement('span'); s.textContent = p.name; b.title = p.name; b.appendChild(s); if (p.tent) { var t = document.createElement('em'); t.textContent = L('Tentative date'); b.appendChild(t); }
+        b.onclick = function(ev){ ev.stopPropagation(); openProject(p); }; w.appendChild(b); });
+      /* only what fits in the day is drawn; the rest is one tap away */
+      if (w.clientHeight) { var more = el('div', 'cal-more'), ev; function rest(){ ev = w.querySelectorAll('.cal-event').length; if (ev < list.length) { more.textContent = '+' + (list.length - ev) + ' ' + L('more'); w.appendChild(more); } } rest();
+        function tall(){ return [].reduce.call(w.children, function(a, x){ return a + x.offsetHeight + 5; }, -5); } while (tall() > w.clientHeight + 1 && w.querySelectorAll('.cal-event').length > 1) { [].pop.call([].slice.call(w.querySelectorAll('.cal-event'))).remove(); rest(); }
+        if (tall() > w.clientHeight + 1) { if (list.length > 1) { w.textContent = ''; var all = el('div', 'cal-event', list.length + ' ' + L('projects')); w.appendChild(all); } else { var em = w.querySelector('em'); if (em) em.remove(); var sp = w.querySelector('span'); if (sp && tall() > w.clientHeight + 1) sp.style.webkitLineClamp = 1; } } }
+    })(new Date(_calYear, _calMonth, i));
+    var rem = (7 - (first.getDay() + days) % 7) % 7; for (i = 1; i <= rem; i++) off(new Date(_calYear, _calMonth + 1, i));
+    if (none) { none.style.display = n ? 'none' : 'block'; none.textContent = L('No projects scheduled this month.'); }
+    if (!document.getElementById('cf-cal-key')) { var key = el('div', ''); key.id = 'cf-cal-key'; grid.parentNode.appendChild(key); }
+    var q = document.getElementById('cf-cal-key'), html = '<span><i></i>' + L('Install date') + '</span><span><i class="t"></i>' + L('Tentative date') + '</span>'; if (q.__h !== html) { q.__h = html; q.innerHTML = html; }
+  }
+  try {
+    setCal([]); renderCalendar = paintCal; buildCalendarFromEntries = function(){}; calLoadTimeOff = function(){ return Promise.resolve(); };
+    var ocf = openCalendarFullscreen; openCalendarFullscreen = function(){ loadCal(); var r = ocf.apply(this, arguments); setTimeout(renderCalendar, 60); return r; };
+    var fade = 0, nav0 = calNav; calNav = function(d){ var g = document.getElementById('cal-grid'); g.style.opacity = 0; clearTimeout(fade); fade = setTimeout(function(){ nav0(d); g.style.opacity = 1; }, 480); };
+    window.addEventListener('resize', function(){ if (document.querySelector('#cal-fs.show')) renderCalendar(); });
+  } catch (e) { console.warn('cf calendar', e); }
+  relabel(); loadDue(); setTimeout(loadCal, 1500);
   var mo = new MutationObserver(function(){ relabel(); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   setInterval(relabel, 1500);
 })();
@@ -20451,7 +20545,13 @@ function showInvoiceSuccess(){
   if (window.AGC_CF_T) return;
   var D = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
-    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
+    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Calendar': ['Mon calendrier', 'Mi calendario'], 'View Calendar': ['Voir le calendrier', 'Ver calendario'], 'My Project Calendar': ['Calendrier de mes projets', 'Calendario de mis proyectos'],
+    'Install date': ['Date d’installation', 'Fecha de instalación'], 'Tentative date': ['Date provisoire', 'Fecha tentativa'], 'tentative': ['provisoire', 'tentativa'], 'more': ['de plus', 'más'], 'projects': ['projets', 'proyectos'], 'Previous': ['Précédent', 'Anterior'],
+    'No projects scheduled this month.': ['Aucun projet prévu ce mois-ci.', 'No hay proyectos programados este mes.'],
+    'First name': ['Prénom', 'Nombre'], 'Last name': ['Nom de famille', 'Apellido'], 'Ext.': ['Poste tél.', 'Ext.'], 'Saving...': ['Enregistrement...', 'Guardando...'], 'Saved': ['Enregistré', 'Guardado'],
+    'AGC keeps this one up to date for you.': ['AGC tient ce champ à jour pour vous.', 'AGC mantiene este dato al día por usted.'], 'This one can’t be empty.': ['Ce champ ne peut pas être vide.', 'Este campo no puede quedar vacío.'],
+    'Please enter the full phone number.': ['Veuillez entrer le numéro de téléphone complet.', 'Ingrese el número de teléfono completo.'], 'The extension is a number.': ['Le poste est un numéro.', 'La extensión es un número.'],
+    'That could not be saved. Please try again.': ['Impossible d’enregistrer. Veuillez réessayer.', 'No se pudo guardar. Inténtelo de nuevo.'], 'This is a view only session. Nothing was saved.': ['Session en lecture seule. Rien n’a été enregistré.', 'Sesión de solo lectura. No se guardó nada.'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
@@ -20500,7 +20600,7 @@ function showInvoiceSuccess(){
     'Hey': ['Bonjour', 'Hola'], 'Sign in': ['Se connecter', 'Iniciar sesión'], 'Password': ['Mot de passe', 'Contraseña'], 'Forgotten your password?': ['Mot de passe oublié?', '¿Olvidó su contraseña?'],
     'Enter your password to open Client Flow.': ['Entrez votre mot de passe pour ouvrir Client Flow.', 'Ingrese su contraseña para abrir Client Flow.'],
     'Ask ALFRED': ['Demander à ALFRED', 'Pregúntele a ALFRED'], 'Ask ALFRED anything…': ['Posez votre question à ALFRED…', 'Pregúntele a ALFRED…'], 'Send': ['Envoyer', 'Enviar'],
-    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
+    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Call AGC': ['Appeler AGC', 'Llamar a AGC'], 'Email AGC': ['Écrire à AGC', 'Escribir a AGC'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
     'Tap to open': ['Touchez pour ouvrir', 'Toque para abrir'], 'Cancel': ['Annuler', 'Cancelar'], 'Click to close or open': ['Cliquez pour fermer ou ouvrir', 'Clic para cerrar o abrir'],
     'Turn sound off': ['Couper le son', 'Silenciar'], 'Tap to turn the sound back on': ['Touchez pour remettre le son', 'Toque para activar el sonido'],
     'Full / compact cards': ['Cartes pleines / compactes', 'Tarjetas completas / compactas'],
@@ -33353,6 +33453,8 @@ document.fonts&&document.fonts.ready.then(()=>M>1&&fit($('#rail')));
   }
   new MutationObserver(function(){ relabel(); }).observe(document.body, { childList: true, subtree: true });
 })();
+/* 0.5.0: My Calendar opens a project by its record, not its name (two projects can share a name) */
+try { (function(){ var byName = findProjectByName; findProjectByName = function(n){ var id = String(n || ''), hit = /^rec[A-Za-z0-9]{14}$/.test(id) && (_allProjects || []).find(function(x){ return x && x.id === id; }); return hit || byName(n); }; })(); } catch (e) {}
 <\/script>
 </body>
 </html>
@@ -34330,7 +34432,6 @@ document.fonts&&document.fonts.ready.then(()=>M>1&&fit($('#rail')));
     .sidebar .sidebar-inner .step-btn[data-step="3"] .step-pill::before{content:"3"}
     .sidebar .sidebar-inner .step-btn[data-step="4"] .step-pill::before{content:"4"}
     .sidebar .sidebar-inner .step-btn[data-step="5"] .step-pill::before{content:"5"}
-    .sidebar .sidebar-inner .step-btn[data-step="6"] .step-pill::before{content:"6"}
     /* no word in the bar: just the number */
     .sidebar .sidebar-inner .step-btn .step-pill::after{content:none!important}
 
@@ -35151,7 +35252,13 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
   if (window.AGC_CF_T) return;
   var D = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
-    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
+    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Calendar': ['Mon calendrier', 'Mi calendario'], 'View Calendar': ['Voir le calendrier', 'Ver calendario'], 'My Project Calendar': ['Calendrier de mes projets', 'Calendario de mis proyectos'],
+    'Install date': ['Date d’installation', 'Fecha de instalación'], 'Tentative date': ['Date provisoire', 'Fecha tentativa'], 'tentative': ['provisoire', 'tentativa'], 'more': ['de plus', 'más'], 'projects': ['projets', 'proyectos'], 'Previous': ['Précédent', 'Anterior'],
+    'No projects scheduled this month.': ['Aucun projet prévu ce mois-ci.', 'No hay proyectos programados este mes.'],
+    'First name': ['Prénom', 'Nombre'], 'Last name': ['Nom de famille', 'Apellido'], 'Ext.': ['Poste tél.', 'Ext.'], 'Saving...': ['Enregistrement...', 'Guardando...'], 'Saved': ['Enregistré', 'Guardado'],
+    'AGC keeps this one up to date for you.': ['AGC tient ce champ à jour pour vous.', 'AGC mantiene este dato al día por usted.'], 'This one can’t be empty.': ['Ce champ ne peut pas être vide.', 'Este campo no puede quedar vacío.'],
+    'Please enter the full phone number.': ['Veuillez entrer le numéro de téléphone complet.', 'Ingrese el número de teléfono completo.'], 'The extension is a number.': ['Le poste est un numéro.', 'La extensión es un número.'],
+    'That could not be saved. Please try again.': ['Impossible d’enregistrer. Veuillez réessayer.', 'No se pudo guardar. Inténtelo de nuevo.'], 'This is a view only session. Nothing was saved.': ['Session en lecture seule. Rien n’a été enregistré.', 'Sesión de solo lectura. No se guardó nada.'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
@@ -35200,7 +35307,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     'Hey': ['Bonjour', 'Hola'], 'Sign in': ['Se connecter', 'Iniciar sesión'], 'Password': ['Mot de passe', 'Contraseña'], 'Forgotten your password?': ['Mot de passe oublié?', '¿Olvidó su contraseña?'],
     'Enter your password to open Client Flow.': ['Entrez votre mot de passe pour ouvrir Client Flow.', 'Ingrese su contraseña para abrir Client Flow.'],
     'Ask ALFRED': ['Demander à ALFRED', 'Pregúntele a ALFRED'], 'Ask ALFRED anything…': ['Posez votre question à ALFRED…', 'Pregúntele a ALFRED…'], 'Send': ['Envoyer', 'Enviar'],
-    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
+    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Call AGC': ['Appeler AGC', 'Llamar a AGC'], 'Email AGC': ['Écrire à AGC', 'Escribir a AGC'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
     'Tap to open': ['Touchez pour ouvrir', 'Toque para abrir'], 'Cancel': ['Annuler', 'Cancelar'], 'Click to close or open': ['Cliquez pour fermer ou ouvrir', 'Clic para cerrar o abrir'],
     'Turn sound off': ['Couper le son', 'Silenciar'], 'Tap to turn the sound back on': ['Touchez pour remettre le son', 'Toque para activar el sonido'],
     'Full / compact cards': ['Cartes pleines / compactes', 'Tarjetas completas / compactas'],
@@ -35351,7 +35458,7 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       <div class="step-btn locked" data-step="4" onclick="navigateToStep(4)" style="--sc:#92C64B;--scr:146,198,75;">
         <div class="step-pill" style="background:linear-gradient(145deg,rgba(146,198,75,0.30) 0%,rgba(146,198,75,0.10) 60% 100%);border:1px solid rgba(146,198,75,0.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.22),inset 0 -1px 0 rgba(0,0,0,0.10);">
           <div class="step-label-wrap"><div class="step-icon-wrap" style="background:linear-gradient(135deg,rgba(146,198,75,0.6),rgba(146,198,75,0.25));border:1px solid rgba(146,198,75,0.75);box-shadow:0 0 14px rgba(146,198,75,0.4),inset 0 1px 0 rgba(255,255,255,0.28);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M12 22s7-3.5 7-9V5l-7-2.5L5 5v8c0 5.5 7 9 7 9z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M12 21.5s7.2-6.6 7.2-12A7.2 7.2 0 0 0 4.8 9.5c0 5.4 7.2 12 7.2 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
           </div>
           <div style="flex:1;min-width:0;">
             <div class="step-label">Insurance</div>
@@ -35365,25 +35472,11 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
       <div class="step-btn locked" data-step="5" onclick="navigateToStep(5)" style="--sc:#3b82f6;--scr:59,130,246;">
         <div class="step-pill" style="background:linear-gradient(145deg,rgba(59,130,246,0.30) 0%,rgba(59,130,246,0.10) 60% 100%);border:1px solid rgba(59,130,246,0.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.22),inset 0 -1px 0 rgba(0,0,0,0.10);">
           <div class="step-label-wrap"><div class="step-icon-wrap" style="background:linear-gradient(135deg,rgba(59,130,246,0.6),rgba(59,130,246,0.25));border:1px solid rgba(59,130,246,0.75);box-shadow:0 0 14px rgba(59,130,246,0.4),inset 0 1px 0 rgba(255,255,255,0.28);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="7" x2="12" y2="17"/><path d="M15 9.5a3 3 0 0 0-6 0c0 3 6 3 6 6a3 3 0 0 1-6 0"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/></svg>
           </div>
           <div style="flex:1;min-width:0;">
             <div class="step-label">US Tax Forms</div>
             <div class="step-sublabel" style="color:#93c5fd;">W-9 / W-8</div>
-          </div>
-          </div>
-          <div class="step-status-dot"></div>
-        </div>
-      </div>
-
-  <div class="step-btn locked" data-step="6" onclick="navigateToStep(6)" style="--sc:#a855f7;--scr:168,85,247;">
-        <div class="step-pill" style="background:linear-gradient(145deg,rgba(168,85,247,0.30) 0%,rgba(168,85,247,0.10) 60% 100%);border:1px solid rgba(168,85,247,0.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.22),inset 0 -1px 0 rgba(0,0,0,0.10);">
-          <div class="step-label-wrap"><div class="step-icon-wrap" style="background:linear-gradient(135deg,rgba(168,85,247,0.6),rgba(168,85,247,0.25));border:1px solid rgba(168,85,247,0.75);box-shadow:0 0 14px rgba(168,85,247,0.4),inset 0 1px 0 rgba(255,255,255,0.28);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5" y1="10" x2="21.5" y2="10"/><line x1="6.5" y1="15" x2="10.5" y2="15"/></svg>
-          </div>
-          <div style="flex:1;min-width:0;">
-            <div class="step-label">Credit Application</div>
-            <div class="step-sublabel" style="color:#d8b4fe;">Payment terms</div>
           </div>
           </div>
           <div class="step-status-dot"></div>
@@ -43921,18 +44014,18 @@ body[data-bank-locked="true"] #agc-bank-save-bar{display:none !important;}
     var mc=document.getElementById('main-content'); if(!mc) return;
     var t=document.getElementById('m230-title');
     if(!t){ t=document.createElement('div'); t.id='m230-title'; t.setAttribute('role','heading'); t.setAttribute('aria-level','1'); }
-    var act=document.querySelector('.step-btn.active'), lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:'Insurance',5:'US Tax Forms'}[act.dataset.step]||''):'';
+    var act=document.querySelector('.step-btn.active'), lab=act?({1:'My Details',2:'My Statement',3:'Make a Payment',4:'My Locations',5:'Credit Application'}[act.dataset.step]||''):'', lab0=({1:'Basic Info',2:'Contract',3:'Banking',4:'My Portal',5:'Banking'})[act?act.dataset.step:0]; try{ if(window.AGC_CF_T) lab=AGC_CF_T(lab); }catch(e){}
     var sp=t.querySelector('.m230-t'); if(!sp){ t.textContent=''; sp=document.createElement('span'); sp.className='m230-t'; t.appendChild(sp); }
-    t.classList.toggle('m241-tax',!!(act&&act.dataset.step==='5'));
+    
     /* 6.242: a step or part that would not fit with 14 px around the title gets 8 px on both sides instead (kept until the step or part changes) */
     try{ var st=document.getElementById('part-stage'), key=(act?act.dataset.step:'')+'.'+(st?st.getAttribute('data-part'):''); if(t.__k!==key){ t.__k=key; t.__kAt=Date.now(); t.classList.remove('m242-tight'); }
       }catch(e){}   /* 6.243: the title never moves between parts (no more tight switching; the boxes are sized to fit instead) */   /* checked once the step has settled (not mid-animation) */
     if(sp.textContent!==lab){ sp.textContent=lab;
       /* 6.241: the step's icon in front of its title */
       var ic=t.querySelector('.agc-vt-ic'); if(ic) ic.remove();
-      try{ var mk=window.parent&&window.parent.AGC_titleIcon; var h=mk?mk(lab):''; if(h){ var w=document.createElement('span'); w.innerHTML=h; t.insertBefore(w.firstChild,sp); } }catch(e){} }
+      try{ var mk=window.parent&&window.parent.AGC_titleIcon; var h=mk?mk(lab0):''; if(h){ var w=document.createElement('span'); w.innerHTML=h; t.insertBefore(w.firstChild,sp); } }catch(e){} }
     var wb=document.getElementById('m230-which');
-    if(act&&act.dataset.step==='5'){ if(!wb){ wb=document.createElement('button'); wb.type='button'; wb.id='m230-which';
+    if(false){ if(!wb){ wb=document.createElement('button'); wb.type='button'; wb.id='m230-which';
         wb.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7.5" x2="12" y2="7.6"/></svg>Which form?';
         wb.setAttribute('aria-label','Which tax form do I need?'); wb.addEventListener('click',function(e){ e.stopPropagation(); openPop(); }); }
       if(wb.parentNode!==t) t.appendChild(wb); }
@@ -44875,6 +44968,18 @@ html.cf-views.cf-form #cf-credit{top:64px}
 @media (max-width:1180px) and (min-width:701px){html.cf-views:not(.cf-form) #cf-acc{padding-top:70px}}
 @media (max-width:700px){#cf-views{position:fixed;top:10px;left:10px;right:10px;gap:6px}#cf-views button{flex:1;padding:0 6px;font-size:13px}html.cf-views:not(.cf-form) #cf-acc{padding-top:64px}html.cf-views.cf-form #cf-credit{top:56px}#cf-acc:has(.cf-mid){position:fixed;inset:0 0 60px;overflow:hidden}}
 .cf-empty{color:#9a9a9a;font-style:italic}
+/* My Details: AGC Flow's card, as tall as it needs, no scrolling */
+#cf-acc:has(.cf-det){padding:0;animation-duration:.9s}
+#cf-acc .cf-det{display:flex!important;flex:1;min-height:0;width:100%}
+#cf-acc .cf-det #part-stage{display:flex!important;flex:1;min-height:0;width:100%}
+#cf-acc .cf-det #part-1{max-width:none!important;animation:none!important;--pc:239,68,68}
+.cf-dh{flex-shrink:0;padding:14px 20px;border-bottom:1px solid #1a1a1a;background:linear-gradient(180deg,rgba(48,48,48,.95) 0%,rgba(22,22,22,.98) 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.5),inset 4px 0 0 #ef4444;display:flex;align-items:center;gap:8px;color:#ef4444}
+.cf-dh svg{width:20px;height:20px;flex-shrink:0}.cf-dh span{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:1.8px}
+#cf-saved{margin-left:auto;font-size:14px;font-weight:700;color:#a3d65a;opacity:0;transition:opacity .9s ease}#cf-saved.on{opacity:1}#cf-saved.bad{color:#f0a500}
+@media (min-width:701px) and (max-width:900px){#cf-acc .cf-det .p1-top-row{grid-template-columns:minmax(0,1fr)!important}#cf-acc .cf-det .p1-top-row>*{border-right:0!important}}
+@media (max-width:700px){#cf-acc:has(.cf-det){justify-content:flex-start!important}#cf-acc .cf-det{align-items:flex-start;flex:0 0 auto!important;justify-content:flex-start!important;margin-top:0!important}#cf-acc .cf-det #part-stage{margin-top:0!important;justify-content:flex-start!important;align-content:flex-start!important}#cf-acc .cf-det #part-stage,#cf-acc .cf-det #part-1{flex:0 0 auto;width:100%}
+ #cf-acc .cf-det .p1-top-row>div:has(#p1-email){display:flex!important;order:5}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-mobile){order:7}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-ext){order:8}#cf-acc .cf-det .p1-top-row>div:has(#p1-address){order:9!important}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-role){order:10}#cf-acc .cf-det .p1-top-row .p1-col:has(#cf-terms){order:11}}
+#cf-acc .cf-det .field-input[readonly]{opacity:.72;cursor:default}
 .cf-note{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
 @media (max-width:700px){.cf-credit{padding:30px 22px;gap:16px}.cf-credit img{width:78px;height:78px}.cf-credit p{font-size:18px}#cf-acc{padding:14px}#cf-acc h2{font-size:26px}.cf-tbl .hide-s,.cf-tbl td small{display:none}.cf-tbl{font-size:13px}.cf-tbl td,.cf-tbl th{padding:9px 6px}.cf-pill{padding:3px 7px;font-size:10px}}
 /* 0.3.0 (live test Dec 28, tablet 820 px): the vendor's 701 to 900 px rail shows icons only; clients have no step icons, so it showed bare
@@ -44889,17 +44994,17 @@ html.cf-views.cf-form #cf-credit{top:64px}
   function money(n, c){ return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (c ? ' <small>' + E(c) + '</small>' : ''); }
   function day(d){ if (!d) return ''; var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? String(d) : t.toLocaleDateString(({ fr: 'fr-CA', es: 'es-MX' })[(window.AGC_CF_LANG && window.AGC_CF_LANG()) || 'en'] || undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   document.documentElement.classList.add('cf-acc');
-  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Team', 'Your Client Success Manager', 'team'], 3: ['My Statement', 'Invoices & balance', 'statement'], 4: ['Make a Payment', 'Card or bank transfer', 'pay'], 5: ['My Locations', 'Your stores', 'locations'], 6: ['Credit Application', 'Payment terms', 'credit'] };
+  var STEPS = { 1: ['My Details', 'Contact info', 'details'], 2: ['My Statement', 'Invoices & balance', 'statement'], 3: ['Make a Payment', 'Card or bank transfer', 'pay'], 4: ['My Locations', 'Your stores', 'locations'], 5: ['Credit Application', 'Payment terms', 'credit'] };
   var data = { me: null, projects: null, statement: null };
   function get(a){ if (data[a]) return Promise.resolve(data[a]); return window.AGC_CLIENT_CALL(a).then(function(d){ data[a] = d || {}; return data[a]; }); }
   var pane = null, current = '', shownAt = 0;
-  /* 0.3.7 (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): CREDIT APPLICATION, step 6. The form itself opens here, inside the portal (Chris, Dec 31).
+  /* 0.3.7 (Humphrey, Dec 31 2026, relay rec0uk77fCfp2p91H): CREDIT APPLICATION, the last step (5 since 0.5.0). The form itself opens here, inside the portal (Chris, Dec 31).
      The shell says for whom the step is on; not signed in = not in the list. */
   function creditOn(){ try { return !!(window.parent && window.parent.AGC_CF_CREDIT && window.parent.AGC_CF_CREDIT()); } catch (e) { return false; } }
   /* On a computer this page is ready before the client signs in, so the step joins the list right after. */
-  var b6 = document.querySelector('.step-btn[data-step="6"]'), b6in = b6 && b6.parentNode;
-  function creditStep(){ if (!b6 || !b6in) return; var on = creditOn(); if (on && !b6.isConnected) b6in.appendChild(b6); else if (!on && b6.isConnected) b6.remove(); }
-  creditStep(); var b6t = setInterval(function(){ creditStep(); if (b6 && b6.isConnected) clearInterval(b6t); }, 700);
+  var b5 = document.querySelector('.step-btn[data-step="5"]'), b5in = b5 && b5.parentNode;
+  function creditStep(){ if (!b5 || !b5in) return; var on = creditOn(); if (on && !b5.isConnected) b5in.appendChild(b5); else if (!on && b5.isConnected) b5.remove(); }
+  creditStep(); var b5t = setInterval(function(){ creditStep(); if (b5 && b5.isConnected) clearInterval(b5t); }, 700);
   function ensurePane(){
     var mi = document.getElementById('main-inner'); if (!mi) return null;
     if (!pane || !pane.isConnected) { pane = document.createElement('div'); pane.id = 'cf-acc'; mi.appendChild(pane); }
@@ -44911,36 +45016,50 @@ html.cf-views.cf-form #cf-credit{top:64px}
     [].forEach.call(document.querySelectorAll('.step-btn'), function(b){ var st = STEPS[+b.getAttribute('data-step')]; b.classList.toggle('active', !!st && st[2] === sec); });
     p.style.animation = 'none'; void p.offsetWidth; p.style.animation = '';
     p.innerHTML = '<div class="cf-empty">' + E(L('Loading...')) + '</div>';
-    var go = { details: details, team: team, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
+    var go = { details: details, statement: statement, pay: statement, invoices: statement, locations: locations, credit: credit }[sec] || details;
     go().then(function(h){ if (current === sec) p.innerHTML = h; if (sec === 'pay') pay(); }, function(){ if (current === sec) p.innerHTML = '<div class="cf-empty">' + E(L('This could not be loaded. Please try again.')) + '</div>'; });
   }
+  /* MY DETAILS (0.5.0, Chris, Jan 1 2027: "I wanted it to be similar to the vendor portal"): AGC Flow's own Contact Info card, same
+     markup, fields and styles, with the client's fields in it. It saves by itself when a field is left, like AGC Flow. Company,
+     role, email (the sign-in) and payment terms are AGC's to change. */
+  var EDIT = { 'p1-fname': 'NAME', 'p1-lname': 'LAST NAME', 'p1-phone': 'Phone', 'cf-ext': 'EXT:', 'cf-mobile': 'Mobile / Direct', 'p1-website': 'Website', 'p1-address': 'ADDRESS:' };
+  function svgOf(id){ var x = document.querySelector('#part-stage #' + id), l = x && x.closest('.field-group'), v = l && l.querySelector('.field-label svg'); return v ? v.outerHTML : ''; }
+  var ICON = null;
+  function field(label, id, icon, val, o){ o = o || {};
+    return '<div class="field-group"><label class="field-label" for="' + id + '">' + (ICON[icon] || '') + E(L(label)) + (o.req ? ' <span style="color:rgb(var(--pc,239,68,68));font-size:16px;font-weight:900;line-height:1;">*</span>' : '') + '</label>' +
+      '<input class="field-input" id="' + id + '" type="' + (o.type || 'text') + '" value="' + E(val || '') + '" placeholder=" "' + (EDIT[id] ? '' : ' readonly aria-readonly="true" title="' + E(L('AGC keeps this one up to date for you.')) + '"') + '></div>'; }
+  function two(x, y){ return '<div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #1a1a1a;"><div class="portal-panel p1-col" style="border-right:1px solid #1a1a1a;">' + x + '</div><div class="portal-panel p1-col">' + y + '</div></div>'; }
+  function one(x){ return '<div class="portal-panel" style="border-bottom:1px solid #1a1a1a;">' + x + '</div>'; }
   function details(){
     return get('me').then(function(d){
       var m = d.me || {}, c = d.company || {};
-      var kv = [[L('Name'), [m['NAME'], m['LAST NAME']].filter(Boolean).join(' ')], [L('Company'), m['BUSINESS']], [L('Role'), m['ROLE']], [L('Email'), m['EMAIL ADDRESS']],
-        [L('Phone'), [txt(m['Phone']), m['EXT:'] ? 'ext ' + m['EXT:'] : ''].filter(Boolean).join(' ')], [L('Mobile'), txt(m['Mobile / Direct'])], [L('Address'), txt(m['ADDRESS:'])],
-        [L('Website'), txt(m['Website'])], [L('Payment terms'), txt(c['TERMS:'])]].filter(function(x){ return x[1]; });
-      return '<h2>' + E(L('My Details')) + '</h2><p class="cf-sub">' + E(L('This is what AGC has on file for you.')) + '</p>' +
-        '<div class="cf-card cf-grid">' + kv.map(function(x){ return '<div class="cf-kv"><span>' + E(x[0]) + '</span><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>' +
-        '<p class="cf-note">' + E(L('Something changed? Tell your PM, or reply to any AGC email, and we will update it for you.')) + '</p>';
+      if (!ICON) ICON = { co: svgOf('p1-company'), user: svgOf('p1-fname'), mail: svgOf('p1-email'), tel: svgOf('p1-phone'), web: svgOf('p1-website'), pin: svgOf('p1-address') };
+      [].forEach.call(document.querySelectorAll('.part-card.active-part'), function(x){ if (!x.closest('#cf-acc')) x.classList.remove('active-part'); });   /* the partner page's own card is hidden; the phone's fit looks at this one */
+      return '<div id="step-content" class="cf-det"><div class="part-stage" id="part-stage" data-part="1"><div class="part-card active-part" id="part-1"><div class="part-body">' +
+        '<div class="cf-dh">' + ICON.user + '<span>' + E(L('Contact Info')) + '</span><b id="cf-saved" role="status"></b></div>' +
+        '<div class="p1-fields-row"><div class="p1-top-row">' +
+        one(field('Company', 'p1-company', 'co', txt(m['BUSINESS']))) +
+        two(field('First name', 'p1-fname', 'user', txt(m['NAME']), { req: 1 }), field('Last name', 'p1-lname', 'user', txt(m['LAST NAME']), { req: 1 })) +
+        one(field('Email', 'p1-email', 'mail', txt(m['EMAIL ADDRESS']), { type: 'email' })) +
+        two(field('Phone', 'p1-phone', 'tel', txt(m['Phone']), { req: 1, type: 'tel' }), field('Website', 'p1-website', 'web', txt(m['Website']))) +
+        two(field('Mobile', 'cf-mobile', 'tel', txt(m['Mobile / Direct']), { type: 'tel' }), field('Ext.', 'cf-ext', 'tel', txt(m['EXT:']))) +
+        two(field('Role', 'cf-role', 'user', txt(m['ROLE'])), field('Payment terms', 'cf-terms', 'co', txt(c['TERMS:']))) +
+        one(field('Address', 'p1-address', 'pin', txt(m['ADDRESS:']), { req: 1 })) +
+        '</div></div></div></div></div></div>';
     });
   }
-  /* 0.2.7 (live test Dec 28): the PM field reads 'Name — (phone)'; the client sees the name only (no dashes), the phone has its own line. */
-  function pmName(v){ return txt(v).replace(/\s*[\u2014\u2013-]\s*\+?[\d(][\d\s().+-]{6,}$/, '').replace(/\s*[\u2014\u2013]\s*/g, ', ').trim(); }
-  function team(){
-    return get('projects').then(function(d){
-      var seen = {}, pms = [];
-      (d.projects || []).forEach(function(p){ var f = p.fields || {}, n = pmName(f['AGC PROJECT MANAGER:']), ph = txt(f['PM Direct']);
-        if (/cancel/i.test(txt(f['PROJECT STATUS']))) return;   /* 0.2.7: cancelled projects are not in My Projects either */
-        if (n && !seen[n]) { seen[n] = { name: n, phone: ph, jobs: [] }; pms.push(seen[n]); }
-        if (n) seen[n].jobs.push('AGC #' + txt(f['AGC #'])); });
-      return '<h2>' + E(L('My Team')) + '</h2><p class="cf-sub">' + E(L('Your Client Success Manager is your one point of contact, from estimate to photos.')) + '</p>' +
-        (pms.length ? pms.map(function(x){ return '<div class="cf-card cf-grid"><div class="cf-kv"><span>' + E(L('Client Success Manager')) + '</span><b>' + E(x.name) + '</b></div>' +
-          (x.phone ? '<div class="cf-kv"><span>' + E(L('Direct line')) + '</span><b><a style="color:#a3d65a" href="tel:' + E(x.phone.replace(/[^\d+]/g, '')) + '">' + E(x.phone) + '</a></b></div>' : '') +
-          '<div class="cf-kv"><span>' + E(L('Projects')) + '</span><b>' + E(x.jobs.slice(0, 6).join(', ') + (x.jobs.length > 6 ? ' +' + (x.jobs.length - 6) : '')) + '</b></div></div>'; }).join('')
-         : '<div class="cf-card cf-empty">' + E(L('Your PM will show here as soon as a project is assigned.')) + '</div>');
-    });
+  var saveBusy = Promise.resolve();
+  function saved(t, bad){ var s = document.getElementById('cf-saved'); if (!s) return; s.textContent = t; s.className = t ? 'on' + (bad ? ' bad' : '') : ''; clearTimeout(saved.t); if (t && !bad) saved.t = setTimeout(function(){ s.className = ''; }, 5000); }
+  function keep(el){
+    var k = EDIT[el.id], me = (data.me && data.me.me) || null, v = el.value.trim(), must = /^(p1-fname|p1-lname|p1-phone|p1-address)$/.test(el.id); if (!k || !me || v === txt(me[k])) return;
+    if (must && !v) { el.value = txt(me[k]); return saved(L('This one can’t be empty.'), 1); }
+    if (/phone|mobile/.test(el.id) && v && v.replace(/\D/g, '').length < 10) return saved(L('Please enter the full phone number.'), 1);
+    if (el.id === 'cf-ext' && v && !/^\d{1,6}$/.test(v)) return saved(L('The extension is a number.'), 1);
+    saved(L('Saving...'));
+    saveBusy = saveBusy.then(function(){ var b = {}; b[k] = v; return window.AGC_CLIENT_CALL('saveMe', { fields: b }); }).then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || ''); me[k] = v; saved(L('Saved')); }).catch(function(e){ var t = String((e && e.message) || ''); saved(L(/ 403$/.test(t) ? 'This is a view only session. Nothing was saved.' : !t || /^clientFlow|fetch|network/i.test(t) ? 'That could not be saved. Please try again.' : t), 1); });
   }
+  /* the partner page's own autosave never hears this card */
+  ['input', 'change', 'keydown'].forEach(function(t){ window.addEventListener(t, function(ev){ var e = ev.target; if (!e || !e.closest || !e.closest('.cf-det')) return; ev.stopPropagation(); if (t === 'change') keep(e); if (t === 'keydown' && ev.key === 'Enter') e.blur(); }, true); });
   function statement(){
     return get('statement').then(function(d){
       var rows = d.rows || [], due = d.balanceDue || {}, cur = Object.keys(due);
@@ -45896,8 +46015,8 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      sentences what is on the screen. Only with sound on and his voice not muted; My Portal itself is covered by his welcome. */
   var NARR = {
     'My Projects': 'These are your projects with AGC. Tap one to see its address, dates, scope and files.',
-    'My Calendar': 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.',
-    'My Account': 'This is your account. Your details, your project manager, your statement and payments, all in one place.'
+    'My Calendar': 'This is your calendar. Your install dates are all here. Tap one to open the project.',
+    'My Account': 'This is your account. Your details, your statement, your payments and your locations, all in one place.'
   };
   var narrated = {}, narrT = 0, narrWait = {};
   function narrate(key, text){
@@ -45928,7 +46047,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
       narrT = setTimeout(function(){ narrated[key] = 1; try { window.AGC_say(line, 'en', true); } catch (e) {} }, 900);   /* 6.272 (Chris: "all views should be read aloud 1 second after opening") */   /* 6.267 (Chris: "this delay happens everywhere"): 0.9 s to 0.3 s */
     } catch (e) {}
   }
-  var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Your time off goes in here too, and yes, I will respect it.", "Blocking a weekend off is allowed. Encouraged, even."], "My Account": ["All the paperwork, none of the paper.", "Everything in one place. Even the invoices, sadly."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again.", "I know. Nobody grows up dreaming about tax forms. A few minutes, I promise.", "Think of it as the dentist appointment of the portal. Quick, mostly painless, and then you are done.", "Fill it in once and it is good for years. Best deal in this whole portal.", "Deep breath. It is one form, and I will be right here pretending it is fun.", "The I R S loves paperwork more than you love a good ladder. Let us get it over with."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here.", "One form. Just one. Pick yours and walk away a free person.", "If tax forms were vinyl, this would be the easy install."]}, quipN = 0, quipAt = {};
+  var QUIPS = {"My Projects": ["No ladder needed for this part.", "Scrolling counts as cardio. I checked.", "Every job here is one less mystery."], "My Calendar": ["Dates only. The ladders stay with us.", "No reminders about dentists, I promise."], "My Account": ["All the paperwork, none of the paper.", "Everything in one place. Even the invoices, sadly."], "step1-1": ["Spelling your own name right earns bonus points.", "This is the easy part. I would know."], "step1-2": ["Go ahead and brag a little. Nobody is watching. Well, I am.", "The more you check, the more work finds you."], "step1-3": ["Be honest. I will not tell the competition.", "Pick your rates like you pick your ladder: something you can stand on."], "step1-4": ["Allergies to vinyl? Fear of mall escalators? Now is the time."], "step2": ["It is the fine print. I promise it does not bite.", "Read it like nobody is rushing you. Because nobody is."], "step3": ["This is the step where we figure out how to pay you. Frankly, my favorite step.", "No banking secrets go to me. I only do the talking."], "step4": ["Insurance paperwork. Thrilling, I know.", "Somebody has to love certificates. Today that is me."], "step5": ["Tax forms. Everyone's favorite hobby.", "Five minutes of forms, then we never speak of it again.", "I know. Nobody grows up dreaming about tax forms. A few minutes, I promise.", "Think of it as the dentist appointment of the portal. Quick, mostly painless, and then you are done.", "Fill it in once and it is good for years. Best deal in this whole portal.", "Deep breath. It is one form, and I will be right here pretending it is fun.", "The I R S loves paperwork more than you love a good ladder. Let us get it over with."], "onfile": ["One less thing to do. Enjoy it.", "Already done. Look at you, ahead of schedule."], "warn": ["Your future self will thank you.", "Even paperwork has a best before date."], "tax-which": ["Nobody gets these right on the first read. That is why I am here.", "One form. Just one. Pick yours and walk away a free person.", "If tax forms were vinyl, this would be the easy install."]}, quipN = 0, quipAt = {};
   /* 6.241 (Chris: "when closing or leaving a view make voice alfred stop talking and begin talking about the new view instead"):
      leaving a view, a step or a pop-up stops what he is saying at once (not while his chat is open: that is a conversation) */
   var stopAt = 0;
@@ -46861,7 +46980,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 440; window.AGC_CLIENT_FLOW = "0.4.4"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 500; window.AGC_CLIENT_FLOW = "0.5.0"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -46950,17 +47069,17 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
   function snd(k){ try{ if(window.AGC_soundOn&&AGC_soundOn()&&window.AGC_sound&&AGC_sound[k]) AGC_sound[k](); }catch(e){} }
   function dateOf(v){ var m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
   function line(){
-    var get=window.AGC_ALFRED_DATA; if(typeof get!=='function') return Promise.resolve('This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.');
+    var get=window.AGC_ALFRED_DATA; if(typeof get!=='function') return Promise.resolve('This is your calendar. Your install dates are all here. Tap one to open the project.');
     return Promise.resolve(get()).then(function(d){
       var today=new Date(); today.setHours(0,0,0,0); var soon=new Date(today); soon.setDate(soon.getDate()+30);
       var up=((d&&d.projects)||[]).map(function(p){ var f=p.fields||{}; return {at:dateOf(f['DATE SCHEDULED:']||f['DATE SCHEDULED']), st:String(f['INSTALLER STATUS']||'')}; })
         .filter(function(x){ return x.at&&x.at>=today&&!DONE.test(x.st); }).sort(function(a,b){ return a.at-b.at; });
-      if(!up.length) return 'This is your calendar. You have no installs scheduled right now. You can add your time off here so we plan around it.';
+      if(!up.length) return 'This is your calendar. You have no installs scheduled right now. They show here as soon as a date is set.';
       var n=up[0].at, diff=Math.round((n-today)/86400000);
       var when=diff===0?'today':diff===1?'tomorrow':DAY[n.getDay()]+', '+MON[n.getMonth()]+' '+n.getDate()+(n.getFullYear()!==today.getFullYear()?', '+n.getFullYear():'');
       var cnt=up.filter(function(x){ return x.at<=soon; }).length;
       return 'This is your calendar. Your next install is '+when+'.'+(cnt>1?' You have '+cnt+' installs in the next 30 days.':cnt===1?' That is your only install in the next 30 days.':'');
-    }).catch(function(){ return 'This is your calendar. Your scheduled installs show on their dates, and you can add your time off here too.'; });
+    }).catch(function(){ return 'This is your calendar. Your install dates are all here. Tap one to open the project.'; });
   }
   var was=false, n=0;
   setInterval(function(){
@@ -47088,7 +47207,7 @@ window.AGC_CF_NOTICE = function(t){ var e = document.getElementById('cf-notice')
 </script>
 <style id="cf-shell-menu">
 /* CLIENT FLOW: installer tiles are not in the client menu */
-#links [data-nav="calendar"],#links [data-nav="invoice"],#links [data-nav="area"],#links a.ap[href*="sitesurvey"]{display:none!important}
+#links [data-nav="invoice"],#links [data-nav="area"],#links a.ap[href*="sitesurvey"]{display:none!important}
 </style>
 <script id="cf-i18n">/* CLIENT FLOW LANGUAGES (P1, Dec 21 2026): English, French and Spanish on top of the vendor portal's English pages.
    The language is the client's own pick (menu: EN / FR / ES), else the browser's. Visible words, placeholders and tooltips
@@ -47097,7 +47216,13 @@ window.AGC_CF_NOTICE = function(t){ var e = document.getElementById('cf-notice')
   if (window.AGC_CF_T) return;
   var D = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
-    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
+    'My Details': ['Mes coordonnées', 'Mis datos'], 'My Calendar': ['Mon calendrier', 'Mi calendario'], 'View Calendar': ['Voir le calendrier', 'Ver calendario'], 'My Project Calendar': ['Calendrier de mes projets', 'Calendario de mis proyectos'],
+    'Install date': ['Date d’installation', 'Fecha de instalación'], 'Tentative date': ['Date provisoire', 'Fecha tentativa'], 'tentative': ['provisoire', 'tentativa'], 'more': ['de plus', 'más'], 'projects': ['projets', 'proyectos'], 'Previous': ['Précédent', 'Anterior'],
+    'No projects scheduled this month.': ['Aucun projet prévu ce mois-ci.', 'No hay proyectos programados este mes.'],
+    'First name': ['Prénom', 'Nombre'], 'Last name': ['Nom de famille', 'Apellido'], 'Ext.': ['Poste tél.', 'Ext.'], 'Saving...': ['Enregistrement...', 'Guardando...'], 'Saved': ['Enregistré', 'Guardado'],
+    'AGC keeps this one up to date for you.': ['AGC tient ce champ à jour pour vous.', 'AGC mantiene este dato al día por usted.'], 'This one can’t be empty.': ['Ce champ ne peut pas être vide.', 'Este campo no puede quedar vacío.'],
+    'Please enter the full phone number.': ['Veuillez entrer le numéro de téléphone complet.', 'Ingrese el número de teléfono completo.'], 'The extension is a number.': ['Le poste est un numéro.', 'La extensión es un número.'],
+    'That could not be saved. Please try again.': ['Impossible d’enregistrer. Veuillez réessayer.', 'No se pudo guardar. Inténtelo de nuevo.'], 'This is a view only session. Nothing was saved.': ['Session en lecture seule. Rien n’a été enregistré.', 'Sesión de solo lectura. No se guardó nada.'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
@@ -47146,7 +47271,7 @@ window.AGC_CF_NOTICE = function(t){ var e = document.getElementById('cf-notice')
     'Hey': ['Bonjour', 'Hola'], 'Sign in': ['Se connecter', 'Iniciar sesión'], 'Password': ['Mot de passe', 'Contraseña'], 'Forgotten your password?': ['Mot de passe oublié?', '¿Olvidó su contraseña?'],
     'Enter your password to open Client Flow.': ['Entrez votre mot de passe pour ouvrir Client Flow.', 'Ingrese su contraseña para abrir Client Flow.'],
     'Ask ALFRED': ['Demander à ALFRED', 'Pregúntele a ALFRED'], 'Ask ALFRED anything…': ['Posez votre question à ALFRED…', 'Pregúntele a ALFRED…'], 'Send': ['Envoyer', 'Enviar'],
-    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
+    'Home': ['Accueil', 'Inicio'], 'My Portal': ['Mon portail', 'Mi portal'], 'Call us': ['Appelez-nous', 'Llámenos'], 'Call AGC': ['Appeler AGC', 'Llamar a AGC'], 'Email AGC': ['Écrire à AGC', 'Escribir a AGC'], 'Email us': ['Écrivez-nous', 'Escríbanos'], 'Sign out': ['Se déconnecter', 'Cerrar sesión'],
     'Tap to open': ['Touchez pour ouvrir', 'Toque para abrir'], 'Cancel': ['Annuler', 'Cancelar'], 'Click to close or open': ['Cliquez pour fermer ou ouvrir', 'Clic para cerrar o abrir'],
     'Turn sound off': ['Couper le son', 'Silenciar'], 'Tap to turn the sound back on': ['Touchez pour remettre le son', 'Toque para activar el sonido'],
     'Full / compact cards': ['Cartes pleines / compactes', 'Tarjetas completas / compactas'],

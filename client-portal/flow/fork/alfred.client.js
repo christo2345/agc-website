@@ -48,8 +48,9 @@
   A.dates = A.when = function(c){ var ps = c.focus.length ? c.focus : c.ps.filter(active);
     if (!ps.length) return { paras: [W('You have no active projects right now.', 'Vous n’avez aucun projet actif pour le moment.', 'No tiene proyectos activos por ahora.')], acts: [] };
     return { paras: ps.slice(0, 6).map(function(p){ var d = dateOf(p), dl = S(p.fields['PROJECT STATUS']) === 'Delayed';
-      return '📅 ' + title(p) + ': ' + (d ? (dl ? W('delayed, new date ', 'retardé, nouvelle date le ', 'retrasado, nueva fecha el ') : W('installing ', 'installation le ', 'instalación el ')) + day(d) + '.'
+      return '📅 ' + title(p) + ': ' + (d ? (dl ? W('delayed, new date ', 'retardé, nouvelle date le ', 'retrasado, nueva fecha el ') : W('installing ', 'installation le ', 'instalación el ')) + day(d) + (/tentative/i.test(S(p.fields['📅 DATE STATUS'])) ? W(' (tentative)', ' (date provisoire)', ' (fecha tentativa)') : '') + '.'
         : W('not scheduled yet. Your ' + CSM() + ' will confirm the date.', 'pas encore planifié. Votre ' + CSM() + ' confirmera la date.', 'aún sin programar. Su ' + CSM() + ' confirmará la fecha.')); }), acts: [] }; };
+  A.cal = function(c){ var r = A.dates(c); return { paras: [W('My Calendar is in the menu at the top. It shows your install dates, and a tap on one opens the project.', 'Mon calendrier est dans le menu du haut. Il montre vos dates d’installation, et toucher une date ouvre le projet.', 'Mi calendario está en el menú de arriba. Muestra sus fechas de instalación, y al tocar una se abre el proyecto.')].concat(r.paras.slice(0, 3)), acts: [[W('Open My Calendar', 'Ouvrir Mon calendrier', 'Abrir Mi calendario'), 'sel:#links [data-nav=calendar]']] }; };
   A.owe = function(c){ var st = c.statement || {}, b = st.balanceDue || {}, ks = Object.keys(b).filter(function(k){ return b[k] > 0; });
     if (!ks.length) return { paras: ['💰 ' + W('Nothing is due right now. All paid up.', 'Rien à payer pour le moment. Tout est réglé.', 'No hay nada pendiente. Todo pagado.')], acts: [] };
     var rows = (st.rows || []).filter(function(r){ return r.open; }), late = rows.filter(function(r){ return r.overdueDays > 0; });
@@ -120,6 +121,7 @@
     ['invoice', /\b(invoice|invoices|bill|facture|factures|factura|facturas)\b/],
     ['po', /\b(po|p o|purchase order|bon de commande|bc|orden de compra|oc)\b/],
     ['ship', /\b(ship|shipping|shipped|tracking|track (?:my|the|it|our)|tracking number|carrier|delivery|deliver|courier|expedi\w*|livr\w*|colis|suivi|envio|enviado|paquete|rastreo|entrega)\b/],
+    ['cal', /\b(calendar|calendrier|calendario)\b/],
     ['csm', /\b(pm|manager|project manager|success manager|csm|contact|who do i|who is|call|phone|email|gestionnaire|charge de projet|joindre|gerente|contacto|llamar|quien)\b/],
     ['files', /\b(file|files|layout|layouts|plan|plans|drawing|survey|estimate|quote|photo|photos|pictures|fichier|maquette|releve de site|estimation|soumission|archivo|diseno|plano|cotizacion|foto|fotos)\b/],
     ['price', /\b(price|cost|how much|total|prix|cout|combien|precio|costo|cuanto cuesta)\b/],

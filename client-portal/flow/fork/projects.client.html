@@ -360,4 +360,6 @@
   }
   new MutationObserver(function(){ relabel(); }).observe(document.body, { childList: true, subtree: true });
 })();
+/* 0.5.0: My Calendar opens a project by its record, not its name (two projects can share a name) */
+try { (function(){ var byName = findProjectByName; findProjectByName = function(n){ var id = String(n || ''), hit = /^rec[A-Za-z0-9]{14}$/.test(id) && (_allProjects || []).find(function(x){ return x && x.id === id; }); return hit || byName(n); }; })(); } catch (e) {}
 <\/script>
