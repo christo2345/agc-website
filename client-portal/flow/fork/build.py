@@ -99,6 +99,7 @@ sub_in('agc-page-profile', "lab=act?({1:'Basic Info',2:'Contract',3:'Banking',4:
 sub_in('agc-page-profile', "var h=mk?mk(lab):'';", "var h=mk?mk(lab0):'';")
 sub_in('agc-page-profile', "    if(act&&act.dataset.step==='5'){ if(!wb){", "    if(false){ if(!wb){")
 sub_in('agc-page-profile', "t.classList.toggle('m241-tax',!!(act&&act.dataset.step==='5'));", "")
+page_layer('agc-page-profile', 'locations.client.html')   # My Locations, the globe; account.client.html opens it
 page_layer('agc-page-profile', 'account.client.html')
 # 6. Shell: pages ask for the payment pop-up (the website's own, Stripe CAD / USD + bank details request); the portal never takes card or bank details.
 k = s.rindex('</body>'); s = s[:k] + """<script>
@@ -274,6 +275,10 @@ step_icon(5, '<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><line x1="2.5
 sub("""var userOff=false,isPortal=!!document.getElementById('agc-view-home')||/partner-portal/.test(location.pathname)||!!document.querySelector('script[id^="agc-page-"]');
 if(pref()&&!isPortal){waiting=true;btn.classList.add('wait')}""",
     "var userOff=false,isPortal=false;   /* Client Flow: always quiet on load, only a press on the sound switch turns it on (Chris, Jan 1 2027) */")
+
+# 23. MY LOCATIONS, THE GLOBE (Archibald, Jan 1 2027, relay recF9RNGelyrWLoXn): My Account gets the public Mapbox key too, and only that one.
+sub("    if (keys && name !== 'profile') post(name, { type: 'agc_keys', keys: keys });", "    if (keys && name !== 'profile') post(name, { type: 'agc_keys', keys: keys });\n    if (keys && keys.mapbox && name === 'profile') post(name, { type: 'agc_keys', keys: { mapbox: keys.mapbox } });")
+sub("    ['home', 'projects'].forEach(function(n){\n      if (!started[n]) return;\n      if (ridSent[n]) restart(n);", "    if (started.profile && keys.mapbox) post('profile', { type: 'agc_keys', keys: { mapbox: keys.mapbox } });\n    ['home', 'projects'].forEach(function(n){\n      if (!started[n]) return;\n      if (ridSent[n]) restart(n);")
 
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))

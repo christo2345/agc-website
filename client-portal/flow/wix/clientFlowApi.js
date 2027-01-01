@@ -339,6 +339,67 @@ async function aPhotos(client, projectId) {
   return { url: PHOTOS_URL, pass: sealPass({ n: 'AGC ' + (agc ? agc + ' ' : '') + placeName(title), s: stores.slice(0, 400), x: Date.now() + 12 * 36e5 }, await getSecret('CLIENT_PHOTOS_PASS')) };
 }
 
+// ─── MY LOCATIONS, the globe (Archibald, Jan 1 2027, Chris by voice, relay recF9RNGelyrWLoXn) ───────────
+// One place per store on the projects this client may see (own + copied, visible() decides, so never a hands-off or test project). Nothing but the store's name, address,
+// logo, spot and the ids of those projects leaves the server; status and dates are already in the client's own project list.
+// The spot is never guessed and never looked up again: STORES & LOCATIONS already has it, in the map link of the address (the pin, !3d !4d) or in the saved
+// look-up of the map extension (🔵 = base64). A link that only says what part of the map was on screen counts from street level on (15z), else the store is 'without a spot'.
+const PLACE_F = ['Store Name', 'ADDRESS:', 'LOGO'], PLACE_ID = { link: 'fldtZ6JaEUKZpzFrA', cache: 'fld4NcagVe9v0Fxbz' };
+const okSpot = (la, ln) => Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 85 && Math.abs(ln) <= 180 && !(la === 0 && ln === 0);
+export function spotOf(link, cache) {
+  const a = S(link), pins = [...a.matchAll(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/g)].pop(), is = (la, ln) => (okSpot(la, ln) ? [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5] : null);
+  if (pins) return is(Number(pins[1]), Number(pins[2]));
+  const c = S(cache).match(/🔵\s*([A-Za-z0-9+/=]{20,})/u);
+  if (c) try { const o = (JSON.parse(Buffer.from(c[1], 'base64').toString('utf8')) || {}).o || {}; if (o.status === 'OK' && typeof o.lat === 'number' && typeof o.lng === 'number') return is(o.lat, o.lng); } catch (e) { /* not readable: no spot */ }
+  const v = a.match(/\/@(-?\d+\.\d+),(-?\d+\.\d+),(\d+(?:\.\d+)?)z/);
+  return v && Number(v[3]) >= 15 ? is(Number(v[1]), Number(v[2])) : null;
+}
+const REGIONS = { AB: 'Alberta', BC: 'British Columbia', MB: 'Manitoba', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', NS: 'Nova Scotia', NT: 'Northwest Territories', NU: 'Nunavut', ON: 'Ontario', PE: 'Prince Edward Island', QC: 'Quebec', SK: 'Saskatchewan', YT: 'Yukon',
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+const flat = (v) => S(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+const plainAddr = (v) => S(v).replace(/\[([^\]]*)\]\([^)]*\)?/g, '$1').replace(/[*_\\]+/g, '').replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ').replace(/(,\s*)+$/, '').trim();
+export function regionOf(address) {
+  const a = flat(plainAddr(address)).replace(/Newfoundland (and|&) Labrador/i, 'Newfoundland and Labrador'), code = a.match(/[,\s(](AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)[\s,.)]*(?:[A-Z]\d[A-Z]\s*\d[A-Z]\d)?[\s,.]*(?:Canada)?[\s.]*$/i) || a.match(/[,\s]([A-Z]{2})[\s,]+\d{5}(?:-\d{4})?\b/);
+  if (code && REGIONS[code[1].toUpperCase()]) return code[1].toUpperCase();
+  // the name that ends last wins, the longer one first (West Virginia, not Virginia; '10 Ontario St, ... British Columbia' is BC)
+  let best = '', end = -1; for (const [k, n] of Object.entries(REGIONS)) { const i = a.toLowerCase().lastIndexOf(n.toLowerCase()); if (i >= 0 && (i + n.length > end || (i + n.length === end && n.length > REGIONS[best].length))) { best = k; end = i + n.length; } }
+  const pc = a.match(/\b([ABCEGHJ-NPRSTVY])\d[A-Z]\s*\d[A-Z]\d\b(?!.*\b[A-Z]\d[A-Z]\s*\d[A-Z]\d\b)/i);   // the first letter of a Canadian postal code is its province
+  if (pc && (!best || end < a.length - 40)) return { A: 'NL', B: 'NS', C: 'PE', E: 'NB', G: 'QC', H: 'QC', J: 'QC', K: 'ON', L: 'ON', M: 'ON', N: 'ON', P: 'ON', R: 'MB', S: 'SK', T: 'AB', V: 'BC', Y: 'YT' }[pc[1].toUpperCase()] || best;
+  return best;
+}
+const BRANDS = [[/^(tjx|winners|marshalls|home ?sense)\b/i, 'TJX'], [/^(sdm|sd\b|shoppers drug mart|pharmaprix)/i, 'Shoppers Drug Mart'], [/^(td\b|td canada)/i, 'TD'], [/^(rbc|royal bank)\b/i, 'RBC'], [/^(hbc|hudson'?s bay|the bay\b)/i, "Hudson's Bay"], [/^bmo\b/i, 'BMO'], [/^melanie.?lyne/i, 'Melanie Lyne'],
+  [/^(adidas|lululemon|lindt|walmart|cibc|scotiabank|harry rosen|sephora|chanel|dyson|nslc|garage|laura|reitmans|penningtons|aldo|knix|costco|starbucks|golf town|angry otter|running room|blacktoe|freshco|sobeys|safeway|uniqlo|decathlon|tommy hilfiger|iga|lol[eë])\b/i, '']];
+export function brandOf(name) {
+  const n = S(name).replace(/\s+/g, ' ');
+  for (const [re, b] of BRANDS) { const m = n.match(re); if (m) return b || (/^(cibc|nslc|iga)$/i.test(m[1]) ? m[1].toUpperCase() : /^(adidas|lululemon)$/i.test(m[1]) ? m[1].toLowerCase() : m[1].toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())); }
+  return n.split(/\s*[#(,/|:@]|\s+[-\u2013\u2014]+\s*|\s*[-\u2013\u2014]\s+|\s+\d{2,}|\s+(?:transit|unit|branch)\b/i)[0].trim() || n;
+}
+const PLACES = new Map();   // ten minutes per client: one opening after the other does not read the same stores again (logo links live longer than that)
+async function aLocations(client) {
+  const key = client.id + '|' + clientProjectIds(client).length, hit = PLACES.get(key); if (hit && Date.now() - hit.at < 600000) return hit.data;
+  const recs = await myProjectRecs(client, ['STORE NAME(s) & ADDRESS(es)']), on = new Map();
+  for (const r of recs) for (const id of ids((r.fields || {})['STORE NAME(s) & ADDRESS(es)'])) { if (!on.has(id)) on.set(id, []); on.get(id).push(r.id); }
+  const want = [...on.keys()], got = new Map(), parts = [];
+  for (let i = 0; i < want.length; i += 80) parts.push(want.slice(i, i + 80));
+  // names for what the page shows, field ids for the two columns the spot comes from (renaming those changes nothing here); two reads side by side (Airtable allows five calls a second)
+  const read = async (part) => { const f = encodeURIComponent('OR(' + part.map((id) => `RECORD_ID()="${id}"`).join(',') + ')');
+    const [a, b] = [await airtable(`${BASE}/${STORES}?${qs(PLACE_F)}&filterByFormula=${f}`), await airtable(`${BASE}/${STORES}?returnFieldsByFieldId=true&fields%5B%5D=${PLACE_ID.link}&fields%5B%5D=${PLACE_ID.cache}&filterByFormula=${f}`)];
+    const by = new Map((b.records || []).map((x) => [x.id, x.fields || {}])); for (const x of a.records || []) got.set(x.id, { f: x.fields || {}, s: by.get(x.id) || {} }); };
+  for (let i = 0; i < parts.length; i += 2) await Promise.all(parts.slice(i, i + 2).map(read));
+  const places = [], logos = {}; let missing = 0;
+  for (const [id, x] of got) {
+    const name = S(x.f['Store Name']).replace(/\s+/g, ' ').slice(0, 120); if (!name || !on.has(id)) continue;
+    const addr = plainAddr(x.f['ADDRESS:'] || x.s[PLACE_ID.link]).slice(0, 200), brand = brandOf(name), img = att(x.f.LOGO).find((l) => /^image\//i.test(l.type || 'image/')), at = spotOf(x.s[PLACE_ID.link], x.s[PLACE_ID.cache]), logo = img ? img.thumb || img.url : '';
+    if (logo && !logos[brand]) logos[brand] = logo;
+    if (!at) missing++;
+    places.push({ id, name, address: addr, region: regionOf(addr), brand, at, logo, projects: on.get(id) });
+  }
+  for (const p of places) if (!p.logo) p.logo = logos[p.brand] || '';   // a store without its own picture gets the one of its chain, never anything else
+  const regions = {}; for (const p of places) if (p.region) regions[p.region] = REGIONS[p.region];
+  const data = { places: places.sort((a, b) => a.name.localeCompare(b.name)), missing, regions };
+  if (PLACES.size > 200) PLACES.clear(); PLACES.set(key, { at: Date.now(), data }); return data;
+}
+
 // My Statement (decision 2 + 6): from the QuickBooks fields, one total per currency, never mixed.
 async function aStatement(client) {
   const recs = await myProjectRecs(client);
@@ -393,6 +454,7 @@ export async function clientFlowHandle(request) {
     if (action === 'projects') return out(request, 200, await aProjects(client));
     if (action === 'project') { const r = await aProject(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
     if (action === 'photos') { const r = await aPhotos(client, S(body.projectId)); return r ? out(request, 200, r) : out(request, 403, { error: 'This is not one of your projects.' }); }
+    if (action === 'locations') return out(request, 200, await aLocations(client));
     if (action === 'statement') return out(request, 200, await aStatement(client));
     if (action === 'shipping') { const r = await aShipping(client, S(body.projectId), body || {}); return !r ? out(request, 403, { error: 'This is not one of your projects.' }) : out(request, r.error ? 400 : 200, r); }
     if (action === 'creditInit') return out(request, 200, await aCreditInit(client));
