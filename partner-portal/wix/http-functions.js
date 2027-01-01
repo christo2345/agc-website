@@ -1888,7 +1888,18 @@ export async function get_missionRank(request) {
 // ─── ALIAS RULES (the same answer codes the page shows: m0 shape, mb not allowed, mp points to the partner, mt taken, mo free) ───
 const rankNorm = (s) => String(s || '').replace(/\s/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[01345789$@]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g', $: 's', '@': 'a' }[c]));
-const RANK_NO = ['agc', 'alfred', 'groundcontrol', 'admin', 'fuck', 'shit', 'bitch', 'cunt', 'asshole', 'nazi', 'hitler', 'nigg', 'fagg', 'whore', 'penis', 'rapist', 'merde', 'putain', 'salope', 'connard', 'tabarnak', 'encule', 'puta', 'mierda', 'pendejo', 'cabron', 'verga', 'culero', 'chinga'];
+const RANK_NO = ['agc', 'alfred', 'groundcontrol', 'admin'];   // ours: refused anywhere in an alias
+// Swear words and graphic words, the same two lists and the same rule as the page (partner-portal/index.html, NO_IN / NO_WORD / aBad). Change both together.
+// RANK_NO_IN = refused anywhere in the alias, RANK_NO_WORD = refused as a word of its own, so Skill, Grape, Titan and Night Hawk stay fine.
+const RANK_NO_IN = 'fuck fuk shit bitch cunt asshole arsehole dickhead pussy slut whore bastard wanker twat motherf penis vagina dildo porn blowjob handjob orgasm masturb nigg fagg retard nazi hitler holocaust swastik jihad terroris genocid pedoph paedo molest rapist raping murder slaughter killer behead dismember suicid homicid strangl merde putain salope salaud connard connasse tabarnak calisse encule enfoir batard violeur meurtr assassin egorg mierda pendejo cabron culero chinga gilipoll maricon violador asesin descuartiz'.split(' ');
+const RANK_NO_WORD = 'kill kills killed killing rape raped rapes dead death die dying corpse gore bloody blood stab stabbed torture hang hanged shoot shooter bomb bomber gun sex sexy sexe sexo anal anus cock cocks dick dicks tit tits boob boobs cum ass arse piss crap damn hell satan isis hamas kkk heroin cocaine meth crack tuer tueur tueuse tue mort mourir cadavre sang viol violer nique niquer pute putes cul con cons conne bite couille couilles chier puta puto putas putos verga coger joder culo polla cono matar mata matador muerte muerto cadaver sangre violar sicario'.split(' ');
+function rankBad(v) {
+  const nm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[01345789$@]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g', $: 's', '@': 'a' }[c]));
+  const t = nm(v).split(/\s+/).filter(Boolean), n = t.join(''), one = (x) => x.replace(/(.)\1+/g, '$1'), dbl = (x) => /(.)\1/.test(x);
+  const W = [...new Set([...t, n, ...String(v).toLowerCase().split(/\s+/).map((x) => nm(x.replace(/\d+$/, '')))])];
+  return RANK_NO_IN.some((x) => n.includes(x) || (dbl(x) ? n.replace(/(.)\1{2,}/g, '$1$1') : one(n)).includes(x)) ||
+    RANK_NO_WORD.some((x) => W.includes(x) || W.some((y) => y !== x && one(y) === x && !dbl(x)));
+}
 const RANK_GENERIC = ['signs', 'sign', 'graphics', 'graphic', 'wraps', 'wrap', 'install', 'installs', 'installation', 'installations', 'inc', 'ltd', 'llc', 'corp', 'company', 'the', 'and', 'com', 'net', 'org', 'www', 'gmail', 'hotmail', 'outlook', 'yahoo', 'icloud', 'live', 'info', 'sales', 'office', 'contact', 'services', 'street', 'avenue', 'road', 'unit', 'suite', 'north', 'south', 'east', 'west', 'canada', 'usa', 'united', 'states'];
 function rankOwnWords(inst) {
   const f = (inst && inst.fields) || {}, out = new Set();
@@ -1900,8 +1911,8 @@ function rankOwnWords(inst) {
 }
 function rankJudge(alias, inst, people) {
   if (!/^(?=.{3,14}$)[\p{L}\p{N}]+( [\p{L}\p{N}]+)*$/u.test(alias)) return 'm0';
-  const n = rankNorm(alias), one = (x) => x.replace(/(.)\1+/g, '$1');
-  if (RANK_NO.some((w) => n.includes(w) || one(n).includes(one(w)))) return 'mb';
+  const n = rankNorm(alias);
+  if (RANK_NO.some((w) => n.includes(w) || n.replace(/(.)\1+/g, '$1').includes(w)) || rankBad(alias)) return 'mb';
   if (/\d{4}/.test(alias.replace(/\s/g, '')) || rankOwnWords(inst).some((x) => x === n || (x.length > 3 && n.includes(x)) || (n.length > 4 && x.includes(n)))) return 'mp';
   const own = (people.get(inst.id) || {}).alias || '';   // the same alias on a record = the same company
   for (const x of people.values()) if (x.alias && x.alias !== own && rankNorm(x.alias) === n) return 'mt';
