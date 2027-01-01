@@ -3,7 +3,8 @@
    Total AGC Earnings becomes Balance due (from My Statement), View Calendar becomes My Statement. */
 .card.steps-gated .profile-status-row,.card.steps-gated .step-badge-warn,.card.steps-gated .step-status-tag,
 .card.steps-gated .step-badge-check,.card.steps-gated .tool-btn-stepnum,.card .card-warning-icon{display:none!important}
-.card.steps-gated .tool-btn.step{opacity:1!important;filter:none!important}
+/* 0.4.1: the partner page blocks these cards until a set-up step is done (pointer-events:none). Clients have no set-up steps, so they always open. */
+.card.steps-gated .tool-btn.step{opacity:1!important;filter:none!important;pointer-events:auto!important;cursor:pointer!important}
 .card.steps-gated .tool-btn.step .tool-btn-label{opacity:1!important;color:inherit}
 .pfp{pointer-events:none!important}
 .pfp:not(.has-photo){display:none!important}
@@ -33,11 +34,11 @@
       setText(document.getElementById('profile-desc'), L('Your details, your statement and payments, all in one place.'));
       var img = pc.querySelector('.card-front-img'); if (img) img.alt = L('My Account');
       var up = pc.querySelector('.tool-btn[aria-label="Update My Profile"]');
-      if (up && !up.__cf) { up.__cf = 1; setText(up.querySelector('.tool-btn-label'), L('My Account')); up.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); var ph = false; try { ph = matchMedia('(max-width:700px)').matches; } catch (x) {} go(ph ? '' : 'details'); }; }
+      if (up && !up.__cf) { up.__cf = 1; setText(up.querySelector('.tool-btn-label'), L('My Account')); up.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); var ph = false; try { ph = matchMedia('(max-width:700px)').matches; } catch (x) {} go(ph ? '' : 'details', up); }; }
       [].forEach.call(pc.querySelectorAll('.tool-btn.step'), function(b){
         var n = +b.getAttribute('data-step'), st = STEPS[n]; if (!st) return;
         b.classList.add('done'); setText(b.querySelector('.tool-btn-label'), L(st[0]));
-        if (!b.__cf) { b.__cf = 1; b.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); if (st[1] === 'pay') pay(); else go(st[1]); }; }
+        if (!b.__cf) { b.__cf = 1; b.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); if (st[1] === 'pay') pay(); else go(st[1], b); }; }
       });
     }
     var lab = document.querySelector('#projects-budget .card-budget-label'); setText(lab, L('Balance due'));
