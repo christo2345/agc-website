@@ -19372,13 +19372,24 @@ function showInvoiceSuccess(){
 @media (min-width:701px) and (max-width:900px){body.agc-rk-on .agc-rk-pill{gap:8px;padding:0 12px 0 9px;font-size:21px}.agc-rk-pill svg[viewBox]{width:40px;height:40px}}
 @media (max-width:700px){body.agc-rk-on .agc-rk-pill{gap:6px;padding:0 11px 0 8px;font-size:20px}.agc-rk-pill svg[viewBox]{width:34px;height:34px}}
 @media (max-width:374px){body.agc-rk-on .agc-rk-pill{gap:5px;padding:0 9px 0 7px;font-size:17px}.agc-rk-pill svg[viewBox]{width:28px;height:28px}}
+
+/* the badge on his photo (Chris, Jan 1 2027): bottom right, on the edge of the circle, slowly breathing. A tap opens Mission Rank */
+.agc-rk-pfw{position:relative;display:block;flex:none;line-height:0}
+.agc-rk-pin{position:absolute;left:85.4%;top:85.4%;width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;padding:0;border:0;background:none;cursor:pointer;z-index:3;opacity:0;transition:opacity 1.4s cubic-bezier(.33,0,.2,1);-webkit-tap-highlight-color:transparent}
+.agc-rk-pin::after{content:'';position:absolute;inset:-9px}
+.agc-rk-pin.in{opacity:1}
+.agc-rk-pin svg[viewBox]{display:block;width:100%;height:100%;will-change:transform;animation:agcRkPin 3.8s ease-in-out infinite}
+.agc-rk-pin:focus-visible{outline:2px solid #92C64B;outline-offset:3px;border-radius:50%}
+@media (max-width:900px){.agc-rk-pin{width:44%;margin:-22% 0 0 -22%}}
+@keyframes agcRkPin{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.agc-rk-pin svg[viewBox]{animation:none}}
 </style>
 <script>
 /* ═══ 🏆 MISSION RANK, the way in (Chris, Dec 31 2026) ═══ Computer: the 'Update My Profile' tile becomes the Mission Rank tile and the five
    step tiles work from day one. iPad and phone: a badge in the header, as high as the photo. Nothing shows unless the shell says so
    (agc_rank_home), and the shell only does that for a partner the server switched on. */
 (function(){
- var M=null,defs=null,tile=null,pill=null,esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+ var M=null,defs=null,tile=null,pill=null,pin=null,esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
  function go(e){e.preventDefault();e.stopPropagation();try{window.parent.postMessage({type:'agc_rank_open'},'*')}catch(x){}}
  function paint(){if(!M)return;
   var old=document.querySelector('.card[aria-label="My Profile"] .tool-btn.no-icon'),hero=document.querySelector('.hero');if(!old||!hero)return;
@@ -19386,12 +19397,14 @@ function showInvoiceSuccess(){
   var card=old.closest('.card');if(card)card.classList.remove('steps-gated');
   if(!defs){defs=document.createElement('div');defs.style.cssText='position:absolute;width:0;height:0;overflow:hidden';defs.innerHTML=M.defs;document.body.appendChild(defs)}
   if(!tile){tile=document.createElement('button');tile.type='button';tile.className='agc-rk-tile';tile.onclick=go;old.parentNode.insertBefore(tile,old);
-   pill=document.createElement('button');pill.type='button';pill.className='agc-rk-pill';pill.onclick=go;hero.appendChild(pill)}
+   pill=document.createElement('button');pill.type='button';pill.className='agc-rk-pill';pill.onclick=go;hero.appendChild(pill);
+   var pf=document.getElementById('pfp');if(pf){var pw=document.createElement('div');pw.className='agc-rk-pfw';pf.parentNode.insertBefore(pw,pf);pw.appendChild(pf);pin=document.createElement('button');pin.type='button';pin.className='agc-rk-pin';pin.onclick=go;pw.appendChild(pin)}}
   tile.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown+'%');pill.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown);
   tile.style.setProperty('--c',M.color);pill.style.setProperty('--c',M.color);
   tile.innerHTML=M.svg+'<span class="w"><b>'+esc(M.rank)+'</b><small>Mission Rank</small></span><strong>'+esc(M.shown)+'%</strong>';
   pill.innerHTML=M.svg+'<strong>'+esc(M.shown)+'</strong>';
-  requestAnimationFrame(function(){requestAnimationFrame(function(){tile.classList.add('in');pill.classList.add('in')})})}
+  if(pin){pin.setAttribute('aria-label','Mission Rank: '+M.rank+', '+M.shown+'%');if(pin.getAttribute('data-r')!==M.rank){pin.setAttribute('data-r',M.rank);pin.innerHTML=M.svg}}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){tile.classList.add('in');pill.classList.add('in');pin&&pin.classList.add('in')})})}
  window.addEventListener('message',function(e){if(e.source!==window.parent||!e.data||e.data.type!=='agc_rank_home')return;M=e.data;paint()});
  function ask(){try{window.parent.postMessage({type:'agc_rank_ask'},'*')}catch(e){}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ask);else ask();
