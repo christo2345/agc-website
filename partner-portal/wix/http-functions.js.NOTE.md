@@ -51,3 +51,7 @@ Dec 31 2026, evening (Humphrey, relays recmyxhjAXUKoOWWp, rec0mWcRtp3Ga83Mj, rec
 Captain (75) opens the board, one decimal rounded down, the partner's own name for his own screen, no project counts for others, and scores worked out
 right away (rankFresh: only the companies that changed since the last look). PUBLISHED Dec 31 2026, 6:28 PM Mexico City, on Chris's typed yes.
 The live file also holds a small list of company names that are on file twice (SAME / RANK_SAME); it is left empty here on purpose.
+
+Jan 1 2027 (Humphrey, relay reckMC9LnAHYBLEKu): Mission Rank answers at once from the saved scores and works out changes behind it; only right after an
+action (now=1) it waits. The signed-in record is read by field id: the partner's own first and last name come back, and his own name, company, email and
+address are really refused as an alias. NOT PUBLISHED YET.
