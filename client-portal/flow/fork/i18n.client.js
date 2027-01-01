@@ -7,7 +7,6 @@
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
     'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
-    'My projects': ['Mes projets', 'Mis proyectos'], 'Everyone at my company': ['Toute mon entreprise', 'Toda mi empresa'], 'Colleagues': ['Collègues', 'Colegas'], 'Whose projects': ['Les projets de', 'Proyectos de'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
     'Contact info': ['Coordonnées', 'Contacto'], 'Your AGC PM': ['Votre chargé de projet AGC', 'Su gerente de proyecto AGC'], 'Invoices & balance': ['Factures et solde', 'Facturas y saldo'],

@@ -3,7 +3,7 @@ export const BASE='app', CLIENTS='tbluPxLbv2umXMK01', IF={}, HANDS_OFF=['17329',
 export const isRecId=v=>/^rec[A-Za-z0-9]{14}$/.test(String(v||''));
 export function clientProjectIds(rec){ const f=rec.fields; return [...new Set([...(f.p||[]),...(f.c||[])])]; }
 export const DB={};
-export async function sessionClient(t){ return t==='tok_validtokenvalidtoken123' ? {id:'recCLIENTaaaaaaaa', fields:{p:['recPROJ1aaaaaaaaa','recPROJ2aaaaaaaaa'], c:['recPROJ3aaaaaaaaa']}} : null; }
+export async function sessionClient(t){ return t==='tok_validtokenvalidtoken123' ? {id:'recCLIENTaaaaaaaa', fields:DB.client||{p:['recPROJ1aaaaaaaaa','recPROJ2aaaaaaaaa'], c:['recPROJ3aaaaaaaaa']}} : null; }
 export async function airtable(path){
   const [tp,q]=path.split('?'); const t=tp.split('/')[1]; const p=new URLSearchParams(q);
   const want=p.getAll('fields[]'); const f=p.get('filterByFormula')||'';

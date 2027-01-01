@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- AGC CLIENT FLOW 0.4.1: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
+<!-- AGC CLIENT FLOW 0.4.2: built from the vendor portal 6.401 by client-portal/flow/fork/build.py. Do not edit by hand. -->
 <html lang="en">
 <head>
 <script>/* 6.380 (Chris's iPad: reset again the moment the map opened, 5.5 MP of drawing surfaces held; the 6.377 map setting did not take,
@@ -13854,7 +13854,6 @@ window.AGC_LOOK_FIELD = {
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
     'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
-    'My projects': ['Mes projets', 'Mis proyectos'], 'Everyone at my company': ['Toute mon entreprise', 'Toda mi empresa'], 'Colleagues': ['Collègues', 'Colegas'], 'Whose projects': ['Les projets de', 'Proyectos de'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
     'Contact info': ['Coordonnées', 'Contacto'], 'Your AGC PM': ['Votre chargé de projet AGC', 'Su gerente de proyecto AGC'], 'Invoices & balance': ['Factures et solde', 'Facturas y saldo'],
@@ -20454,7 +20453,6 @@ function showInvoiceSuccess(){
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
     'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
-    'My projects': ['Mes projets', 'Mis proyectos'], 'Everyone at my company': ['Toute mon entreprise', 'Toda mi empresa'], 'Colleagues': ['Collègues', 'Colegas'], 'Whose projects': ['Les projets de', 'Proyectos de'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
     'Contact info': ['Coordonnées', 'Contacto'], 'Your AGC PM': ['Votre chargé de projet AGC', 'Su gerente de proyecto AGC'], 'Invoices & balance': ['Factures et solde', 'Facturas y saldo'],
@@ -32909,11 +32907,6 @@ function mdToHtml(s){
 .cf-ship .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .cf-ship .msg{font-size:13px;color:#f59e0b;min-height:16px}
 .cf-ship-add{margin-top:6px}
-/* 0.3.5 (decision 1): whose projects */
-.cf-who{display:block;padding:8px 14px 0;flex-shrink:0}
-.cf-who select{width:100%;box-sizing:border-box;font:700 13px 'Wix Madefor Display',Arial,sans-serif;color:#fff;background:#101012 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2392C64B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 32px 10px 12px;-webkit-appearance:none;appearance:none;cursor:pointer;outline:none}
-.cf-who select:focus{border-color:rgba(146,198,75,.75);box-shadow:0 0 0 2px rgba(146,198,75,.28)}
-@media (max-width:900px){.cf-who{padding:8px 12px 0}.cf-who select{font-size:16px}}
 </style>
 <script id="cf-gallery-js">/* CLIENT FLOW, INSTALL PHOTOS (Humphrey, Dec 31 2026, relay recGlKg9UUjZCAz9I): the approved gallery, in its own sealed box (shadow root), so nothing of the
    portal's look leaks in or out. window.AGC_CF_GALLERY(host, {lang, stores:[{name, bytes, ph:[{s, n, r}]}], src(photo, width), photo(photo), zip(store or null)}).
@@ -33358,40 +33351,6 @@ document.fonts&&document.fonts.ready.then(()=>M>1&&fit($('#rail')));
     while ((n = w.nextNode())) { var t = n.nodeValue.trim(); if (SWAP[t] !== undefined && SWAP[t]) n.nodeValue = n.nodeValue.replace(t, L(SWAP[t])); }
   }
   new MutationObserver(function(){ relabel(); }).observe(document.body, { childList: true, subtree: true });
-  /* ── 0.3.5 (Chris, decision 1): every contact sees the company's projects, with a filter by person. It opens on the person's own
-     projects; one pick shows a colleague's or the whole company's. Only there when AGC knows colleagues at the same company. ── */
-  function whoBar(){
-    var list = window.AGC_CF_PEOPLE || [], cnt = document.getElementById('sb-count');
-    if (!list.length || !cnt || document.getElementById('cf-who')) return;
-    var w = document.createElement('div'); w.className = 'cf-who';
-    var s = document.createElement('select'); s.id = 'cf-who'; s.setAttribute('aria-label', L('Whose projects'));
-    function opt(v, t){ var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
-    s.appendChild(opt('', L('My projects'))); s.appendChild(opt('all', L('Everyone at my company')));
-    var g = document.createElement('optgroup'); g.label = L('Colleagues'); list.forEach(function(p){ g.appendChild(opt(p.id, p.name)); }); s.appendChild(g);
-    s.addEventListener('change', function(){ pickWho(s.value); });
-    w.appendChild(s); cnt.parentNode.insertBefore(w, cnt);
-  }
-  window.AGC_CF_PEOPLE_READY = function(){ setTimeout(whoBar, 0); };
-  if (window.AGC_CF_PEOPLE) whoBar();
-  var saveOwn = window.saveProjCache;   // a colleague's list is never kept as the person's own
-  if (typeof saveOwn === 'function') window.saveProjCache = function(){ if (window.AGC_CF_SCOPE && window.AGC_CF_SCOPE()) return; return saveOwn.apply(this, arguments); };
-  var whoRun = 0;
-  function pickWho(v){
-    var run = ++whoRun, n = 0;
-    (function go(){
-      if (run !== whoRun) return;
-      if (_loading && n++ < 100) return void setTimeout(go, 200);   // the list that is loading finishes first
-      window.AGC_CF_SCOPE(v);
-      try { sessionStorage.removeItem('agc_projects_' + (_recordId || 'all')); } catch (e) {}
-      _allProjects = []; _selected = null; cur = null; renderSidebar();
-      var d = document.getElementById('detail-panel'), x = document.getElementById('empty-detail'); if (d) d.style.display = 'none'; if (x) x.style.display = 'flex';
-      try { updateHeaderForProject(); } catch (e) {}
-      try { window._sidebarStillFetching = true; renderSidebar(); } catch (e) {}
-      /* the page keeps the list of project ids it read at sign-in: read it again for this choice first */
-      window.fetch('https://api.airtable.com/v0/' + BASE + '/tblMBJZ7INhXhjDAC/' + (_recordId || 'me')).then(function(r){ return r.json(); }).then(function(j){
-        if (run === whoRun && j && j.fields) _installerRecord = j; }, function(){}).then(function(){ if (run === whoRun) loadProjects(); });
-    })();
-  }
 })();
 <\/script>
 </body>
@@ -35193,7 +35152,6 @@ html body.m-open #tax-upload-zone .tax-upload-placeholder svg{width:30px;height:
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
     'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
-    'My projects': ['Mes projets', 'Mis proyectos'], 'Everyone at my company': ['Toute mon entreprise', 'Toda mi empresa'], 'Colleagues': ['Collègues', 'Colegas'], 'Whose projects': ['Les projets de', 'Proyectos de'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
     'Contact info': ['Coordonnées', 'Contacto'], 'Your AGC PM': ['Votre chargé de projet AGC', 'Su gerente de proyecto AGC'], 'Invoices & balance': ['Factures et solde', 'Facturas y saldo'],
@@ -45137,17 +45095,10 @@ html.cf-acc .step-btn{opacity:1!important;filter:none!important;cursor:pointer!i
   var projCache = null;
   function projects(){
     if (projCache) return projCache;
-    projCache = (scope ? scoped(scope, 0, []) : call('projects').then(function(d){ window.AGC_CF_PEOPLE = d.people || []; try { if (window.AGC_CF_PEOPLE_READY) window.AGC_CF_PEOPLE_READY(); } catch (e) {} return d.projects || []; }))
+    projCache = call('projects').then(function(d){ return d.projects || []; })
       .then(function(l){ return l.map(vendorShape); }).catch(function(){ projCache = null; return []; });
     return projCache;
   }
-  /* 0.3.5 (decision 1): the filter by person in My Projects. '' = my own projects, 'all' = the whole company, or a colleague's id.
-     The server decides who is a colleague; this only asks. Home and ALFRED always stay on the signed-in person's own projects. */
-  var scope = '';
-  function scoped(who, page, got){
-    return call('projects', { person: who, page: page }).then(function(d){ got = got.concat(d.projects || []); return d.more && page < 20 ? scoped(who, page + 1, got) : got; });
-  }
-  window.AGC_CF_SCOPE = function(who){ if (who === undefined) return scope; scope = String(who || ''); projCache = null; meCache = null; return scope; };
   /* The vendor pages group and colour a job by INSTALLER STATUS; for a client that is the client's own status
      (Pending, Scheduled, In Progress, Complete, Delayed, Cancelled), worked out on the server. */
   function vendorShape(p){
@@ -46877,7 +46828,7 @@ window.AGC_KEYS = { airtable: 'bridge', invoice: 'bridge', imgbb: 'bridge' };
      working gets the page pulled out from under them; they get the new version next time. */
   /* PORTAL 6.131: this must match version.json (it had stayed at 6124 since 6.124, so every new version reloaded the page
      once after the Wix page had already handed over the map key, and the maps and the forecast lost it) */
-  var AGC_BUILD = 410; window.AGC_CLIENT_FLOW = "0.4.1"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
+  var AGC_BUILD = 420; window.AGC_CLIENT_FLOW = "0.4.2"; window.AGC_PORTAL_BUILD = AGC_BUILD;   /* 6.138: the build goes in the FIELD OPS ALFRED LOG */
   /* PORTAL 6.138: the version label (sign-in screen and Home) now comes from AGC_BUILD, so it can no longer fall behind
      (it was typed by hand and still said 6.136 at 6.137 and 6.138) */
   /* PORTAL 6.191 (diagnosis of "the page resets every minute"): how many times this tab has loaded the portal, and how long the
@@ -47106,7 +47057,6 @@ window.addEventListener('message', function(e){ var m = e.data; if (!m || m.type
     'My Account': ['Mon compte', 'Mi cuenta'], 'My Projects': ['Mes projets', 'Mis proyectos'], 'My Statement': ['Mon relevé', 'Estado de cuenta'],
     'My Details': ['Mes coordonnées', 'Mis datos'], 'My Team': ['Mon équipe', 'Mi equipo'], 'My Invoices': ['Mes factures', 'Mis facturas'],
     'My Locations': ['Mes magasins', 'Mis tiendas'], 'Make a Payment': ['Faire un paiement', 'Hacer un pago'], 'Make a payment': ['Faire un paiement', 'Hacer un pago'],
-    'My projects': ['Mes projets', 'Mis proyectos'], 'Everyone at my company': ['Toute mon entreprise', 'Toda mi empresa'], 'Colleagues': ['Collègues', 'Colegas'], 'Whose projects': ['Les projets de', 'Proyectos de'],
     'View Projects': ['Voir les projets', 'Ver proyectos'], 'Balance due': ['Solde dû', 'Saldo pendiente'], 'open invoice': ['facture ouverte', 'factura abierta'],
     'open invoices': ['factures ouvertes', 'facturas abiertas'], 'Your details, your statement and payments, all in one place.': ['Vos coordonnées, votre relevé et vos paiements, au même endroit.', 'Sus datos, su estado de cuenta y sus pagos, en un solo lugar.'],
     'Contact info': ['Coordonnées', 'Contacto'], 'Your AGC PM': ['Votre chargé de projet AGC', 'Su gerente de proyecto AGC'], 'Invoices & balance': ['Factures et solde', 'Facturas y saldo'],

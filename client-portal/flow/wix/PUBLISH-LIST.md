@@ -21,11 +21,11 @@ Words and design are approved (preview 4). Before Chris ticks APPROVED BY CHRIS 
   - Any Wix publish would put it live too: the page is hidden, the old page is untouched and there is no redirect yet.
 - So sections 1 to 3 below are done already. What is left for launch: the live tests on the personal link (computer, tablet, phone).
 
-## 0c. WAITING FOR A WIX PUBLISH, Dec 30 2026 (Archibald, relay recT2XdGkFSPH6CRb): company projects + filter by person (decision 1)
-- One backend file: `backend/clientFlowApi.js` = `wix/clientFlowApi.js`. Nothing else changes on Wix. Not saved in the editor yet.
-- A colleague = same LINKED COMPANY and same work email domain. gmail and the like never count. Shipping can only be edited on your own projects.
-- The page (0.3.5) is on GitHub already and shows the filter only when the backend sends colleagues, so nothing changes for clients before the publish.
-- Test: `python3 make_api_copy.py && node team.test.mjs` (15 checks).
+## 0c. DROPPED, Jan 1 2027: company projects + filter by person
+Chris: no filter, no colleagues, no whole-company view. A client sees their own projects and the ones they are copied on, in one list.
+- It was never live on Wix. Client Flow 0.4.2 takes it out of the page and out of `wix/clientFlowApi.js` (relay recMeoDj9YKeHSaPQ).
+- Nothing of it waits for a publish. The live file's stub `const teamOf = async () => [];` can go with the next publish.
+- Test: `python3 make_api_copy.py && node own-copied.test.mjs`.
 
 ## 0b. WITHDRAWN, Dec 29 2026: "a reload keeps the sign-in"
 Chris: NO, security rule. A refresh or leaving the client portal signs the client out, exactly like the partner portal.

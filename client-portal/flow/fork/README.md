@@ -35,6 +35,7 @@ Not live anywhere yet. 0.1.4 (`../index.html`) stays as it is until this one is 
   0.3.8 (Dec 31 2026, Humphrey, relay recGlKg9UUjZCAz9I): INSTALL PHOTOS in My Projects (photos.client.js, in its own shadow root). The server action `photos`
   (wix/clientFlowApi.js, Test Testerson only until PHOTOS_LIVE) gives a sealed pass for one project, the photo worker (../../photos) brings the pictures.
   Needs before it works: the worker deployed, secret CLIENT_PHOTOS_PASS in Wix = PASS_SECRET in Cloudflare, DRIVE_KEY in Cloudflare. Without them the page is as before.
+  0.4.2 (Jan 1 2027, Archibald, relay recMeoDj9YKeHSaPQ): the filter by person of 0.3.5 is out again (Chris). A client sees their own + copied projects in one list.
 - `VERSION` = Client Flow version; `version.json` is written by the build for the vendor-style fresh-copy check.
 
 Progress (Dec 21): shell, sign-in, Home, My Projects (Items, Pricing, Photos), My Account (details, team, statement, payment, locations), English / French / Spanish (menu switch + sign-in card, browser language by default). Mock tested desktop / iPad / phone; no installer calls leave the page.
