@@ -1,0 +1,8 @@
+// the real rank badges, taken from AGC Flow itself, and the step icons of My Profile
+const {chromium}=require('playwright'),fs=require('fs');const H=fs.readFileSync('portal-pub.html','utf8');
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1920,height:957}});
+const s=H.indexOf('<script id="agc-rank-js">'),e=H.indexOf('</script>',s),js=H.slice(H.indexOf('>',s)+1,e),css=(H.match(/<style id="agc-rank-css"[\s\S]*?<\/style>/)||[''])[0];
+await p.setContent('<body></body>');const out={};
+for(const [k,sc] of [['cadet',0],['pilot',47],['navigator',65],['captain',86],['commander',93]]){const q=await b.newPage();await q.setContent('<body></body>');await q.evaluate(([js,sc])=>{window.AGC_RANK_CALL=()=>Promise.resolve({on:true,me:{alias:'x',name:'x',score:sc,jobs:1,parts:[]},board:[],need:75});window.AGC_RANK_HOME=m=>window.__m=m;const t=document.createElement('script');t.textContent=js;document.body.appendChild(t);window.AGC_RANK.home()},[js,sc]);await q.waitForTimeout(500);
+ const m=await q.evaluate(()=>window.__m);console.log(k,m&&m.rank);await q.setContent(`<body style="margin:0;background:transparent">${m.defs}<div id=x style="width:72px;height:72px">${m.svg.replace('<svg','<svg style="width:72px;height:72px;display:block"')}</div>`);const pg=await b.newPage({viewport:{width:72,height:72},deviceScaleFactor:3});await pg.setContent(`<body style="margin:0;background:transparent">${m.defs}<div style="position:absolute;left:0;top:0;width:72px;height:72px">${m.svg.replace('<svg','<svg style="width:72px;height:72px;display:block"')}</div>`);await pg.screenshot({path:`rank-${k}.png`,omitBackground:true})}
+await b.close()})()
