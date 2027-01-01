@@ -247,4 +247,7 @@ sub_in('agc-page-profile', '    .sidebar .sidebar-inner .step-btn[data-step="5"]
 
 out = os.path.join(HERE, 'index.html'); open(out, 'w', encoding='utf-8').write(s)
 json.dump({'v': BUILD}, open(os.path.join(HERE, 'version.json'), 'w'))
+# 21. Sign-in logo without the flickering square, and the mini-cards and the next view grow as one (Chris, Dec 31 2026, relay recgcowEpq4ZdUfoE).
+#     Same change as AGC Flow 6.420, kept as a patch because the fork stays on vendor 6.401.
+subprocess.run(['patch', '-s', '--no-backup-if-mismatch', out, os.path.join(HERE, 'smooth.diff')], check=True)
 print('built', out, len(s), 'bytes, Client Flow', VER, '(build', BUILD, ') from vendor', vendor)
