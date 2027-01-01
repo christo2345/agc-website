@@ -54,4 +54,4 @@ The live file also holds a small list of company names that are on file twice (S
 
 Jan 1 2027 (Humphrey, relay reckMC9LnAHYBLEKu): Mission Rank answers at once from the saved scores and works out changes behind it; only right after an
 action (now=1) it waits. The signed-in record is read by field id: the partner's own first and last name come back, and his own name, company, email and
-address are really refused as an alias. NOT PUBLISHED YET.
+address are really refused as an alias. PUBLISHED Jan 1 2027, 10:27 AM Mexico City, on Chris's typed yes.
